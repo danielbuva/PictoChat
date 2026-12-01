@@ -11,6 +11,7 @@ How this recreation compares with the original DS / DS Lite PictoChat, plus the 
 - [DS] [Nintendo DS Instruction Booklet](https://csassets.nintendo.com/noaext/image/private/t_KA_PDF/ds_english#page=10), pp. 16–18 and 22.
 - [JP] [Japanese Nintendo DS Lite manual](https://www.nintendo.co.jp/ds/support/pdf/dsLitemanual.pdf#page=25), pp. 46–49.
 - [PROFILE] [Nintendo Support on viewing a personal message](https://en-americas-support.nintendo.com/app/answers/detail/a_id/3920).
+- [EXIT] [Nintendo Support on starting and exiting PictoChat](https://en-americas-support.nintendo.com/app/answers/detail/a_id/3913).
 - [SUP] [Nintendo Support DSi PictoChat overview](https://en-americas-support.nintendo.com/app/answers/detail/a_id/3806/p/696/c/286).
 - [WP] Wikipedia, "PictoChat".
 - [MEM] Gameplay memory and footage descriptions, not checked against a primary source.
@@ -30,7 +31,7 @@ All artwork, glyphs and sounds are original. Nothing is copied from Nintendo ass
 | Top screen: message display | Messages and pictures sent or received, newest at the bottom | verified | — | [DS] p.17 #2 |
 | Top screen: scroll bar | "Displays messages or pictures by user color. Each line represents one message" | verified | Left strip: one coloured tick per message, with a ► marker on the selected message | [DS] p.17 #3 |
 | Top screen: room letter | Shows which of the four rooms you are in | verified | Teal letter tile in the left strip | [DS] p.17 #4 |
-| Chat member bar | Lists the nicknames of everyone in the room at the top of the touch screen | implemented (position deviates) | Colour-coded chips sit between the input board and keyboard to preserve the board and side button coordinates. An arrow advances through the roster | [DS] p.17 #5, [PROFILE] |
+| Chat member bar | Lists the nicknames of everyone in the room at the top of the touch screen | verified | Colour-coded chips sit above the input board, to the left of Exit. An arrow advances through the roster | [DS] p.17 #5, illustration 18, [PROFILE] |
 | Touch nickname → member's message | Touching a nickname shows that participant's profile message until Close is tapped | verified | The top screen shows the nickname and up to 26 characters. Members of older clients have an empty message | [DS] p.17 #5, [PROFILE] |
 | Entering / leaving banners | "Now entering ■: name" / "Now leaving ■: name", tinted in the member's colour | implemented | ■ is drawn as a room-letter tile | [SUP] (names appear on entry), [MEM] (wording) |
 | New-message scroll animation | The log slides up when a message arrives | implemented | About 0.24 px/ms ease. Off under automation (`navigator.webdriver`) or with prefers-reduced-motion, so pixel tests stay deterministic | [MEM] |
@@ -47,8 +48,7 @@ All artwork, glyphs and sounds are original. Nothing is copied from Nintendo ass
 | SEND | Send the message or picture | verified | Trimmed to whole 16 px lines. An empty board plays the error sound | [DS] p.17 #14 |
 | COPY | "Copy the last message or picture from the Message Display to your Input Board" | verified | When scrolled back, COPY copies the highlighted message instead (remixing) | [DS] p.17 #15, [MEM] |
 | CLEAR | Clear the input board | verified | — | [DS] p.17 #16 |
-| Exit button | Leave the current chat room | verified | X button above SEND. Returns to room select | [DS] p.17 #13 |
-| Exit location | — | implemented | Exact position on the original screen is not confirmed | [MEM] |
+| Exit button | Leave the current chat room | verified | Small X in the upper-right corner. Returns to room select | [DS] p.17 #13, illustration 18, [EXIT] |
 | +Control Pad / A / B on the keyboard | "Use the stylus or the +Control Pad and A/B Buttons to select letters" | verified | The D-pad moves a key cursor, A presses the key, B is backspace (B's exact role is unverified) | [DS] p.17 #12, p.18 |
 | L / START = SEND, X / Y = scroll, R = COPY | Shortcut buttons | implemented | Mapping not confirmed by the manual | [MEM] |
 | Room select buttons | D-pad picks a room, A joins, B goes back | implemented | — | [MEM] |

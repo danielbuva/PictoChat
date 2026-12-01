@@ -35,7 +35,7 @@ Short, actionable, ordered. ✅ = done, ⬜ = todo.
 - ✅ Off-console people panel: mute + report
 - ⬜ Perf: precompressed (br/gzip) assets, lazy-load the 3D scene, same-frame ink redraw (measured 47 ms median pen→ink)
 - ✅ Japanese kana keyboard page; tap a member to view their personal message
-- ⬜ Move the member bar to the top of the touch screen as in the manual (needs re-laying out the board and updating touch coordinates)
+- ✅ Member bar at the top of the touch screen, as in the manual; layout rectangles shared with tests
 - ⏸ Deploy a public demo — deferred by owner; local only for now (Dockerfile + fly.toml ready)
 - ✅ Performance benchmarks — `scripts/bench`, `docs/PERFORMANCE.md`
 - ⬜ README with screenshots/recording, architecture + case study, attribution, limitations

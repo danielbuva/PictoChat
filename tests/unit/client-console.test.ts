@@ -4,6 +4,7 @@ import { encodeBitmap, type ChatMessage, type ServerMsg } from "@pictochat/share
 import { attachKeyboard } from "../../client/src/input/keyboard";
 import { attachTouchBridge } from "../../client/src/input/touchBridge";
 import { PictoChatApp } from "../../client/src/apps/pictochat/PictoChatApp";
+import { CHAT_EXIT, INK_AREA } from "../../client/src/apps/pictochat/layout";
 import { nameTagWidth } from "../../client/src/apps/pictochat/ui";
 import type { System as VirtualSystem } from "../../client/src/os/System";
 import type { Button } from "../../client/src/os/types";
@@ -59,6 +60,7 @@ const state = () => app as unknown as {
   pressed: string | null;
 };
 const inkCount = () => state().composer.bitmap.px.filter(Boolean).length;
+const inkPoint = (x: number, y: number) => ({ x: INK_AREA.x + x, y: INK_AREA.y + y });
 
 beforeAll(async () => {
   vi.stubGlobal("document", { createElement: () => new TestCanvas() });
@@ -134,11 +136,11 @@ it("power-off leaves and closes the singleton even after switching away from Pic
 
 it("closing the lid cancels the stroke without adding an endpoint", () => {
   startRoom();
-  system.touch({ phase: "down", x: 160, y: 30 });
+  system.touch({ phase: "down", ...inkPoint(135, 27) });
   expect(inkCount()).toBe(1);
   system.setLid(false);
   system.setLid(true);
-  system.touch({ phase: "move", x: 180, y: 40 });
+  system.touch({ phase: "move", ...inkPoint(155, 37) });
   expect(inkCount()).toBe(1);
 });
 
@@ -154,7 +156,9 @@ it("pointercancel on the 3D touch bridge clears a press without activation", () 
     canvas: canvas as unknown as HTMLCanvasElement, camera: () => camera, screen: () => screen,
     system, size: () => ({ w: 256, h: 192 }),
   });
-  const pointer = (type: string) => Object.assign(new Event(type), { pointerId: 1, clientX: 238, clientY: 93, button: 0 });
+  const clientX = CHAT_EXIT.x + CHAT_EXIT.w / 2;
+  const clientY = CHAT_EXIT.y + CHAT_EXIT.h / 2;
+  const pointer = (type: string) => Object.assign(new Event(type), { pointerId: 1, clientX, clientY, button: 0 });
   try {
     canvas.dispatchEvent(pointer("pointerdown"));
     expect(state().pressed).toBe("exit");
@@ -200,8 +204,8 @@ it("retains other sources' held buttons across text release, duplicate mappings,
 
 it("recalculates the composer reservation when the server updates the self profile", () => {
   startRoom();
-  system.touch({ phase: "down", x: 45, y: 3 });
-  system.touch({ phase: "up", x: 45, y: 3 });
+  system.touch({ phase: "down", ...inkPoint(20, 0) });
+  system.touch({ phase: "up", ...inkPoint(20, 0) });
   expect(state().composer.bitmap.px[20]).toBe(1);
   const renamed = { ...me, nickname: "LongerName" };
   TestSocket.latest.receive({ t: "member_update", room: 0, member: renamed });
@@ -220,15 +224,17 @@ it("reuses the live canvas and pixel buffer across cursor repaints and ink chang
   try {
     system.frame(0, 0);
     for (let i = 1; i <= 60; i++) system.frame(0, i * 500);
-    system.touch({ phase: "down", x: 160, y: 30 });
-    system.touch({ phase: "up", x: 160, y: 30 });
+    const x = 135;
+    const y = 27;
+    system.touch({ phase: "down", ...inkPoint(x, y) });
+    system.touch({ phase: "up", ...inkPoint(x, y) });
     system.frame(0, 30_000);
     expect(canvases).toHaveLength(1);
     const ctx = canvases[0].ctx;
     expect(ctx.createImageData).toHaveBeenCalledTimes(1);
     expect(ctx.putImageData).toHaveBeenCalledTimes(2);
     const [image] = ctx.putImageData.mock.lastCall!;
-    expect(image.data[((30 - 3) * 228 + 160 - 25) * 4 + 3]).toBe(255);
+    expect(image.data[(y * INK_AREA.w + x) * 4 + 3]).toBe(255);
   } finally {
     create.mockRestore();
   }

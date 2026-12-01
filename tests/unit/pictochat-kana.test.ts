@@ -12,7 +12,7 @@ import {
   keyAt,
 } from "../../client/src/apps/pictochat/keyboard";
 import { FONT_HEIGHT, glyph, hasGlyph } from "../../client/src/screens/font";
-import { SIDE_BTNS } from "../../client/src/apps/pictochat/PictoChatApp";
+import { SIDE_BTNS } from "../../client/src/apps/pictochat/layout";
 import { label } from "../../client/src/apps/pictochat/ui";
 
 describe("PictoChat kana keyboard", () => {

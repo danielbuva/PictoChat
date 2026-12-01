@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
-import { bootIntoPictoChat, netState } from "./helpers";
+import { CHAT_EXIT } from "../../client/src/apps/pictochat/layout";
+import { bootIntoPictoChat, center, inkPoint, netState } from "./helpers";
+
+const STROKE_START = inkPoint(135, 27);
 
 async function openRoom(page: Page, nickname = "Alice") {
   await bootIntoPictoChat(page, "INPUT" + Math.random().toString(36).slice(2, 8), nickname);
@@ -9,16 +12,16 @@ async function openRoom(page: Page, nickname = "Alice") {
 
 test("closing the lid cancels the stroke without adding ink", async ({ page }) => {
   await openRoom(page);
-  const ink = await page.evaluate(() => {
+  const ink = await page.evaluate(({ start, next }) => {
     const { system } = (window as any).__pictochat;
     const count = () => system.app.composer.bitmap.px.filter(Boolean).length;
-    system.touch({ phase: "down", x: 160, y: 30 });
+    system.touch({ phase: "down", ...start });
     const before = count();
     system.setLid(false);
     system.setLid(true);
-    system.touch({ phase: "move", x: 180, y: 40 });
+    system.touch({ phase: "move", ...next });
     return [before, count()];
-  });
+  }, { start: STROKE_START, next: inkPoint(155, 37) });
   expect(ink).toEqual([1, 1]);
 });
 
@@ -29,8 +32,9 @@ test("pointercancel on the flat touch screen releases a press without activating
     target.dataset.activePointer = String((e as PointerEvent).pointerId);
   }, { once: true }));
   const box = (await canvas.boundingBox())!;
-  const clientX = box.x + 238 * box.width / 256;
-  const clientY = box.y + 93 * box.height / 192;
+  const exit = center(CHAT_EXIT);
+  const clientX = box.x + exit.x * box.width / 256;
+  const clientY = box.y + exit.y * box.height / 192;
   await page.mouse.move(clientX, clientY);
   await page.mouse.down();
   await canvas.evaluate((target, xy) => {
@@ -66,12 +70,12 @@ test("the live composer reserves the authoritative profile's name tag width", as
     return { name: getNet().me.nickname, width: c.nameTagW, coveredInk: c.bitmap.px[20] };
   });
   const initial = await state();
-  await page.evaluate(() => {
+  await page.evaluate((nameTagPoint) => {
     const { system, getNet } = (window as any).__pictochat;
-    system.touch({ phase: "down", x: 45, y: 3 });
-    system.touch({ phase: "up", x: 45, y: 3 });
+    system.touch({ phase: "down", ...nameTagPoint });
+    system.touch({ phase: "up", ...nameTagPoint });
     getNet().ws.send(JSON.stringify({ t: "profile", nickname: "LongerName", color: 4 }));
-  });
+  }, inkPoint(20, 0));
   await expect.poll(() => netState(page, "net.members[0].nickname")).toBe("LongerName");
   const current = await state();
   expect(current.name).toBe("LongerName");
@@ -81,7 +85,7 @@ test("the live composer reserves the authoritative profile's name tag width", as
 
 test("cursor repaints reuse the composer canvas and refresh it after ink changes", async ({ page }) => {
   await openRoom(page);
-  const updates = await page.evaluate(() => {
+  const updates = await page.evaluate(({ x, y }) => {
     const { system } = (window as any).__pictochat;
     system.frame(0, 0);
     const originalCreate = CanvasRenderingContext2D.prototype.createImageData;
@@ -98,15 +102,15 @@ test("cursor repaints reuse the composer canvas and refresh it after ink changes
     };
     try {
       for (let i = 1; i <= 60; i++) system.frame(0, i * 500);
-      system.touch({ phase: "down", x: 160, y: 30 });
-      system.touch({ phase: "up", x: 160, y: 30 });
+      system.touch({ phase: "down", x, y });
+      system.touch({ phase: "up", x, y });
       system.frame(0, 30_000);
-      const pixel = Array.from(system.screens.bottom.ctx.getImageData(160, 30, 1, 1).data);
+      const pixel = Array.from(system.screens.bottom.ctx.getImageData(x, y, 1, 1).data);
       return { allocations, uploads, pixel };
     } finally {
       CanvasRenderingContext2D.prototype.createImageData = originalCreate;
       CanvasRenderingContext2D.prototype.putImageData = originalPut;
     }
-  });
+  }, STROKE_START);
   expect(updates).toEqual({ allocations: 0, uploads: 1, pixel: [0, 0, 0, 255] });
 });

@@ -1,8 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { bootIntoPictoChat, collectMessages, messages, netState, stroke, tap } from "./helpers";
+import { INK_AREA, MEMBER_CHIPS, PROFILE_CLOSE, SEND, roomRect } from "../../client/src/apps/pictochat/layout";
+import { bootIntoPictoChat, center, collectMessages, messages, netState, stroke, tap } from "./helpers";
 
-const ROOM_A = { x: 128, y: 48 }; // centre of the Chat Room A button
-const SEND = { x: 238, y: 117 }; // centre of the SEND button (right of the keyboard)
+const ROOM_A = center(roomRect(0));
+const SEND_POINT = center(SEND);
+const CLOSE_PROFILE = center(PROFILE_CLOSE);
 
 test("tapping a member displays their personal message on the top screen", async ({ browser, page }) => {
   const session = "PROFILE" + Math.random().toString(36).slice(2, 8).toUpperCase();
@@ -20,9 +22,9 @@ test("tapping a member displays their personal message on the top screen", async
       return Array.from(top.ctx.getImageData(30, 89, 1, 1).data);
     });
     const before = await messagePixel();
-    await tap(page, 46, 91);
+    await tap(page, MEMBER_CHIPS.x + 20, center(MEMBER_CHIPS).y); // second chip for the one-letter names A and B
     await expect.poll(messagePixel).toEqual([40, 48, 56, 255]); // first ink pixel of "H"
-    await tap(page, 128, 96);
+    await tap(page, CLOSE_PROFILE.x, CLOSE_PROFILE.y);
     await expect.poll(messagePixel).toEqual(before);
   } finally {
     await guest.context().close();
@@ -48,12 +50,12 @@ test("two independent browsers exchange a drawing in the same room", async ({ br
 
   // Alice draws a zig-zag in the composition box and presses SEND.
   await stroke(alice, [
-    [80, 20],
-    [120, 60],
-    [160, 20],
-    [200, 60],
+    [INK_AREA.x + 55, INK_AREA.y + 17],
+    [INK_AREA.x + 95, INK_AREA.y + 57],
+    [INK_AREA.x + 135, INK_AREA.y + 17],
+    [INK_AREA.x + 175, INK_AREA.y + 57],
   ]);
-  await tap(alice, SEND.x, SEND.y);
+  await tap(alice, SEND_POINT.x, SEND_POINT.y);
 
   await expect.poll(async () => (await messages(bob)).length).toBe(1);
   // The sender's own copy is the server echo; it can land a few ms after Bob's.

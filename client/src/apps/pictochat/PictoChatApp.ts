@@ -1,5 +1,4 @@
 import {
-  COMPOSE_H,
   COMPOSE_LINE_H,
   COMPOSE_W,
   FAVORITE_COLORS,
@@ -28,10 +27,7 @@ import {
   K_SHIFT,
   K_SMALL,
   K_SPACE,
-  KB_H,
-  KB_W,
   KEYBOARDS,
-  KEYBOARD_MODES,
   SPECIAL_KEYS,
   convertKana,
   keyAt,
@@ -39,6 +35,23 @@ import {
   type Key,
   type KeyboardMode,
 } from "./keyboard";
+import {
+  BOX,
+  INK_AREA,
+  KB,
+  KB_PANEL,
+  MEMBER_CHIPS,
+  MEMBER_HEADER,
+  MEMBER_MORE,
+  PROFILE_CLOSE,
+  ROOM_EXIT,
+  SIDE_BTNS,
+  TOOLS,
+  TOOL_COLUMN,
+  TOOL_DIVIDERS,
+  roomRect,
+  type Rect,
+} from "./layout";
 import { getNet } from "./session";
 import type { NetEvent } from "./net";
 import {
@@ -59,43 +72,7 @@ import {
   type ButtonState,
 } from "./ui";
 
-type Rect = { x: number; y: number; w: number; h: number };
-
-// ---- bottom-screen layout (logical px) ------------------------------------
-/** Composition box: outer frame; ink area starts at (x+1, y+1). */
-export const BOX: Rect = { x: 24, y: 2, w: COMPOSE_W + 2, h: COMPOSE_H + 2 };
-const MEMBER_BAR_X = BOX.x;
-const MEMBER_BAR_Y = BOX.y + BOX.h;
-const MEMBER_BAR_H = 14;
-const MEMBER_MORE: Rect = { x: 198, y: MEMBER_BAR_Y + 1, w: 22, h: 12 };
-const PROFILE_CLOSE: Rect = { x: 87, y: 84, w: 82, h: 24 };
-/** Keyboard origin (keyboard-local 0,0). */
-export const KB = { x: 26, y: MEMBER_BAR_Y + MEMBER_BAR_H + 2 };
-const KB_PANEL: Rect = { x: 23, y: KB.y - 2, w: KB_W + 6, h: KB_H + 4 };
-const SIDE_X = 223;
-const SIDE_W = 31;
-export const SIDE_BTNS: readonly { id: string; label: string; r: Rect }[] = [
-  { id: "exit", label: "", r: { x: SIDE_X, y: 86, w: SIDE_W, h: 15 } },
-  { id: "send", label: "SEND", r: { x: SIDE_X, y: 103, w: SIDE_W, h: 28 } },
-  { id: "copy", label: "COPY", r: { x: SIDE_X, y: 133, w: SIDE_W, h: 28 } },
-  { id: "clear", label: "CLEAR", r: { x: SIDE_X, y: 163, w: SIDE_W, h: 27 } },
-];
-const TOOL_X = 2;
-const TOOL_W = 20;
-const TOOLS: readonly { id: string; y: number; h: number }[] = [
-  { id: "up", y: 2, h: 16 },
-  { id: "down", y: 19, h: 16 },
-  { id: "pen", y: 39, h: 16 },
-  { id: "eraser", y: 56, h: 16 },
-  { id: "thick", y: 76, h: 13 },
-  { id: "thin", y: 90, h: 13 },
-  ...KEYBOARD_MODES.map((mode, i) => ({ id: "kb:" + mode, y: 107 + i * 17, h: 16 })),
-];
 const KB_ICON: Record<KeyboardMode, string> = { roman: "A", accent: "Á", kana: "あ", symbol: "&", emoji: "☺" };
-
-// ---- room-select layout --------------------------------------------------------
-export const roomRect = (i: number): Rect => ({ x: 20, y: 30 + i * 37, w: 216, h: 33 });
-const ROOM_EXIT: Rect = { x: 222, y: 4, w: 30, h: 19 };
 
 // ---- top-screen layout ---------------------------------------------------------
 const STRIP_W = 22; // left info strip: signal, room letter, scroll bar
@@ -199,14 +176,14 @@ export class PictoChatApp implements App {
     const members = this.net.members;
     const start = Math.min(this.memberOffset, Math.max(0, members.length - 1));
     const chips: { member: Member; rect: Rect }[] = [];
-    let x = MEMBER_BAR_X + 2;
+    let x = MEMBER_CHIPS.x;
     let i = start;
     for (; i < members.length; i++) {
       const member = members[i];
       const w = measure(member.nickname) + 6;
-      const end = start > 0 || i + 1 < members.length ? MEMBER_MORE.x - 2 : SIDE_X - 2;
+      const end = start > 0 || i + 1 < members.length ? MEMBER_MORE.x - 2 : MEMBER_CHIPS.x + MEMBER_CHIPS.w;
       if (x + w > end) break;
-      chips.push({ member, rect: { x, y: MEMBER_BAR_Y + 1, w, h: 12 } });
+      chips.push({ member, rect: { x, y: MEMBER_CHIPS.y, w, h: MEMBER_CHIPS.h } });
       x += w + 2;
     }
     const more = i < members.length ? i : start > 0 ? 0 : null;
@@ -336,7 +313,7 @@ export class PictoChatApp implements App {
       }
       if (e.phase === "up") {
         if (d.out) {
-          if (inside(x, y, BOX) && this.composer.drop(d.key.key, x - BOX.x - 1, y - BOX.y - 1)) {
+          if (inside(x, y, BOX) && this.composer.drop(d.key.key, x - INK_AREA.x, y - INK_AREA.y)) {
             this.ctx.sound("key");
             this.afterChar();
           }
@@ -349,8 +326,8 @@ export class PictoChatApp implements App {
     }
 
     // Drawing in the composition box.
-    const bx = x - BOX.x - 1;
-    const by = y - BOX.y - 1;
+    const bx = x - INK_AREA.x;
+    const by = y - INK_AREA.y;
     if (e.phase === "down" && inside(x, y, BOX)) {
       this.drawing = true;
       this.ctx.sound("pen");
@@ -414,13 +391,13 @@ export class PictoChatApp implements App {
   }
 
   private hit(x: number, y: number): string | null {
-    if (x >= MEMBER_BAR_X && x < SIDE_X && y >= MEMBER_BAR_Y && y < MEMBER_BAR_Y + MEMBER_BAR_H) {
+    if (inside(x, y, MEMBER_CHIPS)) {
       const { chips, more } = this.memberBar();
       if (more !== null && inside(x, y, MEMBER_MORE)) return "member:more";
       const chip = chips.find(({ rect }) => inside(x, y, rect));
       if (chip) return "member:" + chip.member.id;
     }
-    for (const t of TOOLS) if (inside(x, y, { x: TOOL_X, y: t.y, w: TOOL_W, h: t.h })) return t.id;
+    for (const t of TOOLS) if (inside(x, y, t.r)) return t.id;
     for (const b of SIDE_BTNS) if (inside(x, y, b.r)) return b.id;
     return null;
   }
@@ -818,10 +795,11 @@ export class PictoChatApp implements App {
   }
 
   private renderMemberBar(c: CanvasRenderingContext2D) {
+    const { x, y, w, h } = MEMBER_HEADER;
     c.fillStyle = PAL.panel;
-    c.fillRect(MEMBER_BAR_X, MEMBER_BAR_Y, SIDE_X - MEMBER_BAR_X - 1, MEMBER_BAR_H);
+    c.fillRect(x, y, w, h);
     c.fillStyle = PAL.panelEdge;
-    c.fillRect(MEMBER_BAR_X, MEMBER_BAR_Y, SIDE_X - MEMBER_BAR_X - 1, 1);
+    c.fillRect(x, y + h - 1, w, 1);
     const { chips, more } = this.memberBar();
     for (const { member, rect: { x, y, w, h } } of chips) {
       const color = FAVORITE_COLORS[member.color];
@@ -847,23 +825,24 @@ export class PictoChatApp implements App {
     this.renderMemberBar(c);
 
     // Tool column.
+    const column = TOOL_COLUMN;
     c.fillStyle = PAL.panel;
-    c.fillRect(0, 0, 23, SCREEN_H);
+    c.fillRect(column.x, column.y, column.w, column.h);
     c.fillStyle = PAL.panelEdge;
-    c.fillRect(23, 0, 1, SCREEN_H);
-    c.fillRect(2, 37, 20, 1);
-    c.fillRect(2, 105, 20, 1);
+    c.fillRect(column.x + column.w - 1, column.y, 1, column.h);
+    for (const { x, y, w, h } of TOOL_DIVIDERS) c.fillRect(x, y, w, h);
     for (const t of TOOLS) {
+      const { x, y, w, h } = t.r;
       const on =
         (t.id === "pen" && comp.tool === "pen") ||
         (t.id === "eraser" && comp.tool === "eraser") ||
         t.id === comp.size ||
         t.id === "kb:" + this.kbMode;
       const state: ButtonState = this.pressed === t.id ? "down" : on ? "on" : "up";
-      button(c, TOOL_X, t.y, TOOL_W, t.h, state);
-      const cx = TOOL_X + 10;
-      const cy = t.y + Math.floor(t.h / 2) + (state === "down" ? 1 : 0);
-      if (t.id.startsWith("kb:")) label(c, KB_ICON[t.id.slice(3) as KeyboardMode], TOOL_X, t.y, TOOL_W, t.h, state);
+      button(c, x, y, w, h, state);
+      const cx = x + Math.floor(w / 2);
+      const cy = y + Math.floor(h / 2) + (state === "down" ? 1 : 0);
+      if (t.id.startsWith("kb:")) label(c, KB_ICON[t.id.slice(3) as KeyboardMode], x, y, w, h, state);
       else toolIcon(c, t.id, cx, cy, t.id === "pen" && comp.rainbow);
     }
 
@@ -877,7 +856,7 @@ export class PictoChatApp implements App {
     drawMessage(c, BOX.x, BOX.y, me, comp.bitmap, this.composerInk.canvas);
     if (this.blink && !this.drawing && !this.drag?.out) {
       c.fillStyle = PAL.teal;
-      c.fillRect(BOX.x + 1 + comp.cursorX - 1, BOX.y + 1 + comp.cursorLine * COMPOSE_LINE_H + 2, 1, 12);
+      c.fillRect(INK_AREA.x + comp.cursorX - 1, INK_AREA.y + comp.cursorLine * COMPOSE_LINE_H + 2, 1, 12);
     }
 
     // Keyboard.
@@ -899,11 +878,11 @@ export class PictoChatApp implements App {
     });
 
     // Exit / SEND / COPY / CLEAR.
-    for (const b of SIDE_BTNS) {
-      const state: ButtonState = this.pressed === b.id ? "down" : "up";
-      button(c, b.r.x, b.r.y, b.r.w, b.r.h, state);
-      if (b.id === "exit") toolIcon(c, "exit", b.r.x + 15, b.r.y + 7 + (state === "down" ? 1 : 0));
-      else label(c, b.label, b.r.x, b.r.y, b.r.w, b.r.h, state);
+    for (const { id, label: text, r: { x, y, w, h } } of SIDE_BTNS) {
+      const state: ButtonState = this.pressed === id ? "down" : "up";
+      button(c, x, y, w, h, state);
+      if (id === "exit") toolIcon(c, "exit", x + Math.floor(w / 2), y + Math.floor(h / 2) + (state === "down" ? 1 : 0));
+      else label(c, text, x, y, w, h, state);
     }
 
     // Character being dragged out of the keyboard.

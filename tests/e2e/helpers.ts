@@ -1,4 +1,13 @@
 import type { Page } from "@playwright/test";
+import { INK_AREA, type Rect } from "../../client/src/apps/pictochat/layout";
+
+export function center({ x, y, w, h }: Rect) {
+  return { x: x + Math.floor(w / 2), y: y + Math.floor(h / 2) };
+}
+
+export function inkPoint(x: number, y: number) {
+  return { x: INK_AREA.x + x, y: INK_AREA.y + y };
+}
 
 /** Boot the console (flat view for deterministic input) and open PictoChat. */
 export async function bootIntoPictoChat(page: Page, session: string, nickname: string, color = 3, message = "") {
