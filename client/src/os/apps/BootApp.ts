@@ -2,6 +2,8 @@ import type { App, AppContext, Button, TouchEvent } from "../types";
 import { drawText, measure, FONT_HEIGHT } from "../../screens/font";
 import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
 import { useStore } from "../../store/profile";
+import { isDSiModel } from "./DSiMenuApp";
+import { drawDSiNotice } from "../ui/dsiDraw";
 import { drawBold, iconWarning, textCenter, wrapText } from "../ui/draw";
 
 /**
@@ -31,11 +33,13 @@ export class BootApp implements App {
   readonly id = "boot";
   private ctx!: AppContext;
   private t = 0;
+  private dsi = false;
   private done = false;
   private drawnWarning = false;
 
   start(ctx: AppContext) {
     this.ctx = ctx;
+    this.dsi = isDSiModel(useStore.getState().hardware.model);
     ctx.sound("boot");
   }
   stop() {}
@@ -65,6 +69,7 @@ export class BootApp implements App {
     bottom.clear("#fff");
     const t = top.ctx;
     const b = bottom.ctx;
+    if (this.dsi) return drawDSiNotice(t, b, HEADING, BODY, PROMPT, alpha);
     t.globalAlpha = alpha;
     b.globalAlpha = alpha;
 

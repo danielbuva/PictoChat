@@ -1,5 +1,8 @@
-import * as THREE from "three";
+import type { CanvasTexture } from "three";
 import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
+
+type TextureAPI = Pick<typeof import("three"),
+  "CanvasTexture" | "NearestFilter" | "LinearMipmapLinearFilter" | "SRGBColorSpace">;
 
 /**
  * One 256×192 DS display. Apps draw into `ctx` in logical pixels; the canvas
@@ -9,7 +12,7 @@ import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
 export class Screen {
   readonly canvas: HTMLCanvasElement;
   readonly ctx: CanvasRenderingContext2D;
-  readonly texture: THREE.CanvasTexture;
+  private canvasTexture?: CanvasTexture;
   private listeners = new Set<() => void>();
 
   constructor(readonly name: "top" | "bottom") {
@@ -21,13 +24,23 @@ export class Screen {
     if (!ctx) throw new Error("2D canvas unavailable");
     ctx.imageSmoothingEnabled = false;
     this.ctx = ctx;
-    this.texture = new THREE.CanvasTexture(this.canvas);
-    this.texture.magFilter = THREE.NearestFilter;
-    this.texture.minFilter = THREE.LinearMipmapLinearFilter;
-    this.texture.generateMipmaps = true;
-    this.texture.anisotropy = 4;
-    this.texture.colorSpace = THREE.SRGBColorSpace;
     this.clear("#000");
+  }
+
+  enableTexture(three: TextureAPI) {
+    if (this.canvasTexture) return;
+    const texture = new three.CanvasTexture(this.canvas);
+    texture.magFilter = three.NearestFilter;
+    texture.minFilter = three.LinearMipmapLinearFilter;
+    texture.generateMipmaps = true;
+    texture.anisotropy = 4;
+    texture.colorSpace = three.SRGBColorSpace;
+    this.canvasTexture = texture;
+  }
+
+  get texture(): CanvasTexture {
+    if (!this.canvasTexture) throw new Error("3D screen texture is not initialized");
+    return this.canvasTexture;
   }
 
   clear(color = "#fff") {
@@ -37,7 +50,7 @@ export class Screen {
 
   /** Call after drawing to push the frame to the GPU and flat views. */
   present() {
-    this.texture.needsUpdate = true;
+    if (this.canvasTexture) this.canvasTexture.needsUpdate = true;
     for (const l of this.listeners) l();
   }
 

@@ -4,7 +4,6 @@ import { sfx } from "./sound";
 import { useStore } from "../store/profile";
 import { virtualNow } from "./time";
 import { closeNet } from "../apps/pictochat/session";
-import { attachFlatTouchCancellation } from "../input/touchBridge";
 
 export type PowerState = "off" | "booting" | "on" | "sleep";
 
@@ -42,6 +41,9 @@ export class System {
   private held = new Set<Button>();
   private buttonOwners = new Map<Button, Set<symbol>>();
   private touching = false;
+  private frameTime = 0;
+  private deferredDt = 0;
+  private flushedTouch = false;
   private fade: Fade | null = null;
   private snaps: { top: HTMLCanvasElement; bottom: HTMLCanvasElement } | null = null;
   private shuttingDown = false;
@@ -127,6 +129,8 @@ export class System {
     this.app?.stop();
     this.app = factory();
     this.appId = id;
+    this.deferredDt = 0;
+    this.flushedTouch = false;
     this.app.start(this.ctx());
     this.emit();
   }
@@ -261,19 +265,23 @@ export class System {
   }
 
   frame(dt: number, now: number) {
+    this.frameTime = now;
     // Apps keep running while asleep (network stays connected) but screens are dark.
     if (!this.app) return;
     const app = this.app;
     const f = this.fade;
+    const alreadyPresented = this.flushedTouch;
+    this.flushedTouch = false;
+    this.deferredDt += dt;
+    if (alreadyPresented && !f) return;
+    dt = this.deferredDt;
+    this.deferredDt = 0;
     // While fading, the screens hold "snapshot + overlay". Put the clean
     // snapshot back first so apps that draw incrementally stay correct.
     if (f) this.restoreSnapshot();
     const changed = app.frame(dt, now);
     if (!f) {
-      if (changed) {
-        this.screens.top.present();
-        this.screens.bottom.present();
-      }
+      if (changed) this.presentScreens();
       return;
     }
     if (changed) this.snapshot();
@@ -325,6 +333,22 @@ export class System {
     this.app.touch(e);
   }
 
+  /** Present touch feedback once after dispatching a browser pointer batch. */
+  flushTouch() {
+    if (this.inputBlocked || !this.app) return;
+    // Stay on the view's frame clock and catch up any tick skipped after a present.
+    const dt = this.deferredDt;
+    this.deferredDt = 0;
+    if (!this.app.frame(dt, this.frameTime)) return;
+    this.flushedTouch = true;
+    this.presentScreens();
+  }
+
+  private presentScreens() {
+    this.screens.top.present();
+    this.screens.bottom.present();
+  }
+
   private cancelTouch() {
     if (!this.touching || !this.app) return;
     this.touching = false;
@@ -373,4 +397,3 @@ export class System {
 }
 
 export const system = new System();
-if (typeof window !== "undefined") attachFlatTouchCancellation(window, system);

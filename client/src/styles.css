@@ -44,7 +44,7 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
 .flat-screens { display: flex; flex-direction: column; gap: 10px; padding: 12px; background: #1b1b1d; border-radius: 14px; }
 .flat-screen {
   display: block; image-rendering: pixelated; image-rendering: crisp-edges;
-  width: min(calc(100vw - 56px), calc((100vh - 140px) / 1.5 * 4 / 3), 768px); aspect-ratio: 4 / 3; height: auto;
+  width: min(calc(100vw - 56px), calc((100vh - 140px) / 1.5), 768px); aspect-ratio: 4 / 3; height: auto;
   background: #000; touch-action: none;
 }
 .flat-screen.touch { cursor: crosshair; }
@@ -63,8 +63,11 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
 .sys { display: flex; flex-direction: column; gap: 8px; }
 .sys .pad { width: 64px; height: 26px; border-radius: 13px; font-size: 11px; }
 @media (max-width: 700px) {
-  .flat { inset: 96px 8px 28px; align-content: flex-start; }
-  .flat-screen { width: min(calc(100vw - 40px), calc((100vh - 330px) / 1.5 * 4 / 3)); }
+  /* Leave the bottom band for the people / session chips so nothing overlaps the pads. */
+  .flat { inset: 72px 8px 128px; align-content: flex-start; gap: 10px; }
+  .flat-screens { padding: 8px; gap: 6px; }
+  .flat-screen { width: min(calc(100vw - 32px), calc((100vh - 72px - 128px - 150px - 30px) / 1.5)); }
+  .flat-controls { gap: 12px; }
 }
 
 /* ---- HUD on narrow (phone) screens: session chip gets its own row so nothing overlaps ---- */

@@ -3,6 +3,7 @@ import { drawText, measure } from "../../screens/font";
 import { FAVORITE_COLORS, SCREEN_H, SCREEN_W } from "@pictochat/shared";
 import { useStore } from "../../store/profile";
 import { system } from "../System";
+import { DSiMenuApp, isDSiModel } from "./DSiMenuApp";
 import { alarmDue, monthGrid, pad2 } from "../time";
 import { inRect, spatialNext, type Dir, type Rect } from "../ui/nav";
 import {
@@ -33,9 +34,6 @@ import {
  * PictoChat + DS Download Play, Game Pak slot, and the small brightness /
  * settings / alarm buttons. Empty slots show the firmware's "no card" state;
  * nothing pretends to be software we do not have.
- *
- * A DSi-style menu would be a separate App registered under "menu" for that
- * model (see main.tsx); this one only knows the DS / DS Lite layout.
  */
 
 type ItemId = "card" | "pictochat" | "download" | "gba" | "brightness" | "settings" | "alarm";
@@ -344,4 +342,9 @@ export class MenuApp implements App {
     this.ctx.sound("select");
     this.ctx.transition(target, { color: "#fff" });
   }
+}
+
+/** Resolve the current model on each launch of the shared menu route. */
+export function createSystemMenu(): App {
+  return isDSiModel(useStore.getState().hardware.model) ? new DSiMenuApp() : new MenuApp();
 }

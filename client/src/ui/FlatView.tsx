@@ -3,7 +3,6 @@ import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
 import { system } from "../os/System";
 import { pollGamepads } from "../input/keyboard";
 import type { Button } from "../os/types";
-import { useSystemSnapshot } from "../hardware/Stage";
 
 /**
  * Accessibility / small-device view: both screens drawn flat at the largest
@@ -12,30 +11,33 @@ import { useSystemSnapshot } from "../hardware/Stage";
 export function FlatView() {
   const topRef = useRef<HTMLCanvasElement>(null);
   const botRef = useRef<HTMLCanvasElement>(null);
-  useSystemSnapshot();
 
   useEffect(() => {
+    const unsubscribe = ([
+      [topRef.current, system.screens.top],
+      [botRef.current, system.screens.bottom],
+    ] as const).map(([canvas, screen]) => {
+      const ctx = canvas?.getContext("2d");
+      if (!ctx) return;
+      ctx.imageSmoothingEnabled = false;
+      const present = () => ctx.drawImage(screen.canvas, 0, 0);
+      present();
+      return screen.onPresent(present);
+    });
+
     let raf = 0;
     let last = performance.now();
-    const draw = () => {
-      const now = performance.now();
+    const tick = (now: number) => {
       pollGamepads(system);
-      system.frame(Math.min(0.05, (now - last) / 1000), now);
+      system.frame(Math.min(0.05, Math.max(0, (now - last) / 1000)), now);
       last = now;
-      for (const [ref, scr] of [
-        [topRef, system.screens.top],
-        [botRef, system.screens.bottom],
-      ] as const) {
-        const c = ref.current?.getContext("2d");
-        if (!c) continue;
-        c.imageSmoothingEnabled = false;
-        c.globalAlpha = 1;
-        c.drawImage(scr.canvas, 0, 0);
-      }
-      raf = requestAnimationFrame(draw);
+      raf = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      for (const dispose of unsubscribe) dispose?.();
+    };
   }, []);
 
   useEffect(() => {
@@ -46,30 +48,38 @@ export function FlatView() {
       return { x: ((e.clientX - r.left) / r.width) * SCREEN_W, y: ((e.clientY - r.top) / r.height) * SCREEN_H };
     };
     const down = (e: PointerEvent) => {
-      if (active !== null) return;
+      if (active !== null || e.button > 0) return;
       active = e.pointerId;
       c.setPointerCapture(e.pointerId);
       e.preventDefault();
       system.touch({ phase: "down", ...map(e) });
+      system.flushTouch();
     };
     const move = (e: PointerEvent) => {
       if (e.pointerId !== active) return;
-      for (const ev of e.getCoalescedEvents?.() ?? [e]) system.touch({ phase: "move", ...map(ev) });
+      const events = e.getCoalescedEvents?.();
+      for (const ev of events?.length ? events : [e]) system.touch({ phase: "move", ...map(ev) });
+      system.flushTouch();
     };
-    const up = (e: PointerEvent) => {
+    const finish = (e: PointerEvent) => {
       if (e.pointerId !== active) return;
-      system.touch({ phase: "up", ...map(e) });
       active = null;
+      system.touch(e.type === "pointerup" ? { phase: "up", ...map(e) } : { phase: "cancel", x: -1, y: -1 });
+      system.flushTouch();
     };
-    c.addEventListener("pointerdown", down);
-    c.addEventListener("pointermove", move);
-    c.addEventListener("pointerup", up);
-    c.addEventListener("pointercancel", up);
+    // Capture listeners run before target observers, matching the 3D touch bridge.
+    c.addEventListener("pointerdown", down, true);
+    c.addEventListener("pointermove", move, true);
+    c.addEventListener("pointerup", finish, true);
+    c.addEventListener("pointercancel", finish, true);
+    c.addEventListener("lostpointercapture", finish, true);
     return () => {
-      c.removeEventListener("pointerdown", down);
-      c.removeEventListener("pointermove", move);
-      c.removeEventListener("pointerup", up);
-      c.removeEventListener("pointercancel", up);
+      if (active !== null) system.touch({ phase: "cancel", x: -1, y: -1 });
+      c.removeEventListener("pointerdown", down, true);
+      c.removeEventListener("pointermove", move, true);
+      c.removeEventListener("pointerup", finish, true);
+      c.removeEventListener("pointercancel", finish, true);
+      c.removeEventListener("lostpointercapture", finish, true);
     };
   }, []);
 

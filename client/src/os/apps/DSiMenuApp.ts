@@ -1,0 +1,274 @@
+import { FAVORITE_COLORS, SCREEN_H, SCREEN_W } from "@pictochat/shared";
+import { drawText } from "../../screens/font";
+import { useStore, type ConsoleModel } from "../../store/profile";
+import { system } from "../System";
+import { alarmDue, pad2 } from "../time";
+import type { App, AppContext, Button, TouchEvent } from "../types";
+import {
+  clampOffset, easeOffset, hitSlot, ICON_SIZE, releaseSlot, ROW,
+  selectedSlot, SLOT_COUNT, SLOT_STEP, slotRect, STRIP, stripOffset,
+} from "../ui/dsiCarousel";
+import { DSI_INK, dsiSilver } from "../ui/dsiDraw";
+import {
+  arrowDown, gridBg, iconAlarm, iconBattery, iconChat, iconSettings, line, mix, onColor, panel, textCenter,
+} from "../ui/draw";
+import { inRect } from "../ui/nav";
+
+const APPS = [
+  { id: "pictochat", title: "PictoChat", icon: iconChat, color: "#486ab5" },
+  { id: "settings", title: "System Settings", icon: iconSettings, color: "#435973" },
+] as const;
+
+const START = { x: 96, y: 148, w: 64, h: 22 };
+const ANIMATION_TIME = 0.28;
+let lastSelection = 0;
+let lastAlarmKey: string | null = null;
+
+export function isDSiModel(model: ConsoleModel) {
+  return model === "dsi" || model === "dsixl";
+}
+
+interface Gesture {
+  area: "row" | "strip" | "start";
+  x: number;
+  y: number;
+  offset: number;
+  hit: number | null;
+  moved: boolean;
+  lastX: number;
+  lastTime: number;
+  velocity: number;
+}
+
+export class DSiMenuApp implements App {
+  readonly id = "menu";
+  private ctx!: AppContext;
+  private selection = lastSelection;
+  private offset = this.selection * SLOT_STEP;
+  private gesture: Gesture | null = null;
+  private age = 0;
+  private launchAge: number | null = null;
+  private ringing = 0;
+  private ringBeep = 0;
+  private alarmMinute = -1;
+
+  start(ctx: AppContext) {
+    this.ctx = ctx;
+  }
+
+  stop() {
+    lastSelection = this.selection;
+  }
+
+  frame(dt: number) {
+    this.age += dt;
+    if (!this.gesture) this.offset = easeOffset(this.offset, this.selection * SLOT_STEP, dt);
+    const now = system.now();
+    const { profile, settings } = useStore.getState();
+    const minute = Math.floor(now.getTime() / 60000);
+    if (minute !== this.alarmMinute) {
+      this.alarmMinute = minute;
+      const key = alarmDue(settings.alarm, now, lastAlarmKey);
+      if (key) {
+        lastAlarmKey = key;
+        this.cancelTouch();
+        this.ringing = 60;
+        this.ringBeep = 0;
+      }
+    }
+    if (this.ringing > 0) {
+      this.ringing -= dt;
+      this.ringBeep -= dt;
+      if (this.ringBeep <= 0 && system.awake) {
+        this.ctx.sound("alarm");
+        this.ringBeep = 1;
+      }
+    }
+    const previousLaunchAge = this.launchAge;
+    const launching = previousLaunchAge !== null && previousLaunchAge < ANIMATION_TIME;
+    if (launching) this.launchAge = Math.min(ANIMATION_TIME, previousLaunchAge + dt);
+    const accent = FAVORITE_COLORS[profile.color] ?? FAVORITE_COLORS[0];
+    this.drawTop(now, profile.nickname);
+    this.drawBottom(accent);
+    if (launching && this.launchAge === ANIMATION_TIME) {
+      this.ctx.transition(APPS[this.selection].id, { duration: 0.16 });
+    }
+    return true;
+  }
+
+  private drawTop(now: Date, nickname: string) {
+    const c = this.ctx.screens.top.ctx;
+    // A neutral field for the title, in place of a camera photo.
+    gridBg(c, SCREEN_W, SCREEN_H, "#eff3f6", "#e8edf2", 8, 20);
+    dsiSilver(c, 0, 0, SCREEN_W, 20);
+    c.fillStyle = "#a9b5c0";
+    c.fillRect(0, 19, SCREEN_W, 1);
+    drawText(c, nickname, 8, 4, DSI_INK);
+    textCenter(c, `${pad2(now.getMonth() + 1)}/${pad2(now.getDate())}`, 163, 4, DSI_INK);
+    textCenter(c, `${pad2(now.getHours())}:${pad2(now.getMinutes())}`, 202, 4, DSI_INK);
+    iconBattery(c, 232, 6, DSI_INK, 1);
+
+    const app = APPS[this.selection];
+    panel(c, 21, 114, 214, 48, 8, "#e0e7ee");
+    panel(c, 21, 112, 214, 48, 8, "#ffffff", "#bac7d2");
+    if (app) {
+      app.icon(c, 37, 127, app.color);
+      drawText(c, app.title, 68, 129, DSI_INK);
+    } else {
+      textCenter(c, "Empty slot", SCREEN_W / 2, 129, "#657584");
+    }
+  }
+
+  private drawBottom(accent: string) {
+    const c = this.ctx.screens.bottom.ctx;
+    const app = APPS[this.selection];
+    const focus = mix(accent, "#303948", 0.24);
+    dsiSilver(c, 0, 0, SCREEN_W, SCREEN_H);
+    panel(c, STRIP.x - 4, STRIP.y - 2, STRIP.w + 8, STRIP.h + 4, 8, "#f2f5f8", "#b1bdc8");
+    const cell = STRIP.w / SLOT_COUNT;
+    for (let i = 0; i < SLOT_COUNT; i++) {
+      const x = Math.round(STRIP.x + i * cell);
+      panel(c, x + 1, STRIP.y + 7, cell - 2, 10, 2, APPS[i] ? "#9faebd" : "#dbe2e9");
+    }
+    const thumbX = STRIP.x + (this.offset / SLOT_STEP) * cell;
+    panel(c, thumbX, STRIP.y + 4, cell, 16, 3, mix(accent, "#ffffff", 0.32), focus);
+
+    gridBg(c, SCREEN_W, ROW.y + ROW.h, "#eaf0f4", "#e3ebf1", 8, ROW.y);
+    c.fillStyle = "#b8c5d0";
+    c.fillRect(0, ROW.y, SCREEN_W, 1);
+    c.fillRect(0, ROW.y + ROW.h - 1, SCREEN_W, 1);
+
+    const opening = Math.max(0, 1 - this.age / ANIMATION_TIME);
+    const launch = Math.min(1, (this.launchAge ?? 0) / ANIMATION_TIME);
+    const rise = Math.round(24 * opening ** 2);
+    arrowDown(c, 128, 75 + rise, focus, 5);
+    for (let i = 0; i < SLOT_COUNT; i++) {
+      const rect = slotRect(i, this.offset);
+      if (rect.x >= SCREEN_W || rect.x + rect.w <= 0) continue;
+      const entry = APPS[i];
+      const centered = i === this.selection;
+      const x = rect.x;
+      const y = rect.y + rise - (centered ? Math.round(Math.sin(launch * Math.PI / 2) * 20) : 0);
+      if (centered) panel(c, x - 4, y - 4, ICON_SIZE + 8, ICON_SIZE + 8, 9, accent, focus);
+      panel(c, x, y + 2, ICON_SIZE, ICON_SIZE, 6, "#b8c6d2");
+      panel(c, x, y, ICON_SIZE, ICON_SIZE, 6, entry ? "#ffffff" : "#dbe4eb", "#a4b4c1");
+      if (entry) {
+        entry.icon(c, x + 13, y + 13, entry.color);
+      } else {
+        // Open box mark, drawn from lines to keep empty cells distinct.
+        const col = "#879baa";
+        line(c, x + 13, y + 19, x + 22, y + 15, 1, col);
+        line(c, x + 22, y + 15, x + 31, y + 19, 1, col);
+        line(c, x + 13, y + 19, x + 22, y + 23, 1, col);
+        line(c, x + 31, y + 19, x + 22, y + 23, 1, col);
+        line(c, x + 13, y + 20, x + 13, y + 26, 1, col);
+        line(c, x + 31, y + 20, x + 31, y + 26, 1, col);
+        line(c, x + 13, y + 26, x + 22, y + 30, 1, col);
+        line(c, x + 31, y + 26, x + 22, y + 30, 1, col);
+        line(c, x + 22, y + 23, x + 22, y + 30, 1, col);
+      }
+    }
+    if (app && this.gesture?.area !== "strip" && Math.abs(this.offset - this.selection * SLOT_STEP) < 4) {
+      const fill = this.gesture?.area === "start" || launch > 0 ? focus : accent;
+      panel(c, START.x, START.y + rise, START.w, START.h, 6, fill, focus);
+      textCenter(c, "START", 128, START.y + rise + 5, onColor(fill));
+    }
+
+    if (launch > 0) {
+      c.save();
+      c.globalAlpha = launch * 0.38;
+      c.fillStyle = "#ffffff";
+      c.fillRect(0, 0, SCREEN_W, SCREEN_H);
+      c.restore();
+    }
+    if (this.ringing > 0) {
+      panel(c, 48, 60, 160, 64, 6, "#ffffff", focus, 2);
+      iconAlarm(c, 120, 68, focus, true);
+      const { hour, minute } = useStore.getState().settings.alarm;
+      textCenter(c, `Alarm  ${pad2(hour)}:${pad2(minute)}`, 128, 89, DSI_INK);
+      textCenter(c, "Touch the screen to stop.", 128, 105, DSI_INK);
+    }
+  }
+
+  private select(index: number) {
+    if (index === this.selection) return;
+    this.selection = index;
+    this.ctx.sound("tap");
+  }
+
+  private open() {
+    if (!APPS[this.selection] || this.launchAge !== null) return;
+    this.offset = this.selection * SLOT_STEP;
+    this.launchAge = 0;
+    this.ctx.sound("select");
+  }
+
+  private stopAlarm() {
+    if (this.ringing <= 0) return false;
+    this.ringing = 0;
+    this.ctx.sound("back");
+    return true;
+  }
+
+  cancelTouch() {
+    if (this.gesture) this.select(selectedSlot(this.offset));
+    this.gesture = null;
+  }
+
+  touch(e: TouchEvent) {
+    if (this.age < ANIMATION_TIME || this.launchAge !== null) return;
+    if (e.phase === "cancel") return this.cancelTouch();
+    const time = performance.now();
+    if (e.phase === "down") {
+      if (this.stopAlarm()) return;
+      const settled = Math.abs(this.offset - this.selection * SLOT_STEP) < 4;
+      const area = inRect(STRIP, e.x, e.y) ? "strip"
+        : settled && APPS[this.selection] && inRect(START, e.x, e.y) ? "start"
+        : inRect(ROW, e.x, e.y) ? "row" : null;
+      if (!area) return;
+      this.gesture = {
+        area, x: e.x, y: e.y, offset: this.offset, hit: hitSlot(this.offset, e.x, e.y),
+        moved: false, lastX: e.x, lastTime: time, velocity: 0,
+      };
+    }
+
+    const g = this.gesture;
+    if (!g) return;
+    if (g.area === "strip") {
+      this.offset = stripOffset(e.x);
+      this.select(selectedSlot(this.offset));
+    } else if (g.area === "row") {
+      g.moved ||= Math.abs(e.x - g.x) >= 5 || Math.abs(e.y - g.y) >= 5;
+      if (g.moved) {
+        this.offset = clampOffset(g.offset + g.x - e.x);
+        this.select(selectedSlot(this.offset));
+      }
+      if (e.x !== g.lastX) {
+        g.velocity = (g.lastX - e.x) * 1000 / Math.max(8, time - g.lastTime);
+        g.lastTime = time;
+        g.lastX = e.x;
+      }
+    }
+
+    if (e.phase !== "up") return;
+    this.gesture = null;
+    if (g.area === "start" && inRect(START, e.x, e.y)) {
+      this.open();
+    } else if (g.area === "row") {
+      if (g.moved) this.select(releaseSlot(this.offset, time - g.lastTime < 90 ? g.velocity : 0));
+      else if (g.hit !== null && g.hit === hitSlot(this.offset, e.x, e.y)) {
+        if (g.hit === this.selection && Math.abs(this.offset - g.hit * SLOT_STEP) < 4) this.open();
+        else this.select(g.hit);
+      }
+    }
+  }
+
+  button(b: Button, down: boolean) {
+    if (!down || this.age < ANIMATION_TIME || this.launchAge !== null || this.stopAlarm() || this.gesture) return;
+    if (b === "LEFT" || b === "RIGHT") {
+      this.select(selectedSlot((this.selection + (b === "RIGHT" ? 1 : -1)) * SLOT_STEP));
+    } else if (b === "A" || b === "START") {
+      this.open();
+    }
+  }
+}

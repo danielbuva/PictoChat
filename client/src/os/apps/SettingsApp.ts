@@ -2,7 +2,9 @@ import { FAVORITE_COLORS, NICKNAME_MAX, SCREEN_H, SCREEN_W } from "@pictochat/sh
 import type { App, AppContext, Button, TouchEvent } from "../types";
 import { drawText, measure } from "../../screens/font";
 import { MESSAGE_MAX, useStore } from "../../store/profile";
-import { system } from "../System";
+import { BRIGHTNESS_LEVELS, system } from "../System";
+import { isDSiModel } from "./DSiMenuApp";
+import { DSI_BLUE, dsiHeader, dsiSilver } from "../ui/dsiDraw";
 import { daysInMonth, monthGrid, pad2, withDate, withTime, wrap } from "../time";
 import { inRect, spatialNext, type Dir, type Rect } from "../ui/nav";
 import { Osk, type OskKey } from "../ui/keyboard";
@@ -15,6 +17,7 @@ import {
   drawTextScaled,
   gridBg,
   iconAlarm,
+  iconBrightness,
   iconClock,
   iconUser,
   mix,
@@ -43,7 +46,9 @@ import {
  */
 export type SettingsMode = "settings" | "setup" | "alarm";
 
-type Page = "root" | "user" | "clock" | "name" | "message" | "color" | "birthday" | "date" | "time" | "alarm";
+type Page = "root" | "user" | "clock" | "name" | "message" | "color" | "birthday" | "date" | "time" | "alarm" | "brightness";
+
+const DSI_ROOT_PAGES = ["user", "date", "time", "alarm", "brightness"] as const;
 
 const SETUP_STEPS: Page[] = ["color", "birthday", "name", "message"];
 
@@ -58,6 +63,7 @@ const TITLES: Record<Page, string> = {
   date: "Date",
   time: "Time",
   alarm: "Alarm",
+  brightness: "Brightness",
 };
 
 const HELP: Record<Page, string> = {
@@ -70,6 +76,7 @@ const HELP: Record<Page, string> = {
   birthday: "Enter your birthday.",
   date: "Set today's date.",
   time: "Set the current time.",
+  brightness: "Adjust the brightness of both screens.",
   alarm: "Set the alarm time and turn it on or off. The alarm sounds while the menu is open.",
 };
 
@@ -117,6 +124,7 @@ export class SettingsApp implements App {
   private time = 0;
   private osk = new Osk(32, 66);
   private leaving = false;
+  private dsi = false;
 
   // Drafts (committed on OK).
   private dName = "";
@@ -130,6 +138,7 @@ export class SettingsApp implements App {
   private dHour = 0;
   private dMinute = 0;
   private dAlarmOn = false;
+  private dBrightness = 3;
 
   constructor(private mode: SettingsMode = "settings") {
     this.id = mode === "settings" ? "settings" : mode;
@@ -138,6 +147,7 @@ export class SettingsApp implements App {
 
   start(ctx: AppContext) {
     this.ctx = ctx;
+    this.dsi = isDSiModel(useStore.getState().hardware.model);
     this.enter(this.page);
   }
   stop() {}
@@ -179,6 +189,10 @@ export class SettingsApp implements App {
         this.dHour = now.getHours();
         this.dMinute = now.getMinutes();
         break;
+      case "brightness":
+        this.dBrightness = s.brightness;
+        this.focus = this.dBrightness;
+        break;
       case "alarm":
         this.dHour = s.alarm.hour;
         this.dMinute = s.alarm.minute;
@@ -193,6 +207,16 @@ export class SettingsApp implements App {
     if (this.leaving) return;
     this.leaving = true;
     this.ctx.transition(appId, { color: "#fff" });
+  }
+
+  private returnToParent() {
+    const dsiRootIndex = DSI_ROOT_PAGES.findIndex((page) => page === this.page);
+    if (this.dsi && dsiRootIndex >= 0) return this.enter("root", dsiRootIndex);
+    if (["name", "birthday", "color", "message"].includes(this.page)) {
+      this.enter("user", ["name", "birthday", "color", "message"].indexOf(this.page));
+    } else {
+      this.enter("clock", ["alarm", "date", "time"].indexOf(this.page));
+    }
   }
 
   /** Back / Cancel. */
@@ -211,13 +235,8 @@ export class SettingsApp implements App {
         return this.enter("root", 0);
       case "clock":
         return this.enter("root", 1);
-      case "name":
-      case "birthday":
-      case "color":
-      case "message":
-        return this.enter("user", ["name", "birthday", "color", "message"].indexOf(this.page));
       default:
-        return this.enter("clock", ["alarm", "date", "time"].indexOf(this.page));
+        return this.returnToParent();
     }
   }
 
@@ -246,6 +265,9 @@ export class SettingsApp implements App {
       case "time":
         system.setClock(withTime(system.now(), this.dHour, this.dMinute));
         break;
+      case "brightness":
+        system.setBrightness(this.dBrightness);
+        break;
       case "alarm":
         store.setSettings({ alarm: { enabled: this.dAlarmOn, hour: this.dHour, minute: this.dMinute } });
         break;
@@ -260,9 +282,7 @@ export class SettingsApp implements App {
       store.setProfile({ configured: true });
       return this.exitTo("menu");
     }
-    if (["name", "birthday", "color", "message"].includes(this.page))
-      this.enter("user", ["name", "birthday", "color", "message"].indexOf(this.page));
-    else this.enter("clock", ["alarm", "date", "time"].indexOf(this.page));
+    this.returnToParent();
   }
 
   // ---- text input ---------------------------------------------------------
@@ -332,7 +352,7 @@ export class SettingsApp implements App {
 
   private accent() {
     const idx = this.page === "color" ? this.dColor : useStore.getState().profile.color;
-    return FAVORITE_COLORS[idx] ?? FAVORITE_COLORS[0];
+    return this.dsi && this.page !== "color" ? DSI_BLUE : FAVORITE_COLORS[idx] ?? FAVORITE_COLORS[0];
   }
 
   frame(dt: number) {
@@ -346,26 +366,35 @@ export class SettingsApp implements App {
 
   private renderTop(accent: string) {
     const t = this.ctx.screens.top.ctx;
-    gridBg(t, SCREEN_W, SCREEN_H);
-    const fg = onColor(accent);
-    t.fillStyle = accent;
-    t.fillRect(0, 0, SCREEN_W, 18);
-    t.fillStyle = mix(accent, "#000000", 0.25);
-    t.fillRect(0, 18, SCREEN_W, 1);
     const setup = this.mode === "setup";
-    const title = setup ? "Initial Setup" : this.page === "root" ? "Settings" : TITLES[this.page];
-    drawBold(t, title, 6, 3, fg);
+    const rootTitle = this.dsi ? "System Settings" : "Settings";
+    const userTitle = this.dsi ? "Profile" : "User";
+    const title = setup ? "Initial Setup" : this.page === "root" ? rootTitle : this.page === "user" ? userTitle : TITLES[this.page];
+    const fg = this.dsi ? "#ffffff" : onColor(accent);
+    if (this.dsi) {
+      gridBg(t, SCREEN_W, SCREEN_H, "#f0f4f8", "#e8eef3", 8, 21);
+      dsiHeader(t, title);
+    } else {
+      gridBg(t, SCREEN_W, SCREEN_H);
+      t.fillStyle = accent;
+      t.fillRect(0, 0, SCREEN_W, 18);
+      t.fillStyle = mix(accent, "#000000", 0.25);
+      t.fillRect(0, 18, SCREEN_W, 1);
+      drawBold(t, title, 6, 3, fg);
+    }
     if (setup) {
       const n = `${SETUP_STEPS.indexOf(this.page) + 1} / ${SETUP_STEPS.length}`;
       drawText(t, n, SCREEN_W - 6 - measure(n), 3, fg);
     } else if (this.page !== "root" && this.mode === "settings") {
-      const crumb = ["user", "clock"].includes(this.page) ? "Settings" : ["alarm", "date", "time"].includes(this.page) ? "Clock" : "User";
+      const systemPage = ["user", "clock"].includes(this.page) || (this.dsi && DSI_ROOT_PAGES.some((page) => page === this.page));
+      const crumb = systemPage ? rootTitle : ["alarm", "date", "time"].includes(this.page) ? "Clock" : userTitle;
       drawText(t, crumb, SCREEN_W - 6 - measure(crumb), 3, mix(fg, accent, 0.3));
     }
 
     // Help text: for menu pages, describe the focused entry (like the firmware).
     let help = setup ? SETUP_HELP[this.page] ?? HELP[this.page] : HELP[this.page];
-    if (this.page === "root") help = HELP[(["user", "clock"] as Page[])[this.focus] ?? "root"];
+    const focusedRootPage = (this.dsi ? DSI_ROOT_PAGES : ["user", "clock"] as const)[this.focus];
+    if (this.page === "root") help = HELP[focusedRootPage ?? "root"];
     if (this.page === "user") help = HELP[(["name", "birthday", "color", "message"] as Page[])[this.focus] ?? "user"];
     if (this.page === "clock") help = HELP[(["alarm", "date", "time"] as Page[])[this.focus] ?? "clock"];
     panel(t, 8, 26, 240, 46, 4, "#ffffff", "#b4b4b4");
@@ -375,9 +404,15 @@ export class SettingsApp implements App {
 
     // Summary card: the profile, or the console clock.
     panel(t, 8, 80, 240, 104, 4, "#ffffff", "#b4b4b4");
-    const clockSide = ["clock", "date", "time", "alarm"].includes(this.page) || (this.page === "root" && this.focus === 1);
-    if (clockSide) this.drawClockCard(t, accent);
-    else this.drawProfileCard(t, accent);
+    const summaryPage = this.page === "root" ? focusedRootPage : this.page;
+    if (summaryPage === "brightness") {
+      const level = this.page === "brightness" ? this.dBrightness : useStore.getState().settings.brightness;
+      textCenter(t, `Brightness  ${level + 1} / ${BRIGHTNESS_LEVELS}`, 128, 117, INK);
+    } else if (summaryPage && ["clock", "date", "time", "alarm"].includes(summaryPage)) {
+      this.drawClockCard(t, accent);
+    } else {
+      this.drawProfileCard(t, this.dsi && this.page !== "color" ? FAVORITE_COLORS[useStore.getState().profile.color] ?? FAVORITE_COLORS[0] : accent);
+    }
   }
 
   private drawProfileCard(t: CanvasRenderingContext2D, accent: string) {
@@ -415,7 +450,14 @@ export class SettingsApp implements App {
 
   private renderBottom(accent: string) {
     const b = this.ctx.screens.bottom.ctx;
-    gridBg(b, SCREEN_W, SCREEN_H);
+    if (this.dsi) {
+      dsiSilver(b, 0, 0, SCREEN_W, SCREEN_H);
+      dsiSilver(b, 0, 162, SCREEN_W, 30);
+      b.fillStyle = "#aebdc9";
+      b.fillRect(0, 162, SCREEN_W, 1);
+    } else {
+      gridBg(b, SCREEN_W, SCREEN_H);
+    }
     this.buttons.forEach((btn, i) => btn.draw(b, btn.nav !== false && i === this.focus, btn === this.pressed));
     if (this.page === "name" || this.page === "message") this.drawTextPage(b, accent);
     if (this.fields().length) this.drawFields(b, accent);
@@ -435,6 +477,13 @@ export class SettingsApp implements App {
       nav: false,
       draw: (c, _f, pressed) => {
         rrectFill(c, rect.x + 1, rect.y + 2, rect.w, rect.h, 5, "#d8d8d8");
+        if (this.dsi) {
+          const primary = rect === RIGHT_BTN;
+          const fill = primary ? DSI_BLUE : "#f5f8fb";
+          panel(c, rect.x, rect.y, rect.w, rect.h, 7, pressed ? mix(fill, "#a3b4c4", 0.4) : fill, "#899cae");
+          textCenter(c, label, rect.x + rect.w / 2, rect.y + 5, primary ? "#ffffff" : INK);
+          return;
+        }
         panel(c, rect.x, rect.y, rect.w, rect.h, 5, pressed ? mix(accent, "#ffffff", 0.6) : "#fdfdfd", BORDER);
         textCenter(c, label, rect.x + rect.w / 2, rect.y + 5, INK);
       },
@@ -455,6 +504,16 @@ export class SettingsApp implements App {
       rect,
       act,
       draw: (c, focused, pressed) => {
+        if (this.dsi) {
+          const fill = pressed ? "#bdd5e9" : focused ? "#dcebf6" : "#f7fafc";
+          panel(c, rect.x, rect.y, rect.w, rect.h, 6, fill, focused ? DSI_BLUE : "#a5b5c4", focused ? 2 : 1);
+          const cy = rect.y + Math.floor((rect.h - 12) / 2);
+          icon(c, rect.x + 9, rect.y + Math.floor((rect.h - 18) / 2));
+          drawText(c, label, rect.x + 35, cy, INK);
+          if (value) drawText(c, value, rect.x + rect.w - 18 - measure(value), cy, "#526779");
+          arrowRight(c, rect.x + rect.w - 11, rect.y + Math.floor(rect.h / 2), "#59778f", 4);
+          return;
+        }
         rrectFill(c, rect.x + 1, rect.y + 2, rect.w, rect.h, 6, "#d8d8d8");
         panel(c, rect.x, rect.y, rect.w, rect.h, 6, pressed ? mix(accent, "#ffffff", 0.7) : "#fdfdfd", focused ? this.pulse(accent) : BORDER, focused ? 2 : 1);
         if (rect.h > 50) {
@@ -485,6 +544,18 @@ export class SettingsApp implements App {
     };
     switch (this.page) {
       case "root":
+        if (this.dsi) {
+          const icons = [
+            ic(iconUser), textIcon("D"), ic(iconClock),
+            (c: CanvasRenderingContext2D, x: number, y: number) => iconAlarm(c, x, y, accent, s.alarm.enabled),
+            (c: CanvasRenderingContext2D, x: number, y: number) => iconBrightness(c, x, y, accent, s.brightness),
+          ];
+          DSI_ROOT_PAGES.forEach((pg, i) => {
+            const rect = { x: 15, y: 8 + i * 30, w: 226, h: 26 };
+            out.push(this.tile(rect, pg === "user" ? "Profile" : TITLES[pg], icons[i], go(pg), accent));
+          });
+          break;
+        }
         out.push(this.tile({ x: 24, y: 40, w: 100, h: 84 }, "User", ic(iconUser), go("user"), accent));
         out.push(this.tile({ x: 132, y: 40, w: 100, h: 84 }, "Clock", ic(iconClock), go("clock"), accent));
         break;
@@ -507,6 +578,15 @@ export class SettingsApp implements App {
         rows.forEach(([label, pg, icon, value], i) => out.push(this.tile({ x: 16, y: 16 + i * 46, w: 224, h: 38 }, label, icon, go(pg), accent, value)));
         break;
       }
+      case "brightness":
+        for (let level = 0; level < BRIGHTNESS_LEVELS; level++) {
+          const rect = { x: 24, y: 12 + level * 36, w: 208, h: 31 };
+          out.push(this.tile(rect, `Level ${level + 1}`, (c, x, y) => iconBrightness(c, x, y, accent, level), () => {
+            this.dBrightness = level;
+            this.focus = level;
+          }, accent));
+        }
+        break;
       case "color":
         FAVORITE_COLORS.forEach((col, i) => {
           const rect = { x: 39 + (i % 4) * 46, y: 14 + Math.floor(i / 4) * 36, w: 40, h: 30 };
@@ -760,6 +840,7 @@ export class SettingsApp implements App {
     if (next !== this.focus && this.buttons[next]?.nav !== false) {
       this.focus = next;
       if (this.page === "color") this.dColor = next;
+      if (this.page === "brightness") this.dBrightness = next;
       this.ctx.sound("tap");
     }
   }

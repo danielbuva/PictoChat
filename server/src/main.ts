@@ -25,6 +25,7 @@ const STATIC_DIR = resolve(env.STATIC_DIR ?? join(here, "../../client/dist"));
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript",
+  ".mjs": "text/javascript",
   ".css": "text/css",
   ".json": "application/json",
   ".png": "image/png",
@@ -37,6 +38,37 @@ const MIME: Record<string, string> = {
   ".wav": "audio/wav",
   ".webmanifest": "application/manifest+json",
 };
+
+const PRECOMPRESSED = [
+  { encoding: "br", suffix: ".br" },
+  { encoding: "gzip", suffix: ".gz" },
+] as const;
+
+function negotiateAsset(file: string, acceptEncoding: string | undefined) {
+  const weights = new Map<string, number>();
+  for (const value of acceptEncoding?.toLowerCase().split(",") ?? []) {
+    const [encoding, ...params] = value.split(";").map((part) => part.trim());
+    if (!encoding) continue;
+    const q = params.find((param) => /^q\s*=/.test(param))?.replace(/^q\s*=\s*/, "");
+    const weight = q === undefined ? 1 : /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/.test(q) ? Number(q) : 0;
+    weights.set(encoding, Math.max(weight, weights.get(encoding) ?? 0));
+  }
+  const wildcard = weights.get("*");
+  const identity = weights.get("identity") ?? (wildcard === 0 ? 0 : undefined);
+
+  // Prefer Brotli on ties. An implicit identity coding remains the fallback.
+  const candidates = PRECOMPRESSED.map((candidate) => ({
+    ...candidate, weight: weights.get(candidate.encoding) ?? wildcard ?? 0,
+  })).sort((a, b) => b.weight - a.weight);
+  for (const { encoding, suffix, weight } of candidates) {
+    if (weight <= 0 || weight < (identity ?? 0)) continue;
+    const path = file + suffix;
+    const stat = statSync(path, { throwIfNoEntry: false });
+    if (stat && !stat.isDirectory()) return { path, encoding, size: stat.size };
+  }
+  if (identity === 0) return null;
+  return { path: file, encoding: undefined, size: statSync(file).size };
+}
 
 const hub = new Hub({
   maxSessions: int(env.MAX_SESSIONS, 2000),
@@ -72,9 +104,17 @@ const http = createServer((req, res) => {
       res.writeHead(404).end("client not built");
       return;
     }
+    const asset = negotiateAsset(file, req.headers?.["accept-encoding"]);
+    if (!asset) {
+      res.writeHead(406, { vary: "Accept-Encoding" }).end();
+      return;
+    }
     const ext = extname(file);
     res.writeHead(200, {
       "content-type": MIME[ext] ?? "application/octet-stream",
+      "content-length": asset.size,
+      "vary": "Accept-Encoding",
+      ...(asset.encoding && { "content-encoding": asset.encoding }),
       "cache-control": file.includes(`${sep}assets${sep}`) ? "public, max-age=31536000, immutable" : "no-cache",
       "x-content-type-options": "nosniff",
       // The session code lives in the URL: never leak it to other sites.
@@ -84,7 +124,7 @@ const http = createServer((req, res) => {
       res.end();
       return;
     }
-    pipeline(createReadStream(file), res, () => {});
+    pipeline(createReadStream(asset.path), res, () => {});
   } catch (e) {
     console.error("http error", e);
     if (!res.headersSent) res.writeHead(500);

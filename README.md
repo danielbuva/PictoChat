@@ -1,28 +1,98 @@
-# PictoChat — browser fan recreation
+# PictoChat — a dual-screen handheld in your browser
 
-An interactive 3D dual-screen handheld in the browser, with a faithful recreation of its picture-chat app and real-time multiplayer.
+Open the lid, slide the power switch, pick your favourite colour, and draw to your friends in Chat Room A — on a 3D handheld you can turn over in your hands, in real time, from any browser.
 
-> Unofficial, independently developed fan project. Not affiliated with, endorsed by, or connected to Nintendo. "Nintendo DS" and "PictoChat" are trademarks of their owner and are used descriptively.
+![The 3D console in play view](docs/media/hero.png)
 
-## Develop
+> **Unofficial fan recreation.** Independently developed; not affiliated with, endorsed by, or connected to Nintendo. "Nintendo DS", "DSi" and "PictoChat" are trademarks of their owner and are used only to describe what this project recreates. No Nintendo code, firmware, fonts, sounds, logos or extracted 3D assets are used — every model, glyph and sound here is original.
+
+## What it is
+
+- **A physical object, not a web page.** Four procedurally modelled consoles — original DS, DS Lite, DSi, DSi XL — with a hinge you drag open, buttons that travel, a D-pad that rocks, power and volume sliders, indicator LEDs that pulse in sleep, a stylus, and charms that swing on their cords.
+- **The system software you remember.** Warning screen, first-boot setup, the DS Lite menu with its analog clock and calendar, settings for nickname, message, favourite colour, birthday, date/time, alarm and brightness; closing the lid puts the console to sleep.
+- **PictoChat, faithfully.** Rooms A–D, 16 people each, the ruled message box with your name tag, thin/thick pen and eraser, four keyboard pages with drag-and-drop characters, scrolling history, COPY to remix anyone's drawing, join/leave banners, and the DSi rainbow pen on DSi models. See the [parity matrix](docs/PARITY.md).
+- **Real multiplayer.** Share the invite link; anyone with it lands in the same four rooms. Messages are ink bitmaps, so a drawing is byte-identical on every device.
+
+| | |
+| --- | --- |
+| ![DS Lite menu with clock and calendar](docs/media/menu.png) | ![DSi XL with the DSi-style icon menu](docs/media/dsi-menu.png) |
+| ![Original DS in Platinum Silver](docs/media/original-ds.png) | ![Charms and a strap resting beside the console](docs/media/charms.png) |
+
+<p align="center"><img src="docs/media/phone-flat.png" width="260" alt="Flat view on a phone"></p>
+
+## Run it locally
+
+Requires Node 20+.
 
 ```bash
 npm install
-npm run dev        # server :8787 + client :5173 (proxied /ws)
-npm test           # unit tests
-npm run test:e2e   # real-browser multiplayer tests (Chromium + WebKit)
+npm run dev
 ```
 
-Open http://localhost:5173 in two browsers with the same `?s=CODE` to chat.
+Open <http://localhost:5173>. The URL gains a `?s=CODE` invite code — open the same URL in a second browser (or a private window) to chat with yourself. On another device on your network, use `npm run dev -- --host` and your machine's LAN address.
 
-## Layout
+Production build, served by the real server on one port:
 
-| Path | Concern |
-| --- | --- |
-| `shared/` | Protocol types, validation, message bitmap codec, constants |
-| `server/` | Node WebSocket server: sessions → 4 rooms → seats, rate limits, resume |
-| `client/src/hardware` | 3D console models and scene (Three.js / React Three Fiber) |
-| `client/src/screens` | 256×192 canvas-backed screens and pixel font |
-| `client/src/os` | Virtual console: power, sleep, input routing, system apps |
-| `client/src/apps/pictochat` | PictoChat: rooms, composer, keyboard, log, networking |
-| `client/src/input` | Pointer→screen mapping, keyboard, gamepad |
+```bash
+npm run build && npm start   # http://localhost:8787
+```
+
+### Controls
+
+| Console | Keyboard | Gamepad |
+| --- | --- | --- |
+| Touch screen | mouse / touch / pen on the bottom screen | — |
+| D-pad | arrow keys | D-pad / left stick |
+| A / B / X / Y | X / Z / S / A | right face buttons (DS layout) |
+| L / R | Q / W | shoulders |
+| Start / Select | Enter / Right Shift | Start / Select |
+
+While composing in PictoChat the physical keyboard types into the message box (Enter sends; leave with the Exit button on the touch screen). **Inspect** lets you orbit and zoom; touching the screen never moves the camera. **Flat view** shows both screens large and flat — for small phones, accessibility, or devices without WebGL.
+
+## Tests
+
+```bash
+npm test           # 190+ unit tests: codec, protocol fuzzing, hub, OS logic, accessory physics
+npm run test:e2e   # Playwright, Chromium + WebKit, against the production build
+```
+
+The end-to-end suite drives real browsers: two users exchanging a drawing drawn with real pointer events (and comparing rendered pixels), simultaneous sends from three browsers, a full room turning away a 17th real browser, going offline and resuming the seat with missed messages replayed, room switching, malicious frames from a browser, and muting from the people panel.
+
+## How it works
+
+```
+shared/   protocol types + validation, ink-bitmap codec, constants
+server/   one Node process: static files + WebSocket hub (sessions → rooms A–D → 16 seats)
+client/
+  hardware/   procedural 3D consoles, accessories, camera rig (Three.js via React Three Fiber)
+  screens/    two 256×192 canvases + hand-authored bitmap font
+  os/         virtual console: power, sleep, input routing, boot/menu/settings apps
+  apps/pictochat/   rooms, composer, keyboard, history, networking client
+  input/      pointer→screen mapping, keyboard, gamepad
+```
+
+- [Architecture](docs/ARCHITECTURE.md) — data flow, message format, why WebSockets and one process
+- [Networking](docs/NETWORKING.md) — ordering, de-duplication, resume, limits, safety, public-session plan
+- [Performance](docs/PERFORMANCE.md) — measured load size, frame time, pen-to-ink and message latency
+- [Case study](docs/CASE_STUDY.md) — the most interesting engineering problems
+- [Parity matrix](docs/PARITY.md) · [Backlog](docs/BACKLOG.md)
+
+## Privacy and safety
+
+- No accounts, no analytics. Your profile and console customisation live in your browser's local storage.
+- Sessions are private: only people with the invite link can join. There are no public rooms (see the [public-session plan](docs/NETWORKING.md) for what would be required first).
+- Chat history is ephemeral and in memory only; the server keeps a short replay buffer so a dropped connection can catch up, then forgets.
+- **Not end-to-end encrypted.** Traffic is protected by TLS when served over HTTPS, but the server can see messages.
+- Mute and Report live in a small panel outside the console (the original had neither). Reports are logged on the server without IP addresses.
+
+## Known limitations
+
+- Software rendering (no GPU) makes the 3D view slow; flat view is the fallback.
+- No Japanese kana keyboard page; tapping a member doesn't show their personal message yet.
+- DSi-only PictoChat details beyond the rainbow pen (e.g. DSi-specific sounds) aren't implemented.
+- Some physical-button mappings inside PictoChat are best guesses, marked as such in the parity matrix.
+- Not deployed publicly yet; a Dockerfile and `fly.toml` are included.
+
+## Credits
+
+Built as an independent engineering project. All 3D geometry, pixel glyphs, UI sprites, charms, stickers and sound effects are original and generated in code. Hardware dimensions and behaviour were taken from public instruction manuals and specifications; sources are cited in [the parity matrix](docs/PARITY.md).
