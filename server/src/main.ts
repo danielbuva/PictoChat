@@ -1,10 +1,11 @@
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
+import { pipeline } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { WebSocketServer, type WebSocket } from "ws";
 import { MAX_FRAME_BYTES } from "@pictochat/shared";
-import { CLOSE, Hub } from "./hub";
+import { CLOSE, Hub, MAX_REPLAY_BYTES } from "./hub";
 import { IpLimiter, clientIp, parseTrustProxy } from "./ip";
 
 const env = process.env;
@@ -40,6 +41,7 @@ const MIME: Record<string, string> = {
 const hub = new Hub({
   maxSessions: int(env.MAX_SESSIONS, 2000),
   maxSeats: int(env.MAX_SEATS, 4000),
+  maxReplayBytes: int(env.MAX_REPLAY_BYTES, MAX_REPLAY_BYTES),
 });
 
 const http = createServer((req, res) => {
@@ -82,9 +84,7 @@ const http = createServer((req, res) => {
       res.end();
       return;
     }
-    createReadStream(file)
-      .on("error", () => res.destroy())
-      .pipe(res);
+    pipeline(createReadStream(file), res, () => {});
   } catch (e) {
     console.error("http error", e);
     if (!res.headersSent) res.writeHead(500);
@@ -104,6 +104,8 @@ const perIp = new IpLimiter(MAX_CONN_PER_IP);
 const alive = new WeakMap<WebSocket, boolean>();
 
 wss.on("connection", (ws, req) => {
+  // ws handles closing on protocol errors, including during a close handshake.
+  ws.on("error", () => {});
   const ip = clientIp(req, TRUST_PROXY);
   if (wss.clients.size > MAX_CONNECTIONS) {
     ws.close(CLOSE.TRY_AGAIN, "server busy");
@@ -115,9 +117,6 @@ wss.on("connection", (ws, req) => {
   }
   alive.set(ws, true);
   ws.on("pong", () => alive.set(ws, true));
-  // `ws` closes the socket itself on protocol errors (e.g. 1009 for oversized
-  // frames); a listener is still required so the error isn't unhandled.
-  ws.on("error", () => {});
 
   const conn = hub.connect({
     send: (m) => {

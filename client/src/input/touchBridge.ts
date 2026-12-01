@@ -83,23 +83,48 @@ export function attachTouchBridge(opts: {
     }
   };
 
-  const onUp = (e: PointerEvent) => {
+  const finish = (e: PointerEvent) => {
     if (e.pointerId !== activeId) return;
     e.stopImmediatePropagation();
-    const p = toScreen(e.clientX, e.clientY, false) ?? { x: -1, y: -1 };
-    system.touch({ phase: "up", x: p.x, y: p.y });
+    const p = e.type === "pointerup" ? toScreen(e.clientX, e.clientY, false) : null;
+    system.touch(p ? { phase: "up", ...p } : { phase: "cancel", x: -1, y: -1 });
     activeId = null;
     if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
   };
 
   canvas.addEventListener("pointerdown", onDown, { capture: true });
   canvas.addEventListener("pointermove", onMove, { capture: true });
-  canvas.addEventListener("pointerup", onUp, { capture: true });
-  canvas.addEventListener("pointercancel", onUp, { capture: true });
+  canvas.addEventListener("pointerup", finish, { capture: true });
+  canvas.addEventListener("pointercancel", finish, { capture: true });
+  canvas.addEventListener("lostpointercapture", finish, { capture: true });
   return () => {
+    if (activeId !== null) {
+      const id = activeId;
+      activeId = null;
+      system.touch({ phase: "cancel", x: -1, y: -1 });
+      if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+    }
     canvas.removeEventListener("pointerdown", onDown, { capture: true });
     canvas.removeEventListener("pointermove", onMove, { capture: true });
-    canvas.removeEventListener("pointerup", onUp, { capture: true });
-    canvas.removeEventListener("pointercancel", onUp, { capture: true });
+    canvas.removeEventListener("pointerup", finish, { capture: true });
+    canvas.removeEventListener("pointercancel", finish, { capture: true });
+    canvas.removeEventListener("lostpointercapture", finish, { capture: true });
   };
+}
+
+/** Cancel before the flat view's shared release handler clears its pointer. */
+export function attachFlatTouchCancellation(win: Window, system: System) {
+  let pointer: { target: HTMLCanvasElement; id: number } | null = null;
+  win.addEventListener("pointerdown", (e) => {
+    const target = e.target;
+    if (!(target instanceof HTMLCanvasElement) || !target.matches(".flat-screen.touch")) return;
+    if (target !== pointer?.target) pointer = { target, id: e.pointerId };
+  }, true);
+  const finish = (e: PointerEvent) => {
+    if (pointer?.target !== e.target || pointer.id !== e.pointerId) return;
+    pointer = null;
+    if (e.type === "pointercancel") system.touch({ phase: "cancel", x: -1, y: -1 });
+  };
+  win.addEventListener("pointerup", finish, true);
+  win.addEventListener("pointercancel", finish, true);
 }

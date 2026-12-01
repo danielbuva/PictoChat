@@ -37,6 +37,7 @@ import { getNet } from "./session";
 import type { NetEvent } from "./net";
 import {
   PAL,
+  InkCanvas,
   button,
   drawMessage,
   frame,
@@ -119,7 +120,9 @@ export class PictoChatApp implements App {
   readonly id = "pictochat";
   private ctx!: AppContext;
   private mode: "rooms" | "chat" = "rooms";
+  private chatRoom: number | null = null;
   private composer = new Composer();
+  private composerInk: InkCanvas | null = null;
   private kbMode: KeyboardMode = "roman";
   private shift = false;
   private caps = false;
@@ -173,7 +176,9 @@ export class PictoChatApp implements App {
   }
 
   private enterChat(room: number) {
+    this.cancelTouch();
     this.mode = "chat";
+    this.chatRoom = room;
     this.log = [];
     this.scroll = 0;
     this.animY = 0;
@@ -195,9 +200,11 @@ export class PictoChatApp implements App {
     const room = this.net.room ?? 0;
     switch (e.t) {
       case "joined":
-        if (this.mode !== "chat") {
+        if (this.mode !== "chat" || this.chatRoom !== e.room) {
           this.ctx.sound("join");
           this.enterChat(e.room);
+        } else {
+          this.composer.setNameTag(nameTagWidth(this.me().nickname) + 1);
         }
         break;
       case "full":
@@ -205,7 +212,12 @@ export class PictoChatApp implements App {
         this.flash("This chat room is full.");
         break;
       case "left":
+        this.cancelTouch();
         this.mode = "rooms";
+        this.chatRoom = null;
+        break;
+      case "member_update":
+        if (e.member.id === this.net.me?.id) this.composer.setNameTag(nameTagWidth(e.member.nickname) + 1);
         break;
       case "member_join":
         if (this.mode !== "chat") break;
@@ -239,7 +251,16 @@ export class PictoChatApp implements App {
 
   // ---- input ---------------------------------------------------------------
 
+  cancelTouch() {
+    this.composer.strokeEnd();
+    this.drawing = false;
+    this.drag = null;
+    this.pressed = null;
+    this.dirty = true;
+  }
+
   touch(e: TouchEvent) {
+    if (e.phase === "cancel") return this.cancelTouch();
     const { x, y } = e;
     if (this.mode === "rooms") return this.touchRooms(e);
 
@@ -432,7 +453,10 @@ export class PictoChatApp implements App {
       return;
     }
     const bmp = trimToLines(c.snapshot());
-    this.net.send(bmp.w, bmp.h, encodeBitmap(bmp));
+    if (!this.net.send(bmp.w, bmp.h, encodeBitmap(bmp))) {
+      this.ctx.sound("error");
+      return;
+    }
     this.ctx.sound("send");
     this.scroll = 0;
     c.clear();
@@ -481,9 +505,8 @@ export class PictoChatApp implements App {
     if (this.mode === "chat") {
       this.net.leave();
       this.mode = "rooms";
-      this.drag = null;
-      this.drawing = false;
-      this.dirty = true;
+      this.chatRoom = null;
+      this.cancelTouch();
     } else {
       this.ctx.launch("menu");
     }
@@ -741,7 +764,12 @@ export class PictoChatApp implements App {
 
     // Composition box.
     const me = this.me();
-    drawMessage(c, BOX.x, BOX.y, me, comp.bitmap, true);
+    this.composerInk ??= new InkCanvas(comp.bitmap.w, comp.bitmap.h);
+    if (comp.inkDirty) {
+      this.composerInk.update(comp.bitmap);
+      comp.inkDirty = false;
+    }
+    drawMessage(c, BOX.x, BOX.y, me, comp.bitmap, this.composerInk.canvas);
     if (this.blink && !this.drawing && !this.drag?.out) {
       c.fillStyle = PAL.teal;
       c.fillRect(BOX.x + 1 + comp.cursorX - 1, BOX.y + 1 + comp.cursorLine * COMPOSE_LINE_H + 2, 1, 12);

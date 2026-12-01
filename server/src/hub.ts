@@ -37,6 +37,8 @@ interface Seat {
   resume: string;
   session: Session;
   room: number | null;
+  joinedAtSeq: number;
+  awaitingReplay: boolean;
   socket: Socket | null;
   /** Timer that frees the seat after a disconnect grace period. */
   graceTimer: ReturnType<typeof setTimeout> | null;
@@ -65,6 +67,10 @@ interface Session {
 const newId = (bytes = 9) => randomBytes(bytes).toString("base64url");
 
 const RECENT_IDS_PER_SESSION = 512;
+export const MAX_REPLAY_BYTES = 16 * 1024 * 1024;
+
+/** Account conservatively for UTF-16 payloads and per-entry metadata. */
+const replaySize = (msg: ChatMessage) => msg.data.length * 2 + 256;
 
 export interface HubOptions {
   graceMs?: number;
@@ -75,6 +81,7 @@ export interface HubOptions {
   maxSessions?: number;
   maxSeats?: number;
   maxSeatsPerSession?: number;
+  maxReplayBytes?: number;
   /** Invalid / over-limit frames tolerated per connection before it is closed. */
   maxStrikes?: number;
   /** Control-frame token bucket (all frames, including pings). */
@@ -123,6 +130,9 @@ export class Hub {
   private sessions = new Map<string, Session>();
   private byResume = new Map<string, Seat>();
   private seatCount = 0;
+  private replayBytes = 0;
+  /** Insertion order gives us the oldest buffered message across all sessions. */
+  private replayRooms = new Map<ChatMessage, Room>();
   private graceMs: number;
   private now: () => number;
   private opts: Required<Omit<HubOptions, "graceMs" | "now">>;
@@ -135,6 +145,7 @@ export class Hub {
       maxSessions: opts.maxSessions ?? 2_000,
       maxSeats: opts.maxSeats ?? 4_000,
       maxSeatsPerSession: opts.maxSeatsPerSession ?? ROOM_COUNT * ROOM_CAPACITY + 32,
+      maxReplayBytes: Math.max(0, opts.maxReplayBytes ?? MAX_REPLAY_BYTES),
       maxStrikes: opts.maxStrikes ?? 10,
       frameBurst: opts.frameBurst ?? 40,
       framesPerSecond: opts.framesPerSecond ?? 4,
@@ -144,7 +155,7 @@ export class Hub {
   }
 
   stats() {
-    return { sessions: this.sessions.size, seats: this.seatCount };
+    return { sessions: this.sessions.size, seats: this.seatCount, replayBytes: this.replayBytes };
   }
 
   /** Bind a freshly-connected socket. Returns a handler for its frames and close. */
@@ -225,6 +236,7 @@ export class Hub {
       prior.graceTimer = null;
       const old = prior.socket;
       prior.socket = socket;
+      prior.awaitingReplay = prior.room !== null;
       if (old && old !== socket) old.close(CLOSE.REPLACED, "replaced");
       socket.send({
         t: "welcome",
@@ -254,6 +266,8 @@ export class Hub {
       resume: newId(18),
       session,
       room: null,
+      joinedAtSeq: 0,
+      awaitingReplay: false,
       socket,
       graceTimer: null,
       sendTimes: [],
@@ -295,7 +309,9 @@ export class Hub {
   }
 
   private toRoom(s: Session, room: number, msg: ServerMsg, except?: Seat) {
-    for (const seat of s.rooms[room].seats) if (seat !== except) seat.socket?.send(msg);
+    for (const seat of s.rooms[room].seats) {
+      if (seat !== except && !seat.awaitingReplay) seat.socket?.send(msg);
+    }
   }
 
   private join(seat: Seat, roomIdx: number, since?: number) {
@@ -304,7 +320,11 @@ export class Hub {
     if (seat.room === roomIdx) {
       // Resume path: re-send room state and any messages missed while away.
       seat.socket?.send({ t: "joined", room: roomIdx, members: [...room.seats].map((x) => x.member), seq: room.seq });
-      if (since !== undefined) for (const m of room.replay) if (m.seq > since) seat.socket?.send({ t: "message", msg: m });
+      if (since !== undefined) {
+        const floor = Math.max(since, seat.joinedAtSeq);
+        for (const m of room.replay) if (m.seq > floor) seat.socket?.send({ t: "message", msg: m });
+      }
+      seat.awaitingReplay = false;
       return;
     }
     if (room.seats.size >= ROOM_CAPACITY) {
@@ -314,6 +334,7 @@ export class Hub {
     if (seat.room !== null) this.leave(seat, false);
     room.seats.add(seat);
     seat.room = roomIdx;
+    seat.joinedAtSeq = room.seq;
     seat.socket?.send({ t: "joined", room: roomIdx, members: [...room.seats].map((x) => x.member), seq: room.seq });
     this.toRoom(s, roomIdx, { t: "member_join", room: roomIdx, member: seat.member }, seat);
     this.broadcastCounts(s);
@@ -323,8 +344,14 @@ export class Hub {
     if (seat.room === null) return;
     const s = seat.session;
     const roomIdx = seat.room;
-    s.rooms[roomIdx].seats.delete(seat);
+    const room = s.rooms[roomIdx];
+    room.seats.delete(seat);
+    if (room.seats.size === 0) {
+      for (const msg of room.replay) this.releaseReplay(msg);
+      room.replay.length = 0;
+    }
     seat.room = null;
+    seat.awaitingReplay = false;
     this.toRoom(s, roomIdx, { t: "member_leave", room: roomIdx, member: seat.member });
     if (notifySelf) seat.socket?.send({ t: "left", room: roomIdx });
     this.broadcastCounts(s);
@@ -344,7 +371,9 @@ export class Hub {
       seat.socket?.send({ t: "ack", id: msg.id, seq: dup });
       return;
     }
-    if (seat.room === null) return this.err(seat.socket, "not_in_room", "join a room first", msg.id);
+    if (seat.room === null || seat.awaitingReplay) {
+      return this.err(seat.socket, "not_in_room", "join a room first", msg.id);
+    }
     const t = this.now();
     seat.sendTimes = seat.sendTimes.filter((x) => t - x < RATE_LIMIT_WINDOW_MS);
     if (seat.sendTimes.length >= RATE_LIMIT_MESSAGES) {
@@ -363,12 +392,24 @@ export class Hub {
       ts: t,
     };
     room.replay.push(chat);
-    if (room.replay.length > ROOM_REPLAY_BUFFER) room.replay.shift();
+    this.replayRooms.set(chat, room);
+    this.replayBytes += replaySize(chat);
+    if (room.replay.length > ROOM_REPLAY_BUFFER) this.releaseReplay(room.replay.shift()!);
+    while (this.replayBytes > this.opts.maxReplayBytes) {
+      const [oldest, oldestRoom] = this.replayRooms.entries().next().value!;
+      oldestRoom.replay.shift();
+      this.releaseReplay(oldest);
+    }
     s.recentIds.set(msg.id, chat.seq);
     if (s.recentIds.size > RECENT_IDS_PER_SESSION) s.recentIds.delete(s.recentIds.keys().next().value!);
     // Everyone (including the sender) receives the canonical message in seq order.
     this.toRoom(s, seat.room, { t: "message", msg: chat });
     seat.socket?.send({ t: "ack", id: msg.id, seq: chat.seq });
+  }
+
+  private releaseReplay(msg: ChatMessage) {
+    this.replayRooms.delete(msg);
+    this.replayBytes -= replaySize(msg);
   }
 
   /**
@@ -381,20 +422,21 @@ export class Hub {
     if (seat.reportTimes.length >= this.opts.reportsPerMinute) {
       return this.err(seat.socket, "rate_limited", "too many reports");
     }
-    let target: Seat | undefined;
-    for (const x of seat.session.seats) if (x.member.id === memberId) target = x;
-    // Allow reporting the author of a message still in the replay buffer even if they left.
-    let nickname = target?.member.nickname;
-    let room = target?.room ?? seat.room;
-    if (!target && seq !== undefined && seat.room !== null) {
-      const m = seat.session.rooms[seat.room].replay.find((x) => x.seq === seq && x.from.id === memberId);
-      if (m) {
-        nickname = m.from.nickname;
-        room = m.room;
-      }
-    }
-    if (nickname === undefined || memberId === seat.member.id) {
-      return this.err(seat.socket, "bad_request", "unknown member");
+    if (memberId === seat.member.id) return this.err(seat.socket, "bad_request", "unknown member");
+    let nickname: string;
+    let room: number | null;
+    if (seq === undefined) {
+      const target = [...seat.session.seats].find((x) => x.member.id === memberId);
+      if (!target) return this.err(seat.socket, "bad_request", "unknown member");
+      nickname = target.member.nickname;
+      room = target.room ?? seat.room;
+    } else {
+      const msg = seat.room === null || seq <= seat.joinedAtSeq
+        ? undefined
+        : seat.session.rooms[seat.room].replay.find((x) => x.seq === seq && x.from.id === memberId);
+      if (!msg) return this.err(seat.socket, "bad_request", "unknown drawing");
+      nickname = msg.from.nickname;
+      room = msg.room;
     }
     seat.reportTimes.push(t);
     this.opts.log(

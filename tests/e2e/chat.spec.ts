@@ -54,7 +54,8 @@ test("two independent browsers exchange a drawing in the same room", async ({ br
       const c: HTMLCanvasElement = (window as any).__pictochat.system.screens.top.canvas;
       return Array.from(c.getContext("2d")!.getImageData(15, 150, 228, 40).data).join(",");
     });
-  expect(await msgPixels(alice)).toBe(await msgPixels(bob));
+  // Rendering happens on the next animation frame after delivery; wait for both to settle.
+  await expect.poll(async () => (await msgPixels(alice)) === (await msgPixels(bob)), { timeout: 5000 }).toBe(true);
   void topHash;
 });
 

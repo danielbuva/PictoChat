@@ -27,10 +27,15 @@ A **seat** is one member: server-assigned `id`, nickname, colour, a secret
    same room) and nobody else sees a leave/join.
 3. Client stores the resume token in `sessionStorage` (per tab, per session).
 4. `join {room, since?}` → `joined {members, seq}` or `full`. Joining the room
-   you are already in with `since` replays every buffered message with
-   `seq > since`.
+   you are already in with `since` replays buffered messages newer than both
+   the cursor and the sequence at which the seat entered the room. A replacement
+   socket starts receiving live messages after its replay finishes.
 5. On disconnect the seat waits 15 s; then it is evicted (`member_leave`,
-   `counts`). A session with no seats left is deleted.
+   `counts`). A room with no remaining seats releases its replay history. A
+   session with no seats left is deleted.
+6. Console power-off sends `leave` when connected, closes the connection and
+   clears its resume token. If disconnected, normal grace expiry frees the
+   seat. Reopening PictoChat starts a fresh connection.
 
 ### Client resilience (`ChatNet`)
 
@@ -48,11 +53,13 @@ A **seat** is one member: server-assigned `id`, nickname, colour, a secret
   `join {since: lastSeq}` and the replay fills the gap. If the seat was lost,
   it re-joins the wanted room as a new member. If the user left or switched
   rooms while offline, that intent wins.
-- **Pending sends** are kept until `ack` (or an error naming the id) and
-  re-sent after every reconnect, after the `join`. The server de-duplicates by
-  message id **per session** (last 512 ids), so a retry is acknowledged with
-  the original `seq` and never re-broadcast, even when it comes from a new
-  seat.
+- **Pending sends** are bound to the room they were composed in and wait for
+  its `joined` acknowledgement before sending. Switching rooms holds that
+  room's queued drawings until you return. Leaving to the lobby clears the
+  queue. The client paces sends to the server's six-per-ten-second window
+  and retries rate-limited drawings after a cooldown. The server
+  de-duplicates by message id per session (last 512 ids), so a retry from
+  any seat gets the original `seq` without rebroadcasting the drawing.
 - **Ordering / de-dup**: the client drops messages with `seq ≤ lastSeq` or an
   already-seen `(from, id)`. If the server's `seq` goes backwards (session
   recreated after a restart) the ordering state is reset.
@@ -72,6 +79,7 @@ A **seat** is one member: server-assigned `id`, nickname, colour, a secret
 | Messages | 6 per 10 s per seat | `error rate_limited` with the message id |
 | Reports | 5 per minute per seat | `error rate_limited` |
 | Room capacity | 16 | `full` |
+| Replay history | 64 messages per room and 16 MiB estimated across the process (`MAX_REPLAY_BYTES`) | Oldest buffered drawings evicted |
 | Seats per session | 96 | `error busy`, close 1013 |
 | Global seats / sessions / sockets | 4000 / 2000 / 5000 (env) | `error busy` / close 1013 |
 | Connections per IP | 12 (env), loopback exempt | Close 1008 |
@@ -99,9 +107,10 @@ exempt so local development and same-host reverse proxies are not capped
   for the tab's lifetime and nobody else is told. Member ids are per seat:
   someone who comes back as a new seat after the grace period is not muted.
 - **Report**: `ChatNet.report(memberId, seq?)` sends
-  `{t:"report", member, seq?}`. The server checks the member exists in the
-  session (or authored `seq` in the replay buffer), rate-limits, and writes one
-  line to stdout:
+  `{t:"report", member, seq?}`. A member-only report looks up the member in
+  the session. A drawing report matches the sequence and author in the
+  reporter's current room history and logs the author's profile from the
+  time they sent it. Both are rate-limited and write one line to stdout:
   `[report] {"at":…,"session":"ABC123","room":0,"reported":"<id>","nickname":"…","seq":17,"reporter":"<id>"}`.
   No IP address or other PII is logged; the message content is not stored.
   The reporter gets `{t:"reported", member}`.

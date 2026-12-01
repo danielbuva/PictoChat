@@ -1,0 +1,132 @@
+import { useFrame } from "@react-three/fiber";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import * as THREE from "three";
+import { canvasTexture } from "../geometry";
+import { NO_RAYCAST } from "./parts";
+
+type Point = [number, number, number];
+
+export function FacePrint({ text, color, position, width, height = 0.26 }: {
+  text: string;
+  color: string;
+  position: Point;
+  width: number;
+  height?: number;
+}) {
+  const texture = useMemo(() => canvasTexture(256, 64, (g) => {
+    g.fillStyle = color;
+    g.font = "600 40px system-ui";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(text, 128, 32, 250);
+  }), [text, color]);
+  useEffect(() => () => texture.dispose(), [texture]);
+
+  return (
+    <mesh position={position} rotation={[-Math.PI / 2, 0, 0]} raycast={NO_RAYCAST}>
+      <planeGeometry args={[width, height]} />
+      <meshBasicMaterial map={texture} depthWrite={false} transparent toneMapped={false} />
+    </mesh>
+  );
+}
+
+/** The original uses perforated grids, the DSi family uses small horizontal outlets. */
+export function Speakers({ x, z, perforated }: { x: number; z: number; perforated: boolean }) {
+  const holes = useMemo(() => {
+    if (!perforated) return [-1, 1].map((side) => [side * x, z]);
+    const out: number[][] = [];
+    for (const side of [-1, 1]) {
+      for (let row = -2; row <= 2; row++) {
+        for (let column = -1; column <= 1; column++) {
+          out.push([side * x + column * 0.225 + side * row * 0.04, z + row * 0.215]);
+        }
+      }
+    }
+    return out;
+  }, [perforated, x, z]);
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const matrix = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
+    for (let i = 0; i < holes.length; i++)
+      mesh.setMatrixAt(i, matrix.setPosition(holes[i][0], 0, holes[i][1]));
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  }, [holes]);
+
+  return (
+    <group position={[0, 0.006, 0]}>
+      <instancedMesh ref={ref} args={[undefined, undefined, holes.length]} raycast={NO_RAYCAST}>
+        {perforated ? <circleGeometry args={[0.055, 14]} /> : <planeGeometry args={[0.38, 0.105]} />}
+        <meshBasicMaterial color="#101014" />
+      </instancedMesh>
+    </group>
+  );
+}
+
+export function Lens({ position, rotation = [0, 0, 0], radius, outer = false }: {
+  position: Point;
+  rotation?: Point;
+  radius: number;
+  outer?: boolean;
+}) {
+  return (
+    <group position={position} rotation={rotation}>
+      <mesh raycast={NO_RAYCAST}>
+        <cylinderGeometry args={[radius, radius * 1.07, 0.035, 32]} />
+        <meshStandardMaterial color="#27272c" roughness={0.55} />
+      </mesh>
+      <mesh position={[0, 0.024, 0]} scale={[1, 0.32, 1]} raycast={NO_RAYCAST}>
+        <sphereGeometry args={[radius * 0.71, 24, 10]} />
+        <meshPhysicalMaterial color="#111423" roughness={0.13} clearcoat={0.85} metalness={0.38} />
+      </mesh>
+      <mesh position={[-radius * 0.16, 0.025 + radius * 0.23, radius * 0.14]} rotation={[-Math.PI / 2, 0, 0]} raycast={NO_RAYCAST}>
+        <circleGeometry args={[radius * 0.19, 16]} />
+        <meshBasicMaterial color="#444660" />
+      </mesh>
+      {outer && (
+        <mesh position={[0, 0.004, radius * 1.95]} rotation={[-Math.PI / 2, 0, 0]} raycast={NO_RAYCAST}>
+          <circleGeometry args={[0.065, 16]} />
+          <meshStandardMaterial color="#5d3031" roughness={0.35} />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
+export function Indicators({ position, original, powered, asleep, wireless }: {
+  position: Point;
+  original: boolean;
+  powered: boolean;
+  asleep?: boolean;
+  wireless?: boolean;
+}) {
+  const led = useRef<THREE.MeshBasicMaterial>(null);
+  const live = useMemo(() => new THREE.Color(original ? "#75ef63" : "#5eabff"), [original]);
+  const dark = useMemo(() => new THREE.Color(original ? "#344333" : "#23344b"), [original]);
+  useFrame(({ clock }) => {
+    const strength = powered ? (asleep ? 0.5 - 0.5 * Math.cos(clock.elapsedTime * Math.PI) : 1) : 0;
+    led.current?.color.copy(dark).lerp(live, strength);
+  });
+
+  const indicators = original ? ["power", "charge"] : ["wireless", "charge", "power"];
+  return (
+    <group position={position} rotation={[original ? Math.PI / 2 : 0.32, 0, 0]}>
+      {indicators.map((id, i) => (
+        <group key={id} position={[i * 0.285, 0, 0]}>
+          <mesh raycast={NO_RAYCAST}>
+            <boxGeometry args={[0.21, 0.052, 0.23]} />
+            <meshStandardMaterial color="#161619" roughness={0.72} />
+          </mesh>
+          <mesh position={[0, 0.031, 0]} raycast={NO_RAYCAST}>
+            <boxGeometry args={[0.15, 0.025, 0.17]} />
+            {id === "power" ? <meshBasicMaterial ref={led} toneMapped={false} /> : (
+              <meshBasicMaterial color={id === "charge" ? "#64402d" : (powered && wireless ? "#eabc4f" : "#554b28")} toneMapped={false} />
+            )}
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}

@@ -1,5 +1,7 @@
 import {
   PROTOCOL_VERSION,
+  RATE_LIMIT_MESSAGES,
+  RATE_LIMIT_WINDOW_MS,
   ROOM_COUNT,
   type ChatMessage,
   type ClientMsg,
@@ -40,6 +42,9 @@ const BACKOFF_BASE_MS = 400;
 const BACKOFF_MAX_MS = 10_000;
 const SEEN_IDS_MAX = 512;
 const MUTE_MAX = 200;
+const ACK_TIMEOUT_MS = 10_000;
+
+type Drawing = Extract<ClientMsg, { t: "send" }>;
 
 /** Server close codes (see server/src/hub.ts CLOSE). */
 const CLOSE_REPLACED = 4000;
@@ -81,8 +86,15 @@ export class ChatNet {
   private resume: string | null = null;
   private lastSeq = 0;
   private seenIds = new Set<string>();
-  private pending = new Map<string, ClientMsg>();
+  private pending = new Map<string, { room: number; drawing: Drawing }>();
+  private inFlight: string | null = null;
+  private sendTimer: ReturnType<typeof setTimeout> | null = null;
+  private sendTimes: number[] = [];
+  private retrySendAt = 0;
   private wantRoom: number | null = null;
+  private serverRoom: number | null = null;
+  private joining: number | null = null;
+  private roomReady = false;
   private retry = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private pingTimer: ReturnType<typeof setInterval> | null = null;
@@ -199,6 +211,10 @@ export class ChatNet {
     const ws = this.ws;
     this.ws = null;
     this.stopPings();
+    this.roomReady = false;
+    this.joining = null;
+    this.inFlight = null;
+    this.clearSendTimer();
     if (ws) {
       ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
       try {
@@ -257,37 +273,81 @@ export class ChatNet {
     return false;
   }
 
+  private syncRoom() {
+    if (this.status !== "online" || this.joining !== null) return;
+    if (this.wantRoom === null) {
+      if (this.serverRoom !== null && this.raw({ t: "leave" })) {
+        this.serverRoom = null;
+        this.roomReady = false;
+      }
+      return;
+    }
+    if (this.roomReady && this.serverRoom === this.wantRoom) return;
+    const room = this.wantRoom;
+    const since = this.serverRoom === room && this.room === room ? this.lastSeq : undefined;
+    if (this.raw({ t: "join", room, since })) this.joining = room;
+  }
+
+  private clearSendTimer() {
+    if (this.sendTimer) clearTimeout(this.sendTimer);
+    this.sendTimer = null;
+  }
+
+  private flushPending() {
+    if (!this.roomReady || this.joining !== null || this.room !== this.wantRoom || this.inFlight) return;
+    this.clearSendTimer();
+    let next: Drawing | undefined;
+    for (const { room, drawing } of this.pending.values()) {
+      if (room !== this.room) continue;
+      next = drawing;
+      break;
+    }
+    if (!next) return;
+
+    const now = Date.now();
+    this.sendTimes = this.sendTimes.filter((sent) => now - sent < RATE_LIMIT_WINDOW_MS);
+    const windowEnds = this.sendTimes.length >= RATE_LIMIT_MESSAGES ? this.sendTimes[0] + RATE_LIMIT_WINDOW_MS : 0;
+    const wait = Math.max(this.retrySendAt, windowEnds) - now;
+    if (wait > 0) {
+      this.sendTimer = setTimeout(() => this.flushPending(), wait);
+      return;
+    }
+    if (!this.raw(next)) return;
+    this.sendTimes.push(now);
+    this.inFlight = next.id;
+    // A dropped ACK (including a connection-level rate limit) is safe to retry after resuming.
+    this.sendTimer = setTimeout(() => this.lost(), ACK_TIMEOUT_MS);
+  }
+
+  private finishSend(id: string, retry: boolean) {
+    if (!retry) this.pending.delete(id);
+    if (this.inFlight !== id) return;
+    this.inFlight = null;
+    this.clearSendTimer();
+    if (retry) this.retrySendAt = Date.now() + RATE_LIMIT_WINDOW_MS;
+    this.flushPending();
+  }
+
   // ---- server messages -----------------------------------------------------
 
   private onServer(m: ServerMsg) {
     switch (m.t) {
       case "welcome": {
-        const resumed = this.resume !== null && this.resume === m.resume;
         this.retry = 0;
         this.me = m.you;
         this.resume = m.resume;
         store.set(`pc:resume:${this.session}`, m.resume);
         this.counts = m.counts;
+        this.serverRoom = m.room;
         this.setStatus("online");
         this.emit({ t: "counts", counts: m.counts });
-        if (resumed && m.room !== null && m.room === this.wantRoom) {
-          // Our seat survived: ask for the messages we missed.
-          this.raw({ t: "join", room: m.room, since: this.lastSeq });
-        } else if (resumed && m.room !== null && this.wantRoom === null) {
-          // We asked to leave while offline.
-          this.raw({ t: "leave" });
-        } else if (this.wantRoom !== null) {
-          // New seat (grace expired / server restarted) or a room switch made
-          // while offline: join as a fresh member of that room.
-          if (!resumed) this.room = null;
-          this.raw({ t: "join", room: this.wantRoom });
-        } else if (this.room !== null) {
+        if (m.room === null && this.wantRoom === null && this.room !== null) {
+          const room = this.room;
           this.room = null;
           this.members = [];
-          this.emit({ t: "left", room: -1 });
+          this.emit({ t: "left", room });
         }
-        // Retry unacknowledged sends; the server de-dupes by id session-wide.
-        for (const p of this.pending.values()) this.raw(p);
+        this.syncRoom();
         return;
       }
       case "counts":
@@ -295,29 +355,41 @@ export class ChatNet {
         this.emit({ t: "counts", counts: m.counts });
         return;
       case "joined": {
-        // A different room, or the server's seq went backwards (the session
-        // was recreated after a restart): start ordering from scratch.
-        const fresh = this.room !== m.room || m.seq < this.lastSeq;
+        const fresh = this.serverRoom !== m.room || this.room !== m.room || m.seq < this.lastSeq;
+        this.serverRoom = m.room;
+        this.joining = null;
+        this.roomReady = false;
+        if (this.wantRoom !== m.room) {
+          this.syncRoom();
+          return;
+        }
         this.room = m.room;
-        this.wantRoom = m.room;
         this.members = m.members;
+        this.me = m.members.find((member) => member.id === this.me?.id) ?? this.me;
+        this.roomReady = true;
         if (fresh) {
           this.lastSeq = m.seq;
           this.seenIds.clear();
         }
         this.emit({ t: "joined", room: m.room, members: m.members });
+        this.flushPending();
         return;
       }
       case "full":
-        if (this.wantRoom === m.room) this.wantRoom = this.room;
+        this.joining = null;
+        if (this.wantRoom === m.room) this.wantRoom = this.serverRoom;
         this.emit({ t: "full", room: m.room });
-        // Rejoin after losing our seat failed because the room filled up:
-        // send the UI back to the room list.
-        if (this.room === null) this.emit({ t: "left", room: m.room });
+        if (this.serverRoom === null && this.wantRoom === null) {
+          this.room = null;
+          this.members = [];
+          this.emit({ t: "left", room: m.room });
+        }
+        this.syncRoom();
+        this.flushPending();
         return;
       case "left":
         this.room = null;
-        this.wantRoom = null;
+        this.roomReady = false;
         this.members = [];
         this.emit({ t: "left", room: m.room });
         return;
@@ -334,11 +406,12 @@ export class ChatNet {
       case "member_update":
         if (m.room !== this.room) return;
         this.members = this.members.map((x) => (x.id === m.member.id ? m.member : x));
+        if (m.member.id === this.me?.id) this.me = m.member;
         this.emit({ t: "member_update", member: m.member });
         return;
       case "message": {
         const msg = m.msg;
-        if (!msg || msg.room !== this.room || msg.seq <= this.lastSeq) return;
+        if (!this.roomReady || !msg || msg.room !== this.room || msg.seq <= this.lastSeq) return;
         const key = msg.from.id + ":" + msg.id;
         if (this.seenIds.has(key)) return;
         this.lastSeq = msg.seq;
@@ -349,10 +422,10 @@ export class ChatNet {
         return;
       }
       case "ack":
-        this.pending.delete(m.id);
+        this.finishSend(m.id, false);
         return;
       case "error":
-        if (m.id) this.pending.delete(m.id);
+        if (m.id) this.finishSend(m.id, m.code === "rate_limited");
         this.emit({ t: "error", code: m.code, message: m.message, id: m.id });
         return;
       case "reported":
@@ -367,21 +440,22 @@ export class ChatNet {
 
   join(room: number) {
     this.wantRoom = room;
-    this.raw({ t: "join", room });
+    this.syncRoom();
   }
 
   leave() {
     this.wantRoom = null;
     this.pending.clear();
-    this.raw({ t: "leave" });
+    this.syncRoom();
   }
 
   /** Queue a composed message; retried on reconnect until acked (server de-dupes by id). */
   send(w: number, h: number, data: string) {
+    if (this.wantRoom === null) return;
+    const room = this.room ?? this.wantRoom;
     const id = crypto.randomUUID().replace(/-/g, "").slice(0, 24);
-    const m: ClientMsg = { t: "send", id, w, h, data };
-    this.pending.set(id, m);
-    this.raw(m);
+    this.pending.set(id, { room, drawing: { t: "send", id, w, h, data } });
+    this.flushPending();
     return id;
   }
 
@@ -442,6 +516,8 @@ export class ChatNet {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     this.unlisten?.();
+    this.clearSendTimer();
+    this.pending.clear();
     const ws = this.ws;
     this.ws = null;
     this.stopPings();
@@ -450,5 +526,12 @@ export class ChatNet {
       ws.close();
     }
     this.setStatus("offline");
+  }
+
+  /** Power-off ends the room membership and forgets the resume token. */
+  shutdown() {
+    this.raw({ t: "leave" });
+    this.dropResume();
+    this.close();
   }
 }

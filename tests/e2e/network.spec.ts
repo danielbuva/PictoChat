@@ -201,3 +201,61 @@ test("invalid payloads from a browser are rejected without affecting others", as
   const health = await (await attacker.request.get("/health")).json();
   expect(health.ok).toBe(true);
 });
+
+test("an offline room switch clears the visible log and never delivers the old room's drawing", async ({ browser, baseURL }) => {
+  const session = newSession();
+  const ctx = await browser.newContext();
+  const alice = await ctx.newPage();
+  await bootIntoPictoChat(alice, session, "Alice");
+  await collectMessages(alice);
+  await alice.evaluate(() => (window as any).__pictochat.getNet().join(0));
+  await expect.poll(() => netState(alice, "net.room")).toBe(0);
+  const watcher = await RawClient.connect(baseURL!, session, "Watch");
+  raws.push(watcher);
+  await watcher.join(1);
+  await sendFrom(alice);
+  await expect.poll(async () => (await messages(alice)).length).toBe(1);
+
+  // A local network drop leaves the server seat resumable.
+  await alice.evaluate(() => (window as any).__pictochat.getNet().lost());
+  const drawing = await sendFrom(alice);
+  await alice.evaluate(() => (window as any).__pictochat.getNet().join(1));
+  await expect.poll(() => netState(alice, "net.room")).toBe(1);
+
+  const fresh = await sendFrom(alice);
+  await watcher.next((m) => m.t === "message" && m.msg.id === fresh);
+  expect(watcher.inbox.filter((m) => m.t === "message").map((m) => m.msg.id)).toEqual([fresh]);
+  const visibleLog = () => alice.evaluate(() =>
+    (window as any).__pictochat.system.app.log.map((e: any) => e.kind === "msg" ? "drawing" : e.room),
+  );
+  await expect.poll(visibleLog).toEqual([1, "drawing"]);
+  expect((await messages(alice)).some((m) => m.id === drawing)).toBe(false);
+});
+
+test("powering off releases the room and reopening PictoChat creates a fresh connection", async ({ page, baseURL }) => {
+  const session = newSession();
+  await bootIntoPictoChat(page, session, "Alice");
+  const watcher = await RawClient.connect(baseURL!, session, "Watch");
+  raws.push(watcher);
+  await watcher.join(0);
+  await page.evaluate(() => (window as any).__pictochat.getNet().join(0));
+  await expect.poll(() => netState(page, "net.room")).toBe(0);
+  const oldId = await netState(page, "net.me.id");
+  await page.evaluate(() => {
+    const { system, getNet } = (window as any).__pictochat;
+    (window as any).__oldNet = getNet();
+    system.launch("menu");
+    system.powerOffNow();
+  });
+  expect(await page.evaluate(() => (window as any).__oldNet.status)).toBe("offline");
+  await watcher.next((m) => m.t === "member_leave" && m.member.id === oldId, 3000);
+
+  await page.evaluate(() => {
+    const { system } = (window as any).__pictochat;
+    system.powerOn();
+    system.launch("pictochat");
+  });
+  await expect.poll(() => netState(page, "net.status")).toBe("online");
+  expect(await netState(page, "net.me.id")).not.toBe(oldId);
+  expect(await netState(page, "net.room")).toBeNull();
+});

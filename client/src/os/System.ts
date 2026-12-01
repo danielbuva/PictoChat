@@ -3,6 +3,8 @@ import type { App, AppContext, Button, Screens, SoundName, TouchEvent, Transitio
 import { sfx } from "./sound";
 import { useStore } from "../store/profile";
 import { virtualNow } from "./time";
+import { closeNet } from "../apps/pictochat/session";
+import { attachFlatTouchCancellation } from "../input/touchBridge";
 
 export type PowerState = "off" | "booting" | "on" | "sleep";
 
@@ -12,6 +14,7 @@ type AppFactory = () => App;
 export const BRIGHTNESS_LEVELS = 4;
 /** Relative backlight intensity per level (0..1), for the hardware view. */
 const BACKLIGHT = [0.42, 0.6, 0.8, 1];
+const CONSOLE_BUTTONS = Symbol("console buttons");
 
 interface Fade {
   phase: "out" | "in";
@@ -37,6 +40,7 @@ export class System {
   private appId: string | null = null;
   private listeners = new Set<() => void>();
   private held = new Set<Button>();
+  private buttonOwners = new Map<Button, Set<symbol>>();
   private touching = false;
   private fade: Fade | null = null;
   private snaps: { top: HTMLCanvasElement; bottom: HTMLCanvasElement } | null = null;
@@ -119,8 +123,8 @@ export class System {
   }
 
   private startApp(id: string, factory: AppFactory) {
+    this.cancelTouch();
     this.app?.stop();
-    this.touching = false;
     this.app = factory();
     this.appId = id;
     this.app.start(this.ctx());
@@ -140,10 +144,7 @@ export class System {
   }
 
   private beginFade(color: string, dur: number, then: () => void, final = false) {
-    if (this.touching && this.app) {
-      this.touching = false;
-      this.app.touch({ phase: "up", x: -1, y: -1 });
-    }
+    this.cancelTouch();
     this.fade = { phase: "out", t: 0, dur, color, then, final };
     this.snapshot();
   }
@@ -204,14 +205,16 @@ export class System {
 
   /** Immediate power cut. */
   powerOffNow() {
+    this.cancelTouch();
     this.app?.stop();
+    closeNet();
     this.app = null;
     this.appId = null;
     this.fade = null;
     this.shuttingDown = false;
     this.power = "off";
+    this.buttonOwners.clear();
     this.held.clear();
-    this.touching = false;
     this.screens.top.clear("#000");
     this.screens.bottom.clear("#000");
     this.screens.top.present();
@@ -241,12 +244,11 @@ export class System {
       this.power = "on";
       sfx("wake");
     }
-    // Releasing any touch so closing the lid never draws.
-    if (!open && this.touching && this.app) {
-      this.touching = false;
-      this.app.touch({ phase: "up", x: -1, y: -1 });
+    if (!open) {
+      this.cancelTouch();
+      this.buttonOwners.clear();
+      for (const b of this.held) this.setButtonHeld(b, false);
     }
-    if (!open) for (const b of [...this.held]) this.button(b, false);
     this.emit();
   }
 
@@ -312,6 +314,7 @@ export class System {
   }
 
   touch(e: TouchEvent) {
+    if (e.phase === "cancel") return this.cancelTouch();
     if (this.inputBlocked || !this.app) {
       if (e.phase === "up") this.touching = false;
       return;
@@ -322,8 +325,29 @@ export class System {
     this.app.touch(e);
   }
 
-  button(b: Button, down: boolean) {
-    if (down === this.held.has(b)) return;
+  private cancelTouch() {
+    if (!this.touching || !this.app) return;
+    this.touching = false;
+    if (this.app.cancelTouch) this.app.cancelTouch();
+    else this.app.touch({ phase: "up", x: -1, y: -1 });
+  }
+
+  button(b: Button, down: boolean, source = CONSOLE_BUTTONS) {
+    const owners = this.buttonOwners.get(b);
+    if (down) {
+      if (owners) {
+        owners.add(source);
+        return;
+      }
+      this.buttonOwners.set(b, new Set([source]));
+    } else {
+      if (!owners?.delete(source) || owners.size > 0) return;
+      this.buttonOwners.delete(b);
+    }
+    this.setButtonHeld(b, down);
+  }
+
+  private setButtonHeld(b: Button, down: boolean) {
     if (down) this.held.add(b);
     else this.held.delete(b);
     this.emit();
@@ -349,3 +373,4 @@ export class System {
 }
 
 export const system = new System();
+if (typeof window !== "undefined") attachFlatTouchCancellation(window, system);

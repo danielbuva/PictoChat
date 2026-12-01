@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { DEFAULT_SHELL, isShellForModel } from "../hardware/palettes";
 
 /** DS system "user settings" — persisted locally, never sent anywhere except nickname+colour to the chat server. */
 export interface Profile {
@@ -35,10 +36,29 @@ export type ConsoleModel = "lite" | "phat" | "dsi" | "dsixl";
 export interface Hardware {
   model: ConsoleModel;
   shell: string;
+  shellByModel: Partial<Record<ConsoleModel, string>>;
   buttons: string;
   stylus: string;
   charm: string | null;
   strap: string | null;
+}
+
+const DEFAULT_HARDWARE: Hardware = {
+  model: "lite",
+  shell: DEFAULT_SHELL.lite,
+  shellByModel: {},
+  buttons: "default",
+  stylus: "default",
+  charm: null,
+  strap: null,
+};
+
+function updateHardware(current: Hardware, patch: Partial<Hardware>): Hardware {
+  const model = patch.model ?? current.model;
+  const shellByModel = { ...current.shellByModel, [current.model]: current.shell, ...patch.shellByModel };
+  const preferred = patch.shell ?? shellByModel[model];
+  const shell = isShellForModel(model, preferred) ? preferred : DEFAULT_SHELL[model];
+  return { ...current, ...patch, model, shell, shellByModel: { ...shellByModel, [model]: shell } };
 }
 
 interface Store {
@@ -65,25 +85,17 @@ export const useStore = create<Store>()(
         birthDay: 1,
         configured: false,
       },
-      hardware: {
-        model: "lite",
-        shell: "polar-white",
-        buttons: "default",
-        stylus: "default",
-        charm: null,
-        strap: null,
-      },
+      hardware: DEFAULT_HARDWARE,
       settings: DEFAULT_SETTINGS,
       view: "3d",
       setSettings: (p) => set((s) => ({ settings: { ...s.settings, ...p } })),
       setProfile: (p) => set((s) => ({ profile: { ...s.profile, ...p } })),
-      setHardware: (h) => set((s) => ({ hardware: { ...s.hardware, ...h } })),
+      setHardware: (h) => set((s) => ({ hardware: updateHardware(s.hardware, h) })),
       setView: (view) => set({ view }),
     }),
     {
       name: "pictochat:v1",
-      version: 2,
-      // v1 → v2: adds `settings` (brightness, clock offset, alarm).
+      version: 3,
       migrate: (persisted, version) => migrateStore(persisted, version) as unknown as Store,
       storage: {
         getItem: (k) => {
@@ -115,6 +127,14 @@ export function migrateStore(persisted: unknown, version: number): Record<string
   if (version < 2) {
     const prev = (st.settings ?? {}) as Partial<SystemSettings>;
     st.settings = { ...DEFAULT_SETTINGS, ...prev, alarm: { ...DEFAULT_SETTINGS.alarm, ...(prev.alarm ?? {}) } };
+  }
+  if (version < 3) {
+    const prev = (st.hardware ?? {}) as Partial<Hardware>;
+    const model = prev.model && Object.hasOwn(DEFAULT_SHELL, prev.model) ? prev.model : DEFAULT_HARDWARE.model;
+    const shell = isShellForModel(model, prev.shell) ? prev.shell : DEFAULT_SHELL[model];
+    // Earlier builds rendered Lite colours even when a different model was stored.
+    const lite = isShellForModel("lite", prev.shell) ? { lite: prev.shell } : {};
+    st.hardware = { ...DEFAULT_HARDWARE, ...prev, model, shell, shellByModel: { ...lite, [model]: shell } };
   }
   return st;
 }

@@ -145,12 +145,83 @@ describe("ChatNet", () => {
     ws().serverClose();
     vi.advanceTimersByTime(1000);
     online("token-aaaaaaaa", 0);
+    expect(ws().of("send")).toHaveLength(0);
+    ws().recv({ t: "joined", room: 0, members: [me], seq: 0 });
     const sends = ws().of("send");
     expect(sends.map((s) => s.id)).toEqual([id]);
     // join (with since) must go out before the retried send
     expect(ws().sent.findIndex((m) => m.t === "join")).toBeLessThan(ws().sent.findIndex((m) => m.t === "send"));
     ws().recv({ t: "ack", id, seq: 1 });
     expect(net.pendingCount).toBe(0);
+  });
+
+  it("keeps offline drawings in their original room and waits for its join acknowledgement", () => {
+    online();
+    net.join(0);
+    ws().recv({ t: "joined", room: 0, members: [me], seq: 0 });
+    ws().serverClose();
+    const id = net.send(228, 16, "AAAA");
+    net.join(1);
+    vi.advanceTimersByTime(1000);
+    online("token-aaaaaaaa", 0);
+    expect(ws().of("join")).toEqual([{ t: "join", room: 1 }]);
+    expect(ws().of("send")).toEqual([]);
+    ws().recv({ t: "joined", room: 1, members: [me], seq: 12 });
+    expect(ws().of("send")).toEqual([]);
+    net.join(0);
+    expect(ws().of("send")).toEqual([]);
+    ws().recv({ t: "joined", room: 0, members: [me], seq: 4 });
+    expect(ws().of("send").map((m) => m.id)).toEqual([id]);
+  });
+
+  it("holds a drawing queued during the first join until the room is confirmed", () => {
+    online();
+    net.join(0);
+    const id = net.send(228, 16, "AAAA");
+    expect(id).toBeDefined();
+    expect(ws().of("send")).toEqual([]);
+    ws().recv({ t: "joined", room: 0, members: [me], seq: 0 });
+    expect(ws().of("send").map((m) => m.id)).toEqual([id]);
+  });
+
+  it("paces offline drawings and retries a rate-limited drawing without dropping it", () => {
+    online();
+    net.join(0);
+    ws().recv({ t: "joined", room: 0, members: [me], seq: 0 });
+    ws().serverClose();
+    const ids = Array.from({ length: 7 }, () => net.send(228, 16, "AAAA"));
+    vi.advanceTimersByTime(1000);
+    online("token-aaaaaaaa", 0);
+    ws().recv({ t: "joined", room: 0, members: [me], seq: 0 });
+    for (let i = 0; i < 6; i++) {
+      expect(ws().of("send")[i]?.id).toBe(ids[i]);
+      ws().recv({ t: "ack", id: ids[i], seq: i + 1 });
+    }
+    expect(ws().of("send").map((m) => m.id)).toEqual(ids.slice(0, 6));
+    expect(net.pendingCount).toBe(1);
+    vi.advanceTimersByTime(10_000);
+    expect(ws().of("send").at(-1)?.id).toBe(ids[6]);
+    const attempts = ws().of("send").length;
+    ws().recv({ t: "error", code: "rate_limited", message: "slow down", id: ids[6] });
+    expect(net.pendingCount).toBe(1);
+    expect(ws().of("send")).toHaveLength(attempts);
+    vi.advanceTimersByTime(10_000);
+    expect(ws().of("send")).toHaveLength(attempts + 1);
+    expect(ws().of("send").at(-1)?.id).toBe(ids[6]);
+    ws().recv({ t: "ack", id: ids[6], seq: 7 });
+    expect(net.pendingCount).toBe(0);
+  });
+
+  it("refreshes self from the joined roster and subsequent profile updates", () => {
+    online();
+    net.join(0);
+    const restored = { ...me, nickname: "Restored", color: 4 };
+    ws().recv({ t: "joined", room: 0, members: [restored, bob], seq: 0 });
+    expect(net.me).toEqual(restored);
+    const renamed = { ...me, nickname: "LongerName", color: 6 };
+    ws().recv({ t: "member_update", room: 0, member: renamed });
+    expect(net.me).toEqual(renamed);
+    expect(net.members.find((m) => m.id === me.id)).toEqual(net.me);
   });
 
   it("goes back to the lobby if it left while offline", () => {

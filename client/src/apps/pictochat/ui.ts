@@ -127,24 +127,38 @@ export function signal(c: CanvasRenderingContext2D, x: number, y: number, bars: 
 const RGB_INK = INK_COLORS.map((h) => (h === "transparent" ? [0, 0, 0, 0] : [...rgb(h), 255]));
 const inkCache = new WeakMap<InkBitmap, HTMLCanvasElement>();
 
-function inkCanvas(bmp: InkBitmap, live: boolean): HTMLCanvasElement {
-  let cv = live ? undefined : inkCache.get(bmp);
-  if (cv) return cv;
-  cv = document.createElement("canvas");
-  cv.width = bmp.w;
-  cv.height = bmp.h;
-  const ctx = cv.getContext("2d")!;
-  const img = ctx.createImageData(bmp.w, bmp.h);
-  for (let i = 0; i < bmp.px.length; i++) {
-    const v = RGB_INK[bmp.px[i]] ?? RGB_INK[1];
-    img.data[i * 4] = v[0];
-    img.data[i * 4 + 1] = v[1];
-    img.data[i * 4 + 2] = v[2];
-    img.data[i * 4 + 3] = v[3];
+export class InkCanvas {
+  readonly canvas = document.createElement("canvas");
+  private ctx: CanvasRenderingContext2D;
+  private image: ImageData;
+
+  constructor(w: number, h: number) {
+    this.canvas.width = w;
+    this.canvas.height = h;
+    this.ctx = this.canvas.getContext("2d")!;
+    this.image = this.ctx.createImageData(w, h);
   }
-  ctx.putImageData(img, 0, 0);
-  if (!live) inkCache.set(bmp, cv);
-  return cv;
+
+  update(bmp: InkBitmap) {
+    const data = this.image.data;
+    for (let i = 0; i < bmp.px.length; i++) {
+      const v = RGB_INK[bmp.px[i]] ?? RGB_INK[1];
+      data[i * 4] = v[0];
+      data[i * 4 + 1] = v[1];
+      data[i * 4 + 2] = v[2];
+      data[i * 4 + 3] = v[3];
+    }
+    this.ctx.putImageData(this.image, 0, 0);
+  }
+}
+
+function inkCanvas(bmp: InkBitmap): HTMLCanvasElement {
+  const cached = inkCache.get(bmp);
+  if (cached) return cached;
+  const ink = new InkCanvas(bmp.w, bmp.h);
+  ink.update(bmp);
+  inkCache.set(bmp, ink.canvas);
+  return ink.canvas;
 }
 
 export function nameTagWidth(nickname: string) {
@@ -153,17 +167,18 @@ export function nameTagWidth(nickname: string) {
 
 /**
  * A message card: white paper with ruled lines tinted in the sender's colour,
- * a frame in their colour and their name tag in the top-left corner, then the
- * ink. Outer size is (bmp.w + 2) × (bmp.h + 2).
+ * a frame in their colour and their name tag over the ink in the top-left.
+ * Outer size is (bmp.w + 2) × (bmp.h + 2).
  */
-export function drawMessage(c: CanvasRenderingContext2D, x: number, y: number, from: Member, bmp: InkBitmap, live = false) {
+export function drawMessage(c: CanvasRenderingContext2D, x: number, y: number, from: Member, bmp: InkBitmap, ink = inkCanvas(bmp)) {
   const col = FAVORITE_COLORS[from.color];
   const w = bmp.w + 2;
   const h = bmp.h + 2;
   rrect(c, x, y, w, h, PAL.paper, col);
   c.fillStyle = tint(col, 0.78);
   for (let ly = COMPOSE_LINE_H; ly < bmp.h; ly += COMPOSE_LINE_H) c.fillRect(x + 1, y + ly, bmp.w, 1);
-  // name tag
+  c.drawImage(ink, x + 1, y + 1);
+  // Draw the tag last so it also covers ink made before a queued sender renamed.
   const tagW = nameTagWidth(from.nickname);
   c.fillStyle = tint(col, 0.62);
   c.fillRect(x + 1, y + 1, tagW, COMPOSE_LINE_H - 1);
@@ -171,7 +186,6 @@ export function drawMessage(c: CanvasRenderingContext2D, x: number, y: number, f
   c.fillRect(x + 1 + tagW, y + 1, 1, COMPOSE_LINE_H - 1);
   c.fillRect(x + 1, y + COMPOSE_LINE_H, tagW + 1, 1);
   drawText(c, from.nickname, x + 4, y + 2, inkFor(from.color));
-  c.drawImage(inkCanvas(bmp, live), x + 1, y + 1);
 }
 
 // ---- tool icons ------------------------------------------------------------

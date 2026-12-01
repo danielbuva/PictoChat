@@ -1,0 +1,202 @@
+import { useFrame, type ThreeEvent } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
+import * as THREE from "three";
+import { canvasTexture } from "../geometry";
+import type { ConsoleModelProps } from "../types";
+import { approach, NO_RAYCAST, solveParam, usePointerTools, usePointerTracking } from "./parts";
+
+type Controls = Pick<ConsoleModelProps, "powered" | "onPower" | "onReset" | "onGrab" | "volume" | "onVolume" | "onVolumeStep">;
+type Point = [number, number, number];
+const HOLD_TO_POWER_OFF_MS = 600;
+
+export function FacePower({ position, slide, material, controls }: {
+  position: Point;
+  slide: boolean;
+  material: THREE.Material;
+  controls: Controls;
+}) {
+  const cap = useRef<THREE.Group>(null);
+  const down = useRef(false);
+  const travel = useRef(0);
+  const latest = useRef(controls);
+  latest.current = controls;
+  const follow = usePointerTracking();
+  const legend = useMemo(() => canvasTexture(64, 64, (g) => {
+    g.strokeStyle = "#cac9cb";
+    g.lineWidth = 5;
+    g.lineCap = "round";
+    g.beginPath();
+    g.arc(32, 34, 15, -Math.PI * 0.28, Math.PI * 1.28);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(32, 15);
+    g.lineTo(32, 32);
+    g.stroke();
+  }), []);
+  useEffect(() => () => legend.dispose(), [legend]);
+
+  useFrame((_, dt) => {
+    travel.current = approach(travel.current, down.current ? 1 : 0, 35, dt);
+    if (cap.current) {
+      cap.current.position.x = slide ? travel.current * 0.15 : 0;
+      cap.current.position.y = slide ? 0 : travel.current * -0.065;
+    }
+  });
+
+  const press = (e: ThreeEvent<PointerEvent>) => {
+    if (e.button > 0 || down.current) return;
+    e.stopPropagation();
+    down.current = true;
+    latest.current.onGrab?.(true);
+    const wasPowered = latest.current.powered;
+    let held = false;
+    const timer = !slide && wasPowered ? window.setTimeout(() => {
+      held = true;
+      if (latest.current.powered) latest.current.onPower();
+    }, HOLD_TO_POWER_OFF_MS) : undefined;
+    follow(e.pointerId, () => {}, (event) => {
+      window.clearTimeout(timer);
+      down.current = false;
+      latest.current.onGrab?.(false);
+      if (!event || held) return;
+      if (slide || (!wasPowered && !latest.current.powered)) latest.current.onPower();
+      else if (wasPowered && latest.current.powered) latest.current.onReset?.();
+    });
+  };
+
+  return (
+    <group position={position}>
+      <mesh position={[0, 0.005, 0]} raycast={NO_RAYCAST}>
+        <boxGeometry args={[slide ? 1.09 : 0.62, 0.022, slide ? 0.39 : 0.47]} />
+        <meshBasicMaterial color="#141417" />
+      </mesh>
+      <group ref={cap}>
+        <mesh position={[slide ? -0.09 : 0, 0.044, 0]} material={material} onPointerDown={press} userData={{ control: "power" }}>
+          <boxGeometry args={[slide ? 0.82 : 0.55, 0.088, slide ? 0.31 : 0.40]} />
+        </mesh>
+        <mesh position={[slide ? -0.09 : 0, 0.089, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={NO_RAYCAST}>
+          <planeGeometry args={[0.30, 0.30]} />
+          <meshBasicMaterial map={legend} toneMapped={false} transparent depthWrite={false} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+/** The original DS slider travels left to right on the front edge. */
+export function FrontVolumeSlider({ position, material, controls }: {
+  position: Point;
+  material: THREE.Material;
+  controls: Controls;
+}) {
+  const root = useRef<THREE.Group>(null);
+  const knob = useRef<THREE.Mesh>(null);
+  const latest = useRef(controls);
+  latest.current = controls;
+  const tools = usePointerTools();
+  const follow = usePointerTracking();
+  const travel = 0.8;
+
+  useFrame((_, dt) => {
+    if (knob.current) {
+      knob.current.position.x = approach(knob.current.position.x, ((controls.volume ?? 0.5) - 0.5) * travel, 32, dt);
+    }
+  });
+
+  const press = (e: ThreeEvent<PointerEvent>) => {
+    if (!root.current || e.button > 0) return;
+    e.stopPropagation();
+    latest.current.onGrab?.(true);
+    const world = root.current.matrixWorld.clone();
+    const pointAt = (v: number) => new THREE.Vector3((v - 0.5) * travel, 0, 0.07).applyMatrix4(world);
+    const update = (event: { clientX: number; clientY: number }) => {
+      latest.current.onVolume?.(solveParam(tools, tools.ndc(event), pointAt, 0, 1));
+    };
+    update(e);
+    follow(e.pointerId, update, () => latest.current.onGrab?.(false));
+  };
+
+  return (
+    <group ref={root} position={position}>
+      <mesh onPointerDown={press}>
+        <boxGeometry args={[travel + 0.34, 0.25, 0.025]} />
+        <meshBasicMaterial color="#202023" />
+      </mesh>
+      <mesh ref={knob} position={[(controls.volume ?? 0.5) * travel - travel / 2, 0, 0.055]}
+        material={material} onPointerDown={press} userData={{ control: "volume-slider" }}>
+        <boxGeometry args={[0.29, 0.18, 0.11]} />
+      </mesh>
+    </group>
+  );
+}
+
+export function SideVolumeButtons({ position, material, controls }: {
+  position: Point;
+  material: THREE.Material;
+  controls: Controls;
+}) {
+  return (
+    <group position={position}>
+      <mesh raycast={NO_RAYCAST}>
+        <boxGeometry args={[0.035, 0.37, 1.74]} />
+        <meshBasicMaterial color="#141417" />
+      </mesh>
+      <VolumeButton direction={1} material={material} controls={controls} />
+      <VolumeButton direction={-1} material={material} controls={controls} />
+    </group>
+  );
+}
+
+function VolumeButton({ direction, material, controls }: {
+  direction: 1 | -1;
+  material: THREE.Material;
+  controls: Controls;
+}) {
+  const button = useRef<THREE.Group>(null);
+  const down = useRef(false);
+  const latest = useRef(controls);
+  latest.current = controls;
+  const follow = usePointerTracking();
+  const x = -0.06;
+  useFrame((_, dt) => {
+    if (button.current) button.current.position.x = approach(button.current.position.x, down.current ? x + 0.05 : x, 36, dt);
+  });
+
+  const press = (e: ThreeEvent<PointerEvent>) => {
+    if (e.button > 0 || down.current) return;
+    e.stopPropagation();
+    down.current = true;
+    latest.current.onGrab?.(true);
+    const step = () => latest.current.onVolumeStep?.(direction / 16);
+    step();
+    let repeat: number | undefined;
+    const hold = window.setTimeout(() => {
+      step();
+      repeat = window.setInterval(step, 85);
+    }, 320);
+    follow(e.pointerId, () => {}, () => {
+      window.clearTimeout(hold);
+      window.clearInterval(repeat);
+      down.current = false;
+      latest.current.onGrab?.(false);
+    });
+  };
+
+  return (
+    <group ref={button} position={[x, 0, -direction * 0.41]}>
+      <mesh material={material} onPointerDown={press} userData={{ control: direction > 0 ? "volume-up" : "volume-down" }}>
+        <boxGeometry args={[0.13, 0.25, 0.76]} />
+      </mesh>
+      <mesh position={[-0.067, 0, 0]} raycast={NO_RAYCAST}>
+        <boxGeometry args={[0.015, 0.027, 0.16]} />
+        <meshStandardMaterial color="#b1adb4" roughness={0.8} />
+      </mesh>
+      {direction > 0 && (
+        <mesh position={[-0.067, 0, 0]} raycast={NO_RAYCAST}>
+          <boxGeometry args={[0.015, 0.15, 0.027]} />
+          <meshStandardMaterial color="#b1adb4" roughness={0.8} />
+        </mesh>
+      )}
+    </group>
+  );
+}

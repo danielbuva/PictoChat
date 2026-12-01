@@ -1,0 +1,298 @@
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import * as THREE from "three";
+import type { Button } from "../../os/types";
+import { SCREEN_W, SCREEN_H } from "../dims";
+import { crossGeometry, roundedRectShape } from "../geometry";
+
+export const NO_RAYCAST = () => null;
+
+// Shared helpers ------------------------------------------------------------
+
+/** Keep drags and button holds tracking off-canvas, and release them on model swap. */
+export function usePointerTracking() {
+  const active = useRef(new Map<number, () => void>());
+  useLayoutEffect(() => () => {
+    for (const cancel of active.current.values()) cancel();
+  }, []);
+
+  return (pointerId: number, move: (e: PointerEvent) => void, end: (e?: PointerEvent) => void) => {
+    active.current.get(pointerId)?.();
+    const finish = (event?: PointerEvent) => {
+      active.current.delete(pointerId);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onEnd);
+      window.removeEventListener("pointercancel", onEnd);
+      window.removeEventListener("blur", cancel);
+      end(event);
+    };
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerId === pointerId) move(e);
+    };
+    const onEnd = (e: PointerEvent) => {
+      if (e.pointerId === pointerId) finish(e.type === "pointerup" ? e : undefined);
+    };
+    const cancel = () => finish();
+    active.current.set(pointerId, cancel);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onEnd);
+    window.addEventListener("pointercancel", onEnd);
+    window.addEventListener("blur", cancel);
+  };
+}
+
+/** Exponential approach, frame-rate independent. */
+export const approach = (cur: number, target: number, rate: number, dt: number) => cur + (target - cur) * (1 - Math.exp(-rate * dt));
+
+export function usePointerTools() {
+  const get = useThree((s) => s.get);
+  const tmp = useMemo(() => new THREE.Vector3(), []);
+  return useMemo(
+    () => ({
+      /** Pointer → NDC. */
+      ndc(e: { clientX: number; clientY: number }) {
+        const r = get().gl.domElement.getBoundingClientRect();
+        return new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      },
+      project(world: THREE.Vector3) {
+        tmp.copy(world).project(get().camera);
+        return new THREE.Vector2(tmp.x, tmp.y);
+      },
+      raycaster(ndc: THREE.Vector2) {
+        const rc = new THREE.Raycaster();
+        rc.setFromCamera(ndc, get().camera);
+        return rc;
+      },
+      aspect() {
+        const s = get().size;
+        return s.width / Math.max(1, s.height);
+      },
+    }),
+    [get, tmp],
+  );
+}
+
+/**
+ * Find the parameter value v ∈ [lo, hi] whose 3D point (pointAt(v)) projects closest to the pointer.
+ * Robust from any camera angle, unlike mapping raw pixel deltas.
+ */
+export function solveParam(
+  tools: ReturnType<typeof usePointerTools>,
+  pointer: THREE.Vector2,
+  pointAt: (v: number) => THREE.Vector3,
+  lo: number,
+  hi: number,
+) {
+  const a = tools.aspect();
+  let best = lo;
+  let bestD = Infinity;
+  const steps = 64;
+  for (let i = 0; i <= steps; i++) {
+    const v = lo + ((hi - lo) * i) / steps;
+    const p = tools.project(pointAt(v));
+    const d = ((p.x - pointer.x) * a) ** 2 + (p.y - pointer.y) ** 2;
+    if (d < bestD) {
+      bestD = d;
+      best = v;
+    }
+  }
+  return best;
+}
+
+// Screens -------------------------------------------------------------------
+
+function ScreenMesh({ texture, backlight, meshRef, width, height, angleLoss }: {
+  texture: THREE.Texture;
+  backlight: React.RefObject<number>;
+  meshRef?: React.RefObject<THREE.Mesh | null>;
+  width: number;
+  height: number;
+  angleLoss: number;
+}) {
+  const ownRef = useRef<THREE.Mesh>(null);
+  const ref = meshRef ?? ownRef;
+  const mat = useMemo(() => new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }), [texture]);
+  const view = useMemo(() => new THREE.Vector3(), []);
+  const normal = useMemo(() => new THREE.Vector3(), []);
+  useEffect(() => () => mat.dispose(), [mat]);
+  useFrame(({ camera }) => {
+    // Unlit LCD: a dark grey-green panel, brought up by the backlight.
+    let b = backlight.current;
+    const mesh = ref.current;
+    if (angleLoss && mesh) {
+      mesh.getWorldPosition(view);
+      view.sub(camera.position).negate().normalize();
+      normal.set(0, 0, 1).transformDirection(mesh.matrixWorld);
+      b *= 1 - angleLoss * (1 - THREE.MathUtils.smoothstep(view.dot(normal), 0, 0.7));
+    }
+    mat.color.setRGB(0.035 + 0.965 * b, 0.04 + 0.96 * b, 0.038 + 0.962 * b);
+  });
+  return (
+    <mesh ref={ref} material={mat} rotation={[-Math.PI / 2, 0, 0]}>
+      <planeGeometry args={[width, height]} />
+    </mesh>
+  );
+}
+
+/** Screen window: a matte black frame, the pixel-crisp LCD, and an additive glass layer that only adds reflections. */
+export function ScreenAssembly({
+  texture,
+  backlight,
+  meshRef,
+  frame,
+  glass,
+  width = SCREEN_W,
+  height = SCREEN_H,
+  border = 0.25,
+  angleLoss = 0,
+}: {
+  texture: THREE.Texture;
+  backlight: React.RefObject<number>;
+  meshRef?: React.RefObject<THREE.Mesh | null>;
+  frame: THREE.Material;
+  glass: THREE.Material;
+  width?: number;
+  height?: number;
+  border?: number;
+  angleLoss?: number;
+}) {
+  const frameWidth = width + border * 2;
+  const frameHeight = height + border * 2;
+  const frameGeo = useMemo(() => new THREE.ShapeGeometry(roundedRectShape(frameWidth, frameHeight, 0.12), 6), [frameWidth, frameHeight]);
+  useEffect(() => () => frameGeo.dispose(), [frameGeo]);
+  return (
+    <group>
+      <mesh geometry={frameGeo} material={frame} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} raycast={NO_RAYCAST} receiveShadow />
+      <group position={[0, 0.006, 0]}>
+        <ScreenMesh texture={texture} backlight={backlight} meshRef={meshRef} width={width} height={height} angleLoss={angleLoss} />
+      </group>
+      <mesh material={glass} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0]} raycast={NO_RAYCAST} renderOrder={2}>
+        <planeGeometry args={[frameWidth, frameHeight]} />
+      </mesh>
+    </group>
+  );
+}
+
+// Buttons -------------------------------------------------------------------
+
+export type Press = (b: Button, e: ThreeEvent<PointerEvent>) => void;
+
+export function FaceButton({
+  id,
+  position,
+  geometry,
+  material,
+  held,
+  press,
+  travel = 0.075,
+}: {
+  id: Button;
+  position: [number, number, number];
+  geometry: THREE.BufferGeometry;
+  material: THREE.Material;
+  held: boolean;
+  press: Press;
+  travel?: number;
+}) {
+  const ref = useRef<THREE.Mesh>(null);
+  const off = useRef(0);
+  useFrame((_, dt) => {
+    // Fast, eased travel down; slightly softer spring back.
+    off.current = approach(off.current, held ? 1 : 0, held ? 45 : 28, Math.min(dt, 0.05));
+    if (ref.current) ref.current.position.y = position[1] - off.current * travel;
+  });
+  return (
+    <mesh
+      ref={ref}
+      geometry={geometry}
+      material={material}
+      position={position}
+      castShadow
+      userData={{ button: id }}
+      onPointerDown={(e) => press(id, e)}
+    />
+  );
+}
+
+export function DPad({
+  material,
+  held,
+  onButton,
+  onGrab,
+  position,
+  size = 1.86,
+}: {
+  material: THREE.Material;
+  held: ReadonlySet<Button>;
+  onButton(b: Button, d: boolean): void;
+  onGrab?(a: boolean): void;
+  position: [number, number, number];
+  size?: number;
+}) {
+  const geo = useMemo(() => crossGeometry(size, size * 0.323, 0.2), [size]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  const group = useRef<THREE.Group>(null);
+  const tilt = useRef({ x: 0, z: 0, y: 0 });
+  const tools = usePointerTools();
+  const followPointer = usePointerTracking();
+  const plane = useMemo(() => new THREE.Plane(), []);
+
+  useFrame((_, rawDt) => {
+    const dt = Math.min(rawDt, 0.05);
+    const t = 0.085; // rocker tilt (rad) toward the pressed arm
+    const tx = (held.has("DOWN") ? t : 0) - (held.has("UP") ? t : 0);
+    const tz = (held.has("LEFT") ? t : 0) - (held.has("RIGHT") ? t : 0);
+    const any = held.has("UP") || held.has("DOWN") || held.has("LEFT") || held.has("RIGHT");
+    tilt.current.x = approach(tilt.current.x, tx, 40, dt);
+    tilt.current.z = approach(tilt.current.z, tz, 40, dt);
+    tilt.current.y = approach(tilt.current.y, any ? -0.025 : 0, 40, dt);
+    if (group.current) {
+      group.current.rotation.set(tilt.current.x, 0, tilt.current.z);
+      group.current.position.y = position[1] + tilt.current.y;
+    }
+  });
+
+  const dirAt = (local: THREE.Vector3): Button | null => {
+    if (Math.max(Math.abs(local.x), Math.abs(local.z)) < 0.14) return null;
+    return Math.abs(local.x) > Math.abs(local.z) ? (local.x > 0 ? "RIGHT" : "LEFT") : local.z > 0 ? "DOWN" : "UP";
+  };
+
+  const onDown = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    if (!group.current) return;
+    const parent = group.current.parent!;
+    const toLocal = (world: THREE.Vector3) => parent.worldToLocal(world.clone()).sub(new THREE.Vector3(...position));
+    let cur = dirAt(toLocal(e.point));
+    if (cur) onButton(cur, true);
+    onGrab?.(true);
+    // Rolling the thumb across the pad switches direction (projected onto the pad's plane).
+    const up = new THREE.Vector3(0, 1, 0).transformDirection(parent.matrixWorld);
+    plane.setFromNormalAndCoplanarPoint(up, e.point);
+    followPointer(
+      e.pointerId,
+      (ev) => {
+        const hit = new THREE.Vector3();
+        if (!tools.raycaster(tools.ndc(ev)).ray.intersectPlane(plane, hit)) return;
+        const local = toLocal(hit);
+        if (Math.hypot(local.x, local.z) > 1.6) return;
+        const next = dirAt(local);
+        if (next !== cur) {
+          if (cur) onButton(cur, false);
+          if (next) onButton(next, true);
+          cur = next;
+        }
+      },
+      () => {
+        if (cur) onButton(cur, false);
+        onGrab?.(false);
+      },
+    );
+  };
+
+  return (
+    <group ref={group} position={position}>
+      <mesh geometry={geo} material={material} castShadow onPointerDown={onDown} />
+    </group>
+  );
+}
+

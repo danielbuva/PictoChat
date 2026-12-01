@@ -1,0 +1,112 @@
+import { expect, test, type Page } from "@playwright/test";
+import { bootIntoPictoChat, netState } from "./helpers";
+
+async function openRoom(page: Page, nickname = "Alice") {
+  await bootIntoPictoChat(page, "INPUT" + Math.random().toString(36).slice(2, 8), nickname);
+  await page.evaluate(() => (window as any).__pictochat.getNet().join(0));
+  await expect.poll(() => netState(page, "net.room")).toBe(0);
+}
+
+test("closing the lid cancels the stroke without adding ink", async ({ page }) => {
+  await openRoom(page);
+  const ink = await page.evaluate(() => {
+    const { system } = (window as any).__pictochat;
+    const count = () => system.app.composer.bitmap.px.filter(Boolean).length;
+    system.touch({ phase: "down", x: 160, y: 30 });
+    const before = count();
+    system.setLid(false);
+    system.setLid(true);
+    system.touch({ phase: "move", x: 180, y: 40 });
+    return [before, count()];
+  });
+  expect(ink).toEqual([1, 1]);
+});
+
+test("pointercancel on the flat touch screen releases a press without activating it", async ({ page }) => {
+  await openRoom(page);
+  const canvas = page.getByTestId("flat-bottom");
+  await canvas.evaluate((target) => target.addEventListener("pointerdown", (e) => {
+    target.dataset.activePointer = String((e as PointerEvent).pointerId);
+  }, { once: true }));
+  const box = (await canvas.boundingBox())!;
+  const clientX = box.x + 238 * box.width / 256;
+  const clientY = box.y + 93 * box.height / 192;
+  await page.mouse.move(clientX, clientY);
+  await page.mouse.down();
+  await canvas.evaluate((target, xy) => {
+    target.dispatchEvent(new PointerEvent("pointercancel", {
+      ...xy, bubbles: true, pointerId: Number(target.dataset.activePointer),
+    }));
+  }, { clientX, clientY });
+  await page.mouse.up();
+  const result = await page.evaluate(() => {
+    const { app } = (window as any).__pictochat.system;
+    return { mode: app.mode, pressed: app.pressed };
+  });
+  expect(result).toEqual({ mode: "chat", pressed: null });
+});
+
+test("text key releases and keyboard blur preserve buttons held by another source", async ({ page }) => {
+  await openRoom(page);
+  const holdA = () => page.evaluate(() => (window as any).__pictochat.system.button("A", true));
+  const held = () => page.evaluate(() => [...(window as any).__pictochat.system.heldButtons]);
+  await holdA();
+  await page.keyboard.press("x");
+  expect(await held()).toEqual(["A"]);
+  await page.keyboard.down("ArrowRight");
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  expect(await held()).toEqual(["A"]);
+});
+
+test("the live composer reserves the authoritative profile's name tag width", async ({ page }) => {
+  await openRoom(page, "A");
+  const state = () => page.evaluate(() => {
+    const { system, getNet } = (window as any).__pictochat;
+    const c = system.app.composer;
+    return { name: getNet().me.nickname, width: c.nameTagW, coveredInk: c.bitmap.px[20] };
+  });
+  const initial = await state();
+  await page.evaluate(() => {
+    const { system, getNet } = (window as any).__pictochat;
+    system.touch({ phase: "down", x: 45, y: 3 });
+    system.touch({ phase: "up", x: 45, y: 3 });
+    getNet().ws.send(JSON.stringify({ t: "profile", nickname: "LongerName", color: 4 }));
+  });
+  await expect.poll(() => netState(page, "net.members[0].nickname")).toBe("LongerName");
+  const current = await state();
+  expect(current.name).toBe("LongerName");
+  expect(current.width).toBeGreaterThan(initial.width);
+  expect(current.coveredInk).toBe(0);
+});
+
+test("cursor repaints reuse the composer canvas and refresh it after ink changes", async ({ page }) => {
+  await openRoom(page);
+  const updates = await page.evaluate(() => {
+    const { system } = (window as any).__pictochat;
+    system.frame(0, 0);
+    const originalCreate = CanvasRenderingContext2D.prototype.createImageData;
+    const originalPut = CanvasRenderingContext2D.prototype.putImageData;
+    let allocations = 0;
+    let uploads = 0;
+    CanvasRenderingContext2D.prototype.createImageData = function (...args: [number, number]) {
+      if (args[0] === 228 && args[1] === 80) allocations++;
+      return originalCreate.apply(this, args);
+    };
+    CanvasRenderingContext2D.prototype.putImageData = function (...args: [ImageData, number, number]) {
+      if (args[0].width === 228 && args[0].height === 80) uploads++;
+      return originalPut.apply(this, args);
+    };
+    try {
+      for (let i = 1; i <= 60; i++) system.frame(0, i * 500);
+      system.touch({ phase: "down", x: 160, y: 30 });
+      system.touch({ phase: "up", x: 160, y: 30 });
+      system.frame(0, 30_000);
+      const pixel = Array.from(system.screens.bottom.ctx.getImageData(160, 30, 1, 1).data);
+      return { allocations, uploads, pixel };
+    } finally {
+      CanvasRenderingContext2D.prototype.createImageData = originalCreate;
+      CanvasRenderingContext2D.prototype.putImageData = originalPut;
+    }
+  });
+  expect(updates).toEqual({ allocations: 0, uploads: 1, pixel: [0, 0, 0, 255] });
+});

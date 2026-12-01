@@ -32,10 +32,16 @@ export class Composer {
   private rainbowIdx = INK_RAINBOW_FIRST;
   private last: { x: number; y: number } | null = null;
   dirty = true;
+  inkDirty = true;
 
   setNameTag(w: number) {
+    if (this.nameTagW === w) return;
+    const atHome = this.cursorLine === 0 && this.cursorX === this.lineStart(0) && this.typed.length === 0;
     this.nameTagW = w;
-    this.home();
+    this.clearNameTag();
+    this.typed = this.typed.filter((cell) => cell.line !== 0 || cell.x >= w);
+    if (this.cursorLine === 0) this.cursorX = atHome ? this.lineStart(0) : Math.max(this.cursorX, this.lineStart(0));
+    this.dirty = true;
   }
 
   home() {
@@ -47,6 +53,7 @@ export class Composer {
   clear() {
     this.bitmap.px.fill(0);
     this.home();
+    this.inkDirty = true;
     this.dirty = true;
   }
 
@@ -57,6 +64,7 @@ export class Composer {
     this.bitmap = fresh;
     this.clearNameTag();
     this.home();
+    this.inkDirty = true;
     this.dirty = true;
   }
 
@@ -65,7 +73,15 @@ export class Composer {
   }
 
   private clearNameTag() {
-    for (let y = 0; y < COMPOSE_LINE_H; y++) this.bitmap.px.fill(0, y * COMPOSE_W, y * COMPOSE_W + this.nameTagW);
+    for (let y = 0; y < COMPOSE_LINE_H; y++) {
+      for (let x = 0; x < this.nameTagW; x++) this.setPixel(y * COMPOSE_W + x, INK_NONE);
+    }
+  }
+
+  private setPixel(i: number, v: number) {
+    if (this.bitmap.px[i] === v) return;
+    this.bitmap.px[i] = v;
+    this.inkDirty = true;
   }
 
   private ink(): number {
@@ -84,7 +100,7 @@ export class Composer {
         const py = y + dy;
         if (px < 0 || py < 0 || px >= COMPOSE_W || py >= COMPOSE_H) continue;
         if (py < COMPOSE_LINE_H && px < this.nameTagW) continue;
-        this.bitmap.px[py * COMPOSE_W + px] = v;
+        this.setPixel(py * COMPOSE_W + px, v);
       }
   }
 
@@ -151,7 +167,7 @@ export class Composer {
         const py = y + gy;
         if (px < 0 || py < 0 || px >= COMPOSE_W || py >= COMPOSE_H) continue;
         if (py < COMPOSE_LINE_H && px < this.nameTagW) continue;
-        this.bitmap.px[py * COMPOSE_W + px] = v;
+      this.setPixel(py * COMPOSE_W + px, v);
       }
   }
 
@@ -202,7 +218,9 @@ export class Composer {
     const top = this.cursorLine * COMPOSE_LINE_H + 1;
     const eraseCell = (x0: number, x1: number) => {
       x0 = Math.max(this.cursorLine === 0 ? this.nameTagW : 0, x0);
-      for (let y = top; y < top + COMPOSE_LINE_H - 1; y++) this.bitmap.px.fill(0, y * COMPOSE_W + x0, y * COMPOSE_W + Math.min(COMPOSE_W, x1));
+      for (let y = top; y < top + COMPOSE_LINE_H - 1; y++) {
+        for (let x = x0; x < Math.min(COMPOSE_W, x1); x++) this.setPixel(y * COMPOSE_W + x, INK_NONE);
+      }
     };
     if (last && last.line === this.cursorLine && last.x + last.adv === this.cursorX) {
       this.typed.pop();

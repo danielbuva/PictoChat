@@ -92,7 +92,7 @@ describe("hello / welcome", () => {
     expect(a.welcome.resume).toMatch(/^[A-Za-z0-9_-]{20,}$/);
     expect(a.welcome.counts).toEqual([0, 0, 0, 0]);
     expect(a.welcome.room).toBeNull();
-    expect(hub.stats()).toEqual({ sessions: 1, seats: 1 });
+    expect(hub.stats()).toEqual({ sessions: 1, seats: 1, replayBytes: 0 });
   });
 
   it("closes sockets that never say hello", () => {
@@ -281,6 +281,74 @@ describe("resume", () => {
     expect(b.sock.of("member_leave")).toHaveLength(0); // grace timer was cancelled
   });
 
+  it("only replays messages from the seat's current membership", () => {
+    const a = client();
+    const b = client();
+    b.join(0);
+    b.send();
+    a.join(0, 0);
+    b.send();
+    a.leave();
+    b.send();
+    a.join(0, 0);
+    a.drop();
+    b.send();
+    const resumed = client("SESS1", "user", { resume: a.welcome.resume });
+    resumed.join(0, 0);
+    expect(resumed.sock.of("message").map(({ msg }) => msg.seq)).toEqual([4]);
+  });
+
+  it("completes replay before delivering live messages to a replacement socket", () => {
+    const a = client();
+    const b = client();
+    a.join(0);
+    b.join(0);
+    b.send();
+    a.drop();
+    b.send();
+    const resumed = client("SESS1", "user", { resume: a.welcome.resume });
+    b.send();
+    expect(resumed.sock.of("message")).toHaveLength(0);
+    resumed.join(0, 1);
+    b.send();
+    expect(resumed.sock.of("message").map(({ msg }) => msg.seq)).toEqual([2, 3, 4]);
+  });
+
+  it("evicts the oldest replay globally when the byte budget fills", () => {
+    makeHub({ maxReplayBytes: (DATA.length * 2 + 256) * 2 });
+    const a = client("SESS1");
+    const b = client("SESS2");
+    a.join(0);
+    b.join(0);
+    a.send();
+    b.send();
+    a.send();
+    a.sock.clear();
+    b.sock.clear();
+    a.join(0, 0);
+    b.join(0, 0);
+    expect(a.sock.of("message").map(({ msg }) => msg.seq)).toEqual([2]);
+    expect(b.sock.of("message").map(({ msg }) => msg.seq)).toEqual([1]);
+  });
+
+  it("releases replay space when the last resumable seat in a room is evicted", () => {
+    makeHub({ maxReplayBytes: (DATA.length * 2 + 256) * 2 });
+    const a = client();
+    const b = client();
+    a.join(0);
+    b.join(1);
+    b.send();
+    a.send();
+    a.drop();
+    vi.advanceTimersByTime(1000);
+    expect(hub.stats().replayBytes).toBe(DATA.length * 2 + 256);
+    b.send();
+    b.sock.clear();
+    b.join(1, 0);
+    expect(b.sock.of("message").map(({ msg }) => msg.seq)).toEqual([1, 2]);
+    expect(hub.stats()).toHaveProperty("replayBytes", (DATA.length * 2 + 256) * 2);
+  });
+
   it("replays at most the ring buffer", () => {
     const a = client();
     const b = client();
@@ -357,7 +425,7 @@ describe("resume", () => {
     a.drop();
     b.drop();
     vi.advanceTimersByTime(1000);
-    expect(hub.stats()).toEqual({ sessions: 0, seats: 0 });
+    expect(hub.stats()).toEqual({ sessions: 0, seats: 0, replayBytes: 0 });
   });
 });
 
@@ -428,7 +496,7 @@ describe("abuse protection", () => {
     client("SS1");
     const third = client("SS1");
     expect(third.sock.last("error")?.code).toBe("busy");
-    expect(hub.stats()).toEqual({ sessions: 1, seats: 2 });
+    expect(hub.stats()).toEqual({ sessions: 1, seats: 2, replayBytes: 0 });
   });
 
   it("caps seats per session", () => {
@@ -460,6 +528,24 @@ describe("reports", () => {
     const line = JSON.parse(logs[0].replace(/^\[report\] /, ""));
     expect(line).toMatchObject({ session: "SESS1", room: 0, reported: b.id, nickname: "mallory", seq: 1, reporter: a.id });
     expect(Object.keys(line).sort()).toEqual(["at", "nickname", "reported", "reporter", "room", "seq", "session"]);
+  });
+
+  it("reports the drawing's room and original author profile after a move", () => {
+    const a = client("SESS1", "alice");
+    const b = client("SESS1", "original");
+    a.join(0);
+    b.join(0);
+    b.send();
+    b.join(1);
+    b.raw({ t: "profile", nickname: "renamed", color: 2 });
+    b.send();
+    b.send();
+    a.raw({ t: "report", member: b.id, seq: 1 });
+    a.raw({ t: "report", member: b.id, seq: 2 });
+    expect(logs.map((line) => JSON.parse(line.slice("[report] ".length)))).toEqual([
+      expect.objectContaining({ room: 0, seq: 1, nickname: "original", reported: b.id }),
+    ]);
+    expect(a.sock.last("error")?.code).toBe("bad_request");
   });
 
   it("can report the author of a buffered message after they left", () => {

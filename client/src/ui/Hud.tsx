@@ -1,8 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { CameraMode } from "../hardware/Stage";
-import { SHELLS } from "../hardware/palettes";
+import { MODEL_NAMES, MODEL_SHELLS } from "../hardware/palettes";
 import { system } from "../os/System";
-import { useStore } from "../store/profile";
+import { useStore, type ConsoleModel } from "../store/profile";
 import { currentSessionCode, inviteUrl } from "../apps/pictochat/session";
 
 /**
@@ -52,10 +52,12 @@ export function Hud({
     <>
       {power === "off" && (
         <button className="power-hint" onClick={() => system.powerOn()} data-testid="power-on">
-          Slide the power switch → or press here
+          {view === "flat" ? "Power on" : hw.model === "lite" || hw.model === "phat"
+            ? "Slide the power switch or press here"
+            : "Press the power button or press here"}
         </button>
       )}
-      <div className="hud">
+      <div className="hud" style={{ maxWidth: "min(100%, max(390px, calc(100% - 300px)))" }}>
         {view === "3d" && (
           <>
             <button className={mode === "play" ? "on" : ""} onClick={() => setMode("play")} title="Play view">
@@ -74,8 +76,13 @@ export function Hud({
             {view === "3d" ? "Flat view" : "3D view"}
           </button>
         )}
+        <select value={hw.model} onChange={(e) => setHardware({ model: e.target.value as ConsoleModel })} aria-label="Console model">
+          {Object.entries(MODEL_NAMES).map(([id, name]) => (
+            <option key={id} value={id}>{name}</option>
+          ))}
+        </select>
         <select value={hw.shell} onChange={(e) => setHardware({ shell: e.target.value })} aria-label="Console colour">
-          {Object.entries(SHELLS).map(([id, s]) => (
+          {Object.entries(MODEL_SHELLS[hw.model]).map(([id, s]) => (
             <option key={id} value={id}>
               {s.name}
             </option>

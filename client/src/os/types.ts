@@ -14,7 +14,7 @@ export type Button =
   | "LEFT"
   | "RIGHT";
 
-export type TouchPhase = "down" | "move" | "up";
+export type TouchPhase = "down" | "move" | "up" | "cancel";
 
 /** Touch in bottom-screen logical pixels (may be fractional / out of range during drags). */
 export interface TouchEvent {
@@ -40,6 +40,8 @@ export interface App {
   /** Called every animation frame while active; return true if screens changed. */
   frame(dt: number, now: number): boolean;
   touch(e: TouchEvent): void;
+  /** End the active gesture without applying release coordinates or actions. */
+  cancelTouch?(): void;
   button(b: Button, down: boolean): void;
   /** Physical keyboard text entry (already filtered to printable chars). */
   text?(ch: string): void;

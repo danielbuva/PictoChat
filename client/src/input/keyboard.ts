@@ -18,7 +18,7 @@ export const KEYMAP: Record<string, Button> = {
   Backspace: "B",
 };
 
-/** In text mode the arrows still drive the D-pad and modifiers keep shoulder roles. */
+/** In text mode the arrows still drive the D-pad. */
 const TEXT_MODE_BUTTONS: Record<string, Button> = {
   ArrowUp: "UP",
   ArrowDown: "DOWN",
@@ -27,42 +27,50 @@ const TEXT_MODE_BUTTONS: Record<string, Button> = {
 };
 
 export function attachKeyboard(system: System) {
+  const held = new Map<string, { button: Button; source: symbol }>();
+  const escape = Symbol("Escape");
   const isFormField = (t: EventTarget | null) =>
     t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
 
   const down = (e: KeyboardEvent) => {
     if (isFormField(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (system.wantsText) {
-      const b = TEXT_MODE_BUTTONS[e.code];
-      if (b) {
-        system.button(b, true);
-        e.preventDefault();
-        return;
+    const button = system.wantsText ? TEXT_MODE_BUTTONS[e.code] : KEYMAP[e.code];
+    if (held.has(e.code) || button) {
+      e.preventDefault();
+      if (button && !e.repeat && !held.has(e.code)) {
+        const source = Symbol(e.code);
+        held.set(e.code, { button, source });
+        system.button(button, true, source);
       }
+      return;
+    }
+    if (system.wantsText) {
       if (e.key === "Backspace") system.text("\b");
       else if (e.key === "Enter") system.text("\n");
-      else if (e.key === "Escape") system.button("SELECT", true), system.button("SELECT", false);
+      else if (e.key === "Escape") {
+        system.button("SELECT", true, escape);
+        system.button("SELECT", false, escape);
+      }
       else if (e.key.length === 1 || Array.from(e.key).length === 1) system.text(e.key);
       else return;
       e.preventDefault();
-      return;
     }
-    const b = KEYMAP[e.code];
-    if (!b) return;
-    e.preventDefault();
-    if (!e.repeat) system.button(b, true);
   };
   const up = (e: KeyboardEvent) => {
-    const b = KEYMAP[e.code] ?? TEXT_MODE_BUTTONS[e.code];
-    if (b) system.button(b, false);
+    const hold = held.get(e.code);
+    if (!hold) return;
+    held.delete(e.code);
+    system.button(hold.button, false, hold.source);
   };
   const blur = () => {
-    for (const b of [...system.heldButtons]) system.button(b, false);
+    for (const { button, source } of held.values()) system.button(button, false, source);
+    held.clear();
   };
   addEventListener("keydown", down);
   addEventListener("keyup", up);
   addEventListener("blur", blur);
   return () => {
+    blur();
     removeEventListener("keydown", down);
     removeEventListener("keyup", up);
     removeEventListener("blur", blur);
@@ -84,24 +92,25 @@ const PAD: [number, Button][] = [
   [14, "LEFT"],
   [15, "RIGHT"],
 ];
-const padState = new Map<Button, boolean>();
+const GAMEPADS = Symbol("gamepads");
+const padState = new WeakMap<System, Set<Button>>();
 
 export function pollGamepads(system: System) {
   const pads = navigator.getGamepads?.() ?? [];
-  const now = new Map<Button, boolean>();
+  const now = new Set<Button>();
   for (const p of pads) {
     if (!p) continue;
-    for (const [i, b] of PAD) if (p.buttons[i]?.pressed) now.set(b, true);
+    for (const [i, b] of PAD) if (p.buttons[i]?.pressed) now.add(b);
     const [ax, ay] = [p.axes[0] ?? 0, p.axes[1] ?? 0];
-    if (ax < -0.5) now.set("LEFT", true);
-    if (ax > 0.5) now.set("RIGHT", true);
-    if (ay < -0.5) now.set("UP", true);
-    if (ay > 0.5) now.set("DOWN", true);
+    if (ax < -0.5) now.add("LEFT");
+    if (ax > 0.5) now.add("RIGHT");
+    if (ay < -0.5) now.add("UP");
+    if (ay > 0.5) now.add("DOWN");
   }
+  const before = padState.get(system);
   for (const [, b] of PAD) {
-    const was = padState.get(b) ?? false;
-    const is = now.get(b) ?? false;
-    if (was !== is) system.button(b, is);
-    padState.set(b, is);
+    const is = now.has(b);
+    if (is !== (before?.has(b) ?? false)) system.button(b, is, GAMEPADS);
   }
+  padState.set(system, now);
 }

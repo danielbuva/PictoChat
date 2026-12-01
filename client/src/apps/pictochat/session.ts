@@ -29,6 +29,7 @@ export function inviteUrl(code = currentSessionCode()) {
 }
 
 let net: ChatNet | null = null;
+let unsubscribeProfile: (() => void) | null = null;
 
 /** One connection per page; survives app switches and console-model changes. */
 export function getNet(): ChatNet {
@@ -39,10 +40,18 @@ export function getNet(): ChatNet {
     });
     // Keep the server in sync when the user edits nickname/colour in settings.
     let prev = useStore.getState().profile;
-    useStore.subscribe((s) => {
+    unsubscribeProfile = useStore.subscribe((s) => {
       if (s.profile.nickname !== prev.nickname || s.profile.color !== prev.color) net?.updateProfile();
       prev = s.profile;
     });
   }
   return net;
+}
+
+export function closeNet() {
+  const connection = net;
+  net = null;
+  unsubscribeProfile?.();
+  unsubscribeProfile = null;
+  connection?.shutdown();
 }

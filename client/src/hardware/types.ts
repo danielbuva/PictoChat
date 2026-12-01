@@ -22,13 +22,18 @@ export interface ConsoleModelProps {
   held: ReadonlySet<Button>;
   onButton(b: Button, down: boolean): void;
   onPower(): void;
+  /** Short press of a power/reset button while running. */
+  onReset?(): void;
   onLidToggle(): void;
   /** Direct manipulation of the lid: value is the requested 0..1 opening. */
-  onLidDrag?(phase: "start" | "move" | "end", value: number): void;
+  onLidDrag?(phase: "start" | "move" | "end" | "cancel", value: number): void;
   /** A pointer is manipulating a part of the console (camera controls should ignore it). */
   onGrab?(active: boolean): void;
-  /** Sound volume 0..1 shown on the side slider. */
+  /** Sound volume 0..1. */
   volume?: number;
   onVolume?(v: number): void;
-  colors: { shell: string; buttons: string; metalness?: number };
+  onVolumeStep?(delta: number): void;
+  colors: { shell: string; buttons: string; metalness?: number; inner?: string };
+  /** Wireless radio status for models with a separate indicator. */
+  wireless?: boolean;
 }
