@@ -357,7 +357,7 @@ export class Hub {
   }
 
   private profile(seat: Seat, { nickname, color, message: rawMessage }: Omit<Member, "id">) {
-    const message = rawMessage || undefined;
+    const message = rawMessage === undefined ? seat.member.message : rawMessage || undefined;
     if (seat.member.nickname === nickname && seat.member.color === color && seat.member.message === message) return;
     seat.member = { id: seat.member.id, nickname, color, message };
     if (seat.room !== null) this.toRoom(seat.session, seat.room, { t: "member_update", room: seat.room, member: seat.member });

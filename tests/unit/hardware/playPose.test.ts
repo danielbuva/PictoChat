@@ -1,6 +1,7 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { DS_DIMENSIONS, DSI_DIMENSIONS, DSI_XL_DIMENSIONS, modelPoints } from "../../../client/src/hardware/models/dimensions";
+import { BASE_BOTTOM, FRONT, R, W } from "../../../client/src/hardware/dims";
+import { DS_DIMENSIONS, DSI_DIMENSIONS, DSI_XL_DIMENSIONS, modelPoints, tableOffset } from "../../../client/src/hardware/models/dimensions";
 import { computePlayPose, FOV, playScreenPoints, type PlayInsets } from "../../../client/src/hardware/playPose";
 
 function project(points: Vector3[], width: number, height: number, pose: ReturnType<typeof computePlayPose>) {
@@ -56,13 +57,30 @@ describe("play camera framing", () => {
     }
   });
 
-  it("keeps the landscape shell and the closed phone shell in frame", () => {
+  it("keeps the landscape shell in frame", () => {
     const insets = { top: 60, bottom: 30, side: 14 };
-    for (const [width, height, open] of [[1280, 800, true], [390, 844, false]] as const) {
-      for (const { dims } of models) {
-        const pose = computePlayPose(width, height, insets, dims, false, open);
-        expectWithin(project(modelPoints(dims), width, height, pose), width, height, insets);
-      }
+    for (const { dims } of models) {
+      const pose = computePlayPose(1280, 800, insets, dims);
+      expectWithin(project(modelPoints(dims), 1280, 800, pose), 1280, 800, insets);
     }
+  });
+
+  it.each(models)("centers the actual closed $name shell in the phone viewport", ({ dims }) => {
+    const width = 390, height = 844;
+    const insets = { top: 108, bottom: 78, side: 14 };
+    const halfWidth = (dims?.width ?? W) / 2;
+    const radius = dims?.hingeRadius ?? R;
+    const front = dims ? dims.depth - radius : FRONT;
+    const top = dims ? tableOffset(dims) + dims.lidThickness / 2 : R;
+    const baseTop = top - (dims?.lidThickness ?? 2 * R);
+    const points = [-halfWidth, halfWidth].flatMap((x) => [
+      ...[BASE_BOTTOM, baseTop].flatMap((y) => [-radius, front].map((z) => new Vector3(x, y, z))),
+      ...[baseTop, top].flatMap((y) => [0, front].map((z) => new Vector3(x, y, z))),
+    ]);
+    const pose = computePlayPose(width, height, insets, dims, false, false);
+    const projected = project(points, width, height, pose);
+    expectWithin(projected, width, height, insets);
+    const ys = projected.map(({ y }) => y);
+    expect(Math.abs((Math.min(...ys) + Math.max(...ys)) / 2 - (height + insets.top - insets.bottom) / 2)).toBeLessThan(5);
   });
 });

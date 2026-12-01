@@ -45,7 +45,7 @@ export function FlatView() {
     let active: number | null = null;
     const map = (e: PointerEvent) => {
       const r = c.getBoundingClientRect();
-      return { x: ((e.clientX - r.left) / r.width) * SCREEN_W, y: ((e.clientY - r.top) / r.height) * SCREEN_H };
+      return { x: ((e.clientX - r.left) / r.width) * SCREEN_W, y: ((e.clientY - r.top) / r.height) * SCREEN_H, timeStamp: e.timeStamp };
     };
     const down = (e: PointerEvent) => {
       if (active !== null || e.button > 0) return;

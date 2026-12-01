@@ -38,7 +38,7 @@ export function computePlayPose(width: number, height: number, insets: PlayInset
   dims?: ClamshellDimensions, flat = false, lidOpen = true) {
   const aspect = Math.max(1, width) / Math.max(1, height);
   const screens = lidOpen && aspect < PORTRAIT_ASPECT ? playScreenPoints(dims, flat) : null;
-  const points = screens ? [...screens.top, ...screens.bottom] : modelPoints(dims, flat);
+  const points = screens ? [...screens.top, ...screens.bottom] : modelPoints(dims, flat, lidOpen);
   // Equalize the depth of the LCD centres to keep their apparent widths similar.
   const elevation = screens ? Math.min(MathUtils.degToRad(85), Math.atan2(
     screens.bottomCenter.z - screens.topCenter.z, screens.topCenter.y - screens.bottomCenter.y,

@@ -20,13 +20,15 @@ export const SCREEN_H = SCREEN_W * (192 / 256);
 export const SCREEN_Z = 3.6; // centre of both screens from the hinge (in each half's own frame)
 export const MAX_OPEN = THREE.MathUtils.degToRad(155);
 
-/** Corner points of the fully open console, for camera framing. */
-export function openConsolePoints(): THREE.Vector3[] {
+/** Corner points of the console at its open detent or with the lid closed. */
+export function liteConsolePoints(lidOpen: boolean): THREE.Vector3[] {
   const pts: THREE.Vector3[] = [];
+  const angle = lidOpen ? -MAX_OPEN : 0;
+  const axis = new THREE.Vector3(1, 0, 0);
   for (const x of [-W / 2, W / 2]) {
     for (const y of [BASE_BOTTOM, BASE_TOP]) for (const z of [-R, FRONT]) pts.push(new THREE.Vector3(x, y, z));
     for (const y of [-R, R])
-      for (const z of [0, LID_D]) pts.push(new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(1, 0, 0), -MAX_OPEN));
+      for (const z of [0, LID_D]) pts.push(new THREE.Vector3(x, y, z).applyAxisAngle(axis, angle));
   }
   return pts;
 }

@@ -115,6 +115,10 @@ export function sanitizeNickname(raw: unknown): string | null {
   return sanitizeProfileText(raw, NICKNAME_MAX) || null;
 }
 
+export function sanitizeProfileMessage(raw: unknown): string | null {
+  return sanitizeProfileText(raw, PROFILE_MESSAGE_MAX);
+}
+
 const safeInt = (n: unknown, min = 0): n is number => Number.isSafeInteger(n) && (n as number) >= min;
 
 export function validColor(c: unknown): c is number {
@@ -140,7 +144,7 @@ export function parseClientMsg(raw: string): ClientMsg | null {
   switch (m.t) {
     case "hello": {
       const nickname = sanitizeNickname(m.nickname);
-      const message = m.message === undefined ? undefined : sanitizeProfileText(m.message, PROFILE_MESSAGE_MAX);
+      const message = m.message === undefined ? undefined : sanitizeProfileMessage(m.message);
       if (m.v !== PROTOCOL_VERSION || typeof m.session !== "string" || !SESSION_RE.test(m.session))
         return null;
       if (!nickname || !validColor(m.color) || message === null) return null;
@@ -156,7 +160,7 @@ export function parseClientMsg(raw: string): ClientMsg | null {
       return { t: "leave" };
     case "profile": {
       const nickname = sanitizeNickname(m.nickname);
-      const message = m.message === undefined ? undefined : sanitizeProfileText(m.message, PROFILE_MESSAGE_MAX);
+      const message = m.message === undefined ? undefined : sanitizeProfileMessage(m.message);
       if (!nickname || !validColor(m.color) || message === null) return null;
       return { t: "profile", nickname, color: m.color, message };
     }

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { BASE_BOTTOM, openConsolePoints } from "../dims";
+import { BASE_BOTTOM, liteConsolePoints } from "../dims";
 
 export interface ClamshellDimensions {
   width: number;
@@ -36,13 +36,13 @@ export function tableOffset(dims: ClamshellDimensions) {
   return BASE_BOTTOM + dims.lidThickness / 2 + dims.baseThickness;
 }
 
-export function modelPoints(dims?: ClamshellDimensions, flat = false): THREE.Vector3[] {
-  if (!dims) return openConsolePoints();
+export function modelPoints(dims?: ClamshellDimensions, flat = false, lidOpen = true): THREE.Vector3[] {
+  if (!dims) return liteConsolePoints(lidOpen);
   const { width, depth, baseThickness, lidThickness, hingeRadius } = dims;
   const offset = tableOffset(dims);
   const front = depth - hingeRadius;
   const halfLid = lidThickness / 2;
-  const angle = -THREE.MathUtils.degToRad(flat ? dims.maxAngle : dims.playAngle);
+  const angle = lidOpen ? -THREE.MathUtils.degToRad(flat ? dims.maxAngle : dims.playAngle) : 0;
   const axis = new THREE.Vector3(1, 0, 0);
   const points: THREE.Vector3[] = [];
   for (const x of [-width / 2, width / 2]) {

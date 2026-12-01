@@ -3,7 +3,7 @@ import { persist } from "zustand/middleware";
 import { CHARMS, MAX_CHARMS, STICKERS, STRAPS, accessoryIds, isAccessoryId, type CharmId, type StickerId, type StrapId } from "../hardware/accessories/catalog";
 import { DEFAULT_SHELL, isShellForModel } from "../hardware/palettes";
 
-/** DS system "user settings" — persisted locally, never sent anywhere except nickname+colour to the chat server. */
+/** DS user settings, stored locally. Chat shares the nickname, colour and personal message. */
 export interface Profile {
   nickname: string;
   color: number;
@@ -13,9 +13,6 @@ export interface Profile {
   /** Whether the first-boot nickname setup has been completed. */
   configured: boolean;
 }
-
-/** Personal message max length (firmware limit). */
-export const MESSAGE_MAX = 26;
 
 /** Console-wide system settings (not part of the user's public profile). */
 export interface SystemSettings {
@@ -157,12 +154,13 @@ export const useStore = create<Store>()(
 /** Pure persisted-state migration (exported for tests). */
 export function migrateStore(persisted: unknown, version: number): Record<string, unknown> {
   const st = { ...((persisted as Record<string, unknown>) ?? {}) };
+  const hardware = (st.hardware ?? {}) as Partial<Hardware>;
   if (version < 2) {
     const prev = (st.settings ?? {}) as Partial<SystemSettings>;
     st.settings = { ...DEFAULT_SETTINGS, ...prev, alarm: { ...DEFAULT_SETTINGS.alarm, ...(prev.alarm ?? {}) } };
   }
   if (version < 3) {
-    const prev = (st.hardware ?? {}) as Partial<Hardware>;
+    const prev = hardware;
     const model = prev.model && Object.hasOwn(DEFAULT_SHELL, prev.model) ? prev.model : DEFAULT_HARDWARE.model;
     const shell = isShellForModel(model, prev.shell) ? prev.shell : DEFAULT_SHELL[model];
     // Earlier builds rendered Lite colours even when a different model was stored.
@@ -171,8 +169,7 @@ export function migrateStore(persisted: unknown, version: number): Record<string
   }
   if (version < 4) {
     const previous = (st.hardware ?? {}) as Partial<Hardware>;
-    // Versions before 4 persisted a single charm and never wrote these arrays.
-    st.hardware = { ...DEFAULT_HARDWARE, ...previous, ...accessories({ ...previous, charms: undefined }) };
+    st.hardware = { ...DEFAULT_HARDWARE, ...previous, ...accessories(hardware) };
   }
   return st;
 }

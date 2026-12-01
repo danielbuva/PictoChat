@@ -70,7 +70,7 @@ export function attachTouchBridge(opts: {
     e.preventDefault();
     activeId = e.pointerId;
     canvas.setPointerCapture(e.pointerId);
-    system.touch({ phase: "down", x: p.x, y: p.y });
+    system.touch({ phase: "down", ...p, timeStamp: e.timeStamp });
     system.flushTouch();
   };
 
@@ -82,7 +82,7 @@ export function attachTouchBridge(opts: {
     for (const ev of events?.length ? events : [e]) {
       const p = toScreen(ev.clientX, ev.clientY, false);
       if (!p) continue;
-      system.touch({ phase: "move", x: p.x, y: p.y });
+      system.touch({ phase: "move", ...p, timeStamp: ev.timeStamp });
       touched = true;
     }
     if (touched) system.flushTouch();
@@ -92,7 +92,7 @@ export function attachTouchBridge(opts: {
     if (e.pointerId !== activeId) return;
     e.stopImmediatePropagation();
     const p = e.type === "pointerup" ? toScreen(e.clientX, e.clientY, false) : null;
-    system.touch(p ? { phase: "up", ...p } : { phase: "cancel", x: -1, y: -1 });
+    system.touch(p ? { phase: "up", ...p, timeStamp: e.timeStamp } : { phase: "cancel", x: -1, y: -1 });
     system.flushTouch();
     activeId = null;
     if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);

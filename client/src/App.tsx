@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ComponentProps } from "react";
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useState, type ComponentProps, type ReactNode } from "react";
 import type { CameraMode } from "./hardware/Stage";
 import { system } from "./os/System";
 import { useStore } from "./store/profile";
@@ -12,11 +12,25 @@ const Scene = lazy(async () => {
     import("./hardware/Stage"),
     import("three"),
   ]);
-  system.screens.top.enableTexture(three);
-  system.screens.bottom.enableTexture(three);
+  type Textures = Pick<ComponentProps<typeof Stage>, "topTexture" | "bottomTexture">;
+  type SceneProps = Omit<ComponentProps<typeof Stage>, keyof Textures>;
+
+  function TexturedStage(props: SceneProps) {
+    const [textures, setTextures] = useState<Textures>();
+    useLayoutEffect(() => {
+      const top = system.screens.top.enableTexture(three);
+      const bottom = system.screens.bottom.enableTexture(three);
+      setTextures({ topTexture: top.texture, bottomTexture: bottom.texture });
+      return () => {
+        top.dispose();
+        bottom.dispose();
+      };
+    }, []);
+    return textures ? <Stage {...props} {...textures} /> : null;
+  }
 
   return {
-    default: function ConsoleScene(props: ComponentProps<typeof Stage>) {
+    default: function ConsoleScene(props: SceneProps) {
       return (
         <Canvas
           className="stage"
@@ -26,13 +40,29 @@ const Scene = lazy(async () => {
           gl={{ antialias: true, powerPreference: "high-performance" }}
         >
           <Suspense fallback={null}>
-            <Stage {...props} />
+            <TexturedStage {...props} />
           </Suspense>
         </Canvas>
       );
     },
   };
 });
+
+class SceneBoundary extends Component<{ children: ReactNode; onError(): void }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch() {
+    this.props.onError();
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 function hasWebGL() {
   try {
@@ -51,6 +81,7 @@ export default function App() {
   const [mode, setMode] = useState<CameraMode>("play");
   const [lidOpen, setLidOpen] = useState(true);
   const [webgl, setWebGL] = useState<boolean>();
+  const flat = view === "flat" || webgl === false;
   // Probe after mounting so creating a GL context does not block flat view's first render.
   useEffect(() => { setWebGL(hasWebGL()); }, []);
 
@@ -60,17 +91,19 @@ export default function App() {
 
   // Flat view has no lid: keep the system awake.
   useEffect(() => {
-    if (view === "flat") system.setLid(true);
-  }, [view]);
+    if (flat) system.setLid(true);
+  }, [flat]);
 
   return (
     <div className="app">
-      {view === "flat" || webgl === false ? (
+      {flat ? (
         <FlatView />
       ) : webgl && (
-        <Suspense fallback={null}>
-          <Scene mode={mode} lidOpen={lidOpen} onLidToggle={() => setLidOpen((o) => !o)} />
-        </Suspense>
+        <SceneBoundary onError={() => setWebGL(false)}>
+          <Suspense fallback={null}>
+            <Scene mode={mode} lidOpen={lidOpen} onLidToggle={() => setLidOpen((o) => !o)} />
+          </Suspense>
+        </SceneBoundary>
       )}
       <People />
       <Hud mode={mode} setMode={setMode} lidOpen={lidOpen} setLidOpen={setLidOpen} webgl={webgl === true} />

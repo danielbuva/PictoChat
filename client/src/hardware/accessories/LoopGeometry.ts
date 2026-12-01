@@ -4,6 +4,7 @@ import { projectContacts, type RoundedShell } from "./physics";
 
 const SIDES = 12;
 const SAMPLES_PER_LINK = 3;
+const POSITION_TOLERANCE_SQ = 0.001 ** 2; // A hundredth of a millimetre.
 const PROFILE = Array.from({ length: SIDES }, (_, i) => {
   const angle = i * Math.PI * 2 / SIDES;
   return [Math.cos(angle), Math.sin(angle)] as const;
@@ -24,12 +25,16 @@ export class LoopGeometry extends THREE.BufferGeometry {
   private readonly normal = new THREE.Vector3();
   private readonly halfWidth: number;
   private readonly halfThickness: number;
+  private readonly drawnSpine: THREE.Vector3[];
+  private readonly drawnOutward = new THREE.Vector3();
+  private drawnFloor?: number;
 
   constructor(style: StrapId, private readonly links: number) {
     super();
     const woven = style === "blue";
     this.halfWidth = woven ? 0.239 : 0.104;
     this.halfThickness = woven ? 0.052 : this.halfWidth;
+    this.drawnSpine = Array.from({ length: links + 1 }, () => new THREE.Vector3());
     const knots = Array.from({ length: (links - 1) * 2 }, () => new THREE.Vector3());
     this.curve = new THREE.CatmullRomCurve3(knots, true);
     const rings = knots.length * SAMPLES_PER_LINK;
@@ -58,7 +63,13 @@ export class LoopGeometry extends THREE.BufferGeometry {
     this.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   }
 
-  update(spine: readonly THREE.Vector3[], outward: THREE.Vector3, floor: number, shells: readonly RoundedShell[]) {
+  update(spine: readonly THREE.Vector3[], outward: THREE.Vector3, floor: number, shells: readonly RoundedShell[], shellMoved = false) {
+    if (!shellMoved && floor === this.drawnFloor && outward.distanceToSquared(this.drawnOutward) < POSITION_TOLERANCE_SQ &&
+      !spine.some((point, i) => point.distanceToSquared(this.drawnSpine[i]) >= POSITION_TOLERANCE_SQ)) return;
+
+    spine.forEach((point, i) => this.drawnSpine[i].copy(point));
+    this.drawnOutward.copy(outward);
+    this.drawnFloor = floor;
     this.tangent.subVectors(spine[this.links], spine[1]);
     if (this.tangent.x ** 2 + this.tangent.z ** 2 < 0.04) this.tangent.copy(outward);
     this.across.set(-this.tangent.z, 0, this.tangent.x).normalize();

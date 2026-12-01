@@ -47,8 +47,9 @@ const PRECOMPRESSED = [
 function negotiateAsset(file: string, acceptEncoding: string | undefined) {
   const weights = new Map<string, number>();
   for (const value of acceptEncoding?.toLowerCase().split(",") ?? []) {
-    const [encoding, ...params] = value.split(";").map((part) => part.trim());
-    if (!encoding) continue;
+    const [coding, ...params] = value.split(";").map((part) => part.trim());
+    if (!coding) continue;
+    const encoding = coding === "x-gzip" ? "gzip" : coding;
     const q = params.find((param) => /^q\s*=/.test(param))?.replace(/^q\s*=\s*/, "");
     const weight = q === undefined ? 1 : /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/.test(q) ? Number(q) : 0;
     weights.set(encoding, Math.max(weight, weights.get(encoding) ?? 0));

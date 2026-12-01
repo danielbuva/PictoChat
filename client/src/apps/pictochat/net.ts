@@ -3,6 +3,7 @@ import {
   RATE_LIMIT_MESSAGES,
   RATE_LIMIT_WINDOW_MS,
   ROOM_COUNT,
+  sanitizeProfileMessage,
   type ChatMessage,
   type ClientMsg,
   type Member,
@@ -180,7 +181,7 @@ export class ChatNet {
     this.ws = ws;
     ws.onopen = () => {
       if (this.ws !== ws) return;
-      const p = this.profile();
+      const p = this.publicProfile();
       this.raw({ t: "hello", v: PROTOCOL_VERSION, session: this.session, ...p, resume: this.resume ?? undefined });
       this.startPings();
     };
@@ -466,8 +467,13 @@ export class ChatNet {
     return this.pending.size;
   }
 
+  private publicProfile() {
+    const profile = this.profile();
+    return { ...profile, message: sanitizeProfileMessage(profile.message) ?? undefined };
+  }
+
   updateProfile() {
-    this.raw({ t: "profile", ...this.profile() });
+    this.raw({ t: "profile", ...this.publicProfile() });
   }
 
   // ---- safety: local mute + report ------------------------------------------

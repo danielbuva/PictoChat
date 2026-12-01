@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ChatMessage, ClientMsg, Member, ServerMsg } from "@pictochat/shared";
+import { parseClientMsg, type ChatMessage, type ClientMsg, type Member, type ServerMsg } from "@pictochat/shared";
 import { ChatNet, type NetEvent } from "../../client/src/apps/pictochat/net";
 
 /** Minimal browser-ish environment: WebSocket, sessionStorage, location. */
@@ -89,6 +89,27 @@ describe("ChatNet", () => {
     expect(ws().of("hello")[0]).toMatchObject({ session: "SESS1", nickname: "me" });
     expect(store.get("pc:resume:SESS1")).toBe("token-aaaaaaaa");
     expect(net.status).toBe("online");
+  });
+
+  it("omits a rejected saved message on every hello and profile update without changing the saved text", () => {
+    const saved = { nickname: "me", color: 1, message: "\u3099" };
+    net.close();
+    net = new ChatNet("SESS1", () => saved);
+    online();
+    expect(parseClientMsg(JSON.stringify(ws().of("hello")[0]))?.t).toBe("hello");
+    expect(ws().of("hello")[0]).not.toHaveProperty("message");
+
+    ws().serverClose();
+    vi.advanceTimersByTime(1000);
+    online();
+    expect(ws().of("hello")[0]).not.toHaveProperty("message");
+    net.updateProfile();
+    expect(ws().of("profile")[0]).not.toHaveProperty("message");
+    expect(saved.message).toBe("\u3099");
+
+    saved.message = "";
+    net.updateProfile();
+    expect(ws().of("profile").at(-1)?.message).toBe("");
   });
 
   it("drops duplicate and out-of-order messages", () => {

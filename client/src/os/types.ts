@@ -21,6 +21,8 @@ export interface TouchEvent {
   phase: TouchPhase;
   x: number;
   y: number;
+  /** Browser pointer sample time in milliseconds, when available. */
+  timeStamp?: number;
 }
 
 export interface Screens {

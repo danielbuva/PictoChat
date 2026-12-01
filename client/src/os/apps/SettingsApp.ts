@@ -1,7 +1,7 @@
-import { FAVORITE_COLORS, NICKNAME_MAX, SCREEN_H, SCREEN_W } from "@pictochat/shared";
+import { FAVORITE_COLORS, NICKNAME_MAX, PROFILE_MESSAGE_MAX, SCREEN_H, SCREEN_W, sanitizeProfileMessage } from "@pictochat/shared";
 import type { App, AppContext, Button, TouchEvent } from "../types";
 import { drawText, measure } from "../../screens/font";
-import { MESSAGE_MAX, useStore } from "../../store/profile";
+import { useStore } from "../../store/profile";
 import { BRIGHTNESS_LEVELS, system } from "../System";
 import { isDSiModel } from "./DSiMenuApp";
 import { DSI_BLUE, dsiHeader, dsiSilver } from "../ui/dsiDraw";
@@ -250,9 +250,12 @@ export class SettingsApp implements App {
         store.setProfile({ nickname: n });
         break;
       }
-      case "message":
-        store.setProfile({ message: this.dMessage.trimEnd() });
+      case "message": {
+        const message = sanitizeProfileMessage(this.dMessage);
+        if (message === null) return this.ctx.sound("error");
+        store.setProfile({ message });
         break;
+      }
       case "color":
         store.setProfile({ color: this.dColor });
         break;
@@ -294,7 +297,7 @@ export class SettingsApp implements App {
   text(ch: string) {
     if (!this.wantsText()) return;
     if (ch === "\n") return this.ok();
-    const max = this.page === "name" ? NICKNAME_MAX : MESSAGE_MAX;
+    const max = this.page === "name" ? NICKNAME_MAX : PROFILE_MESSAGE_MAX;
     const cur = this.page === "name" ? this.dName : this.dMessage;
     let next = cur;
     if (ch === "\b") {
@@ -738,7 +741,7 @@ export class SettingsApp implements App {
   private drawTextPage(b: CanvasRenderingContext2D, accent: string) {
     const isName = this.page === "name";
     const v = isName ? this.dName : this.dMessage;
-    const max = isName ? NICKNAME_MAX : MESSAGE_MAX;
+    const max = isName ? NICKNAME_MAX : PROFILE_MESSAGE_MAX;
     panel(b, 16, 14, 224, 40, 4, "#ffffff", accent, 2);
     const tx = 24;
     const ty = isName ? 22 : 27;

@@ -132,7 +132,13 @@ function GroundShadows({ dims }: { dims?: ClamshellDimensions }) {
 }
 
 /** The 3D scene: console, lighting, camera rig and the screen-input bridge. */
-export function Stage({ mode, lidOpen, onLidToggle }: { mode: CameraMode; lidOpen: boolean; onLidToggle(): void }) {
+export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture }: {
+  mode: CameraMode;
+  lidOpen: boolean;
+  onLidToggle(): void;
+  topTexture: THREE.CanvasTexture;
+  bottomTexture: THREE.CanvasTexture;
+}) {
   useSystemSnapshot();
   const hw = useStore((s) => s.hardware);
   const { View, dims, strapAttachment } = MODELS[hw.model];
@@ -363,8 +369,8 @@ export function Stage({ mode, lidOpen, onLidToggle }: { mode: CameraMode; lidOpe
       <Table />
       <group ref={modelGroup} position={[0, atTable, 0]}>
         <View key={hw.model}
-          topTexture={system.screens.top.texture}
-          bottomTexture={system.screens.bottom.texture}
+          topTexture={topTexture}
+          bottomTexture={bottomTexture}
           lid={lid}
           powered={system.power !== "off"}
           asleep={system.power === "sleep"}

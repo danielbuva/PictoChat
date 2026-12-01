@@ -1,4 +1,3 @@
-import type { CanvasTexture } from "three";
 import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
 
 type TextureAPI = Pick<typeof import("three"),
@@ -12,7 +11,6 @@ type TextureAPI = Pick<typeof import("three"),
 export class Screen {
   readonly canvas: HTMLCanvasElement;
   readonly ctx: CanvasRenderingContext2D;
-  private canvasTexture?: CanvasTexture;
   private listeners = new Set<() => void>();
 
   constructor(readonly name: "top" | "bottom") {
@@ -27,20 +25,22 @@ export class Screen {
     this.clear("#000");
   }
 
+  /** The renderer owns this texture while the screen canvas persists across views. */
   enableTexture(three: TextureAPI) {
-    if (this.canvasTexture) return;
     const texture = new three.CanvasTexture(this.canvas);
     texture.magFilter = three.NearestFilter;
     texture.minFilter = three.LinearMipmapLinearFilter;
     texture.generateMipmaps = true;
     texture.anisotropy = 4;
     texture.colorSpace = three.SRGBColorSpace;
-    this.canvasTexture = texture;
-  }
-
-  get texture(): CanvasTexture {
-    if (!this.canvasTexture) throw new Error("3D screen texture is not initialized");
-    return this.canvasTexture;
+    const unsubscribe = this.onPresent(() => { texture.needsUpdate = true; });
+    return {
+      texture,
+      dispose() {
+        unsubscribe();
+        texture.dispose();
+      },
+    };
   }
 
   clear(color = "#fff") {
@@ -50,7 +50,6 @@ export class Screen {
 
   /** Call after drawing to push the frame to the GPU and flat views. */
   present() {
-    if (this.canvasTexture) this.canvasTexture.needsUpdate = true;
     for (const l of this.listeners) l();
   }
 

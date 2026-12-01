@@ -455,8 +455,24 @@ describe("profile updates", () => {
     expect(resumed.sock.last("joined")?.members).toContainEqual(resumed.welcome.you);
     expect(b.sock.last("member_update")?.member.message).toBe("updated offline");
 
-    resumed.raw({ t: "profile", nickname: "alice", color: 3 });
+    resumed.raw({ t: "profile", nickname: "alice", color: 3, message: "" });
     expect(b.sock.last("member_update")?.member.message ?? "").toBe("");
+  });
+
+  it("preserves a public message when a legacy hello or profile omits it", () => {
+    const a = client("SESS1", "alice", { message: "hello" });
+    const b = client("SESS1", "bob");
+    a.join(0);
+    b.join(0);
+    a.drop();
+
+    const resumed = client("SESS1", "alice", { resume: a.welcome.resume, color: 4 });
+    expect(resumed.welcome.you).toMatchObject({ id: a.id, color: 4, message: "hello" });
+    resumed.join(0);
+    resumed.raw({ t: "profile", nickname: "alice", color: 5 });
+    expect(b.sock.last("member_update")?.member).toMatchObject({ color: 5, message: "hello" });
+    resumed.raw({ t: "profile", nickname: "alice", color: 5, message: "" });
+    expect(b.sock.last("member_update")?.member.message).toBeUndefined();
   });
 
   it("announces birthdays on a fresh join only", () => {

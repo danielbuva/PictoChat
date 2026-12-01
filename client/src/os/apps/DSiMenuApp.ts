@@ -1,6 +1,6 @@
 import { FAVORITE_COLORS, SCREEN_H, SCREEN_W } from "@pictochat/shared";
 import { drawText } from "../../screens/font";
-import { useStore, type ConsoleModel } from "../../store/profile";
+import { useStore, type ConsoleModel, type SystemSettings } from "../../store/profile";
 import { system } from "../System";
 import { alarmDue, pad2 } from "../time";
 import type { App, AppContext, Button, TouchEvent } from "../types";
@@ -21,6 +21,7 @@ const APPS = [
 
 const START = { x: 96, y: 148, w: 64, h: 22 };
 const ANIMATION_TIME = 0.28;
+const openingRise = (age: number) => Math.round(24 * Math.max(0, 1 - age / ANIMATION_TIME) ** 2);
 let lastSelection = 0;
 let lastAlarmKey: string | null = null;
 
@@ -51,9 +52,14 @@ export class DSiMenuApp implements App {
   private ringing = 0;
   private ringBeep = 0;
   private alarmMinute = -1;
+  private drawnNickname?: string;
+  private drawnAccent?: string;
+  private drawnAlarm?: SystemSettings["alarm"];
+  private dirty = true;
 
   start(ctx: AppContext) {
     this.ctx = ctx;
+    this.dirty = true;
   }
 
   stop() {
@@ -61,12 +67,17 @@ export class DSiMenuApp implements App {
   }
 
   frame(dt: number) {
+    const previousRise = openingRise(this.age);
     this.age += dt;
+    const rise = openingRise(this.age);
+    const previousOffset = this.offset;
     if (!this.gesture) this.offset = easeOffset(this.offset, this.selection * SLOT_STEP, dt);
     const now = system.now();
     const { profile, settings } = useStore.getState();
     const minute = Math.floor(now.getTime() / 60000);
-    if (minute !== this.alarmMinute) {
+    const minuteChanged = minute !== this.alarmMinute;
+    const wasRinging = this.ringing > 0;
+    if (minuteChanged) {
       this.alarmMinute = minute;
       const key = alarmDue(settings.alarm, now, lastAlarmKey);
       if (key) {
@@ -88,8 +99,17 @@ export class DSiMenuApp implements App {
     const launching = previousLaunchAge !== null && previousLaunchAge < ANIMATION_TIME;
     if (launching) this.launchAge = Math.min(ANIMATION_TIME, previousLaunchAge + dt);
     const accent = FAVORITE_COLORS[profile.color] ?? FAVORITE_COLORS[0];
+    const alarm = this.ringing > 0 ? settings.alarm : undefined;
+    if (!this.dirty && !minuteChanged && previousRise === rise && previousOffset === this.offset &&
+      previousLaunchAge === this.launchAge && wasRinging === (this.ringing > 0) &&
+      this.drawnAlarm === alarm && this.drawnNickname === profile.nickname && this.drawnAccent === accent) return false;
+
+    this.dirty = false;
+    this.drawnNickname = profile.nickname;
+    this.drawnAccent = accent;
+    this.drawnAlarm = alarm;
     this.drawTop(now, profile.nickname);
-    this.drawBottom(accent);
+    this.drawBottom(accent, rise, alarm);
     if (launching && this.launchAge === ANIMATION_TIME) {
       this.ctx.transition(APPS[this.selection].id, { duration: 0.16 });
     }
@@ -119,7 +139,7 @@ export class DSiMenuApp implements App {
     }
   }
 
-  private drawBottom(accent: string) {
+  private drawBottom(accent: string, rise: number, alarm?: SystemSettings["alarm"]) {
     const c = this.ctx.screens.bottom.ctx;
     const app = APPS[this.selection];
     const focus = mix(accent, "#303948", 0.24);
@@ -138,9 +158,7 @@ export class DSiMenuApp implements App {
     c.fillRect(0, ROW.y, SCREEN_W, 1);
     c.fillRect(0, ROW.y + ROW.h - 1, SCREEN_W, 1);
 
-    const opening = Math.max(0, 1 - this.age / ANIMATION_TIME);
     const launch = Math.min(1, (this.launchAge ?? 0) / ANIMATION_TIME);
-    const rise = Math.round(24 * opening ** 2);
     arrowDown(c, 128, 75 + rise, focus, 5);
     for (let i = 0; i < SLOT_COUNT; i++) {
       const rect = slotRect(i, this.offset);
@@ -181,10 +199,10 @@ export class DSiMenuApp implements App {
       c.fillRect(0, 0, SCREEN_W, SCREEN_H);
       c.restore();
     }
-    if (this.ringing > 0) {
+    if (alarm) {
       panel(c, 48, 60, 160, 64, 6, "#ffffff", focus, 2);
       iconAlarm(c, 120, 68, focus, true);
-      const { hour, minute } = useStore.getState().settings.alarm;
+      const { hour, minute } = alarm;
       textCenter(c, `Alarm  ${pad2(hour)}:${pad2(minute)}`, 128, 89, DSI_INK);
       textCenter(c, "Touch the screen to stop.", 128, 105, DSI_INK);
     }
@@ -193,6 +211,7 @@ export class DSiMenuApp implements App {
   private select(index: number) {
     if (index === this.selection) return;
     this.selection = index;
+    this.dirty = true;
     this.ctx.sound("tap");
   }
 
@@ -200,25 +219,29 @@ export class DSiMenuApp implements App {
     if (!APPS[this.selection] || this.launchAge !== null) return;
     this.offset = this.selection * SLOT_STEP;
     this.launchAge = 0;
+    this.dirty = true;
     this.ctx.sound("select");
   }
 
   private stopAlarm() {
     if (this.ringing <= 0) return false;
     this.ringing = 0;
+    this.dirty = true;
     this.ctx.sound("back");
     return true;
   }
 
   cancelTouch() {
-    if (this.gesture) this.select(selectedSlot(this.offset));
+    if (!this.gesture) return;
+    this.select(selectedSlot(this.offset));
     this.gesture = null;
+    this.dirty = true;
   }
 
   touch(e: TouchEvent) {
     if (this.age < ANIMATION_TIME || this.launchAge !== null) return;
     if (e.phase === "cancel") return this.cancelTouch();
-    const time = performance.now();
+    const time = e.timeStamp ?? performance.now();
     if (e.phase === "down") {
       if (this.stopAlarm()) return;
       const settled = Math.abs(this.offset - this.selection * SLOT_STEP) < 4;
@@ -234,6 +257,7 @@ export class DSiMenuApp implements App {
 
     const g = this.gesture;
     if (!g) return;
+    this.dirty = true;
     if (g.area === "strip") {
       this.offset = stripOffset(e.x);
       this.select(selectedSlot(this.offset));

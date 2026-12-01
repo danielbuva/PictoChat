@@ -1,5 +1,5 @@
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import type { Hardware } from "../../store/profile";
 import { BASE_TOP, DEPTH, FRONT, MAX_OPEN, R, TB, W } from "../dims";
@@ -17,6 +17,7 @@ const STRAP_LINKS = 11;
 const CORD_RADIUS = 0.033;
 const CORD_COLLISION_RADIUS = 0.064;
 const CORD_START = 0.24;
+const SHELL_MOTION_TOLERANCE = 1e-5;
 const CORD_COLORS = ["#dbc389", "#bb93c2", "#d98b96"];
 const CHAIN_LENGTHS = [0.29, 0.236, 0.195];
 const CHAIN_ANGLES = [-0.65, 0, 0.76];
@@ -90,6 +91,16 @@ function HangingAccessories({ consoleRef, attachment, hardware, dims, lid, table
   } : null, [strap]);
   useEffect(() => () => items.forEach(({ geometry }) => geometry.dispose()), [items]);
   useEffect(() => () => wrist?.geometry.dispose(), [wrist]);
+  useLayoutEffect(() => {
+    const cords = lines.current;
+    if (!cords) return;
+    let instance = 0;
+    for (const { color } of items) {
+      for (let i = 0; i < CHAIN_LINKS; i++) cords.setColorAt(instance++, color);
+    }
+    if (wrist) cords.setColorAt(instance, wrist.color);
+    if (cords.instanceColor) cords.instanceColor.needsUpdate = true;
+  }, [items, wrist]);
 
   const frame = useMemo(() => {
     const width = dims?.width ?? W;
@@ -122,6 +133,8 @@ function HangingAccessories({ consoleRef, attachment, hardware, dims, lid, table
       up: new THREE.Vector3(),
       front: new THREE.Vector3(),
       right: new THREE.Vector3(),
+      wristMatrix: new THREE.Matrix4(),
+      wristOpening: undefined as number | undefined,
     };
   }, [dims, attachment, hardware.model]);
 
@@ -143,16 +156,14 @@ function HangingAccessories({ consoleRef, attachment, hardware, dims, lid, table
     frame.outward.copy(frame.localOut).transformDirection(matrix);
 
     let instance = 0;
-    const drawLink = (a: THREE.Vector3, b: THREE.Vector3, radius: number, color: THREE.Color) => {
+    const drawLink = (a: THREE.Vector3, b: THREE.Vector3, radius: number) => {
       frame.link.subVectors(b, a);
       const length = frame.link.length();
       frame.rod.position.copy(a).lerp(b, 0.5);
       frame.rod.scale.set(radius, length + radius, radius);
       frame.rod.quaternion.setFromUnitVectors(UP, frame.link.multiplyScalar(1 / Math.max(length, 0.0001)));
       frame.rod.updateMatrix();
-      cords.setMatrixAt(instance, frame.rod.matrix);
-      cords.setColorAt(instance, color);
-      instance++;
+      cords.setMatrixAt(instance++, frame.rod.matrix);
     };
 
     items.forEach((item, i) => {
@@ -163,7 +174,7 @@ function HangingAccessories({ consoleRef, attachment, hardware, dims, lid, table
         item.needsReset = false;
       }
     });
-    for (const { cord, mesh, neighbours, color } of items) {
+    for (const { cord, mesh, neighbours } of items) {
       if (!mesh) continue;
       cord.advance(dt, frame.anchor, tableY, frame.shells, neighbours);
 
@@ -179,7 +190,7 @@ function HangingAccessories({ consoleRef, attachment, hardware, dims, lid, table
       mesh.quaternion.setFromRotationMatrix(frame.basis.makeBasis(frame.right, frame.up, frame.front));
       frame.eye.copy(tip).addScaledVector(frame.up, EYELET_Y);
       for (let i = 1; i <= CHAIN_LINKS; i++) {
-        drawLink(cord.points[i - 1], i === CHAIN_LINKS ? frame.eye : cord.points[i], CORD_RADIUS, color);
+        drawLink(cord.points[i - 1], i === CHAIN_LINKS ? frame.eye : cord.points[i], CORD_RADIUS);
       }
     }
     if (wrist) {
@@ -189,11 +200,16 @@ function HangingAccessories({ consoleRef, attachment, hardware, dims, lid, table
         wrist.needsReset = false;
       }
       wrist.cord.advance(dt, frame.anchor, tableY, frame.shells);
-      wrist.geometry.update(wrist.cord.points, frame.outward, tableY, frame.shells);
-      drawLink(wrist.cord.points[0], wrist.cord.points[1], 0.056, wrist.color);
+      const shellMoved = frame.wristOpening === undefined || Math.abs(opening - frame.wristOpening) > SHELL_MOTION_TOLERANCE ||
+        matrix.elements.some((value, i) => Math.abs(value - frame.wristMatrix.elements[i]) > SHELL_MOTION_TOLERANCE);
+      if (shellMoved) {
+        frame.wristMatrix.copy(matrix);
+        frame.wristOpening = opening;
+      }
+      wrist.geometry.update(wrist.cord.points, frame.outward, tableY, frame.shells, shellMoved);
+      drawLink(wrist.cord.points[0], wrist.cord.points[1], 0.056);
     }
     cords.instanceMatrix.needsUpdate = true;
-    if (cords.instanceColor) cords.instanceColor.needsUpdate = true;
   });
 
   const lineCount = charms.length * CHAIN_LINKS + (wrist ? 1 : 0);

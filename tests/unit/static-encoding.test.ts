@@ -74,6 +74,8 @@ async function request(acceptEncoding?: string, url = "/assets/app-hashed.js", m
 it.each([
   { accept: "gzip, br", encoding: "br" },
   { accept: "GZIP;q=0.8, br;q=0.2", encoding: "gzip" },
+  { accept: "x-gzip, identity;q=0", encoding: "gzip" },
+  { accept: "gzip;q=0, X-GZIP;q=0.8, br;q=0.2", encoding: "gzip" },
   { accept: "*;q=0.8, br;q=0", encoding: "gzip" },
   { accept: "gzip;q=0, *;q=0, br;q=0.4", encoding: "br" },
   { accept: "br;q=bogus, gzip", encoding: "gzip" },

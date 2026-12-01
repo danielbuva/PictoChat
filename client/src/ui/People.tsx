@@ -12,6 +12,8 @@ export function People() {
   const [, bump] = useReducer((n: number) => n + 1, 0);
   const [open, setOpen] = useState(false);
   const [reported, setReported] = useState<Set<string>>(new Set());
+  // Report errors carry no request ID, so keep one outstanding report at a time.
+  const [pending, setPending] = useState<string | null>(null);
   // The connection is created/destroyed by PictoChat (and power-off); re-check on OS changes.
   const [net, setNet] = useState(currentNet);
   useEffect(() => {
@@ -21,8 +23,18 @@ export function People() {
     };
   }, []);
   useEffect(() => {
+    setPending(null);
     if (!net) return;
-    const off = net.on(() => bump());
+    const off = net.on((event) => {
+      if (event.t === "reported") {
+        setReported((s) => new Set(s).add(event.member));
+        setPending((id) => id === event.member ? null : id);
+      } else if ((event.t === "status" && event.status === "offline") ||
+        (event.t === "error" && event.id === undefined && (event.code === "rate_limited" || event.code === "bad_request"))) {
+        setPending(null);
+      }
+      bump();
+    });
     return () => {
       off();
     };
@@ -32,13 +44,13 @@ export function People() {
   const others = net.members.filter((m) => m.id !== net.me?.id);
 
   const report = (m: Member) => {
+    if (pending !== null) return;
     if (!confirm(`Report ${m.nickname} for abusive drawings or messages?\nThis logs the report for the operator; it doesn't notify them.`)) return;
-    net.report(m.id);
-    setReported((s) => new Set(s).add(m.id));
+    if (net.report(m.id)) setPending(m.id);
   };
 
   return (
-    <div className="people">
+    <div className="people" onKeyDown={(e) => e.stopPropagation()}>
       <button className="people-chip" onClick={() => setOpen((o) => !o)} aria-expanded={open} data-testid="people-chip">
         Room {ROOM_NAMES[net.room]} · {net.members.length}/16
       </button>
@@ -54,8 +66,8 @@ export function People() {
                   {/* Rendered as text by React: nicknames can never inject markup. */}
                   <span className="nick">{m.nickname}</span>
                   <button onClick={() => (muted ? net.unmute(m.id) : net.mute(m.id))}>{muted ? "Unmute" : "Mute"}</button>
-                  <button onClick={() => report(m)} disabled={reported.has(m.id)}>
-                    {reported.has(m.id) ? "Reported" : "Report"}
+                  <button onClick={() => report(m)} disabled={reported.has(m.id) || pending !== null}>
+                    {reported.has(m.id) ? "Reported" : pending === m.id ? "Reporting…" : "Report"}
                   </button>
                 </li>
               );

@@ -13,4 +13,13 @@ describe("persisted store migration", () => {
     const out = migrateStore({ settings: { brightness: 1, alarm: { hour: 6 } } }, 1);
     expect(out.settings).toEqual({ ...DEFAULT_SETTINGS, brightness: 1, alarm: { ...DEFAULT_SETTINGS.alarm, hour: 6 } });
   });
+
+  it.each([2, 3])("preserves a validated charm array in a v%i save", (version) => {
+    expect(migrateStore({ hardware: { charm: "cat", charms: ["heart", "unknown", "star", "heart", "cat"] } }, version).hardware)
+      .toMatchObject({ charm: "heart", charms: ["heart", "star", "cat"] });
+    expect(migrateStore({ hardware: { charm: "cat", charms: [] } }, version).hardware)
+      .toMatchObject({ charm: null, charms: [] });
+    expect(migrateStore({ hardware: { charm: "cat" } }, version).hardware)
+      .toMatchObject({ charm: "cat", charms: ["cat"] });
+  });
 });
