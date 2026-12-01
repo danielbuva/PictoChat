@@ -55,3 +55,8 @@ export function closeNet() {
   unsubscribeProfile = null;
   connection?.shutdown();
 }
+
+/** The live connection if PictoChat has opened one; never creates a connection. */
+export function currentNet(): ChatNet | null {
+  return net;
+}

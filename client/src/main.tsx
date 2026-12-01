@@ -8,7 +8,7 @@ import { SettingsApp } from "./os/apps/SettingsApp";
 import { DownloadPlayApp } from "./os/apps/DownloadPlayApp";
 import { PictoChatApp } from "./apps/pictochat/PictoChatApp";
 import { attachKeyboard } from "./input/keyboard";
-import { getNet } from "./apps/pictochat/session";
+import { currentNet, getNet } from "./apps/pictochat/session";
 import "./styles.css";
 
 system.register("boot", () => new BootApp());
@@ -23,7 +23,7 @@ system.register("pictochat", () => new PictoChatApp());
 attachKeyboard(system);
 
 // Test/debug hook (used by Playwright e2e). Exposes the virtual console only.
-(window as any).__pictochat = { system, getNet };
+(window as any).__pictochat = { system, getNet, currentNet };
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

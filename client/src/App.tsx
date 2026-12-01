@@ -5,6 +5,7 @@ import { system } from "./os/System";
 import { useStore } from "./store/profile";
 import { FlatView } from "./ui/FlatView";
 import { Hud } from "./ui/Hud";
+import { People } from "./ui/People";
 
 function hasWebGL() {
   try {
@@ -48,6 +49,7 @@ export default function App() {
       ) : (
         <FlatView />
       )}
+      <People />
       <Hud mode={mode} setMode={setMode} lidOpen={lidOpen} setLidOpen={setLidOpen} webgl={webgl} />
     </div>
   );
