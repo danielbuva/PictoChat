@@ -1,14 +1,32 @@
 import { Screen } from "../screens/Screen";
-import type { App, AppContext, Button, Screens, SoundName, TouchEvent } from "./types";
+import type { App, AppContext, Button, Screens, SoundName, TouchEvent, TransitionOptions } from "./types";
 import { sfx } from "./sound";
+import { useStore } from "../store/profile";
+import { virtualNow } from "./time";
 
 export type PowerState = "off" | "booting" | "on" | "sleep";
 
 type AppFactory = () => App;
 
+/** DS Lite backlight: four levels. */
+export const BRIGHTNESS_LEVELS = 4;
+/** Relative backlight intensity per level (0..1), for the hardware view. */
+const BACKLIGHT = [0.42, 0.6, 0.8, 1];
+
+interface Fade {
+  phase: "out" | "in";
+  t: number;
+  dur: number;
+  color: string;
+  /** Run when the "out" half completes (switch app / power off). */
+  then?: () => void;
+  /** No fade-in afterwards (power off). */
+  final?: boolean;
+}
+
 /**
- * The virtual console: owns both screens, power/sleep state and routes input
- * to the active app. One instance per page.
+ * The virtual console: owns both screens, power/sleep state, backlight,
+ * the virtual clock and routes input to the active app. One instance per page.
  */
 export class System {
   readonly screens: Screens = { top: new Screen("top"), bottom: new Screen("bottom") };
@@ -20,6 +38,9 @@ export class System {
   private listeners = new Set<() => void>();
   private held = new Set<Button>();
   private touching = false;
+  private fade: Fade | null = null;
+  private snaps: { top: HTMLCanvasElement; bottom: HTMLCanvasElement } | null = null;
+  private shuttingDown = false;
 
   register(id: string, factory: AppFactory) {
     this.registry.set(id, factory);
@@ -43,12 +64,61 @@ export class System {
       screens: this.screens,
       launch: (id) => queueMicrotask(() => this.launch(id)),
       sound: (n: SoundName) => sfx(n),
+      transition: (id, opts) => queueMicrotask(() => this.transition(id, opts)),
     };
   }
+
+  // ---- backlight ----------------------------------------------------------
+
+  /** Backlight level 0..BRIGHTNESS_LEVELS-1 (persisted). */
+  get brightness(): number {
+    return useStore.getState().settings.brightness;
+  }
+
+  set brightness(level: number) {
+    this.setBrightness(level);
+  }
+
+  setBrightness(level: number) {
+    const b = Math.max(0, Math.min(BRIGHTNESS_LEVELS - 1, Math.round(level)));
+    if (b === this.brightness) return;
+    useStore.getState().setSettings({ brightness: b });
+    this.emit();
+  }
+
+  /** Cycle to the next level, wrapping (the DS Lite menu's brightness button). */
+  cycleBrightness() {
+    this.setBrightness((this.brightness + 1) % BRIGHTNESS_LEVELS);
+  }
+
+  /** Effective screen light 0..1: 0 when off/asleep, else the brightness level's intensity. */
+  get backlight(): number {
+    return this.awake ? BACKLIGHT[this.brightness] ?? 1 : 0;
+  }
+
+  // ---- virtual clock ------------------------------------------------------
+
+  /** Current console time (real time + the user-set offset). */
+  now(): Date {
+    return virtualNow(useStore.getState().settings.clockOffsetMs);
+  }
+
+  setClock(target: Date) {
+    useStore.getState().setSettings({ clockOffsetMs: target.getTime() - Date.now() });
+    this.emit();
+  }
+
+  // ---- apps ---------------------------------------------------------------
 
   launch(id: string) {
     const factory = this.registry.get(id);
     if (!factory) throw new Error(`unknown app ${id}`);
+    // An explicit launch cancels any pending transition.
+    if (this.fade && !this.fade.final) this.fade = null;
+    this.startApp(id, factory);
+  }
+
+  private startApp(id: string, factory: AppFactory) {
     this.app?.stop();
     this.touching = false;
     this.app = factory();
@@ -57,19 +127,91 @@ export class System {
     this.emit();
   }
 
+  /** Fade out, switch to `id`, fade in. Input is ignored while fading. */
+  transition(id: string, opts: TransitionOptions = {}) {
+    const factory = this.registry.get(id);
+    if (!factory) throw new Error(`unknown app ${id}`);
+    if (!this.app || this.shuttingDown) return this.launch(id);
+    this.beginFade(opts.color ?? "#fff", opts.duration ?? 0.25, () => this.startApp(id, factory));
+  }
+
+  get transitioning() {
+    return !!this.fade;
+  }
+
+  private beginFade(color: string, dur: number, then: () => void, final = false) {
+    if (this.touching && this.app) {
+      this.touching = false;
+      this.app.touch({ phase: "up", x: -1, y: -1 });
+    }
+    this.fade = { phase: "out", t: 0, dur, color, then, final };
+    this.snapshot();
+  }
+
+  private snapshot() {
+    if (typeof document === "undefined") return;
+    if (!this.snaps) {
+      const mk = (s: Screen) => {
+        const c = document.createElement("canvas");
+        c.width = s.canvas.width;
+        c.height = s.canvas.height;
+        return c;
+      };
+      this.snaps = { top: mk(this.screens.top), bottom: mk(this.screens.bottom) };
+    }
+    for (const k of ["top", "bottom"] as const) {
+      const g = this.snaps[k].getContext("2d")!;
+      g.clearRect(0, 0, this.snaps[k].width, this.snaps[k].height);
+      g.drawImage(this.screens[k].canvas, 0, 0);
+    }
+  }
+
+  /** Composite the last clean app frame with the fade colour at `alpha`. */
+  private compositeFade(alpha: number) {
+    if (!this.snaps || !this.fade) return;
+    for (const k of ["top", "bottom"] as const) {
+      const s = this.screens[k];
+      s.ctx.globalAlpha = 1;
+      s.ctx.drawImage(this.snaps[k], 0, 0);
+      s.ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+      s.ctx.fillStyle = this.fade.color;
+      s.ctx.fillRect(0, 0, s.canvas.width, s.canvas.height);
+      s.ctx.globalAlpha = 1;
+      s.present();
+    }
+  }
+
+  // ---- power --------------------------------------------------------------
+
   powerOn(bootApp = "boot") {
     if (this.power !== "off") return;
+    this.fade = null;
+    this.shuttingDown = false;
     this.power = "booting";
     this.launch(bootApp);
-    this.power = "on";
+    this.power = this.lidOpen ? "on" : "sleep";
     this.emit();
   }
 
+  /** Power off with a short fade to black (instant if nothing is running). */
   powerOff() {
+    if (this.power === "off" || this.shuttingDown) return;
+    if (!this.app || !this.awake) return this.powerOffNow();
+    this.shuttingDown = true;
+    this.beginFade("#000", 0.35, () => this.powerOffNow(), true);
+    this.emit();
+  }
+
+  /** Immediate power cut. */
+  powerOffNow() {
     this.app?.stop();
     this.app = null;
     this.appId = null;
+    this.fade = null;
+    this.shuttingDown = false;
     this.power = "off";
+    this.held.clear();
+    this.touching = false;
     this.screens.top.clear("#000");
     this.screens.bottom.clear("#000");
     this.screens.top.present();
@@ -77,18 +219,34 @@ export class System {
     this.emit();
   }
 
+  get shuttingDownNow() {
+    return this.shuttingDown;
+  }
+
   togglePower() {
     if (this.power === "off") this.powerOn();
     else this.powerOff();
   }
 
+  /**
+   * Closing the lid sleeps: apps keep running (network stays connected) but
+   * input is ignored and the backlight is off. Opening resumes exactly where
+   * it left off, with a short wake chime.
+   */
   setLid(open: boolean) {
     if (this.lidOpen === open) return;
     this.lidOpen = open;
     if (this.power === "on" && !open) this.power = "sleep";
-    else if (this.power === "sleep" && open) this.power = "on";
+    else if (this.power === "sleep" && open) {
+      this.power = "on";
+      sfx("wake");
+    }
     // Releasing any touch so closing the lid never draws.
-    if (!open && this.touching) this.touch({ phase: "up", x: -1, y: -1 });
+    if (!open && this.touching && this.app) {
+      this.touching = false;
+      this.app.touch({ phase: "up", x: -1, y: -1 });
+    }
+    if (!open) for (const b of [...this.held]) this.button(b, false);
     this.emit();
   }
 
@@ -96,18 +254,68 @@ export class System {
     return this.power === "on" && this.lidOpen;
   }
 
+  get sleeping() {
+    return this.power === "sleep";
+  }
+
   frame(dt: number, now: number) {
     // Apps keep running while asleep (network stays connected) but screens are dark.
     if (!this.app) return;
-    const changed = this.app.frame(dt, now);
-    if (changed) {
-      this.screens.top.present();
-      this.screens.bottom.present();
+    const app = this.app;
+    const f = this.fade;
+    // While fading, the screens hold "snapshot + overlay". Put the clean
+    // snapshot back first so apps that draw incrementally stay correct.
+    if (f) this.restoreSnapshot();
+    const changed = app.frame(dt, now);
+    if (!f) {
+      if (changed) {
+        this.screens.top.present();
+        this.screens.bottom.present();
+      }
+      return;
+    }
+    if (changed) this.snapshot();
+    f.t += dt;
+    const k = Math.min(1, f.t / f.dur);
+    if (f.phase === "out") {
+      this.compositeFade(k);
+      if (k >= 1) {
+        const then = f.then;
+        if (f.final) {
+          this.fade = null;
+          then?.();
+          return;
+        }
+        then?.();
+        // New app: render its first frame under a full overlay.
+        this.fade = { ...f, phase: "in", t: 0, then: undefined };
+        if (this.app && this.app !== app) {
+          this.restoreSnapshot();
+          this.app.frame(0, now);
+          this.snapshot();
+          this.compositeFade(1);
+        }
+      }
+    } else {
+      this.compositeFade(1 - k);
+      if (k >= 1) this.fade = null;
     }
   }
 
+  private restoreSnapshot() {
+    if (!this.snaps) return;
+    for (const k of ["top", "bottom"] as const) this.screens[k].ctx.drawImage(this.snaps[k], 0, 0);
+  }
+
+  private get inputBlocked() {
+    return !this.awake || !this.app || !!this.fade || this.shuttingDown;
+  }
+
   touch(e: TouchEvent) {
-    if (!this.awake || !this.app) return;
+    if (this.inputBlocked || !this.app) {
+      if (e.phase === "up") this.touching = false;
+      return;
+    }
     if (e.phase === "down") this.touching = true;
     else if (!this.touching) return;
     if (e.phase === "up") this.touching = false;
@@ -119,7 +327,9 @@ export class System {
     if (down) this.held.add(b);
     else this.held.delete(b);
     this.emit();
-    if (!this.awake || !this.app) return;
+    if (!this.app || this.shuttingDown) return;
+    // Releases always reach the app (so nothing stays "held"); presses only when awake.
+    if (down && this.inputBlocked) return;
     this.app.button(b, down);
   }
 
@@ -133,7 +343,7 @@ export class System {
   }
 
   text(ch: string) {
-    if (!this.awake || !this.app) return;
+    if (this.inputBlocked || !this.app) return;
     this.app.text?.(ch);
   }
 }

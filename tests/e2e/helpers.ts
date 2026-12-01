@@ -65,3 +65,98 @@ export function collectMessages(page: Page) {
 export function messages(page: Page): Promise<any[]> {
   return page.evaluate(() => (window as any).__msgs ?? []);
 }
+
+// ---- networking helpers -----------------------------------------------------
+
+/** Read a field of the page's ChatNet (room, counts, members, status, me...). */
+export function netState<T = any>(page: Page, expr: string): Promise<T> {
+  return page.evaluate((expr) => {
+    const net = (window as any).__pictochat.getNet();
+    return new Function("net", `return (${expr});`)(net);
+  }, expr);
+}
+
+/** Record every ChatNet event on the page into window.__events. */
+export function recordEvents(page: Page) {
+  return page.evaluate(() => {
+    const w = window as any;
+    if (!w.__events) {
+      w.__events = [];
+      w.__pictochat.getNet().on((e: any) => w.__events.push(e));
+    }
+  });
+}
+
+export function events(page: Page): Promise<any[]> {
+  return page.evaluate(() => (window as any).__events ?? []);
+}
+
+/** A one-line message payload (228×16, a single black pixel): base64(RLE). */
+export function oneLinePayload(): string {
+  const px = new Uint8Array(228 * 16);
+  px[5] = 1;
+  const runs: number[] = [];
+  let i = 0;
+  while (i < px.length) {
+    let r = 1;
+    while (i + r < px.length && px[i + r] === px[i] && r < 255) r++;
+    runs.push(r, px[i]);
+    i += r;
+  }
+  return Buffer.from(runs).toString("base64");
+}
+
+/**
+ * A headless protocol client running in the Node test process (not a browser).
+ * Cheap stand-in for extra room occupants.
+ */
+export class RawClient {
+  ws!: import("ws").WebSocket;
+  inbox: any[] = [];
+  me: any = null;
+  closed: { code: number; reason: string } | null = null;
+  private waiters: { pred: (m: any) => boolean; resolve: (m: any) => void }[] = [];
+
+  static async connect(baseURL: string, session: string, nickname: string, color = 0): Promise<RawClient> {
+    const { WebSocket } = await import("ws");
+    const c = new RawClient();
+    c.ws = new WebSocket(baseURL.replace(/^http/, "ws") + "/ws");
+    c.ws.on("message", (d) => {
+      const m = JSON.parse(d.toString());
+      c.inbox.push(m);
+      c.waiters = c.waiters.filter((w) => (w.pred(m) ? (w.resolve(m), false) : true));
+    });
+    c.ws.on("close", (code, reason) => (c.closed = { code, reason: reason.toString() }));
+    await new Promise<void>((res, rej) => {
+      c.ws.once("open", () => res());
+      c.ws.once("error", rej);
+    });
+    const welcome = c.next((m) => m.t === "welcome");
+    c.send({ t: "hello", v: 1, session, nickname, color });
+    c.me = (await welcome).you;
+    return c;
+  }
+
+  send(m: unknown) {
+    this.ws.send(typeof m === "string" ? m : JSON.stringify(m));
+  }
+
+  /** Resolve with the first message (already received or future) matching pred. */
+  next(pred: (m: any) => boolean, timeout = 10_000): Promise<any> {
+    const have = this.inbox.find(pred);
+    if (have) return Promise.resolve(have);
+    return new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error("RawClient: timed out waiting for message")), timeout);
+      this.waiters.push({ pred, resolve: (m) => (clearTimeout(t), resolve(m)) });
+    });
+  }
+
+  async join(room: number) {
+    this.send({ t: "join", room });
+    return this.next((m) => (m.t === "joined" && m.room === room) || (m.t === "full" && m.room === room));
+  }
+
+  close() {
+    this.ws.close();
+  }
+}

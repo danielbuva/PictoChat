@@ -90,21 +90,42 @@ export function toBase64(bytes: Uint8Array): string {
   return s;
 }
 
+const B64_LOOKUP = (() => {
+  const t = new Int16Array(128).fill(-1);
+  for (let i = 0; i < B64.length; i++) t[B64.charCodeAt(i)] = i;
+  return t;
+})();
+
+/**
+ * Strict standard base64 (RFC 4648 §4, padded). Returns null for anything
+ * else: wrong length, characters outside the alphabet, "=" anywhere but the
+ * final one or two positions, or non-zero padding bits (so every byte string
+ * has exactly one accepted encoding).
+ */
 export function fromBase64(s: string): Uint8Array | null {
-  if (s.length % 4 !== 0) return null;
-  const lookup = (ch: string) => B64.indexOf(ch);
+  if (typeof s !== "string" || s.length % 4 !== 0) return null;
   let pad = 0;
   if (s.endsWith("==")) pad = 2;
   else if (s.endsWith("=")) pad = 1;
   const out = new Uint8Array((s.length / 4) * 3 - pad);
+  const body = s.length - pad;
   let o = 0;
   for (let i = 0; i < s.length; i += 4) {
-    const q = [0, 1, 2, 3].map((k) => (s[i + k] === "=" ? 0 : lookup(s[i + k])));
-    if (q.some((v) => v < 0)) return null;
-    const n = (q[0] << 18) | (q[1] << 12) | (q[2] << 6) | q[3];
+    let n = 0;
+    for (let k = 0; k < 4; k++) {
+      const idx = i + k;
+      let v = 0;
+      if (idx < body) {
+        const c = s.charCodeAt(idx);
+        v = c < 128 ? B64_LOOKUP[c] : -1;
+        if (v < 0) return null;
+      } else if (s.charCodeAt(idx) !== 61 /* = */) return null;
+      n = (n << 6) | v;
+    }
     if (o < out.length) out[o++] = (n >> 16) & 255;
     if (o < out.length) out[o++] = (n >> 8) & 255;
     if (o < out.length) out[o++] = n & 255;
+    else if (i + 4 >= s.length && (pad === 1 ? n & 0xff : pad === 2 ? n & 0xffff : 0)) return null;
   }
   return out;
 }

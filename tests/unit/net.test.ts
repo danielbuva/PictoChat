@@ -1,0 +1,242 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ChatMessage, ClientMsg, Member, ServerMsg } from "@pictochat/shared";
+import { ChatNet, type NetEvent } from "../../client/src/apps/pictochat/net";
+
+/** Minimal browser-ish environment: WebSocket, sessionStorage, location. */
+class FakeWS {
+  static OPEN = 1;
+  static all: FakeWS[] = [];
+  readyState = 0;
+  sent: ClientMsg[] = [];
+  onopen: (() => void) | null = null;
+  onmessage: ((e: { data: string }) => void) | null = null;
+  onclose: ((e: { code: number }) => void) | null = null;
+  onerror: (() => void) | null = null;
+  constructor(public url: string) {
+    FakeWS.all.push(this);
+  }
+  send(s: string) {
+    this.sent.push(JSON.parse(s));
+  }
+  close() {
+    this.readyState = 3;
+  }
+  // test helpers
+  open() {
+    this.readyState = 1;
+    this.onopen?.();
+  }
+  recv(m: ServerMsg) {
+    this.onmessage?.({ data: JSON.stringify(m) });
+  }
+  serverClose(code = 1006) {
+    this.readyState = 3;
+    this.onclose?.({ code });
+  }
+  of<T extends ClientMsg["t"]>(t: T) {
+    return this.sent.filter((m) => m.t === t) as Extract<ClientMsg, { t: T }>[];
+  }
+}
+
+const store = new Map<string, string>();
+const me: Member = { id: "me0000000001", nickname: "me", color: 1 };
+const bob: Member = { id: "bob000000001", nickname: "bob", color: 2 };
+const msg = (seq: number, from = bob, id = "m" + seq + "xxxxxx"): ChatMessage => ({
+  seq,
+  room: 0,
+  id,
+  from,
+  w: 228,
+  h: 16,
+  data: "",
+  ts: 0,
+});
+
+let net: ChatNet;
+let events: NetEvent[];
+const ws = () => FakeWS.all[FakeWS.all.length - 1];
+const messages = () => events.filter((e) => e.t === "message").map((e) => (e as any).msg.seq);
+
+function online(resume = "token-aaaaaaaa", room: number | null = null) {
+  ws().open();
+  ws().recv({ t: "welcome", you: me, resume, counts: [0, 0, 0, 0], room });
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  FakeWS.all = [];
+  store.clear();
+  vi.stubGlobal("WebSocket", FakeWS);
+  vi.stubGlobal("location", { protocol: "http:", host: "localhost" });
+  vi.stubGlobal("sessionStorage", {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, v),
+    removeItem: (k: string) => void store.delete(k),
+  });
+  net = new ChatNet("SESS1", () => ({ nickname: "me", color: 1 }));
+  events = [];
+  net.on((e) => events.push(e));
+});
+afterEach(() => {
+  net.close();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+describe("ChatNet", () => {
+  it("says hello and stores the resume token", () => {
+    online();
+    expect(ws().of("hello")[0]).toMatchObject({ session: "SESS1", nickname: "me" });
+    expect(store.get("pc:resume:SESS1")).toBe("token-aaaaaaaa");
+    expect(net.status).toBe("online");
+  });
+
+  it("drops duplicate and out-of-order messages", () => {
+    online();
+    net.join(0);
+    ws().recv({ t: "joined", room: 0, members: [me, bob], seq: 4 });
+    ws().recv({ t: "message", msg: msg(4) }); // already before our join
+    ws().recv({ t: "message", msg: msg(5) });
+    ws().recv({ t: "message", msg: msg(5) });
+    ws().recv({ t: "message", msg: { ...msg(6), room: 1 } }); // other room
+    ws().recv({ t: "message", msg: msg(6) });
+    expect(messages()).toEqual([5, 6]);
+  });
+
+  it("resumes the seat and asks for missed messages since the last seq", () => {
+    online();
+    net.join(0);
+    ws().recv({ t: "joined", room: 0, members: [me], seq: 0 });
+    ws().recv({ t: "message", msg: msg(1) });
+    ws().recv({ t: "message", msg: msg(2) });
+    ws().serverClose();
+    expect(net.status).toBe("offline");
+    vi.advanceTimersByTime(1000);
+    online("token-aaaaaaaa", 0);
+    expect(ws().of("hello")[0].resume).toBe("token-aaaaaaaa");
+    expect(ws().of("join")).toEqual([{ t: "join", room: 0, since: 2 }]);
+    ws().recv({ t: "joined", room: 0, members: [me], seq: 4 });
+    ws().recv({ t: "message", msg: msg(2) }); // replay overlap is ignored
+    ws().recv({ t: "message", msg: msg(3) });
+    ws().recv({ t: "message", msg: msg(4) });
+    expect(messages()).toEqual([1, 2, 3, 4]);
+  });
+
+  it("rejoins as a new member when the seat was lost, and resets ordering if the server restarted", () => {
+    online();
+    net.join(0);
+    ws().recv({ t: "joined", room: 0, members: [me], seq: 0 });
+    for (let i = 1; i <= 9; i++) ws().recv({ t: "message", msg: msg(i) });
+    ws().serverClose();
+    vi.advanceTimersByTime(1000);
+    online("token-bbbbbbbb", null); // new seat
+    expect(ws().of("join")).toEqual([{ t: "join", room: 0 }]);
+    ws().recv({ t: "joined", room: 0, members: [me], seq: 0 }); // fresh server: seq restarted
+    ws().recv({ t: "message", msg: msg(1, bob, "newid1xxxx") });
+    expect(messages().slice(-1)).toEqual([1]);
+  });
+
+  it("retries pending sends after reconnect until acked", () => {
+    online();
+    net.join(0);
+    ws().recv({ t: "joined", room: 0, members: [me], seq: 0 });
+    const id = net.send(228, 16, "AAAA");
+    expect(net.pendingCount).toBe(1);
+    ws().serverClose();
+    vi.advanceTimersByTime(1000);
+    online("token-aaaaaaaa", 0);
+    const sends = ws().of("send");
+    expect(sends.map((s) => s.id)).toEqual([id]);
+    // join (with since) must go out before the retried send
+    expect(ws().sent.findIndex((m) => m.t === "join")).toBeLessThan(ws().sent.findIndex((m) => m.t === "send"));
+    ws().recv({ t: "ack", id, seq: 1 });
+    expect(net.pendingCount).toBe(0);
+  });
+
+  it("goes back to the lobby if it left while offline", () => {
+    online();
+    net.join(0);
+    ws().recv({ t: "joined", room: 0, members: [me], seq: 0 });
+    ws().serverClose();
+    net.leave();
+    vi.advanceTimersByTime(1000);
+    online("token-aaaaaaaa", 0);
+    expect(ws().of("leave")).toHaveLength(1);
+    expect(ws().of("join")).toHaveLength(0);
+  });
+
+  it("detects a dead connection with ping timeout and reconnects", () => {
+    online();
+    const first = ws();
+    vi.advanceTimersByTime(15_000);
+    expect(first.of("ping")).toHaveLength(1);
+    vi.advanceTimersByTime(6_000);
+    expect(net.status).not.toBe("online");
+    vi.advanceTimersByTime(1000);
+    expect(FakeWS.all.length).toBe(2);
+  });
+
+  it("any server frame counts as a pong", () => {
+    online();
+    vi.advanceTimersByTime(15_000);
+    ws().recv({ t: "pong", n: 1 });
+    vi.advanceTimersByTime(6_000);
+    expect(net.status).toBe("online");
+    expect(FakeWS.all.length).toBe(1);
+  });
+
+  it("backs off with jitter and resets after a welcome", () => {
+    const delays: number[] = [];
+    for (let i = 0; i < 8; i++) {
+      const before = FakeWS.all.length;
+      ws().serverClose();
+      let t = 0;
+      while (FakeWS.all.length === before) {
+        vi.advanceTimersByTime(50);
+        t += 50;
+      }
+      delays.push(t);
+    }
+    expect(delays[0]).toBeLessThanOrEqual(450);
+    expect(delays[5]).toBeGreaterThan(delays[0]);
+    expect(Math.max(...delays)).toBeLessThanOrEqual(10_050);
+  });
+
+  it("drops its resume token when replaced by another tab", () => {
+    online();
+    ws().serverClose(4000);
+    expect(store.get("pc:resume:SESS1")).toBeUndefined();
+    vi.advanceTimersByTime(1000);
+    ws().open();
+    expect(ws().of("hello")[0].resume).toBeUndefined();
+  });
+
+  it("mutes members locally and persists per session", () => {
+    online();
+    net.join(0);
+    ws().recv({ t: "joined", room: 0, members: [me, bob], seq: 0 });
+    const sock = ws();
+    net.mute(bob.id);
+    expect(net.isMuted(bob.id)).toBe(true);
+    ws().recv({ t: "message", msg: msg(1) });
+    ws().recv({ t: "message", msg: msg(2, me) });
+    expect(messages()).toEqual([2]);
+    expect(JSON.parse(store.get("pc:mute:SESS1")!)).toEqual([bob.id]);
+    net.mute(me.id); // can't mute yourself
+    expect(net.isMuted(me.id)).toBe(false);
+    // A new ChatNet for the same session (page reload) keeps the mute.
+    const again = new ChatNet("SESS1", () => ({ nickname: "me", color: 1 }));
+    expect(again.isMuted(bob.id)).toBe(true);
+    again.close();
+    net.unmute(bob.id);
+    sock.recv({ t: "message", msg: msg(3) });
+    expect(messages()).toEqual([2, 3]);
+    expect(events.filter((e) => e.t === "mute")).toHaveLength(2);
+  });
+
+  it("sends reports", () => {
+    online();
+    expect(net.report(bob.id, 3)).toBe(true);
+    expect(ws().of("report")).toEqual([{ t: "report", member: bob.id, seq: 3 }]);
+  });
+});

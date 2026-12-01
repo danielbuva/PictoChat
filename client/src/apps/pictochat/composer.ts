@@ -41,6 +41,7 @@ export class Composer {
   home() {
     this.cursorLine = 0;
     this.cursorX = this.nameTagW + 2;
+    this.typed = [];
   }
 
   clear() {
@@ -55,6 +56,7 @@ export class Composer {
     fresh.px.set(b.px.subarray(0, b.w * h));
     this.bitmap = fresh;
     this.clearNameTag();
+    this.home();
     this.dirty = true;
   }
 
@@ -131,18 +133,57 @@ export class Composer {
     this.last = null;
   }
 
+  /** Cells of characters typed with the keyboard, so backspace removes exactly one. */
+  private typed: { line: number; x: number; adv: number }[] = [];
+
+  private lineStart(line: number) {
+    return line === 0 ? this.nameTagW + 2 : 2;
+  }
+
+  /** Rasterize a glyph into the ink bitmap with its line-box top-left at (x, y). */
+  private stampGlyph(ch: string, x: number, y: number) {
+    const g = glyph(ch);
+    const v = INK_BLACK; // typed characters are always black ink, even with the rainbow pen
+    for (let gy = 0; gy < g.h; gy++)
+      for (let gx = 0; gx < g.w; gx++) {
+        if (!g.bits[gy * g.w + gx]) continue;
+        const px = x + gx;
+        const py = y + gy;
+        if (px < 0 || py < 0 || px >= COMPOSE_W || py >= COMPOSE_H) continue;
+        if (py < COMPOSE_LINE_H && px < this.nameTagW) continue;
+        this.bitmap.px[py * COMPOSE_W + px] = v;
+      }
+  }
+
   /** Type a character at the cursor, wrapping lines. Returns false if the box is full. */
   type(ch: string): boolean {
     if (ch === "\n") return this.newline();
     const g = glyph(ch);
-    if (this.cursorX + g.advance > COMPOSE_W) {
+    if (this.cursorX + g.w > COMPOSE_W) {
       if (!this.newline()) return false;
     }
-    const top = this.cursorLine * COMPOSE_LINE_H + 2;
-    for (let gy = 0; gy < g.h && top + gy < COMPOSE_H; gy++)
-      for (let gx = 0; gx < g.w; gx++)
-        if (g.bits[gy * g.w + gx]) this.bitmap.px[(top + gy) * COMPOSE_W + this.cursorX + gx] = INK_BLACK;
+    this.stampGlyph(ch, this.cursorX, this.cursorLine * COMPOSE_LINE_H + 2);
+    this.typed.push({ line: this.cursorLine, x: this.cursorX, adv: g.advance });
+    if (this.typed.length > 256) this.typed.shift();
     this.cursorX += g.advance;
+    this.dirty = true;
+    return true;
+  }
+
+  /**
+   * Drag-and-drop typing: drop a character anywhere in the box. (x, y) is the
+   * centre of the dropped glyph; the text cursor follows the dropped character.
+   */
+  drop(ch: string, x: number, y: number): boolean {
+    const g = glyph(ch);
+    const gx = Math.round(x - g.w / 2);
+    const gy = Math.round(y - g.h / 2);
+    if (gx + g.w <= 0 || gy + g.h <= 0 || gx >= COMPOSE_W || gy >= COMPOSE_H) return false;
+    this.stampGlyph(ch, gx, gy);
+    const line = Math.max(0, Math.min(COMPOSE_LINES - 1, Math.floor((gy + g.h / 2) / COMPOSE_LINE_H)));
+    this.cursorLine = line;
+    this.cursorX = Math.max(this.lineStart(line), Math.min(COMPOSE_W, gx + g.advance));
+    this.typed = [];
     this.dirty = true;
     return true;
   }
@@ -155,25 +196,36 @@ export class Composer {
     return true;
   }
 
-  /** Backspace: erase the cell to the left of the cursor. */
+  /** Backspace: erase the character left of the cursor (or step back a line). */
   backspace() {
-    if (this.cursorX <= (this.cursorLine === 0 ? this.nameTagW + 2 : 2)) {
+    const last = this.typed[this.typed.length - 1];
+    const top = this.cursorLine * COMPOSE_LINE_H + 1;
+    const eraseCell = (x0: number, x1: number) => {
+      x0 = Math.max(this.cursorLine === 0 ? this.nameTagW : 0, x0);
+      for (let y = top; y < top + COMPOSE_LINE_H - 1; y++) this.bitmap.px.fill(0, y * COMPOSE_W + x0, y * COMPOSE_W + Math.min(COMPOSE_W, x1));
+    };
+    if (last && last.line === this.cursorLine && last.x + last.adv === this.cursorX) {
+      this.typed.pop();
+      eraseCell(last.x, this.cursorX);
+      this.cursorX = last.x;
+      this.dirty = true;
+      return;
+    }
+    if (this.cursorX <= this.lineStart(this.cursorLine)) {
       if (this.cursorLine === 0) return;
       this.cursorLine--;
-      this.cursorX = COMPOSE_W;
       // Move back to the end of ink on the previous line.
-      const top = this.cursorLine * COMPOSE_LINE_H;
-      let lastX = this.cursorLine === 0 ? this.nameTagW + 2 : 2;
-      for (let y = top; y < top + COMPOSE_LINE_H; y++)
+      const t = this.cursorLine * COMPOSE_LINE_H;
+      let lastX = this.lineStart(this.cursorLine);
+      for (let y = t; y < t + COMPOSE_LINE_H; y++)
         for (let x = COMPOSE_W - 1; x >= lastX; x--) if (this.bitmap.px[y * COMPOSE_W + x]) lastX = x + 2;
       this.cursorX = Math.min(COMPOSE_W, lastX);
       this.dirty = true;
       return;
     }
-    const w = measure("m") - 1;
-    const x0 = Math.max(this.cursorLine === 0 ? this.nameTagW : 0, this.cursorX - w - 1);
-    const top = this.cursorLine * COMPOSE_LINE_H + 1;
-    for (let y = top; y < top + COMPOSE_LINE_H - 1; y++) this.bitmap.px.fill(0, y * COMPOSE_W + x0, y * COMPOSE_W + this.cursorX);
+    const w = measure("m");
+    const x0 = Math.max(this.lineStart(this.cursorLine) - 2, this.cursorX - w);
+    eraseCell(x0, this.cursorX);
     this.cursorX = x0;
     this.dirty = true;
   }

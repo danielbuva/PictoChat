@@ -1,0 +1,203 @@
+import { expect, test, type Page } from "@playwright/test";
+import {
+  RawClient,
+  bootIntoPictoChat,
+  collectMessages,
+  events,
+  messages,
+  netState,
+  oneLinePayload,
+  recordEvents,
+  tap,
+} from "./helpers";
+
+const ROOM_A = { x: 128, y: 48 };
+const newSession = () => "NET" + Math.random().toString(36).slice(2, 8).toUpperCase();
+
+/** Send a one-line message from a page through its ChatNet. */
+const sendFrom = (page: Page) =>
+  page.evaluate((data) => (window as any).__pictochat.getNet().send(228, 16, data), oneLinePayload());
+
+let raws: RawClient[] = [];
+test.afterEach(() => {
+  for (const r of raws) r.close();
+  raws = [];
+});
+
+test("the 17th member cannot join a full room", async ({ browser, baseURL }) => {
+  const session = newSession();
+  // 16 occupants as lightweight protocol clients from Node.
+  raws = await Promise.all(Array.from({ length: 16 }, (_, i) => RawClient.connect(baseURL!, session, "Bot" + i, i % 16)));
+  for (const r of raws) expect((await r.join(0)).t).toBe("joined");
+
+  const page = await (await browser.newContext()).newPage();
+  await bootIntoPictoChat(page, session, "Late", 4);
+  await recordEvents(page);
+  await expect.poll(() => netState(page, "net.counts[0]")).toBe(16);
+
+  // Through the real UI: tapping room A does not get us in.
+  await tap(page, ROOM_A.x, ROOM_A.y);
+  await page.waitForTimeout(300);
+  expect(await netState(page, "net.room")).toBeNull();
+
+  // Bypassing the client-side check, the server still refuses.
+  await page.evaluate(() => (window as any).__pictochat.getNet().join(0));
+  await expect.poll(async () => (await events(page)).some((e) => e.t === "full" && e.room === 0)).toBe(true);
+  expect(await netState(page, "net.room")).toBeNull();
+  for (const r of raws) expect(r.inbox.some((m) => m.t === "member_join" && m.member.nickname === "Late")).toBe(false);
+
+  // A seat frees up -> counts update live and the browser can join.
+  raws[0].send({ t: "leave" });
+  await expect.poll(() => netState(page, "net.counts[0]")).toBe(15);
+  await tap(page, ROOM_A.x, ROOM_A.y);
+  await expect.poll(() => netState(page, "net.room")).toBe(0);
+  await expect.poll(() => netState(page, "net.members.length")).toBe(16);
+  await raws[1].next((m) => m.t === "member_join" && m.member.nickname === "Late");
+});
+
+test("dropping offline and back keeps the seat and delivers missed messages", async ({ browser, baseURL, browserName }) => {
+  // WebKit's offline emulation leaves already-open WebSockets working, so there
+  // is nothing to recover from; the resume path is covered in Chromium.
+  test.skip(browserName === "webkit", "context.setOffline does not affect open WebSockets in WebKit");
+  const session = newSession();
+  const ctx = await browser.newContext();
+  const alice = await ctx.newPage();
+  await bootIntoPictoChat(alice, session, "Alice", 2);
+  await recordEvents(alice);
+  await collectMessages(alice);
+  await alice.evaluate(() => (window as any).__pictochat.getNet().join(0));
+  await expect.poll(() => netState(alice, "net.room")).toBe(0);
+  const aliceId = await netState<string>(alice, "net.me.id");
+
+  const bob = await RawClient.connect(baseURL!, session, "Bob", 11);
+  raws.push(bob);
+  await bob.join(0);
+  await expect.poll(() => netState(alice, "net.members.length")).toBe(2);
+
+  bob.send({ t: "send", id: "bobmsg000001", w: 228, h: 16, data: oneLinePayload() });
+  await expect.poll(async () => (await messages(alice)).length).toBe(1);
+
+  await ctx.setOffline(true);
+  // The client notices (offline event + ping probe) rather than waiting for TCP.
+  await expect.poll(() => netState(alice, "net.status"), { timeout: 15_000 }).not.toBe("online");
+
+  // Messages sent while Alice is away...
+  bob.send({ t: "send", id: "bobmsg000002", w: 228, h: 16, data: oneLinePayload() });
+  bob.send({ t: "send", id: "bobmsg000003", w: 228, h: 16, data: oneLinePayload() });
+  await bob.next((m) => m.t === "ack" && m.id === "bobmsg000003");
+  // ...and one she composes while offline (queued, retried after resume).
+  const pendingId = await sendFrom(alice);
+
+  await ctx.setOffline(false);
+  await expect.poll(() => netState(alice, "net.status"), { timeout: 15_000 }).toBe("online");
+
+  // Same seat: same member id, still in room A, nobody saw her leave.
+  expect(await netState(alice, "net.me.id")).toBe(aliceId);
+  await expect.poll(() => netState(alice, "net.room")).toBe(0);
+  expect(bob.inbox.some((m) => m.t === "member_leave")).toBe(false);
+
+  // Missed messages were replayed, in order, exactly once; her queued one went out once.
+  await expect.poll(async () => (await messages(alice)).map((m) => m.id)).toEqual([
+    "bobmsg000001",
+    "bobmsg000002",
+    "bobmsg000003",
+    pendingId,
+  ]);
+  const fromAlice = await bob.next((m) => m.t === "message" && m.msg.id === pendingId);
+  expect(fromAlice.msg.from.id).toBe(aliceId);
+  await expect.poll(() => netState(alice, "net.pendingCount")).toBe(0);
+  await alice.waitForTimeout(500);
+  expect(bob.inbox.filter((m) => m.t === "message" && m.msg.id === pendingId)).toHaveLength(1);
+  const seqs = (await messages(alice)).map((m) => m.seq);
+  expect(seqs).toEqual([...seqs].sort((a, b) => a - b));
+});
+
+test("switching rooms updates counts and members for everyone", async ({ browser, baseURL }) => {
+  const session = newSession();
+  const a = await (await browser.newContext()).newPage();
+  const b = await (await browser.newContext()).newPage();
+  await bootIntoPictoChat(a, session, "Ann", 5);
+  await bootIntoPictoChat(b, session, "Ben", 9);
+  const watcher = await RawClient.connect(baseURL!, session, "Watch", 1);
+  raws.push(watcher);
+  await watcher.join(0);
+
+  await tap(a, ROOM_A.x, ROOM_A.y);
+  await expect.poll(() => netState(a, "net.room")).toBe(0);
+  await expect.poll(() => netState(b, "net.counts.join()")).toBe("2,0,0,0");
+  await watcher.next((m) => m.t === "member_join" && m.member.nickname === "Ann");
+
+  await a.evaluate(() => (window as any).__pictochat.getNet().join(2));
+  await expect.poll(() => netState(a, "net.room")).toBe(2);
+  await expect.poll(() => netState(b, "net.counts.join()")).toBe("1,0,1,0");
+  await watcher.next((m) => m.t === "member_leave" && m.member.nickname === "Ann");
+  expect(await netState(a, "net.members.map(m => m.nickname).join()")).toBe("Ann");
+
+  // Messages in room C don't reach room A.
+  await collectMessages(a);
+  await sendFrom(a);
+  await expect.poll(async () => (await messages(a)).length).toBe(1);
+  await a.waitForTimeout(300);
+  expect(watcher.inbox.some((m) => m.t === "message")).toBe(false);
+
+  await a.evaluate(() => (window as any).__pictochat.getNet().leave());
+  await expect.poll(() => netState(a, "net.room")).toBeNull();
+  await expect.poll(() => netState(b, "net.counts.join()")).toBe("1,0,0,0");
+});
+
+test("invalid payloads from a browser are rejected without affecting others", async ({ browser }) => {
+  const session = newSession();
+  const alice = await (await browser.newContext()).newPage();
+  const bob = await (await browser.newContext()).newPage();
+  await bootIntoPictoChat(alice, session, "Alice", 2);
+  await bootIntoPictoChat(bob, session, "Bob", 11);
+  for (const p of [alice, bob]) {
+    await p.evaluate(() => (window as any).__pictochat.getNet().join(0));
+    await collectMessages(p);
+  }
+  await expect.poll(() => netState(alice, "net.members.length")).toBe(2);
+
+  // An attacker page opens its own raw socket in the same session and misbehaves.
+  const attacker = await (await browser.newContext()).newPage();
+  await attacker.goto("/health");
+  const result = await attacker.evaluate(async (session) => {
+    const ws = new WebSocket(location.origin.replace(/^http/, "ws") + "/ws");
+    const got: any[] = [];
+    let closeCode = 0;
+    ws.onmessage = (e) => got.push(JSON.parse(e.data));
+    const closed = new Promise<void>((r) => (ws.onclose = (e) => ((closeCode = e.code), r())));
+    await new Promise((r) => (ws.onopen = r));
+    ws.send(JSON.stringify({ t: "hello", v: 1, session, nickname: "‮evil​", color: 0 }));
+    await new Promise((r) => setTimeout(r, 200));
+    const frames = [
+      "not json",
+      "null",
+      '{"t":"__proto__"}',
+      '{"t":"join","room":99}',
+      JSON.stringify({ t: "send", id: "evil00000001", w: 228, h: 16, data: "!!!!" }),
+      JSON.stringify({ t: "send", id: "evil00000002", w: 999, h: 16, data: "" }),
+      JSON.stringify({ t: "send", id: "evil00000003", w: 228, h: 16, data: btoa(String.fromCharCode(255, 99)) }),
+      JSON.stringify({ t: "profile", nickname: "​​", color: 0 }),
+      JSON.stringify({ t: "hello", v: 1, session, nickname: "x", color: 0, __proto__: { admin: true } }),
+      new Uint8Array([1, 2, 3]),
+      "x".repeat(70 * 1024), // over the frame limit: server closes the socket
+    ];
+    for (const f of frames) ws.send(f as any);
+    await Promise.race([closed, new Promise((r) => setTimeout(r, 5000))]);
+    return { got, closeCode };
+  }, session);
+
+  const welcome = result.got.find((m) => m.t === "welcome");
+  expect(welcome.you.nickname).toBe("evil"); // bidi override and zero-width stripped
+  expect(result.got.filter((m) => m.t === "error").length).toBeGreaterThanOrEqual(5);
+  expect(result.got.some((m) => m.t === "message" || m.t === "joined")).toBe(false);
+  expect(result.closeCode, JSON.stringify(result.got.slice(-3))).toBeGreaterThanOrEqual(1008);
+
+  // Legit users are unaffected and still chatting.
+  await sendFrom(alice);
+  await expect.poll(async () => (await messages(bob)).length).toBe(1);
+  expect((await messages(alice)).length).toBe(1);
+  expect(await netState(bob, "net.status")).toBe("online");
+  const health = await (await attacker.request.get("/health")).json();
+  expect(health.ok).toBe(true);
+});

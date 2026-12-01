@@ -68,10 +68,26 @@ const SOUNDS: Record<SoundName, Note[]> = {
     [220, 0, 0.12, "square", 0.08],
     [196, 0.12, 0.16, "square", 0.08],
   ],
+  // Original power-on chime: a soft rising major-sixth figure with a bell-like
+  // octave shimmer. Deliberately unlike any real console jingle.
   boot: [
-    [1047, 0, 0.12, "triangle", 0.2],
-    [1568, 0.12, 0.3, "triangle", 0.2],
+    [659, 0, 0.16, "sine", 0.16],
+    [988, 0.11, 0.18, "sine", 0.16],
+    [1319, 0.22, 0.55, "sine", 0.18],
+    [2637, 0.22, 0.35, "triangle", 0.04],
+    [1109, 0.24, 0.5, "sine", 0.08],
   ],
+  wake: [
+    [1175, 0, 0.05, "triangle", 0.14],
+    [1760, 0.05, 0.09, "triangle", 0.14],
+  ],
+  alarm: [
+    [2093, 0, 0.07, "square", 0.07],
+    [2093, 0.12, 0.07, "square", 0.07],
+    [2093, 0.24, 0.07, "square", 0.07],
+    [2093, 0.36, 0.07, "square", 0.07],
+  ],
+  brightness: [[1568, 0, 0.04, "triangle", 0.12]],
 };
 
 export function sfx(name: SoundName) {

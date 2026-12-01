@@ -12,6 +12,24 @@ export interface Profile {
   configured: boolean;
 }
 
+/** Personal message max length (firmware limit). */
+export const MESSAGE_MAX = 26;
+
+/** Console-wide system settings (not part of the user's public profile). */
+export interface SystemSettings {
+  /** Backlight level 0..3 (DS Lite has four levels). */
+  brightness: number;
+  /** Virtual clock = real time + this offset (ms). Set via Settings → Clock. */
+  clockOffsetMs: number;
+  alarm: { enabled: boolean; hour: number; minute: number };
+}
+
+export const DEFAULT_SETTINGS: SystemSettings = {
+  brightness: 3,
+  clockOffsetMs: 0,
+  alarm: { enabled: false, hour: 7, minute: 0 },
+};
+
 export type ConsoleModel = "lite" | "phat" | "dsi" | "dsixl";
 
 export interface Hardware {
@@ -26,7 +44,9 @@ export interface Hardware {
 interface Store {
   profile: Profile;
   hardware: Hardware;
+  settings: SystemSettings;
   view: "3d" | "flat";
+  setSettings(p: Partial<SystemSettings>): void;
   setProfile(p: Partial<Profile>): void;
   setHardware(h: Partial<Hardware>): void;
   setView(v: "3d" | "flat"): void;
@@ -53,14 +73,18 @@ export const useStore = create<Store>()(
         charm: null,
         strap: null,
       },
+      settings: DEFAULT_SETTINGS,
       view: "3d",
+      setSettings: (p) => set((s) => ({ settings: { ...s.settings, ...p } })),
       setProfile: (p) => set((s) => ({ profile: { ...s.profile, ...p } })),
       setHardware: (h) => set((s) => ({ hardware: { ...s.hardware, ...h } })),
       setView: (view) => set({ view }),
     }),
     {
       name: "pictochat:v1",
-      version: 1,
+      version: 2,
+      // v1 → v2: adds `settings` (brightness, clock offset, alarm).
+      migrate: (persisted, version) => migrateStore(persisted, version) as unknown as Store,
       storage: {
         getItem: (k) => {
           try {
@@ -84,3 +108,13 @@ export const useStore = create<Store>()(
     },
   ),
 );
+
+/** Pure persisted-state migration (exported for tests). */
+export function migrateStore(persisted: unknown, version: number): Record<string, unknown> {
+  const st = { ...((persisted as Record<string, unknown>) ?? {}) };
+  if (version < 2) {
+    const prev = (st.settings ?? {}) as Partial<SystemSettings>;
+    st.settings = { ...DEFAULT_SETTINGS, ...prev, alarm: { ...DEFAULT_SETTINGS.alarm, ...(prev.alarm ?? {}) } };
+  }
+  return st;
+}

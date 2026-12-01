@@ -47,7 +47,9 @@ export type ClientMsg =
   | { t: "leave" }
   | { t: "send"; id: string; w: number; h: number; data: string }
   | { t: "profile"; nickname: string; color: number }
-  | { t: "ping"; n: number };
+  | { t: "ping"; n: number }
+  /** Flag a member (optionally a specific message) for moderator review. */
+  | { t: "report"; member: string; seq?: number };
 
 // ---- server -> client ----------------------------------------------------
 export type ServerMsg =
@@ -62,7 +64,8 @@ export type ServerMsg =
   | { t: "message"; msg: ChatMessage }
   | { t: "ack"; id: string; seq: number }
   | { t: "error"; code: ErrorCode; message: string; id?: string }
-  | { t: "pong"; n: number };
+  | { t: "pong"; n: number }
+  | { t: "reported"; member: string };
 
 export type ErrorCode =
   | "bad_request"
@@ -70,21 +73,45 @@ export type ErrorCode =
   | "rate_limited"
   | "too_large"
   | "version"
-  | "full";
+  | "full"
+  /** Server or session capacity reached; the socket is closed, retry later. */
+  | "busy";
 
 // ---- validation ------------------------------------------------------------
 
 const SESSION_RE = /^[A-Za-z0-9_-]{3,32}$/;
 const ID_RE = /^[A-Za-z0-9_-]{6,40}$/;
+const TOKEN_RE = /^[A-Za-z0-9_-]{8,64}$/;
+/** Upper bound for a raw client frame before we even try JSON.parse. */
+const MAX_RAW_FRAME = Math.ceil(MAX_ENCODED_BYTES / 3) * 4 + 512;
+
+/**
+ * Invisible / layout-affecting code points we never allow in names:
+ * C0/C1 controls, all "format" characters (zero-width space/joiners, bidi
+ * overrides and isolates, BOM, soft hyphen, tag characters...), line/paragraph
+ * separators, private-use and lone surrogates.
+ */
+const INVISIBLE_RE = /[\p{Cc}\p{Cf}\p{Co}\p{Cs}\p{Zl}\p{Zp}\u034f\u115f\u1160\u3164\uffa0]/gu;
+/** Combining marks: allow at most two stacked on one base ("Zalgo" guard). */
+const ZALGO_RE = /(\p{M}{2})\p{M}+/gu;
 
 export function sanitizeNickname(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
-  // Strip control characters, collapse whitespace.
-  const s = raw.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e]/g, "").trim();
+  if (typeof raw !== "string" || raw.length > NICKNAME_MAX * 8) return null;
+  const s = raw
+    .normalize("NFC")
+    .replace(/[\t\n\v\f\r\p{Zs}]/gu, " ")
+    .replace(INVISIBLE_RE, "")
+    .replace(ZALGO_RE, "$1")
+    .replace(/ {2,}/g, " ")
+    .trim();
   const chars = Array.from(s);
   if (chars.length === 0 || chars.length > NICKNAME_MAX) return null;
-  return chars.join("");
+  // A name made only of combining marks renders as nothing.
+  if (/^\p{M}*$/u.test(s)) return null;
+  return s;
 }
+
+const safeInt = (n: unknown, min = 0): n is number => Number.isSafeInteger(n) && (n as number) >= min;
 
 export function validColor(c: unknown): c is number {
   return Number.isInteger(c) && (c as number) >= 0 && (c as number) < FAVORITE_COLORS.length;
@@ -96,25 +123,28 @@ export function validRoom(r: unknown): r is number {
 
 /** Parse and validate an untrusted client frame. Returns null if invalid. */
 export function parseClientMsg(raw: string): ClientMsg | null {
+  if (typeof raw !== "string" || raw.length > MAX_RAW_FRAME) return null;
   let m: any;
   try {
     m = JSON.parse(raw);
   } catch {
     return null;
   }
-  if (!m || typeof m !== "object" || typeof m.t !== "string") return null;
+  if (!m || typeof m !== "object" || Array.isArray(m) || typeof m.t !== "string") return null;
+  // Output objects are always rebuilt from whitelisted fields, so extra keys
+  // (including "__proto__"/"constructor") never propagate past this point.
   switch (m.t) {
     case "hello": {
       const nickname = sanitizeNickname(m.nickname);
       if (m.v !== PROTOCOL_VERSION || typeof m.session !== "string" || !SESSION_RE.test(m.session))
         return null;
       if (!nickname || !validColor(m.color)) return null;
-      if (m.resume !== undefined && (typeof m.resume !== "string" || m.resume.length > 64)) return null;
+      if (m.resume !== undefined && (typeof m.resume !== "string" || !TOKEN_RE.test(m.resume))) return null;
       return { t: "hello", v: m.v, session: m.session, nickname, color: m.color, resume: m.resume };
     }
     case "join":
       if (!validRoom(m.room)) return null;
-      if (m.since !== undefined && !(Number.isInteger(m.since) && m.since >= 0)) return null;
+      if (m.since !== undefined && !safeInt(m.since)) return null;
       return { t: "join", room: m.room, since: m.since };
     case "leave":
       return { t: "leave" };
@@ -124,7 +154,11 @@ export function parseClientMsg(raw: string): ClientMsg | null {
       return { t: "profile", nickname, color: m.color };
     }
     case "ping":
-      return Number.isInteger(m.n) ? { t: "ping", n: m.n } : null;
+      return safeInt(m.n) ? { t: "ping", n: m.n } : null;
+    case "report":
+      if (typeof m.member !== "string" || !ID_RE.test(m.member)) return null;
+      if (m.seq !== undefined && !safeInt(m.seq, 1)) return null;
+      return { t: "report", member: m.member, seq: m.seq };
     case "send": {
       if (typeof m.id !== "string" || !ID_RE.test(m.id)) return null;
       if (m.w !== COMPOSE_W) return null;

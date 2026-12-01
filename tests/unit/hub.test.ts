@@ -1,0 +1,498 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  COMPOSE_LINE_H,
+  COMPOSE_W,
+  PROTOCOL_VERSION,
+  RATE_LIMIT_MESSAGES,
+  RATE_LIMIT_WINDOW_MS,
+  ROOM_CAPACITY,
+  ROOM_REPLAY_BUFFER,
+  createBitmap,
+  encodeBitmap,
+  type ServerMsg,
+} from "@pictochat/shared";
+import { CLOSE, Hub, type HubOptions } from "../../server/src/hub";
+
+const DATA = encodeBitmap(createBitmap(COMPOSE_W, COMPOSE_LINE_H));
+
+class FakeSocket {
+  out: ServerMsg[] = [];
+  closed: { code?: number; reason?: string } | null = null;
+  send(m: ServerMsg) {
+    if (!this.closed) this.out.push(m);
+  }
+  close(code?: number, reason?: string) {
+    this.closed = { code, reason };
+  }
+  of<T extends ServerMsg["t"]>(t: T) {
+    return this.out.filter((m) => m.t === t) as Extract<ServerMsg, { t: T }>[];
+  }
+  last<T extends ServerMsg["t"]>(t: T) {
+    const all = this.of(t);
+    return all[all.length - 1];
+  }
+  clear() {
+    this.out = [];
+  }
+}
+
+let clock = 1_000_000;
+const logs: string[] = [];
+let hub: Hub;
+
+function makeHub(opts: HubOptions = {}) {
+  hub = new Hub({ graceMs: 1000, now: () => clock, helloTimeoutMs: 0, log: (l) => logs.push(l), ...opts });
+  return hub;
+}
+
+/** A connected client driven through the real frame parser. */
+function client(session = "SESS1", nickname = "user", opts: { resume?: string; color?: number } = {}) {
+  const sock = new FakeSocket();
+  const conn = hub.connect(sock);
+  const raw = (o: unknown) => conn.frame(typeof o === "string" ? o : JSON.stringify(o));
+  raw({ t: "hello", v: PROTOCOL_VERSION, session, nickname, color: opts.color ?? 3, resume: opts.resume });
+  const welcome = sock.last("welcome");
+  let n = 0;
+  return {
+    sock,
+    conn,
+    raw,
+    welcome,
+    id: welcome?.you.id,
+    join: (room: number, since?: number) => raw({ t: "join", room, since }),
+    leave: () => raw({ t: "leave" }),
+    send: (id = `msg${String(++n).padStart(6, "0")}${Math.random().toString(36).slice(2, 8)}`) => {
+      raw({ t: "send", id, w: COMPOSE_W, h: COMPOSE_LINE_H, data: DATA });
+      return id;
+    },
+    drop: () => conn.close(),
+  };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  clock = 1_000_000;
+  logs.length = 0;
+  makeHub();
+});
+afterEach(() => vi.useRealTimers());
+
+describe("hello / welcome", () => {
+  it("requires hello first", () => {
+    const sock = new FakeSocket();
+    const conn = hub.connect(sock);
+    conn.frame(JSON.stringify({ t: "join", room: 0 }));
+    expect(sock.last("error")?.code).toBe("bad_request");
+    expect(hub.stats().seats).toBe(0);
+  });
+
+  it("assigns an id and resume token and reports counts", () => {
+    const a = client();
+    expect(a.welcome.you).toMatchObject({ nickname: "user", color: 3 });
+    expect(a.welcome.resume).toMatch(/^[A-Za-z0-9_-]{20,}$/);
+    expect(a.welcome.counts).toEqual([0, 0, 0, 0]);
+    expect(a.welcome.room).toBeNull();
+    expect(hub.stats()).toEqual({ sessions: 1, seats: 1 });
+  });
+
+  it("closes sockets that never say hello", () => {
+    makeHub({ helloTimeoutMs: 500 });
+    const sock = new FakeSocket();
+    hub.connect(sock);
+    vi.advanceTimersByTime(499);
+    expect(sock.closed).toBeNull();
+    vi.advanceTimersByTime(1);
+    expect(sock.closed?.code).toBe(CLOSE.HELLO_TIMEOUT);
+  });
+
+  it("does not close a greeted socket on hello timeout", () => {
+    makeHub({ helloTimeoutMs: 500 });
+    const a = client();
+    vi.advanceTimersByTime(1000);
+    expect(a.sock.closed).toBeNull();
+  });
+});
+
+describe("rooms and presence", () => {
+  it("enforces capacity 16: the 17th gets `full`", () => {
+    const members = Array.from({ length: ROOM_CAPACITY }, (_, i) => client("SESS1", "m" + i));
+    for (const m of members) m.join(0);
+    for (const m of members) expect(m.sock.last("joined")?.room).toBe(0);
+    const late = client("SESS1", "late");
+    late.join(0);
+    expect(late.sock.last("full")).toEqual({ t: "full", room: 0 });
+    expect(late.sock.of("joined")).toHaveLength(0);
+    expect(late.sock.last("counts")?.counts ?? late.welcome.counts).toEqual([16, 0, 0, 0]);
+    // Another room is still open.
+    late.join(1);
+    expect(late.sock.last("joined")?.room).toBe(1);
+  });
+
+  it("broadcasts counts to everyone in the session (including the lobby)", () => {
+    const a = client();
+    const b = client();
+    a.join(2);
+    expect(b.sock.last("counts")?.counts).toEqual([0, 0, 1, 0]);
+    b.join(2);
+    expect(a.sock.last("counts")?.counts).toEqual([0, 0, 2, 0]);
+    a.leave();
+    expect(b.sock.last("counts")?.counts).toEqual([0, 0, 1, 0]);
+  });
+
+  it("sends join/leave notices to the room only", () => {
+    const a = client("SESS1", "alice");
+    const b = client("SESS1", "bob");
+    const c = client("SESS1", "carol");
+    a.join(0);
+    c.join(1);
+    b.join(0);
+    expect(a.sock.last("member_join")?.member.nickname).toBe("bob");
+    expect(c.sock.of("member_join")).toHaveLength(0);
+    expect(b.sock.last("joined")?.members.map((m) => m.nickname).sort()).toEqual(["alice", "bob"]);
+    b.leave();
+    expect(a.sock.last("member_leave")?.member.nickname).toBe("bob");
+    expect(b.sock.last("left")).toEqual({ t: "left", room: 0 });
+    expect(c.sock.of("member_leave")).toHaveLength(0);
+  });
+
+  it("switching rooms leaves the old room first", () => {
+    const a = client("SESS1", "alice");
+    const b = client("SESS1", "bob");
+    a.join(0);
+    b.join(0);
+    b.join(3);
+    expect(a.sock.last("member_leave")?.member.nickname).toBe("bob");
+    expect(a.sock.last("counts")?.counts).toEqual([1, 0, 0, 1]);
+    expect(b.sock.of("left")).toHaveLength(0); // a switch, not a leave
+  });
+
+  it("isolates rooms and sessions", () => {
+    const a = client("SESS1", "a");
+    const b = client("SESS1", "b");
+    const other = client("OTHER", "o");
+    a.join(0);
+    b.join(1);
+    other.join(0);
+    b.sock.clear();
+    other.sock.clear();
+    a.send();
+    expect(a.sock.of("message")).toHaveLength(1);
+    expect(b.sock.of("message")).toHaveLength(0);
+    expect(other.sock.of("message")).toHaveLength(0);
+    expect(other.sock.of("counts")).toHaveLength(0);
+    expect(other.welcome.counts).toEqual([0, 0, 0, 0]);
+  });
+});
+
+describe("messages", () => {
+  it("assigns strictly increasing seq per room and delivers in order to all", () => {
+    const a = client();
+    const b = client();
+    a.join(0);
+    b.join(0);
+    a.send();
+    b.send();
+    a.send();
+    const seqA = a.sock.of("message").map((m) => m.msg.seq);
+    const seqB = b.sock.of("message").map((m) => m.msg.seq);
+    expect(seqA).toEqual([1, 2, 3]);
+    expect(seqB).toEqual(seqA);
+    expect(a.sock.of("ack").map((x) => x.seq)).toEqual([1, 3]);
+  });
+
+  it("re-acks a duplicate id without rebroadcasting", () => {
+    const a = client();
+    const b = client();
+    a.join(0);
+    b.join(0);
+    const id = a.send();
+    a.send(id);
+    expect(b.sock.of("message")).toHaveLength(1);
+    expect(a.sock.of("ack")).toEqual([
+      { t: "ack", id, seq: 1 },
+      { t: "ack", id, seq: 1 },
+    ]);
+  });
+
+  it("de-dupes a retry that arrives from a new seat (resume failed)", () => {
+    const a = client();
+    const b = client();
+    a.join(0);
+    b.join(0);
+    const id = a.send();
+    a.drop();
+    vi.advanceTimersByTime(2000); // seat evicted
+    const a2 = client(); // no resume token
+    a2.join(0);
+    a2.send(id);
+    expect(b.sock.of("message")).toHaveLength(1);
+    expect(a2.sock.last("ack")).toEqual({ t: "ack", id, seq: 1 });
+  });
+
+  it("rejects sends outside a room", () => {
+    const a = client();
+    const id = a.send();
+    expect(a.sock.last("error")).toMatchObject({ code: "not_in_room", id });
+  });
+
+  it("rate limits sends per seat and recovers after the window", () => {
+    const a = client();
+    a.join(0);
+    for (let i = 0; i < RATE_LIMIT_MESSAGES; i++) a.send();
+    const id = a.send();
+    expect(a.sock.last("error")).toMatchObject({ code: "rate_limited", id });
+    expect(a.sock.of("message")).toHaveLength(RATE_LIMIT_MESSAGES);
+    clock += RATE_LIMIT_WINDOW_MS;
+    a.send();
+    expect(a.sock.of("message")).toHaveLength(RATE_LIMIT_MESSAGES + 1);
+  });
+
+  it("stamps the sender's current profile on messages", () => {
+    const a = client();
+    a.join(0);
+    a.raw({ t: "profile", nickname: "renamed", color: 9 });
+    a.send();
+    expect(a.sock.last("message")?.msg.from).toMatchObject({ nickname: "renamed", color: 9 });
+  });
+});
+
+describe("resume", () => {
+  it("keeps the seat within grace and replays missed messages", () => {
+    const a = client("SESS1", "alice");
+    const b = client("SESS1", "bob");
+    a.join(1);
+    b.join(1);
+    b.send();
+    const lastSeen = a.sock.last("message")!.msg.seq;
+    a.drop();
+    b.send();
+    b.send();
+    vi.advanceTimersByTime(900); // still within grace (1000)
+    const a2 = client("SESS1", "alice", { resume: a.welcome.resume });
+    expect(a2.welcome.you.id).toBe(a.id);
+    expect(a2.welcome.room).toBe(1);
+    a2.join(1, lastSeen);
+    expect(a2.sock.last("joined")?.seq).toBe(3);
+    expect(a2.sock.of("message").map((m) => m.msg.seq)).toEqual([2, 3]);
+    // Nobody saw a leave/join for alice.
+    expect(b.sock.of("member_leave")).toHaveLength(0);
+    expect(b.sock.of("member_join")).toHaveLength(0);
+    vi.advanceTimersByTime(5000);
+    expect(b.sock.of("member_leave")).toHaveLength(0); // grace timer was cancelled
+  });
+
+  it("replays at most the ring buffer", () => {
+    const a = client();
+    const b = client();
+    a.join(0);
+    b.join(0);
+    a.drop();
+    for (let i = 0; i < ROOM_REPLAY_BUFFER + 10; i++) {
+      clock += RATE_LIMIT_WINDOW_MS; // stay under the rate limit
+      b.send();
+    }
+    const a2 = client("SESS1", "user", { resume: a.welcome.resume });
+    a2.join(0, 0);
+    const seqs = a2.sock.of("message").map((m) => m.msg.seq);
+    expect(seqs).toHaveLength(ROOM_REPLAY_BUFFER);
+    expect(seqs[0]).toBe(11);
+  });
+
+  it("evicts after grace and emits member_leave + counts", () => {
+    const a = client("SESS1", "alice");
+    const b = client("SESS1", "bob");
+    a.join(0);
+    b.join(0);
+    a.drop();
+    vi.advanceTimersByTime(999);
+    expect(b.sock.of("member_leave")).toHaveLength(0);
+    vi.advanceTimersByTime(1);
+    expect(b.sock.last("member_leave")?.member.nickname).toBe("alice");
+    expect(b.sock.last("counts")?.counts).toEqual([1, 0, 0, 0]);
+    // The old resume token no longer works: a new seat is issued.
+    const a2 = client("SESS1", "alice", { resume: a.welcome.resume });
+    expect(a2.welcome.you.id).not.toBe(a.id);
+    expect(a2.welcome.room).toBeNull();
+  });
+
+  it("ignores a resume token from another session", () => {
+    const a = client("SESS1");
+    const x = client("SESS2", "user", { resume: a.welcome.resume });
+    expect(x.welcome.you.id).not.toBe(a.id);
+  });
+
+  it("a second connection with the same token replaces the first (duplicated tab)", () => {
+    const a = client();
+    a.join(0);
+    const a2 = client("SESS1", "user", { resume: a.welcome.resume });
+    expect(a.sock.closed?.code).toBe(CLOSE.REPLACED);
+    expect(a2.welcome.you.id).toBe(a.id);
+    // Late frames from the replaced socket are ignored...
+    a.leave();
+    expect(hub.stats().seats).toBe(1);
+    a2.sock.clear();
+    a2.join(0);
+    expect(a2.sock.last("joined")?.room).toBe(0);
+    // ...and its close does not start the grace timer for the live seat.
+    a.drop();
+    vi.advanceTimersByTime(5000);
+    expect(hub.stats().seats).toBe(1);
+  });
+
+  it("applies a changed profile on resume", () => {
+    const a = client("SESS1", "alice");
+    const b = client("SESS1", "bob");
+    a.join(0);
+    b.join(0);
+    a.drop();
+    client("SESS1", "alicia", { resume: a.welcome.resume, color: 5 });
+    expect(b.sock.last("member_update")?.member).toMatchObject({ id: a.id, nickname: "alicia", color: 5 });
+  });
+
+  it("frees empty sessions entirely", () => {
+    const a = client("SS1");
+    const b = client("SS2");
+    a.join(0);
+    a.send();
+    a.drop();
+    b.drop();
+    vi.advanceTimersByTime(1000);
+    expect(hub.stats()).toEqual({ sessions: 0, seats: 0 });
+  });
+});
+
+describe("profile updates", () => {
+  it("broadcasts member_update to the room only, and skips no-op updates", () => {
+    const a = client("SESS1", "alice");
+    const b = client("SESS1", "bob");
+    const c = client("SESS1", "carol");
+    a.join(0);
+    b.join(0);
+    c.join(1);
+    a.raw({ t: "profile", nickname: "ally", color: 7 });
+    expect(b.sock.last("member_update")?.member).toMatchObject({ nickname: "ally", color: 7 });
+    expect(c.sock.of("member_update")).toHaveLength(0);
+    a.raw({ t: "profile", nickname: "ally", color: 7 });
+    expect(b.sock.of("member_update")).toHaveLength(1);
+  });
+});
+
+describe("abuse protection", () => {
+  it("closes a connection after too many invalid frames", () => {
+    makeHub({ maxStrikes: 3 });
+    const a = client();
+    for (let i = 0; i < 3; i++) a.raw("garbage");
+    expect(a.sock.closed).toBeNull();
+    expect(a.sock.of("error")).toHaveLength(3);
+    a.raw("{}");
+    expect(a.sock.closed?.code).toBe(CLOSE.POLICY);
+  });
+
+  it("treats binary frames as invalid", () => {
+    const a = client();
+    a.conn.frame(null);
+    expect(a.sock.last("error")?.code).toBe("bad_request");
+  });
+
+  it("invalid frames from one client do not affect others", () => {
+    makeHub({ maxStrikes: 2 });
+    const a = client();
+    const b = client();
+    a.join(0);
+    b.join(0);
+    for (let i = 0; i < 5; i++) b.raw('{"t":"send","id":"x","w":1,"h":1,"data":"!"}');
+    expect(b.sock.closed?.code).toBe(CLOSE.POLICY);
+    a.send();
+    expect(a.sock.of("message")).toHaveLength(1);
+    expect(a.sock.of("error")).toHaveLength(0);
+  });
+
+  it("throttles frame floods (e.g. join/leave spam)", () => {
+    makeHub({ frameBurst: 10, framesPerSecond: 1, maxStrikes: 100 });
+    const a = client(); // hello used 1 token
+    for (let i = 0; i < 20; i++) a.raw({ t: "ping", n: i });
+    expect(a.sock.of("pong")).toHaveLength(9);
+    expect(a.sock.of("error").every((e) => e.code === "rate_limited")).toBe(true);
+    clock += 3000;
+    a.raw({ t: "ping", n: 99 });
+    expect(a.sock.last("pong")?.n).toBe(99);
+  });
+
+  it("enforces global seat and session caps with `busy`", () => {
+    makeHub({ maxSeats: 2, maxSessions: 1 });
+    client("SS1");
+    const other = client("SS2");
+    expect(other.welcome).toBeUndefined();
+    expect(other.sock.last("error")?.code).toBe("busy");
+    expect(other.sock.closed?.code).toBe(CLOSE.TRY_AGAIN);
+    client("SS1");
+    const third = client("SS1");
+    expect(third.sock.last("error")?.code).toBe("busy");
+    expect(hub.stats()).toEqual({ sessions: 1, seats: 2 });
+  });
+
+  it("caps seats per session", () => {
+    makeHub({ maxSeatsPerSession: 3 });
+    for (let i = 0; i < 3; i++) client("SS1");
+    expect(client("SS1").sock.last("error")?.code).toBe("busy");
+    expect(client("SS2").welcome).toBeDefined();
+  });
+
+  it("a resume is always allowed even at capacity", () => {
+    makeHub({ maxSeats: 1 });
+    const a = client("SS1");
+    a.drop();
+    const a2 = client("SS1", "user", { resume: a.welcome.resume });
+    expect(a2.welcome?.you.id).toBe(a.id);
+  });
+});
+
+describe("reports", () => {
+  it("logs one line with ids, room, nickname and seq, and acks", () => {
+    const a = client("SESS1", "alice");
+    const b = client("SESS1", "mallory");
+    a.join(0);
+    b.join(0);
+    b.send();
+    a.raw({ t: "report", member: b.id, seq: 1 });
+    expect(a.sock.last("reported")).toEqual({ t: "reported", member: b.id });
+    expect(logs).toHaveLength(1);
+    const line = JSON.parse(logs[0].replace(/^\[report\] /, ""));
+    expect(line).toMatchObject({ session: "SESS1", room: 0, reported: b.id, nickname: "mallory", seq: 1, reporter: a.id });
+    expect(Object.keys(line).sort()).toEqual(["at", "nickname", "reported", "reporter", "room", "seq", "session"]);
+  });
+
+  it("can report the author of a buffered message after they left", () => {
+    const a = client();
+    const b = client("SESS1", "gone");
+    a.join(0);
+    b.join(0);
+    b.send();
+    b.drop();
+    vi.advanceTimersByTime(2000);
+    a.raw({ t: "report", member: b.id, seq: 1 });
+    expect(a.sock.last("reported")).toBeDefined();
+  });
+
+  it("rejects unknown members, self-reports and other sessions' members", () => {
+    const a = client("SESS1");
+    const x = client("SESS2");
+    a.raw({ t: "report", member: "nobody123" });
+    a.raw({ t: "report", member: a.id });
+    a.raw({ t: "report", member: x.id });
+    expect(a.sock.of("error")).toHaveLength(3);
+    expect(logs).toHaveLength(0);
+  });
+
+  it("is rate limited", () => {
+    makeHub({ reportsPerMinute: 2 });
+    const a = client();
+    const b = client();
+    for (let i = 0; i < 4; i++) a.raw({ t: "report", member: b.id });
+    expect(logs).toHaveLength(2);
+    expect(a.sock.last("error")?.code).toBe("rate_limited");
+    clock += 60_000;
+    a.raw({ t: "report", member: b.id });
+    expect(logs).toHaveLength(3);
+  });
+});

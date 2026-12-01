@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { bootIntoPictoChat, collectMessages, messages, stroke, tap } from "./helpers";
 
 const ROOM_A = { x: 128, y: 48 }; // centre of the Chat Room A button
-const SEND = { x: 238, y: 104 };
+const SEND = { x: 238, y: 117 }; // centre of the SEND button (right of the keyboard)
 
 test("two independent browsers exchange a drawing in the same room", async ({ browser }) => {
   const session = "E2E" + Math.random().toString(36).slice(2, 8).toUpperCase();
@@ -31,6 +31,8 @@ test("two independent browsers exchange a drawing in the same room", async ({ br
   await tap(alice, SEND.x, SEND.y);
 
   await expect.poll(async () => (await messages(bob)).length).toBe(1);
+  // The sender's own copy is the server echo; it can land a few ms after Bob's.
+  await expect.poll(async () => (await messages(alice)).length).toBe(1);
   const [got] = await messages(bob);
   const [echo] = await messages(alice);
   expect(got.from.nickname).toBe("Alice");

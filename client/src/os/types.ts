@@ -52,6 +52,18 @@ export interface AppContext {
   /** Ask the OS to switch to another app (e.g. back to the menu). */
   launch(appId: string): void;
   sound(name: SoundName): void;
+  /**
+   * Fade the screens out to `color`, switch app, fade back in (firmware-style
+   * transition). `launch` stays the instant switch.
+   */
+  transition(appId: string, opts?: TransitionOptions): void;
+}
+
+export interface TransitionOptions {
+  /** Fade colour (default white, as on the DS menu). */
+  color?: string;
+  /** Seconds for each half (out, in). Default 0.25. */
+  duration?: number;
 }
 
 export type SoundName =
@@ -65,4 +77,7 @@ export type SoundName =
   | "error"
   | "pen"
   | "key"
-  | "boot";
+  | "boot"
+  | "wake"
+  | "alarm"
+  | "brightness";

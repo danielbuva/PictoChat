@@ -1,13 +1,38 @@
-import type { App, AppContext } from "../types";
-import { drawText, measure } from "../../screens/font";
+import type { App, AppContext, Button, TouchEvent } from "../types";
+import { drawText, measure, FONT_HEIGHT } from "../../screens/font";
 import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
+import { useStore } from "../../store/profile";
+import { drawBold, iconWarning, textCenter, wrapText } from "../ui/draw";
 
-/** Power-on: both screens fade up from white with a short chime, then the system menu. */
+/**
+ * Power-on sequence, after the original firmware's rhythm:
+ *   1. backlight comes up on white screens with a start-up chime (no logos);
+ *   2. the warning screen fades in — notice text on the top screen,
+ *      "Touch the Touch Screen to continue." on the bottom;
+ *   3. touch → fade to white → first-boot setup (if not configured) or the menu.
+ *
+ * The notice text is our own (an unofficial fan-project notice), set in the
+ * original layout: bold heading with warning triangle, centred upper-case body.
+ */
+const HEADING = "NOTICE - FAN PROJECT";
+const BODY = [
+  "THIS IS AN UNOFFICIAL, NON-COMMERCIAL FAN RECREATION. IT IS NOT AFFILIATED WITH OR ENDORSED BY NINTENDO.",
+  "PLEASE TAKE A BREAK EVERY HOUR, AND BE KIND TO EVERYONE YOU CHAT WITH.",
+];
+const PROMPT = "Touch the Touch Screen to continue.";
+
+/** Seconds: intro (white + chime) then warning fade-in. */
+const INTRO = 1.6;
+const FADE_IN = 0.45;
+/** Input ignored for a moment after the warning appears, like the firmware. */
+const ACCEPT_AFTER = INTRO + FADE_IN + 0.25;
+
 export class BootApp implements App {
   readonly id = "boot";
   private ctx!: AppContext;
   private t = 0;
   private done = false;
+  private drawnWarning = false;
 
   start(ctx: AppContext) {
     this.ctx = ctx;
@@ -18,31 +43,71 @@ export class BootApp implements App {
   frame(dt: number) {
     this.t += dt;
     const { top, bottom } = this.ctx.screens;
-    top.clear("#fff");
-    bottom.clear("#fff");
-    const a = Math.min(1, this.t / 0.6);
-    const msg = "Touch the Touch Screen to continue.";
-    top.ctx.globalAlpha = a;
-    const title = "PICTOCHAT";
-    drawText(top.ctx, title, (SCREEN_W - measure(title)) / 2, 80, "#3c3c3c");
-    drawText(top.ctx, "unofficial fan recreation", (SCREEN_W - measure("unofficial fan recreation")) / 2, 96, "#8a8a8a");
-    top.ctx.globalAlpha = 1;
-    if (this.t > 0.8 && Math.floor(this.t * 2) % 2 === 0) drawText(bottom.ctx, msg, (SCREEN_W - measure(msg)) / 2, SCREEN_H / 2 - 6, "#3c3c3c");
-    if (this.t > 4 && !this.done) this.advance();
+    if (this.t < INTRO) {
+      // Backlight ramps up from black to white.
+      const k = Math.min(1, this.t / 0.35);
+      const v = Math.round(255 * k);
+      const col = `rgb(${v},${v},${v})`;
+      top.clear(col);
+      bottom.clear(col);
+      return true;
+    }
+    const a = Math.min(1, (this.t - INTRO) / FADE_IN);
+    if (a >= 1 && this.drawnWarning) return false;
+    this.drawWarning(a);
+    this.drawnWarning = a >= 1;
     return true;
   }
 
-  private advance() {
-    if (this.done) return;
-    this.done = true;
-    this.ctx.sound("select");
-    this.ctx.launch("menu");
+  private drawWarning(alpha: number) {
+    const { top, bottom } = this.ctx.screens;
+    top.clear("#fff");
+    bottom.clear("#fff");
+    const t = top.ctx;
+    const b = bottom.ctx;
+    t.globalAlpha = alpha;
+    b.globalAlpha = alpha;
+
+    // Heading: triangle + bold caps, centred.
+    const hw = measure(HEADING) + 1 + 17;
+    const hx = Math.round((SCREEN_W - hw) / 2);
+    const lines: string[][] = BODY.map((p) => wrapText(p, 224));
+    const lh = FONT_HEIGHT + 2;
+    const bodyH = lines.reduce((n, l) => n + l.length * lh, 0) + (lines.length - 1) * 10;
+    const totalH = 16 + 14 + bodyH;
+    let y = Math.round((SCREEN_H - totalH) / 2);
+    iconWarning(t, hx, y, "#303030");
+    drawBold(t, HEADING, hx + 17, y + 1, "#303030");
+    y += 16;
+    t.fillStyle = "#303030";
+    t.fillRect(16, y + 4, SCREEN_W - 32, 1);
+    y += 14;
+    for (const para of lines) {
+      for (const l of para) {
+        textCenter(t, l, SCREEN_W / 2, y, "#303030");
+        y += lh;
+      }
+      y += 10;
+    }
+
+    drawText(b, PROMPT, Math.round((SCREEN_W - measure(PROMPT)) / 2), Math.round(SCREEN_H / 2 - FONT_HEIGHT / 2), "#303030");
+    t.globalAlpha = 1;
+    b.globalAlpha = 1;
   }
 
-  touch(e: { phase: string }) {
-    if (e.phase === "down" && this.t > 0.3) this.advance();
+  private advance() {
+    if (this.done || this.t < ACCEPT_AFTER) return;
+    this.done = true;
+    this.ctx.sound("select");
+    const configured = useStore.getState().profile.configured;
+    this.ctx.transition(configured ? "menu" : "setup", { color: "#fff", duration: 0.35 });
   }
-  button(_b: string, down: boolean) {
-    if (down && this.t > 0.3) this.advance();
+
+  touch(e: TouchEvent) {
+    if (e.phase === "down") this.advance();
+  }
+  button(b: Button, down: boolean) {
+    // The firmware also accepts A/Start on this screen.
+    if (down && (b === "A" || b === "START")) this.advance();
   }
 }

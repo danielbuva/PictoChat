@@ -1,147 +1,347 @@
 import type { App, AppContext, Button, TouchEvent } from "../types";
 import { drawText, measure } from "../../screens/font";
-import { SCREEN_W } from "@pictochat/shared";
+import { FAVORITE_COLORS, SCREEN_H, SCREEN_W } from "@pictochat/shared";
 import { useStore } from "../../store/profile";
-import { FAVORITE_COLORS } from "@pictochat/shared";
+import { system } from "../System";
+import { alarmDue, monthGrid, pad2 } from "../time";
+import { inRect, spatialNext, type Dir, type Rect } from "../ui/nav";
+import {
+  disc,
+  drawTextScaled,
+  gridBg,
+  iconAlarm,
+  iconBattery,
+  iconBrightness,
+  iconCard,
+  iconChat,
+  iconPak,
+  iconSettings,
+  iconWaves,
+  line,
+  mix,
+  onColor,
+  panel,
+  rrectFill,
+  textCenter,
+} from "../ui/draw";
 
-const ITEMS = [
-  { id: "pictochat", label: "PictoChat", rect: { x: 16, y: 40, w: 224, h: 40 } },
-  { id: "settings", label: "Settings", rect: { x: 16, y: 92, w: 224, h: 40 } },
+/**
+ * DS / DS Lite system menu.
+ *
+ * Top screen: top bar (nickname · time · date · battery), analog clock and
+ * month calendar. Bottom screen: the firmware's button layout — DS Card slot,
+ * PictoChat + DS Download Play, Game Pak slot, and the small brightness /
+ * settings / alarm buttons. Empty slots show the firmware's "no card" state;
+ * nothing pretends to be software we do not have.
+ *
+ * A DSi-style menu would be a separate App registered under "menu" for that
+ * model (see main.tsx); this one only knows the DS / DS Lite layout.
+ */
+
+type ItemId = "card" | "pictochat" | "download" | "gba" | "brightness" | "settings" | "alarm";
+
+interface Item {
+  id: ItemId;
+  rect: Rect;
+}
+
+const ITEMS: Item[] = [
+  { id: "card", rect: { x: 20, y: 8, w: 216, h: 44 } },
+  { id: "pictochat", rect: { x: 20, y: 58, w: 104, h: 60 } },
+  { id: "download", rect: { x: 132, y: 58, w: 104, h: 60 } },
+  { id: "gba", rect: { x: 20, y: 124, w: 216, h: 38 } },
+  { id: "brightness", rect: { x: 8, y: 167, w: 22, h: 22 } },
+  { id: "settings", rect: { x: 117, y: 167, w: 22, h: 22 } },
+  { id: "alarm", rect: { x: 226, y: 167, w: 22, h: 22 } },
 ];
 
-/** System menu (DS / DS Lite style). Only real, working entries — no filler apps. */
+const LAUNCH: Partial<Record<ItemId, string>> = {
+  pictochat: "pictochat",
+  download: "download",
+  settings: "settings",
+  alarm: "alarm",
+};
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** Selection persists across visits, like the firmware remembering the cursor. */
+let lastSel = 1;
+/** Last alarm firing (so one alarm minute only rings once). */
+let lastAlarmKey: string | null = null;
+
+const INK = "#303030";
+const GREY_TEXT = "#9a9a9a";
+const BORDER = "#a8a8a8";
+
 export class MenuApp implements App {
   readonly id = "menu";
   private ctx!: AppContext;
-  private sel = 0;
+  private sel = lastSel;
   private pressed: number | null = null;
-  private lastMinute = -1;
-  private dirty = true;
+  private lastSecond = -1;
+  private topDirty = true;
+  private time = 0;
+  private ringing = 0;
+  private ringBeep = 0;
+  private launching = false;
 
   start(ctx: AppContext) {
     this.ctx = ctx;
   }
-  stop() {}
+  stop() {
+    lastSel = this.sel;
+    this.ringing = 0;
+  }
 
-  frame() {
-    const now = new Date();
-    if (now.getSeconds() !== this.lastMinute) {
-      this.lastMinute = now.getSeconds();
-      this.dirty = true;
+  frame(dt: number) {
+    this.time += dt;
+    const now = system.now();
+    if (now.getSeconds() !== this.lastSecond) {
+      this.lastSecond = now.getSeconds();
+      this.topDirty = true;
+      const key = alarmDue(useStore.getState().settings.alarm, now, lastAlarmKey);
+      if (key) {
+        lastAlarmKey = key;
+        this.ringing = 60;
+        this.ringBeep = 0;
+      }
     }
-    if (!this.dirty) return false;
-    this.dirty = false;
-    this.render(now);
+    if (this.ringing > 0) {
+      this.ringing -= dt;
+      this.ringBeep -= dt;
+      if (this.ringBeep <= 0 && system.awake) {
+        this.ctx.sound("alarm");
+        this.ringBeep = 1;
+      }
+    }
+    const accent = FAVORITE_COLORS[useStore.getState().profile.color] ?? FAVORITE_COLORS[0];
+    if (this.topDirty) {
+      this.topDirty = false;
+      this.renderTop(now, accent);
+    }
+    this.renderBottom(accent);
     return true;
   }
 
-  private render(now: Date) {
-    const { top, bottom } = this.ctx.screens;
-    const p = useStore.getState().profile;
-    const accent = FAVORITE_COLORS[p.color];
-    const t = top.ctx;
-    top.clear("#fff");
-    t.fillStyle = accent;
-    t.fillRect(0, 0, SCREEN_W, 14);
-    drawText(t, p.nickname, 4, 1, "#fff");
-    const hh = String(now.getHours()).padStart(2, "0");
-    const mm = String(now.getMinutes()).padStart(2, "0");
-    const colon = now.getSeconds() % 2 === 0 ? ":" : " ";
-    drawText(t, `${now.getMonth() + 1}/${now.getDate()}`, SCREEN_W - 70, 1, "#fff");
-    drawText(t, `${hh}${colon}${mm}`, SCREEN_W - 30, 1, "#fff");
-    drawCalendar(t, now, accent);
-    drawClock(t, now, 196, 100);
+  // ---- top screen ---------------------------------------------------------
 
-    const b = bottom.ctx;
-    bottom.clear("#fff");
-    ITEMS.forEach((it, i) => {
-      const r = it.rect;
-      const on = i === this.sel;
-      b.fillStyle = this.pressed === i ? "#dde8f4" : "#f6f6f6";
-      b.fillRect(r.x, r.y, r.w, r.h);
-      b.fillStyle = on ? accent : "#a0a0a0";
-      b.fillRect(r.x, r.y, r.w, 1);
-      b.fillRect(r.x, r.y + r.h - 1, r.w, 1);
-      b.fillRect(r.x, r.y, 1, r.h);
-      b.fillRect(r.x + r.w - 1, r.y, 1, r.h);
-      if (on) {
-        b.fillRect(r.x + 1, r.y + 1, r.w - 2, 1);
-        b.fillRect(r.x + 1, r.y + r.h - 2, r.w - 2, 1);
+  private renderTop(now: Date, accent: string) {
+    const top = this.ctx.screens.top;
+    const t = top.ctx;
+    const p = useStore.getState().profile;
+    gridBg(t, SCREEN_W, SCREEN_H);
+
+    // Top bar in the favourite colour.
+    const fg = onColor(accent);
+    t.fillStyle = accent;
+    t.fillRect(0, 0, SCREEN_W, 15);
+    t.fillStyle = mix(accent, "#000000", 0.25);
+    t.fillRect(0, 15, SCREEN_W, 1);
+    drawText(t, p.nickname, 4, 2, fg);
+    const colon = now.getSeconds() % 2 === 0 ? ":" : " ";
+    const date = `${pad2(now.getMonth() + 1)}/${pad2(now.getDate())}`;
+    // Fixed columns so the blinking colon never shifts the text.
+    drawText(t, pad2(now.getHours()), 150, 2, fg);
+    drawText(t, colon, 150 + measure("00") + 1, 2, fg);
+    drawText(t, pad2(now.getMinutes()), 150 + measure("00") + 5, 2, fg);
+    drawText(t, date, 190, 2, fg);
+    iconBattery(t, 234, 4, fg, 1);
+
+    this.drawClock(t, now, 66, 103, accent);
+    this.drawCalendar(t, now, accent);
+  }
+
+  private drawClock(c: CanvasRenderingContext2D, now: Date, cx: number, cy: number, accent: string) {
+    disc(c, cx, cy, 55, "#b4b4b4");
+    disc(c, cx, cy, 53, "#e6e6e6");
+    disc(c, cx, cy, 50, "#ffffff");
+    for (let i = 0; i < 60; i++) {
+      const a = (i / 60) * Math.PI * 2;
+      const hour = i % 5 === 0;
+      const r = hour ? 44 : 46;
+      const x = Math.round(cx + Math.sin(a) * r);
+      const y = Math.round(cy - Math.cos(a) * r);
+      c.fillStyle = hour ? "#606060" : "#c4c4c4";
+      const s = i % 15 === 0 ? 3 : hour ? 2 : 1;
+      c.fillRect(x - Math.floor(s / 2), y - Math.floor(s / 2), s, s);
+    }
+    const s = now.getSeconds();
+    const m = now.getMinutes() + s / 60;
+    const h = (now.getHours() % 12) + m / 60;
+    const hand = (frac: number, len: number, tail: number, w: number, col: string) => {
+      const a = frac * Math.PI * 2;
+      line(c, cx - Math.sin(a) * tail, cy + Math.cos(a) * tail, cx + Math.sin(a) * len, cy - Math.cos(a) * len, w, col);
+    };
+    hand(h / 12, 26, 4, 3, "#404040");
+    hand(m / 60, 39, 5, 2, "#404040");
+    hand(s / 60, 44, 8, 1, accent);
+    disc(c, cx, cy, 3, "#404040");
+    disc(c, cx, cy, 1, accent);
+  }
+
+  private drawCalendar(c: CanvasRenderingContext2D, now: Date, accent: string) {
+    const px = 134;
+    const py = 20;
+    panel(c, px, py, 118, 168, 4, "#ffffff", "#b4b4b4");
+    const year = now.getFullYear();
+    const mon = now.getMonth();
+    const big = String(mon + 1);
+    const bx = px + 8;
+    const end = drawTextScaled(c, big, bx, py + 3, INK, 2);
+    drawText(c, String(year), end + 5, py + 4, GREY_TEXT);
+    drawText(c, MONTHS[mon], end + 5, py + 15, INK);
+
+    const x0 = px + 3;
+    const cw = 16;
+    const dowY = py + 31;
+    const DOW = ["S", "M", "T", "W", "T", "F", "S"];
+    const dayCol = (i: number) => (i === 0 ? "#d83030" : i === 6 ? "#3050d8" : INK);
+    DOW.forEach((d, i) => textCenter(c, d, x0 + i * cw + cw / 2, dowY, dayCol(i)));
+    c.fillStyle = "#b4b4b4";
+    c.fillRect(px + 3, dowY + 13, 112, 1);
+
+    const weeks = monthGrid(year, mon);
+    const gy = dowY + 15;
+    const rh = 19;
+    weeks.forEach((wk, r) => {
+      const y = gy + r * rh;
+      if (r > 0) {
+        c.fillStyle = "#e6e6e6";
+        c.fillRect(px + 3, y - 1, 112, 1);
       }
-      drawText(b, it.label, r.x + (r.w - measure(it.label)) / 2, r.y + 14, "#3c3c3c");
+      wk.forEach((d, i) => {
+        if (!d) return;
+        const x = x0 + i * cw;
+        let col = dayCol(i);
+        if (d === now.getDate()) {
+          rrectFill(c, x + 1, y + 1, cw - 2, rh - 3, 2, accent);
+          col = onColor(accent);
+        }
+        textCenter(c, String(d), x + cw / 2, y + 3, col);
+      });
     });
   }
 
+  // ---- bottom screen ------------------------------------------------------
+
+  private renderBottom(accent: string) {
+    const b = this.ctx.screens.bottom.ctx;
+    gridBg(b, SCREEN_W, SCREEN_H);
+    const pulse = 0.5 + 0.5 * Math.sin(this.time * 5);
+    const selBorder = mix(accent, "#ffffff", 0.45 * pulse);
+
+    ITEMS.forEach((it, i) => {
+      const r = it.rect;
+      const sel = i === this.sel;
+      const down = this.pressed === i;
+      const small = r.w < 30;
+      const fill = down ? mix(accent, "#ffffff", 0.75) : "#fdfdfd";
+      // Soft drop shadow, then the rounded button.
+      rrectFill(b, r.x + 1, r.y + 2, r.w, r.h, small ? 4 : 6, "#dedede");
+      panel(b, r.x, r.y, r.w, r.h, small ? 4 : 6, fill, sel ? selBorder : BORDER, sel ? 2 : 1);
+      this.drawItem(b, it, accent);
+    });
+
+    if (this.ringing > 0) this.drawAlarmBanner(b, accent);
+  }
+
+  private drawItem(b: CanvasRenderingContext2D, it: Item, accent: string) {
+    const r = it.rect;
+    const cx = r.x + r.w / 2;
+    switch (it.id) {
+      case "card":
+        iconCard(b, r.x + 12, r.y + 14, "#b0b0b0");
+        textCenter(b, "There is no DS Card inserted.", cx + 10, r.y + 16, GREY_TEXT);
+        break;
+      case "gba":
+        iconPak(b, r.x + 10, r.y + 10, "#b0b0b0");
+        textCenter(b, "There is no Game Pak inserted.", cx + 10, r.y + 13, GREY_TEXT);
+        break;
+      case "pictochat":
+        iconChat(b, cx - 9, r.y + 9, accent);
+        textCenter(b, "PictoChat", cx, r.y + 38, INK);
+        break;
+      case "download":
+        iconWaves(b, cx - 9, r.y + 9, accent);
+        textCenter(b, "DS Download Play", cx, r.y + 38, INK);
+        break;
+      case "brightness":
+        iconBrightness(b, r.x + 3, r.y + 3, "#e0a000", system.brightness);
+        break;
+      case "settings":
+        iconSettings(b, r.x + 3, r.y + 2, "#707070");
+        break;
+      case "alarm":
+        iconAlarm(b, r.x + 3, r.y + 2, "#707070", useStore.getState().settings.alarm.enabled);
+        break;
+    }
+  }
+
+  private drawAlarmBanner(b: CanvasRenderingContext2D, accent: string) {
+    const shake = Math.floor(this.time * 20) % 2 === 0 ? -1 : 1;
+    panel(b, 48, 60, 160, 64, 6, "#ffffff", accent, 2);
+    iconAlarm(b, 120 + shake, 68, accent, true);
+    const a = useStore.getState().settings.alarm;
+    textCenter(b, `Alarm  ${pad2(a.hour)}:${pad2(a.minute)}`, 128, 88, INK);
+    textCenter(b, "Touch the screen to stop.", 128, 104, GREY_TEXT);
+  }
+
+  // ---- input --------------------------------------------------------------
+
+  private stopAlarm() {
+    if (this.ringing <= 0) return false;
+    this.ringing = 0;
+    this.ctx.sound("back");
+    return true;
+  }
+
   touch(e: TouchEvent) {
-    const idx = ITEMS.findIndex((it) => e.x >= it.rect.x && e.y >= it.rect.y && e.x < it.rect.x + it.rect.w && e.y < it.rect.y + it.rect.h);
+    if (e.phase === "down" && this.stopAlarm()) return;
+    if (this.ringing > 0) return;
+    const idx = ITEMS.findIndex((it) => inRect(it.rect, e.x, e.y));
     if (e.phase === "down") {
       this.pressed = idx >= 0 ? idx : null;
       if (idx >= 0) {
         this.sel = idx;
         this.ctx.sound("tap");
       }
-    } else if (e.phase === "up") {
-      if (this.pressed !== null && idx === this.pressed) this.open(idx);
+    } else if (e.phase === "move") {
+      if (this.pressed !== null && idx !== this.pressed) this.pressed = null;
+    } else {
+      if (this.pressed !== null && idx === this.pressed) this.activate(idx);
       this.pressed = null;
     }
-    this.dirty = true;
   }
 
   button(b: Button, down: boolean) {
     if (!down) return;
-    if (b === "UP" || b === "DOWN") {
-      this.sel = (this.sel + (b === "UP" ? ITEMS.length - 1 : 1)) % ITEMS.length;
-      this.ctx.sound("tap");
-    }
-    if (b === "A" || b === "START") this.open(this.sel);
-    this.dirty = true;
+    if (this.stopAlarm()) return;
+    if (b === "UP" || b === "DOWN" || b === "LEFT" || b === "RIGHT") {
+      const next = spatialNext(
+        ITEMS.map((i) => i.rect),
+        this.sel,
+        b as Dir,
+      );
+      if (next !== this.sel) {
+        this.sel = next;
+        this.ctx.sound("tap");
+      }
+    } else if (b === "A") this.activate(this.sel);
   }
 
-  private open(i: number) {
+  private activate(i: number) {
+    if (this.launching) return;
+    const it = ITEMS[i];
+    if (it.id === "brightness") {
+      system.cycleBrightness();
+      this.ctx.sound("brightness");
+      return;
+    }
+    const target = LAUNCH[it.id];
+    if (!target) return; // empty slot: the firmware simply does nothing
+    this.launching = true;
+    lastSel = i;
     this.ctx.sound("select");
-    this.ctx.launch(ITEMS[i].id);
+    this.ctx.transition(target, { color: "#fff" });
   }
-}
-
-function drawCalendar(c: CanvasRenderingContext2D, now: Date, accent: string) {
-  const x0 = 8;
-  const y0 = 30;
-  const first = new Date(now.getFullYear(), now.getMonth(), 1).getDay();
-  const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  drawText(c, `${now.getFullYear()} / ${now.getMonth() + 1}`, x0 + 40, y0 - 12, "#3c3c3c");
-  for (let d = 1; d <= days; d++) {
-    const cell = first + d - 1;
-    const cx = x0 + (cell % 7) * 20;
-    const cy = y0 + Math.floor(cell / 7) * 14 + 4;
-    if (d === now.getDate()) {
-      c.fillStyle = accent;
-      c.fillRect(cx - 1, cy - 1, 18, 13);
-    }
-    const col = d === now.getDate() ? "#fff" : cell % 7 === 0 ? "#d23c3c" : cell % 7 === 6 ? "#2a63c8" : "#3c3c3c";
-    drawText(c, String(d), cx + (16 - measure(String(d))) / 2, cy, col);
-  }
-}
-
-function drawClock(c: CanvasRenderingContext2D, now: Date, cx: number, cy: number) {
-  const r = 40;
-  c.fillStyle = "#f2f2f2";
-  for (let y = -r; y <= r; y++) {
-    const w = Math.floor(Math.sqrt(r * r - y * y));
-    c.fillRect(cx - w, cy + y, w * 2, 1);
-  }
-  const hand = (ang: number, len: number, color: string) => {
-    c.fillStyle = color;
-    for (let i = 0; i < len; i++) c.fillRect(Math.round(cx + Math.sin(ang) * i), Math.round(cy - Math.cos(ang) * i), 2, 2);
-  };
-  for (let h = 0; h < 12; h++) {
-    const a = (h / 12) * Math.PI * 2;
-    c.fillStyle = "#8a8a8a";
-    c.fillRect(Math.round(cx + Math.sin(a) * (r - 5)), Math.round(cy - Math.cos(a) * (r - 5)), 2, 2);
-  }
-  const s = now.getSeconds();
-  const m = now.getMinutes() + s / 60;
-  const h = (now.getHours() % 12) + m / 60;
-  hand((h / 12) * Math.PI * 2, 20, "#3c3c3c");
-  hand((m / 60) * Math.PI * 2, 30, "#3c3c3c");
-  hand((s / 60) * Math.PI * 2, 32, "#d23c3c");
 }
