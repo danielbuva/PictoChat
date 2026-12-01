@@ -1,6 +1,6 @@
 # Backlog
 
-Short, actionable, ordered. ✅ = done, 🔄 = in progress, ⬜ = todo.
+Short, actionable, ordered. ✅ = done, ✅ = in progress, ⬜ = todo.
 
 ## Phase 1–2 — Revive + vertical slice
 - ✅ Replace the one-commit Vite 4/R3F 8 prototype with a TypeScript monorepo (`shared`, `server`, `client`), Vite 8, React 19, R3F 9
@@ -12,25 +12,29 @@ Short, actionable, ordered. ✅ = done, 🔄 = in progress, ⬜ = todo.
 - ✅ Two real browsers exchange drawings (Playwright, Chromium + WebKit)
 
 ## Phase 3 — PictoChat parity
-- 🔄 Hand-authored bitmap font; authentic keyboard pages; drag-and-drop keys
-- 🔄 Authentic bottom-screen layout, log rendering + scroll animation, room select, banners
-- 🔄 COPY of any scrolled-to message; DSi rainbow pen
-- 🔄 `docs/PARITY.md` matrix
-- 🔄 Network edge cases: full rooms, reconnect, room switching, malicious payloads (unit + e2e)
-- 🔄 Client-side mute/block, server report log
+- ✅ Hand-authored bitmap font; authentic keyboard pages; drag-and-drop keys
+- ✅ Authentic bottom-screen layout, log rendering + scroll animation, room select, banners
+- ✅ COPY of any scrolled-to message; DSi rainbow pen
+- ✅ `docs/PARITY.md` matrix
+- ✅ Network edge cases: full rooms, reconnect, room switching, malicious payloads (unit + e2e)
+- ✅ Client-side mute/block, server report log
 
 ## Phase 4 — Console experience
-- 🔄 Health-and-safety-style boot, DS Lite menu with clock/calendar, settings (user, date/time), first-boot setup
-- 🔄 Hardware model polish: proportions, hinge drag, button feedback, LEDs, volume, stylus, responsive camera
+- ✅ Health-and-safety-style boot, DS Lite menu with clock/calendar, settings (user, date/time), first-boot setup
+- ✅ Hardware model polish: proportions, hinge drag, button feedback, LEDs, volume, stylus, responsive camera
 
 ## Phase 5 — Customization
-- ⬜ Hardware models: original DS, DSi (DSi menu + rainbow pen), DSi XL
-- ⬜ Shell/button/stylus variants UI on the console itself (a "case" drawer, not a web form)
-- ⬜ Charms: 3D objects on model-specific strap holes, verlet chain with damping, small original charm set
-- ⬜ Stickers, wrist straps
+- ✅ Hardware models: original DS, DSi, DSi XL (procedural), per-model colours, live swap
+- ✅ Charms (5), wrist straps (2), stickers (6); cord physics; persisted
+- ⬜ DSi system menu (model-specific) and DSi PictoChat details beyond the rainbow pen
+- ⬜ Shell/button/stylus variants as an in-world "case" drawer instead of HUD selects
+- ⬜ Smoother strap loop geometry (more segments / tube)
 
 ## Phase 6 — Flagship
-- 🔄 Dockerfile + fly.toml, `/health`
+- ✅ Dockerfile + fly.toml, `/health`
+- ✅ Off-console people panel: mute + report
+- ⬜ Perf: precompressed (br/gzip) assets, lazy-load the 3D scene, same-frame ink redraw (measured 47 ms median pen→ink)
+- ⬜ Japanese kana keyboard page; tap a member to view their personal message
 - ⬜ Deploy a public demo (needs owner decision: hosting account/cost)
 - ⬜ Performance benchmarks (fps, load size, draw latency, message latency) — script + recorded results
 - ⬜ README with screenshots/recording, architecture + case study, attribution, limitations
