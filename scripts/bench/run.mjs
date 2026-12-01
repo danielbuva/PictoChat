@@ -204,6 +204,33 @@ async function firstFrameProbe(page) {
   });
 }
 
+function measureLoad(firstFrame = false) {
+  const [navigation] = performance.getEntriesByType("navigation");
+  const cutoff = firstFrame ? window.__benchFirstFrame.firstFrameMs : navigation.loadEventEnd;
+  const bytes = { html: navigation.transferSize, js: 0, css: 0, other: 0 };
+  const scripts = [];
+  let encodedJs = 0;
+  let decodedJs = 0;
+  for (const entry of performance.getEntriesByType("resource")) {
+    if (entry.startTime > cutoff) continue;
+    const path = new URL(entry.name).pathname;
+    const type = /\.(?:m?js)$/.test(path) ? "js" : path.endsWith(".css") ? "css" : "other";
+    bytes[type] += entry.transferSize;
+    if (type !== "js") continue;
+    scripts.push(path);
+    encodedJs += entry.encodedBodySize;
+    decodedJs += entry.decodedBodySize;
+  }
+  return {
+    bytes: { ...bytes, total: Object.values(bytes).reduce((a, b) => a + b, 0) },
+    scripts: scripts.sort(),
+    encodedJs,
+    decodedJs,
+    domContentLoadedMs: navigation.domContentLoadedEventEnd,
+    loadMs: navigation.loadEventEnd,
+  };
+}
+
 async function measure3d(browser, profile) {
   const context = await browser.newContext(profile.options);
   try {
@@ -213,27 +240,15 @@ async function measure3d(browser, profile) {
     assert.equal(response.status(), 200);
     await page.waitForFunction(() => window.__benchFirstFrame, null, { timeout: 15_000 });
 
-    const load = await page.evaluate(() => {
-      const [navigation] = performance.getEntriesByType("navigation");
-      const bytes = { html: navigation.transferSize, js: 0, css: 0, other: 0 };
-      const scripts = [];
-      for (const entry of performance.getEntriesByType("resource")) {
-        if (entry.startTime > navigation.loadEventEnd) continue;
-        const path = new URL(entry.name).pathname;
-        const type = /\.(?:m?js)$/.test(path) ? "js" : path.endsWith(".css") ? "css" : "other";
-        bytes[type] += entry.transferSize;
-        if (type === "js") scripts.push(path);
-      }
+    const load = await page.evaluate(measureLoad);
+    const firstFrameLoad = await page.evaluate(measureLoad, true);
+    const scene = await page.evaluate(() => {
       const canvas = document.querySelector("canvas[data-engine]");
       const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
       const debug = gl.getExtension("WEBGL_debug_renderer_info");
       const renderer = gl.getParameter(debug?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER);
       return {
         ...window.__benchFirstFrame,
-        bytes: { ...bytes, total: Object.values(bytes).reduce((a, b) => a + b, 0) },
-        scripts: scripts.sort(),
-        domContentLoadedMs: navigation.domContentLoadedEventEnd,
-        loadMs: navigation.loadEventEnd,
         canvas: { width: canvas.width, height: canvas.height },
         devicePixelRatio: devicePixelRatio,
         renderer,
@@ -264,7 +279,7 @@ async function measure3d(browser, profile) {
         raf = requestAnimationFrame(tick);
       });
     }));
-    return { profile: profile.name, load, frameMs: stats(frames) };
+    return { profile: profile.name, load: { ...load, ...scene }, firstFrameLoad, frameMs: stats(frames) };
   } finally {
     await context.close();
   }
@@ -316,10 +331,12 @@ async function measureInk(page) {
       const read = () => source.getImageData(x, y, 1, 1).data;
       window.__benchInkResult = new Promise((resolve, reject) => {
         const timeout = setTimeout(() => {
-          target.removeEventListener("pointermove", onMove, true);
+          document.removeEventListener("pointermove", onMove, true);
           reject(new Error(`Ink did not reach pixel ${x},${y}`));
         }, 2000);
         function onMove(event) {
+          if (event.target !== target) return;
+          document.removeEventListener("pointermove", onMove, true);
           const before = read();
           function poll() {
             const pixel = read();
@@ -332,7 +349,8 @@ async function measureInk(page) {
           }
           requestAnimationFrame(poll);
         }
-        target.addEventListener("pointermove", onMove, { capture: true, once: true });
+        // Sample before the canvas listener can synchronously present new ink.
+        document.addEventListener("pointermove", onMove, true);
       });
       // Node does not retrieve the promise until after it sends the move.
       window.__benchInkResult.catch(() => {});
@@ -426,6 +444,7 @@ async function browserBenchmarks(result, onePixel, examples) {
       const [senderContext, receiverContext] = await Promise.all([browser.newContext(), browser.newContext()]);
       const session = "browser-" + randomUUID().slice(0, 8);
       const sender = await flatRoom(senderContext, session, "Alice");
+      result.flatLoad = await sender.evaluate(measureLoad);
       const typed = await captureTypedMessage(sender);
       assert(typed, "Typed text did not produce a send payload");
       examples["Typed Hello PictoChat!"] = typed;
@@ -585,9 +604,14 @@ function markdown(result) {
       add("Cold load", config,
         `${bytes.total} B (${bytes.html} HTML / ${bytes.js} JS / ${bytes.css} CSS / ${bytes.other} other); ` +
         `first frame ${fmt(firstFrameMs)} ms / DCL ${fmt(domContentLoadedMs)} ms / load ${fmt(loadMs)} ms`);
+      add("JS through first 3D frame", config, `${row.firstFrameLoad.encodedJs} B encoded / ${row.firstFrameLoad.decodedJs} B decoded`);
       add("rAF intervals", config, `${fmt(row.frameMs.mean)} ms mean / ${fmt(row.frameMs.p95)} ms p95 (${row.frameMs.n})`);
     }
     if (browser.error) add("Browser", browser.name, "Error (see JSON)");
+  }
+  if (result.flatLoad) {
+    const { bytes, encodedJs, decodedJs } = result.flatLoad;
+    add("Cold load", "Flat view", `${bytes.total} B transferred; JS ${encodedJs} B encoded / ${decodedJs} B decoded`);
   }
   for (const [label, value] of [["Pointer move to ink", result.inkMs], ["Browser message", result.messages?.latencyMs]]) {
     add(label, "Flat view", value ? `${fmt(value.median)} ms median / ${fmt(value.p95)} ms p95 (${value.n})` : "Unavailable (see JSON)");

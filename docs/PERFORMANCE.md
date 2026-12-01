@@ -10,12 +10,34 @@ The script builds production, serves a private copy of the client bundle from th
 
 ## Method
 
-- **Initial load.** Each viewport starts in a fresh browser context. Navigation and Resource Timing provide the transfer sizes through the load event, including Chromium's estimated response-header overhead. The first-frame probe reads back the Three.js canvas inside the animation frame where pixels first differ from the clear colour. This includes readback time.
+- **Initial load.** Each viewport starts in a fresh browser context. Navigation and Resource Timing provide the transfer sizes through the load event, including Chromium's estimated response-header overhead. The benchmark also records encoded and decoded JavaScript body sizes for the flat view and through the first 3D frame. The first-frame probe reads back the Three.js canvas inside the animation frame where pixels first differ from the clear colour. This includes readback time.
 - **3D play view.** The benchmark powers on to the console menu, waits one second, and samples five seconds of animation-frame intervals. The mobile profile emulates a 390 × 844 CSS viewport at device scale factor 3 on the same Mac. Draw calls are unavailable through the production canvas and test hook.
 - **Flat-view latency.** Ink timing starts at the browser's pointer event timestamp and ends when animation-frame polling sees the target pixel change on the logical bottom canvas. Message timing starts at `getNet().send()` and ends at the receiver's message callback in a second browser context. The 50 sends are spaced at least 1.7 seconds apart, within the six-per-10-second limit.
 - **Server load.** Before Chromium starts, a fresh server handles 200 raw WebSockets across 13 sessions and 52 rooms. Each client sends a one-pixel message once per 10 seconds for 30 seconds. The script staggers the sends and measures the time until the last expected room delivery, including sender echo. It samples server RSS and CPU once per second. CPU is expressed as a percentage of one logical core.
 
-## Results
+## Results after the performance pass (2026-12-01)
+
+Same machine and method as the baseline below (Apple M2 Pro, Node v26.11.0, Playwright Chromium). Changes: precompressed Brotli/gzip assets, the 3D scene and its textures loaded on demand, and the touched screen presented in the same frame as the pointer batch.
+
+| Measure | Baseline | After |
+| --- | ---: | ---: |
+| Initial page transfer | 1,301,964 B | **93,821 B** (91,214 B JS, Brotli) |
+| JS transferred through the first 3D frame | 1,298,032 B (uncompressed) | **328,294 B** (1,358,500 B decoded) |
+| First 3D frame, Metal, 1280 × 800 | 2,393.7 ms | **1,418.3 ms** |
+| First 3D frame, Metal, 390 × 844 | 329.1 ms | 594.9 ms |
+| Frame time, Metal (both viewports) | 16.67 ms mean / 16.8 p95 | 16.67 ms mean / 16.7 p95 |
+| Pointer move → ink, flat view (60 samples) | 47.25 ms median / 100.20 p95 | **31.70 ms median / 59.40 p95** |
+| Browser message, loopback (50) | 0.50 / 1.60 ms | 0.45 / 1.80 ms |
+| Server, 200 clients: RSS mean / CPU mean | 31.65 MiB / 0.56% | 31.69 MiB / 0.50% |
+| Complete fanout (600 messages) | 0.41 / 2.07 ms | 0.33 / 1.18 ms |
+
+Notes:
+- The mobile first-frame time got slower in this run while desktop got faster; with a single run each, treat first-frame times as noisy (they include lazy chunk fetch and shader compilation).
+- Pen-to-ink is measured by polling pixels in `requestAnimationFrame`, so the method itself cannot report much below one frame (≈16.7 ms); the remaining gap is frame alignment plus readback.
+- SwiftShader (no GPU) still renders the 3D scene at roughly 150 ms per frame; flat view is the recommended fallback there.
+
+## Baseline results
+
 
 Measured on 2026-12-01 on an Apple M2 Pro Mac (12 logical CPUs, 16 GiB RAM, macOS 26.6.2 arm64) with Node v26.11.0 and Playwright 1.65.1's headless Chromium 159.0.8154.6. ANGLE reported Vulkan SwiftShader for software and the Apple M2 Pro Metal renderer for hardware. All four runs served the same `index-Czttujf4.js` bundle.
 
@@ -45,8 +67,24 @@ The server processed **600 sends and 2,328 deliveries** in 30.00 s. RSS was **21
 
 JavaScript made up 99.7% of the initial transfer. Metal held roughly 60 fps at both sizes. SwiftShader struggled at both sizes and yielded only 15 frames in the mobile sample, so its p95 is sensitive to individual stalls. Ink had a wider tail than loopback delivery. The network and server figures describe this local workload with small messages and 3–4 clients per room.
 
+## Production build after lazy loading and precompression
+
+Measured directly from Vite 8.4.0 build artifacts on 2026-12-01. The before column comes from rebuilding the checked-in revision in a temporary directory. The after build includes concurrent console UI changes. Initial JavaScript counts the entry in `index.html` and its static imports. The earlier browser results above use a different build and include estimated HTTP header bytes.
+
+| JavaScript build metric | Before | After |
+| --- | ---: | ---: |
+| Initial JavaScript, uncompressed | 1,345,977 B | 330,348 B |
+| Initial JavaScript, Brotli | — | 91,214 B |
+| Initial JavaScript, gzip | — | 105,344 B |
+| All JavaScript chunks, uncompressed | 1,345,977 B | 1,358,500 B |
+| All JavaScript chunks, Brotli | — | 328,294 B |
+| All JavaScript chunks, gzip | — | 389,094 B |
+
+The initial uncompressed chunk shrank by **75.5%**. Three.js, React Three Fiber, and the Stage load when 3D view mounts. Both compressed variants decompressed byte-for-byte to their original files for all seven emitted HTML, JavaScript, and CSS files.
+
+The touch bridge presents after applying the coalesced samples in each pointer batch. The benchmark's document capture listener reads the original pixel before the bridge runs, then keeps the baseline's animation-frame polling method. The rerun built production successfully and stopped at `listen EPERM` on port 8920. The historical **47.25 ms median / 100.20 ms p95** remains the available browser measurement.
+
 ## Optimisation priorities
 
-1. Enable Brotli or gzip at the serving layer. Audit the production chunk for large Three.js and Drei imports, and lazy-load the 3D scene. Moving the system subscription out of `Stage.tsx` and deferring screen texture construction would let flat view avoid importing the renderer at startup.
-2. Benchmark a lower render DPR and cheaper shadows for software rendering. Profile screen uploads while drawing and test updating only the screen whose pixels changed.
-3. Compare RLE with a packed 4-bit palette representation for high-entropy drawings. The two-colour checkerboard exercises short runs, which inflate both the RLE and Base64 sizes.
+1. Benchmark a lower render DPR and cheaper shadows for software rendering. Profile screen uploads while drawing and test updating only the screen whose pixels changed.
+2. Compare RLE with a packed 4-bit palette representation for high-entropy drawings. The two-colour checkerboard exercises short runs, which inflate both the RLE and Base64 sizes.
