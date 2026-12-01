@@ -4,6 +4,7 @@ import { MODEL_NAMES, MODEL_SHELLS } from "../hardware/palettes";
 import { system } from "../os/System";
 import { useStore, type ConsoleModel } from "../store/profile";
 import { currentSessionCode, inviteUrl } from "../apps/pictochat/session";
+import { AccessoryPicker } from "../hardware/accessories/AccessoryPicker";
 
 /**
  * Minimal out-of-console controls: camera mode, lid, view, invite.
@@ -88,6 +89,7 @@ export function Hud({
             </option>
           ))}
         </select>
+        {view === "3d" && webgl && <AccessoryPicker />}
       </div>
       <div className="session">
         <span title="Private session — only people with the link can join">

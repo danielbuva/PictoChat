@@ -2,7 +2,7 @@ import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Button } from "../../os/types";
-import type { ConsoleModelProps } from "../types";
+import type { ConsoleModelProps, StrapAttachment } from "../types";
 import {
   BASE_BOTTOM,
   BASE_TOP,
@@ -34,6 +34,11 @@ import { approach, DPad, FaceButton, NO_RAYCAST, ScreenAssembly, solveParam, use
  */
 
 const X_AXIS = new THREE.Vector3(1, 0, 0);
+
+export const LITE_STRAP_ATTACHMENT: StrapAttachment = {
+  position: [W / 2 - 0.18, BASE_TOP - TB / 2, -R + 0.17],
+  outward: [Math.SQRT1_2, 0, -Math.SQRT1_2],
+};
 
 // The console ---------------------------------------------------------------
 

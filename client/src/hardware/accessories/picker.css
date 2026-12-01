@@ -1,0 +1,27 @@
+.accessory-panel {
+  position: absolute;
+  top: calc(100% + 9px);
+  left: 14px;
+  width: min(338px, calc(100vw - 28px));
+  max-height: min(58dvh, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  gap: 15px;
+  padding: 15px;
+  border: 1px solid var(--chip-border);
+  border-radius: 15px;
+  background: #fbfaf7;
+  box-shadow: 0 8px 25px #27212a25;
+  font-size: 13px;
+}
+
+.accessory-panel fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
+.accessory-panel legend { padding: 0; margin-bottom: 7px; }
+.accessory-panel legend span { margin-left: 5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.accessory-options { display: flex; flex-wrap: wrap; gap: 5px; }
+.hud .accessory-options button { border-radius: 8px; padding: 5px 9px; font-size: 12px; }
+.hud .accessory-options button[aria-pressed="true"] { background: #e9def0; border-color: #baa1c7; color: #3d2f48; }
+.hud .accessory-options button:disabled { opacity: 0.5; cursor: default; }
+.accessory-strap { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.accessory-hint { margin: 0; color: var(--muted); font-size: 12px; }

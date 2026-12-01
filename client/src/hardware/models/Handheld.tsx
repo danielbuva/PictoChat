@@ -2,7 +2,7 @@ import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { barrelGeometry, buttonGeometry, letterTexture, luminance, slabGeometry } from "../geometry";
-import type { ConsoleModelProps } from "../types";
+import type { ConsoleModelProps, StrapAttachment } from "../types";
 import { FacePrint, Indicators, Lens, Speakers } from "./details";
 import { DS_DIMENSIONS, DSI_DIMENSIONS, DSI_XL_DIMENSIONS, type ClamshellDimensions } from "./dimensions";
 import { DPad, FaceButton, NO_RAYCAST, ScreenAssembly, solveParam, usePointerTools, usePointerTracking, type Press } from "./parts";
@@ -11,6 +11,19 @@ import { FacePower, FrontVolumeSlider, SideVolumeButtons } from "./Switches";
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const FACE = [["X", 0, -1], ["Y", -1, 0], ["A", 1, 0], ["B", 0, 1]] as const;
 type Face = (typeof FACE)[number][0];
+
+export const DS_STRAP_ATTACHMENT: StrapAttachment = {
+  position: [3.24, -DS_DIMENSIONS.lidThickness / 2 - DS_DIMENSIONS.baseThickness * 0.57, -DS_DIMENSIONS.hingeRadius + 0.016],
+  outward: [0, 0, -1],
+};
+export const DSI_STRAP_ATTACHMENT: StrapAttachment = {
+  position: [3.26, -DSI_DIMENSIONS.lidThickness / 2 - DSI_DIMENSIONS.baseThickness * 0.54, -DSI_DIMENSIONS.hingeRadius + 0.016],
+  outward: [0, 0, -1],
+};
+export const DSI_XL_STRAP_ATTACHMENT: StrapAttachment = {
+  position: [3.82, -DSI_XL_DIMENSIONS.lidThickness / 2 - DSI_XL_DIMENSIONS.baseThickness * 0.54, -DSI_XL_DIMENSIONS.hingeRadius + 0.016],
+  outward: [0, 0, -1],
+};
 
 export function OriginalDS(props: ConsoleModelProps) {
   return <Handheld {...props} dims={DS_DIMENSIONS} original />;

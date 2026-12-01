@@ -1,5 +1,20 @@
+import type { ComponentType } from "react";
 import type * as THREE from "three";
 import type { Button } from "../os/types";
+import type { ClamshellDimensions } from "./models/dimensions";
+
+/** Centre of the paired strap holes, in the console's hinge-local frame (cm). */
+export interface StrapAttachment {
+  position: [x: number, y: number, z: number];
+  /** Horizontal unit normal where the cord exits the shell. */
+  outward: [x: number, y: 0, z: number];
+}
+
+export interface ConsoleModelDefinition {
+  View: ComponentType<ConsoleModelProps>;
+  dims?: ClamshellDimensions;
+  strapAttachment: StrapAttachment;
+}
 
 /**
  * Contract between the scene and any console model (Lite, original, DSi, XL).

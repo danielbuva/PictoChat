@@ -1,6 +1,6 @@
 import { Environment, Lightformer, OrbitControls, PerformanceMonitor } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import * as THREE from "three";
 import { system } from "../os/System";
 import { getVolume, setVolume } from "../os/sound";
@@ -8,13 +8,15 @@ import { attachTouchBridge } from "../input/touchBridge";
 import { pollGamepads } from "../input/keyboard";
 import { getNet } from "../apps/pictochat/session";
 import { useStore, type ConsoleModel } from "../store/profile";
-import { DSLite } from "./models/DSLite";
-import { DSi, DSiXL, OriginalDS } from "./models/Handheld";
+import { DSLite, LITE_STRAP_ATTACHMENT } from "./models/DSLite";
+import { DSi, DSiXL, OriginalDS, DS_STRAP_ATTACHMENT, DSI_STRAP_ATTACHMENT, DSI_XL_STRAP_ATTACHMENT } from "./models/Handheld";
 import { DS_DIMENSIONS, DSI_DIMENSIONS, DSI_XL_DIMENSIONS, modelPoints, tableOffset, type ClamshellDimensions } from "./models/dimensions";
 import { BASE_BOTTOM, DEPTH, MAX_OPEN, R, W } from "./dims";
 import { canvasTexture } from "./geometry";
 import { DEFAULT_SHELL, MODEL_SHELLS } from "./palettes";
-import type { ConsoleModelProps } from "./types";
+import type { ConsoleModelDefinition, ConsoleModelProps } from "./types";
+import { ConsoleAccessories } from "./accessories/ConsoleAccessories";
+import { useConsoleSway } from "./accessories/useConsoleSway";
 
 export type CameraMode = "play" | "inspect";
 
@@ -23,11 +25,11 @@ export const FOV = 30;
 const PLAY_ELEVATION = THREE.MathUtils.degToRad(60);
 const BG = "#d9d6cf";
 const TABLE_Y = BASE_BOTTOM;
-const MODELS: Record<ConsoleModel, { View: ComponentType<ConsoleModelProps>; dims?: ClamshellDimensions }> = {
-  lite: { View: DSLite },
-  phat: { View: OriginalDS, dims: DS_DIMENSIONS },
-  dsi: { View: DSi, dims: DSI_DIMENSIONS },
-  dsixl: { View: DSiXL, dims: DSI_XL_DIMENSIONS },
+const MODELS: Record<ConsoleModel, ConsoleModelDefinition> = {
+  lite: { View: DSLite, strapAttachment: LITE_STRAP_ATTACHMENT },
+  phat: { View: OriginalDS, dims: DS_DIMENSIONS, strapAttachment: DS_STRAP_ATTACHMENT },
+  dsi: { View: DSi, dims: DSI_DIMENSIONS, strapAttachment: DSI_STRAP_ATTACHMENT },
+  dsixl: { View: DSiXL, dims: DSI_XL_DIMENSIONS, strapAttachment: DSI_XL_STRAP_ATTACHMENT },
 };
 
 export function useSystemSnapshot() {
@@ -186,7 +188,7 @@ function GroundShadows({ dims }: { dims?: ClamshellDimensions }) {
 export function Stage({ mode, lidOpen, onLidToggle }: { mode: CameraMode; lidOpen: boolean; onLidToggle(): void }) {
   useSystemSnapshot();
   const hw = useStore((s) => s.hardware);
-  const { View, dims } = MODELS[hw.model];
+  const { View, dims, strapAttachment } = MODELS[hw.model];
   const palettes = MODEL_SHELLS[hw.model];
   const shell = palettes[hw.shell] ?? palettes[DEFAULT_SHELL[hw.model]];
   const hasReset = hw.model === "dsi" || hw.model === "dsixl";
@@ -196,6 +198,7 @@ export function Stage({ mode, lidOpen, onLidToggle }: { mode: CameraMode; lidOpe
     () => net?.status === "online",
   );
   const modelGroup = useRef<THREE.Group>(null);
+  const moveConsole = useConsoleSway();
   const maxOpening = dims?.maxAngle ?? THREE.MathUtils.radToDeg(MAX_OPEN);
   const lastModel = useRef({ model: hw.model, maxOpening });
   const swapTime = useRef(1);
@@ -270,7 +273,6 @@ export function Stage({ mode, lidOpen, onLidToggle }: { mode: CameraMode; lidOpe
 
     // The model can change while the same scene, touch bridge and system keep running.
     swapTime.current = Math.min(1, swapTime.current + dt / 0.27);
-    if (modelGroup.current) modelGroup.current.position.y = atTable + 0.82 * (1 - swapTime.current) ** 3;
 
     // ---- lid: direct drag, else a slightly under-damped spring (tiny physical overshoot) ----
     if (drag.current.active) {
@@ -287,6 +289,10 @@ export function Stage({ mode, lidOpen, onLidToggle }: { mode: CameraMode; lidOpe
       if ((lid.current === 0 && lidVel.current < 0) || (lid.current >= limit && lidVel.current > 0)) lidVel.current = 0;
     }
     system.setLid(lid.current > 0.35);
+    if (modelGroup.current) {
+      moveConsole(modelGroup.current, controls.current, mode === "inspect", lid.current,
+        atTable + 0.82 * (1 - swapTime.current) ** 3, dims?.width ?? W, dims?.depth ?? DEPTH, dt);
+    }
 
     // ---- backlight: quick fade up on wake, slower fade to dark ----
     const light = system.backlight; // 0 when off/asleep, else the brightness level
@@ -316,7 +322,7 @@ export function Stage({ mode, lidOpen, onLidToggle }: { mode: CameraMode; lidOpe
       }
       camera.lookAt(tgt);
     }
-  });
+  }, -0.5); // After orbit controls (-1), before the model and accessories read the pose.
 
   const onGrab = (active: boolean) => {
     if (controls.current) controls.current.enabled = active ? false : latest.current.mode === "inspect";
@@ -409,6 +415,7 @@ export function Stage({ mode, lidOpen, onLidToggle }: { mode: CameraMode; lidOpe
           onVolumeStep={(delta) => onVolume(getVolume() + delta)}
           colors={shell}
         />
+        <ConsoleAccessories consoleRef={modelGroup} attachment={strapAttachment} hardware={hw} dims={dims} lid={lid} tableY={TABLE_Y} />
       </group>
       <GroundShadows dims={dims} />
       <OrbitControls

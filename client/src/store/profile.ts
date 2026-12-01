@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { CHARMS, MAX_CHARMS, STICKERS, STRAPS, accessoryIds, isAccessoryId, type CharmId, type StickerId, type StrapId } from "../hardware/accessories/catalog";
 import { DEFAULT_SHELL, isShellForModel } from "../hardware/palettes";
 
 /** DS system "user settings" — persisted locally, never sent anywhere except nickname+colour to the chat server. */
@@ -39,8 +40,11 @@ export interface Hardware {
   shellByModel: Partial<Record<ConsoleModel, string>>;
   buttons: string;
   stylus: string;
-  charm: string | null;
-  strap: string | null;
+  /** First charm, for compatibility with the single-charm hardware setting. */
+  charm: CharmId | null;
+  charms: CharmId[];
+  strap: StrapId | null;
+  stickers: StickerId[];
 }
 
 const DEFAULT_HARDWARE: Hardware = {
@@ -50,15 +54,39 @@ const DEFAULT_HARDWARE: Hardware = {
   buttons: "default",
   stylus: "default",
   charm: null,
+  charms: [],
   strap: null,
+  stickers: [],
 };
+
+function accessories(hardware: Partial<Hardware>) {
+  const charms = accessoryIds(CHARMS, hardware.charms ?? [hardware.charm], MAX_CHARMS);
+  return {
+    charm: charms[0] ?? null,
+    charms,
+    strap: isAccessoryId(STRAPS, hardware.strap) ? hardware.strap : null,
+    stickers: accessoryIds(STICKERS, hardware.stickers, Object.keys(STICKERS).length),
+  };
+}
 
 function updateHardware(current: Hardware, patch: Partial<Hardware>): Hardware {
   const model = patch.model ?? current.model;
   const shellByModel = { ...current.shellByModel, [current.model]: current.shell, ...patch.shellByModel };
   const preferred = patch.shell ?? shellByModel[model];
   const shell = isShellForModel(model, preferred) ? preferred : DEFAULT_SHELL[model];
-  return { ...current, ...patch, model, shell, shellByModel: { ...shellByModel, [model]: shell } };
+  const charms = patch.charms !== undefined || patch.charm !== undefined
+    ? accessoryIds(CHARMS, patch.charms ?? [patch.charm], MAX_CHARMS)
+    : current.charms;
+  return {
+    ...current, ...patch, model, shell,
+    shellByModel: { ...shellByModel, [model]: shell },
+    charms,
+    charm: charms[0] ?? null,
+    strap: patch.strap === undefined ? current.strap : isAccessoryId(STRAPS, patch.strap) ? patch.strap : null,
+    stickers: patch.stickers === undefined
+      ? current.stickers
+      : accessoryIds(STICKERS, patch.stickers, Object.keys(STICKERS).length),
+  };
 }
 
 interface Store {
@@ -95,8 +123,13 @@ export const useStore = create<Store>()(
     }),
     {
       name: "pictochat:v1",
-      version: 3,
+      version: 4,
       migrate: (persisted, version) => migrateStore(persisted, version) as unknown as Store,
+      merge: (persisted, current) => {
+        const saved = persisted as Partial<Store> | undefined;
+        const hardware = saved?.hardware;
+        return { ...current, ...saved, hardware: { ...current.hardware, ...hardware, ...accessories(hardware ?? {}) } };
+      },
       storage: {
         getItem: (k) => {
           try {
@@ -135,6 +168,11 @@ export function migrateStore(persisted: unknown, version: number): Record<string
     // Earlier builds rendered Lite colours even when a different model was stored.
     const lite = isShellForModel("lite", prev.shell) ? { lite: prev.shell } : {};
     st.hardware = { ...DEFAULT_HARDWARE, ...prev, model, shell, shellByModel: { ...lite, [model]: shell } };
+  }
+  if (version < 4) {
+    const previous = (st.hardware ?? {}) as Partial<Hardware>;
+    // Versions before 4 persisted a single charm and never wrote these arrays.
+    st.hardware = { ...DEFAULT_HARDWARE, ...previous, ...accessories({ ...previous, charms: undefined }) };
   }
   return st;
 }
