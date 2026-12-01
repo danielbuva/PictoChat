@@ -8,8 +8,12 @@ import { attachTouchBridge } from "../input/touchBridge";
 import { pollGamepads } from "../input/keyboard";
 import { getNet } from "../apps/pictochat/session";
 import { useStore, type ConsoleModel } from "../store/profile";
-import { DSLite, LITE_STRAP_ATTACHMENT } from "./models/DSLite";
-import { DSi, DSiXL, OriginalDS, DS_STRAP_ATTACHMENT, DSI_STRAP_ATTACHMENT, DSI_XL_STRAP_ATTACHMENT } from "./models/Handheld";
+import { DSLite, LITE_CARTRIDGE_SLOTS, LITE_STRAP_ATTACHMENT } from "./models/DSLite";
+import {
+  DSi, DSiXL, OriginalDS,
+  DS_CARTRIDGE_SLOTS, DSI_CARTRIDGE_SLOTS, DSI_XL_CARTRIDGE_SLOTS,
+  DS_STRAP_ATTACHMENT, DSI_STRAP_ATTACHMENT, DSI_XL_STRAP_ATTACHMENT,
+} from "./models/Handheld";
 import { DS_DIMENSIONS, DSI_DIMENSIONS, DSI_XL_DIMENSIONS, tableOffset, type ClamshellDimensions } from "./models/dimensions";
 import { BASE_BOTTOM, DEPTH, MAX_OPEN, R, W } from "./dims";
 import { canvasTexture } from "./geometry";
@@ -18,6 +22,7 @@ import type { ConsoleModelDefinition, ConsoleModelProps } from "./types";
 import { ConsoleAccessories } from "./accessories/ConsoleAccessories";
 import { useConsoleSway } from "./accessories/useConsoleSway";
 import { computePlayPose } from "./playPose";
+import { CartridgeShelf, type CartridgeShelfOptions } from "./cartridge/CartridgeShelf";
 
 export { FOV } from "./playPose";
 
@@ -26,10 +31,10 @@ export type CameraMode = "play" | "inspect";
 const BG = "#d9d6cf";
 const TABLE_Y = BASE_BOTTOM;
 const MODELS: Record<ConsoleModel, ConsoleModelDefinition> = {
-  lite: { View: DSLite, strapAttachment: LITE_STRAP_ATTACHMENT },
-  phat: { View: OriginalDS, dims: DS_DIMENSIONS, strapAttachment: DS_STRAP_ATTACHMENT },
-  dsi: { View: DSi, dims: DSI_DIMENSIONS, strapAttachment: DSI_STRAP_ATTACHMENT },
-  dsixl: { View: DSiXL, dims: DSI_XL_DIMENSIONS, strapAttachment: DSI_XL_STRAP_ATTACHMENT },
+  lite: { View: DSLite, strapAttachment: LITE_STRAP_ATTACHMENT, cartridgeSlots: LITE_CARTRIDGE_SLOTS },
+  phat: { View: OriginalDS, dims: DS_DIMENSIONS, strapAttachment: DS_STRAP_ATTACHMENT, cartridgeSlots: DS_CARTRIDGE_SLOTS },
+  dsi: { View: DSi, dims: DSI_DIMENSIONS, strapAttachment: DSI_STRAP_ATTACHMENT, cartridgeSlots: DSI_CARTRIDGE_SLOTS },
+  dsixl: { View: DSiXL, dims: DSI_XL_DIMENSIONS, strapAttachment: DSI_XL_STRAP_ATTACHMENT, cartridgeSlots: DSI_XL_CARTRIDGE_SLOTS },
 };
 
 export function useSystemSnapshot() {
@@ -132,16 +137,17 @@ function GroundShadows({ dims }: { dims?: ClamshellDimensions }) {
 }
 
 /** The 3D scene: console, lighting, camera rig and the screen-input bridge. */
-export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture }: {
+export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, cartridgeShelf }: {
   mode: CameraMode;
   lidOpen: boolean;
   onLidToggle(): void;
   topTexture: THREE.CanvasTexture;
   bottomTexture: THREE.CanvasTexture;
+  cartridgeShelf?: CartridgeShelfOptions;
 }) {
   useSystemSnapshot();
   const hw = useStore((s) => s.hardware);
-  const { View, dims, strapAttachment } = MODELS[hw.model];
+  const { View, dims, strapAttachment, cartridgeSlots } = MODELS[hw.model];
   const palettes = MODEL_SHELLS[hw.model];
   const shell = palettes[hw.shell] ?? palettes[DEFAULT_SHELL[hw.model]];
   const hasReset = hw.model === "dsi" || hw.model === "dsixl";
@@ -160,6 +166,7 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture }:
   const normalOpening = dims ? dims.playAngle / dims.maxAngle : 1;
   const bottomRef = useRef<THREE.Mesh>(null);
   const controls = useRef<any>(null);
+  const cartridgeGrab = useRef(false);
   const { gl, camera, scene, size } = useThree();
   const setDpr = useThree((s) => s.setDpr);
   if (import.meta.env.DEV) (window as any).__scene = { scene, camera, gl };
@@ -276,7 +283,7 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture }:
 
     // ---- camera: in play mode, glide to the framed pose (spherical, so it never cuts through the console) ----
     const ctl = controls.current;
-    if (latest.current.mode === "play" && (!snapped.current || canvasPointers.current.size === 0)) {
+    if (latest.current.mode === "play" && (!snapped.current || (canvasPointers.current.size === 0 && !cartridgeGrab.current))) {
       const goal = pose.current;
       const tgt: THREE.Vector3 = ctl?.target ?? new THREE.Vector3();
       if (!snapped.current) {
@@ -301,7 +308,7 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture }:
   }, -0.5); // After orbit controls (-1), before the model and accessories read the pose.
 
   const onGrab = (active: boolean) => {
-    if (controls.current) controls.current.enabled = active ? false : latest.current.mode === "inspect";
+    if (controls.current) controls.current.enabled = !active && !cartridgeGrab.current && latest.current.mode === "inspect";
   };
 
   const onVolume = (v: number) => {
@@ -393,11 +400,19 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture }:
         />
         <ConsoleAccessories consoleRef={modelGroup} attachment={strapAttachment} hardware={hw} dims={dims} lid={lid} tableY={TABLE_Y} />
       </group>
+      {cartridgeShelf && (
+        <CartridgeShelf {...cartridgeShelf} consoleRef={modelGroup} slot={cartridgeSlots.ds}
+          consoleWidth={dims?.width ?? W} tableY={TABLE_Y} powered={system.power !== "off"}
+          onGrab={(active) => {
+            cartridgeGrab.current = active;
+            onGrab(active);
+          }} />
+      )}
       <GroundShadows dims={dims} />
       <OrbitControls
         ref={controls}
         makeDefault
-        enabled={mode === "inspect"}
+        enabled={mode === "inspect" && !cartridgeGrab.current}
         enablePan={false}
         enableDamping
         dampingFactor={0.12}

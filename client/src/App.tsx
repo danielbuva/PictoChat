@@ -1,10 +1,13 @@
-import { Component, lazy, Suspense, useEffect, useLayoutEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import type { CameraMode } from "./hardware/Stage";
 import { system } from "./os/System";
 import { useStore } from "./store/profile";
 import { FlatView } from "./ui/FlatView";
 import { Hud } from "./ui/Hud";
 import { People } from "./ui/People";
+import { Games, type InsertRequest } from "./ui/Games";
+import { useLibrary } from "./library/useLibrary";
+import type { CartridgeControls } from "./hardware/cartridge/CartridgeShelf";
 
 const Scene = lazy(async () => {
   const [{ Canvas }, { FOV, Stage }, three] = await Promise.all([
@@ -89,6 +92,26 @@ export default function App() {
     if (webgl === false) setView("flat");
   }, [webgl, setView]);
 
+  // Cartridge collection: the 3D shelf beside the console and the Games panel
+  // share one source of truth; the shelf's animation seats the card.
+  const cartridges = useLibrary((s) => s.cartridges);
+  const insertedId = useLibrary((s) => s.insertedId);
+  const seat = useLibrary((s) => s.seat);
+  const unseat = useLibrary((s) => s.unseat);
+  const shelfControls = useRef<CartridgeControls | null>(null);
+  const cartridgeShelf = useMemo(
+    () => ({
+      cartridges,
+      controlsRef: shelfControls,
+      initialInsertedId: insertedId,
+      onInsert: (id: string) => seat(id),
+      onEject: () => void unseat(),
+    }),
+    // initialInsertedId only matters when the scene mounts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [cartridges, seat, unseat],
+  );
+
   // Flat view has no lid: keep the system awake.
   useEffect(() => {
     if (flat) system.setLid(true);
@@ -101,11 +124,12 @@ export default function App() {
       ) : webgl && (
         <SceneBoundary onError={() => setWebGL(false)}>
           <Suspense fallback={null}>
-            <Scene mode={mode} lidOpen={lidOpen} onLidToggle={() => setLidOpen((o) => !o)} />
+            <Scene mode={mode} lidOpen={lidOpen} onLidToggle={() => setLidOpen((o) => !o)} cartridgeShelf={cartridgeShelf} />
           </Suspense>
         </SceneBoundary>
       )}
       <People />
+      <Games physical={{ get current() { return flat ? null : shelfControls.current; } } as React.RefObject<InsertRequest | null>} />
       <Hud mode={mode} setMode={setMode} lidOpen={lidOpen} setLidOpen={setLidOpen} webgl={webgl === true} />
     </div>
   );

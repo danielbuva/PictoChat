@@ -10,10 +10,26 @@ export interface StrapAttachment {
   outward: [x: number, y: 0, z: number];
 }
 
+export interface CartridgeSlotGeometry {
+  /** Centre of the opening in hinge-local centimetres. */
+  position: [x: number, y: number, z: number];
+  /** Perpendicular unit vectors in the same frame. */
+  inward: [x: number, y: number, z: number];
+  labelNormal: [x: number, y: number, z: number];
+  /** Travel of the card's leading edge from the mouth to its seated position. */
+  depth: number;
+}
+
+export interface CartridgeSlots {
+  ds: CartridgeSlotGeometry;
+  gba?: CartridgeSlotGeometry;
+}
+
 export interface ConsoleModelDefinition {
   View: ComponentType<ConsoleModelProps>;
   dims?: ClamshellDimensions;
   strapAttachment: StrapAttachment;
+  cartridgeSlots: CartridgeSlots;
 }
 
 /**

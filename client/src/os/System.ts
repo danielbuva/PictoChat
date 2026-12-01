@@ -74,6 +74,13 @@ export class System {
     this.emit();
   }
 
+  /** The user renamed the card that is in the slot. */
+  relabelCartridge(cartridgeId: string, label: string) {
+    if (this.card?.cartridgeId !== cartridgeId) return;
+    this.card = { ...this.card, label };
+    this.emit();
+  }
+
   /**
    * Physically remove the card. If a game from it is running, the app gets a
    * chance to flush its save, then the console shows the hardware-style error.

@@ -2,7 +2,7 @@ import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Button } from "../../os/types";
-import type { ConsoleModelProps, StrapAttachment } from "../types";
+import type { CartridgeSlots, ConsoleModelProps, StrapAttachment } from "../types";
 import {
   BASE_BOTTOM,
   BASE_TOP,
@@ -40,6 +40,11 @@ const X_AXIS = new THREE.Vector3(1, 0, 0);
 export const LITE_STRAP_ATTACHMENT: StrapAttachment = {
   position: [W / 2 - 0.18, BASE_TOP - TB / 2, -R + 0.17],
   outward: [Math.SQRT1_2, 0, -Math.SQRT1_2],
+};
+
+export const LITE_CARTRIDGE_SLOTS: CartridgeSlots = {
+  ds: { position: [0, BASE_TOP - TB * 0.46, -R - 0.008], inward: [0, 0, 1], labelNormal: [0, -1, 0], depth: 3.09 },
+  gba: { position: [0, BASE_TOP - TB * 0.62, FRONT], inward: [0, 0, -1], labelNormal: [0, -1, 0], depth: 3.65 },
 };
 
 // The console ---------------------------------------------------------------

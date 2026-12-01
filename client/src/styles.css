@@ -103,3 +103,31 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
   .session { justify-content: flex-end; padding-right: 12px; }
   .session-label { display: none; }
 }
+
+/* ---- games (cartridge collection, outside the console) ---- */
+.games { position: absolute; right: 16px; bottom: max(28px, calc(env(safe-area-inset-bottom) + 20px)); z-index: 3; font-size: 13px; }
+.games-chip { font: inherit; color: var(--ink); background: var(--chip); border: 1px solid var(--chip-border); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.games-panel {
+  position: absolute; bottom: 40px; right: 0; width: min(340px, calc(100vw - 32px)); max-height: min(70vh, 520px); overflow: auto;
+  background: #fbfaf7; border: 1px solid var(--chip-border); border-radius: 12px; padding: 10px 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+.games-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.games-panel ul { list-style: none; margin: 6px 0; padding: 0; }
+.games-panel li { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px solid rgba(0,0,0,0.06); }
+.games-panel li.inserted .games-label { font-weight: 600; }
+.games-swatch { width: 12px; height: 16px; border-radius: 2px; flex: none; border: 1px solid rgba(0,0,0,0.15); }
+.games-label { flex: 1; text-align: left; background: none; border: none; font: inherit; color: var(--ink); cursor: text; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0; }
+.games-label-input { flex: 1; font: inherit; min-width: 0; }
+.games-panel button { font: inherit; font-size: 12px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--chip-border); background: #fff; cursor: pointer; }
+.games-panel .games-label { border: none; background: none; font-size: 13px; }
+.games-more { position: relative; }
+.games-more summary { list-style: none; cursor: pointer; padding: 0 6px; }
+.games-more > div { position: absolute; right: 0; top: 20px; z-index: 1; display: flex; flex-direction: column; gap: 4px; background: #fff; border: 1px solid var(--chip-border); border-radius: 8px; padding: 6px; }
+.games-note, .games-usage, .games-empty { margin: 4px 0; color: var(--muted); font-size: 12px; }
+.games-error { color: #b3261e; font-size: 12px; }
+.games-notice { font-size: 12px; margin: 4px 0; }
+.games-panel .games-link { border: none; background: none; padding: 0; text-decoration: underline; color: var(--ink); }
+@media (max-width: 640px) {
+  .games { right: auto; left: 12px; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 64px); font-size: 12px; }
+  .games-panel { left: 0; right: auto; }
+}

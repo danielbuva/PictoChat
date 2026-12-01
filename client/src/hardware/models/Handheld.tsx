@@ -2,7 +2,7 @@ import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { barrelGeometry, buttonGeometry, letterTexture, luminance, slabGeometry } from "../geometry";
-import type { ConsoleModelProps, StrapAttachment } from "../types";
+import type { CartridgeSlotGeometry, CartridgeSlots, ConsoleModelProps, StrapAttachment } from "../types";
 import { FacePrint, Indicators, Lens, Speakers } from "./details";
 import { DS_DIMENSIONS, DSI_DIMENSIONS, DSI_XL_DIMENSIONS, type ClamshellDimensions } from "./dimensions";
 import { DPad, FaceButton, NO_RAYCAST, ScreenAssembly, solveParam, usePointerTools, usePointerTracking, type Press } from "./parts";
@@ -24,6 +24,25 @@ export const DSI_XL_STRAP_ATTACHMENT: StrapAttachment = {
   position: [3.82, -DSI_XL_DIMENSIONS.lidThickness / 2 - DSI_XL_DIMENSIONS.baseThickness * 0.54, -DSI_XL_DIMENSIONS.hingeRadius + 0.016],
   outward: [0, 0, -1],
 };
+
+function rearCardSlot(dims: ClamshellDimensions, depth: number): CartridgeSlotGeometry {
+  return {
+    position: [0, -dims.lidThickness / 2 - dims.baseThickness / 2 + 0.09, -dims.hingeRadius - 0.034],
+    inward: [0, 0, 1],
+    labelNormal: [0, -1, 0],
+    depth,
+  };
+}
+
+export const DS_CARTRIDGE_SLOTS: CartridgeSlots = {
+  ds: rearCardSlot(DS_DIMENSIONS, 3.04),
+  gba: {
+    position: [0, -(DS_DIMENSIONS.lidThickness + DS_DIMENSIONS.baseThickness) / 2 + 0.14, DS_DIMENSIONS.depth - DS_DIMENSIONS.hingeRadius],
+    inward: [0, 0, -1], labelNormal: [0, -1, 0], depth: 3.95,
+  },
+};
+export const DSI_CARTRIDGE_SLOTS: CartridgeSlots = { ds: rearCardSlot(DSI_DIMENSIONS, 3.11) };
+export const DSI_XL_CARTRIDGE_SLOTS: CartridgeSlots = { ds: rearCardSlot(DSI_XL_DIMENSIONS, 3.12) };
 
 export function OriginalDS(props: ConsoleModelProps) {
   return <Handheld {...props} dims={DS_DIMENSIONS} original />;

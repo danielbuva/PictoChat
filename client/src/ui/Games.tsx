@@ -1,0 +1,156 @@
+import { useEffect, useRef, useState } from "react";
+import { getLibrary } from "../library";
+import { useLibrary } from "../library/useLibrary";
+
+export interface InsertRequest {
+  /** In 3D, play the physical insert animation; resolves through the shelf's onInsert. */
+  insert(cartridgeId: string): boolean;
+  eject(): boolean;
+}
+
+function fmtBytes(n: number) {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 ** 2) return `${(n / 1024).toFixed(0)} KB`;
+  if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1)} MB`;
+  return `${(n / 1024 ** 3).toFixed(2)} GB`;
+}
+
+function download(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
+ * The cartridge collection, outside the console. It is also the accessible
+ * path: one tap inserts a card (the 3D view still animates it into the slot).
+ */
+export function Games({ physical }: { physical: React.RefObject<InsertRequest | null> }) {
+  const lib = useLibrary();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const saveRef = useRef<HTMLInputElement>(null);
+  const saveTarget = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!lib.loaded) void lib.refresh();
+  }, [lib]);
+
+  const importFiles = async (files: FileList | null) => {
+    if (!files?.length) return;
+    setBusy(true);
+    const { imported, failed } = await lib.importFiles(Array.from(files));
+    setBusy(false);
+    setNotice(failed.length ? `Imported ${imported}. Couldn't import: ${failed.join("; ")}` : `Imported ${imported} game${imported === 1 ? "" : "s"}.`);
+  };
+
+  const insert = (id: string) => {
+    if (lib.insertedId === id) return;
+    const go = () => {
+      if (physical.current?.insert(id)) return; // 3D animation; seats on completion
+      lib.seat(id);
+    };
+    if (lib.insertedId) void lib.unseat().then(go);
+    else go();
+  };
+
+  const eject = () => {
+    if (physical.current?.eject()) return;
+    void lib.unseat();
+  };
+
+  const exportSave = async (gameId: string, label: string) => {
+    const blob = await getLibrary().exportSave(gameId);
+    if (!blob) return setNotice("This game has no save yet.");
+    download(blob, `${label.replace(/[^\w\- ]+/g, "").trim() || "save"}.sav`);
+  };
+
+  const importSave = async (file: File | undefined) => {
+    const gameId = saveTarget.current;
+    if (!file || !gameId) return;
+    try {
+      await getLibrary().importSave(gameId, file);
+      setNotice("Save imported.");
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Couldn't import that save.");
+    }
+  };
+
+  const persist = async () => {
+    const ok = await getLibrary().requestPersistence();
+    setNotice(ok ? "Your library is now kept even when the browser needs space." : "The browser declined. Export your saves regularly as a backup.");
+    void lib.refresh();
+  };
+
+  return (
+    <div className="games" onKeyDown={(e) => e.stopPropagation()}>
+      <button className="games-chip" onClick={() => setOpen((o) => !o)} aria-expanded={open} data-testid="games-chip">
+        Games{lib.cartridges.length ? ` · ${lib.cartridges.length}` : ""}
+      </button>
+      {open && (
+        <div className="games-panel" role="dialog" aria-label="Your game cards">
+          <div className="games-head">
+            <strong>Your game cards</strong>
+            <button onClick={() => fileRef.current?.click()} disabled={busy} data-testid="games-import">
+              {busy ? "Importing…" : "Import game…"}
+            </button>
+            <input ref={fileRef} type="file" accept=".nds,application/octet-stream" multiple hidden data-testid="games-file"
+              onChange={(e) => { void importFiles(e.target.files); e.target.value = ""; }} />
+            <input ref={saveRef} type="file" accept=".sav,.dsv,application/octet-stream" hidden data-testid="games-save-file"
+              onChange={(e) => { void importSave(e.target.files?.[0]); e.target.value = ""; }} />
+          </div>
+          <p className="games-note">Games you import stay on this device. Nothing is uploaded.</p>
+          {lib.error && <p className="games-error">{lib.error}</p>}
+          {notice && <p className="games-notice" role="status">{notice}</p>}
+          {lib.cartridges.length === 0 && lib.loaded && (
+            <p className="games-empty">No cards yet. Import a Nintendo DS game file (.nds) you own to make a card.</p>
+          )}
+          <ul>
+            {lib.cartridges.map((c) => {
+              const inserted = lib.insertedId === c.id;
+              return (
+                <li key={c.id} data-testid="games-card" className={inserted ? "inserted" : ""}>
+                  <span className="games-swatch" style={{ background: c.labelColor }} />
+                  {editing === c.id ? (
+                    <input className="games-label-input" defaultValue={c.label} autoFocus maxLength={40}
+                      onBlur={(e) => { setEditing(null); void lib.rename(c.id, e.target.value); }}
+                      onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); e.stopPropagation(); }} />
+                  ) : (
+                    <button className="games-label" title="Rename" onClick={() => setEditing(c.id)}>{c.label}</button>
+                  )}
+                  {inserted ? (
+                    <button onClick={eject} data-testid="games-eject">Eject</button>
+                  ) : (
+                    <button onClick={() => insert(c.id)} data-testid="games-insert">Insert</button>
+                  )}
+                  <details className="games-more">
+                    <summary aria-label="More">⋯</summary>
+                    <div>
+                      <button onClick={() => void exportSave(c.gameId, c.label)}>Export save</button>
+                      <button onClick={() => { saveTarget.current = c.gameId; saveRef.current?.click(); }}>Import save…</button>
+                      <button onClick={() => { if (confirm(`Remove "${c.label}"? Its save stays on this device unless you remove every card for this game.`)) void lib.remove(c.id); }}>Remove card</button>
+                    </div>
+                  </details>
+                </li>
+              );
+            })}
+          </ul>
+          {lib.usage && (
+            <p className="games-usage">
+              Using {fmtBytes(lib.usage.usedBytes)}{lib.usage.quotaBytes ? ` of ${fmtBytes(lib.usage.quotaBytes)}` : ""}.{" "}
+              {lib.usage.persisted ? "Kept by the browser." : (
+                <>The browser may clear this when it needs space. <button className="games-link" onClick={() => void persist()}>Keep my library</button></>
+              )}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

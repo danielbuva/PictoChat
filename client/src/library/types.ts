@@ -48,12 +48,24 @@ export interface StorageUsage {
   persisted: boolean;
 }
 
+export type LibraryErrorCode = "quota" | "storage_unavailable" | "not_found" | "invalid_save" | "invalid_artwork" | "corrupt";
+
+export class LibraryError extends Error {
+  constructor(readonly code: LibraryErrorCode, message: string) {
+    super(message);
+    this.name = "LibraryError";
+  }
+}
+
 export interface GameLibrary {
   list(): Promise<CartridgeRecord[]>;
   importFile(file: Blob & { name?: string }): Promise<ImportResult>;
   /** ROM bytes, or null if the stored file is missing/corrupt (UI offers re-import). */
   readRom(gameId: GameId): Promise<Uint8Array | null>;
   update(cartridgeId: string, patch: Partial<Pick<CartridgeRecord, "label" | "labelColor" | "artworkId" | "lastPlayedAt">>): Promise<CartridgeRecord>;
+  setArtwork(cartridgeId: string, blob: Blob): Promise<CartridgeRecord>;
+  /** Look up the blob by CartridgeRecord.artworkId. */
+  readArtwork(id: string): Promise<Blob | null>;
   /** Removes the cartridge; the game file and saves are kept unless `purge`. */
   remove(cartridgeId: string, opts?: { purge?: boolean }): Promise<void>;
   readSave(gameId: GameId): Promise<SaveRecord | null>;

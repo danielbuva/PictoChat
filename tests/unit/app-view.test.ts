@@ -14,6 +14,10 @@ vi.mock("../../client/src/store/profile", () => ({ useStore: (select: (state: un
 vi.mock("../../client/src/ui/FlatView", () => ({ FlatView: () => null }));
 vi.mock("../../client/src/ui/Hud", () => ({ Hud: () => null }));
 vi.mock("../../client/src/ui/People", () => ({ People: () => null }));
+vi.mock("../../client/src/ui/Games", () => ({ Games: () => null }));
+vi.mock("../../client/src/library/useLibrary", () => ({
+  useLibrary: (select: (state: unknown) => unknown) => select({ cartridges: [], insertedId: null, seat: () => {}, unseat: async () => {} }),
+}));
 
 let webgl = true;
 const setWebGL = (available: boolean) => { webgl = available; };
@@ -26,6 +30,8 @@ vi.mock("react", async (original) => {
       return react.lazy(load);
     },
     useEffect: (effect: () => void, deps: unknown[]) => { if (deps.length) effect(); },
+    useRef: (initial: unknown) => ({ current: initial }),
+    useMemo: (factory: () => unknown) => factory(),
     useState: (initial?: unknown) => initial === undefined ? [webgl, setWebGL] : [initial, () => {}],
   };
 });
@@ -46,7 +52,9 @@ it("contains a rejected lazy scene and keeps the flat view and HUD available", a
   instance.componentDidCatch?.(error as Error, { componentStack: "" });
   expect(instance.render()).toBeNull();
 
-  const [view, , hud] = App().props.children;
+  const children = App().props.children;
+  const view = children[0];
+  const hud = children.find((c: ReactElement) => c?.type === Hud);
   expect(view.type).toBe(FlatView);
   expect(hud.type).toBe(Hud);
   expect(hud.props.webgl).toBe(false);
