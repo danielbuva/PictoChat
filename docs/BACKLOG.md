@@ -1,6 +1,6 @@
 # Backlog
 
-Short, actionable, ordered. ✅ = done, ✅ = in progress, ⬜ = todo.
+Short, actionable, ordered. ✅ = done, ⬜ = todo.
 
 ## Phase 1–2 — Revive + vertical slice
 - ✅ Replace the one-commit Vite 4/R3F 8 prototype with a TypeScript monorepo (`shared`, `server`, `client`), Vite 8, React 19, R3F 9
@@ -36,5 +36,5 @@ Short, actionable, ordered. ✅ = done, ✅ = in progress, ⬜ = todo.
 - ⬜ Perf: precompressed (br/gzip) assets, lazy-load the 3D scene, same-frame ink redraw (measured 47 ms median pen→ink)
 - ⬜ Japanese kana keyboard page; tap a member to view their personal message
 - ⬜ Deploy a public demo (needs owner decision: hosting account/cost)
-- ⬜ Performance benchmarks (fps, load size, draw latency, message latency) — script + recorded results
+- ✅ Performance benchmarks — `scripts/bench`, `docs/PERFORMANCE.md`
 - ⬜ README with screenshots/recording, architecture + case study, attribution, limitations
