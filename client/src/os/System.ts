@@ -38,6 +38,13 @@ export class System {
   private app: App | null = null;
   private appId: string | null = null;
   private listeners = new Set<() => void>();
+  private soundListeners = new Set<(n: SoundName) => void>();
+
+  /** Observe UI sounds (accessibility captions, tests). Returns an unsubscribe. */
+  onSound(fn: (n: SoundName) => void) {
+    this.soundListeners.add(fn);
+    return () => this.soundListeners.delete(fn);
+  }
   private held = new Set<Button>();
   private buttonOwners = new Map<Button, Set<symbol>>();
   private touching = false;
@@ -69,7 +76,10 @@ export class System {
     return {
       screens: this.screens,
       launch: (id) => queueMicrotask(() => this.launch(id)),
-      sound: (n: SoundName) => sfx(n),
+      sound: (n: SoundName) => {
+        sfx(n);
+        for (const l of this.soundListeners) l(n);
+      },
       transition: (id, opts) => queueMicrotask(() => this.transition(id, opts)),
     };
   }

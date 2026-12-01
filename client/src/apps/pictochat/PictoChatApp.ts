@@ -2,6 +2,7 @@ import {
   COMPOSE_LINE_H,
   COMPOSE_W,
   FAVORITE_COLORS,
+  INK_RAINBOW_FIRST,
   ROOM_CAPACITY,
   ROOM_NAMES,
   SCREEN_H,
@@ -119,6 +120,8 @@ export class PictoChatApp implements App {
   /** Vertical animation offset of the log in px; eases to 0. */
   private animY = 0;
   private drawing = false;
+  /** Throttle for the pencil/eraser scratch sound while the stylus moves. */
+  private scratch = { t: 0, x: 0, y: 0 };
   private pressed: string | null = null;
   /** Key being held / dragged out of the keyboard for drag-and-drop typing. */
   private drag: { key: Key; x: number; y: number; out: boolean } | null = null;
@@ -190,6 +193,18 @@ export class PictoChatApp implements App {
     return { chips, more };
   }
 
+  /**
+   * Paper-scratch feedback while drawing: at most every 45 ms and only after
+   * the stylus has actually travelled, so a still pen stays silent.
+   */
+  private scratchSound(x: number, y: number) {
+    const now = performance.now();
+    const moved = Math.hypot(x - this.scratch.x, y - this.scratch.y);
+    if (now - this.scratch.t < 45 || moved < 3) return;
+    this.scratch = { t: now, x, y };
+    this.ctx.sound(this.composer.tool === "eraser" ? "erase" : "scribble");
+  }
+
   private enterChat(room: number, birthday?: boolean) {
     this.cancelTouch();
     this.mode = "chat";
@@ -219,11 +234,14 @@ export class PictoChatApp implements App {
     switch (e.t) {
       case "joined":
         if (this.mode !== "chat" || this.chatRoom !== e.room) {
-          this.ctx.sound("join");
+          this.ctx.sound(e.birthday ? "birthday" : "enter");
           this.enterChat(e.room, e.birthday);
         } else {
           this.composer.setNameTag(nameTagWidth(this.me().nickname) + 1);
-          if (e.birthday) this.push({ kind: "notice", verb: "birthday", room, who: this.me() });
+          if (e.birthday) {
+            this.ctx.sound("birthday");
+            this.push({ kind: "notice", verb: "birthday", room, who: this.me() });
+          }
         }
         break;
       case "full":
@@ -240,7 +258,7 @@ export class PictoChatApp implements App {
         break;
       case "member_join":
         if (this.mode !== "chat") break;
-        this.ctx.sound("join");
+        this.ctx.sound(e.birthday ? "birthday" : "join");
         this.push({ kind: "notice", verb: "entering", room, who: e.member });
         if (e.birthday) this.push({ kind: "notice", verb: "birthday", room, who: e.member });
         break;
@@ -256,7 +274,7 @@ export class PictoChatApp implements App {
         const bmp = decodeBitmap(e.msg.data, e.msg.w, e.msg.h);
         if (!bmp) return;
         this.push({ kind: "msg", from: e.msg.from, bmp, seq: e.msg.seq });
-        if (e.msg.from.id !== this.net.me?.id) this.ctx.sound("receive");
+        if (e.msg.from.id !== this.net.me?.id) this.ctx.sound(hasRainbowInk(bmp) ? "receiveRainbow" : "receive");
         break;
       }
       case "error":
@@ -314,7 +332,7 @@ export class PictoChatApp implements App {
       if (e.phase === "up") {
         if (d.out) {
           if (inside(x, y, BOX) && this.composer.drop(d.key.key, x - INK_AREA.x, y - INK_AREA.y)) {
-            this.ctx.sound("key");
+            this.ctx.sound("drop");
             this.afterChar();
           }
         } else if (this.drag) this.pressKey(d.key.key);
@@ -330,13 +348,15 @@ export class PictoChatApp implements App {
     const by = y - INK_AREA.y;
     if (e.phase === "down" && inside(x, y, BOX)) {
       this.drawing = true;
-      this.ctx.sound("pen");
+      this.scratch = { t: performance.now(), x, y };
+      this.ctx.sound(this.composer.tool === "eraser" ? "erase" : "pen");
       this.composer.strokeStart(bx, by);
       this.dirty = true;
       return;
     }
     if (this.drawing) {
       this.composer.strokeMove(bx, by);
+      this.scratchSound(x, y);
       if (e.phase === "up") {
         this.composer.strokeEnd();
         this.drawing = false;
@@ -414,7 +434,7 @@ export class PictoChatApp implements App {
       case "copy":
         return this.copy();
       case "clear":
-        this.ctx.sound("back");
+        this.ctx.sound("clear");
         c.clear();
         return;
       case "exit":
@@ -491,7 +511,7 @@ export class PictoChatApp implements App {
       const crossing = d > 0 ? this.log[this.log.length - 1 - this.scroll] : this.log[this.log.length - 1 - next];
       this.animY += (d > 0 ? -1 : 1) * (entryHeight(crossing) + 2);
     }
-    this.ctx.sound("tap");
+    this.ctx.sound("scroll");
     this.scroll = next;
     this.dirty = true;
   }
@@ -533,7 +553,7 @@ export class PictoChatApp implements App {
       return;
     }
     this.composer.load(target.bmp);
-    this.ctx.sound("select");
+    this.ctx.sound("copy");
   }
 
   private joinRoom(i: number) {
@@ -930,4 +950,10 @@ function drawTitle(c: CanvasRenderingContext2D, cx: number, y: number) {
   drawText(c, s, x + 1, y, PAL.tealDark);
   c.fillStyle = PAL.teal;
   for (let i = 0; i < measure(s) + 1; i++) c.fillRect(x + i, y + 14 + (Math.floor(i / 3) % 2), 1, 1);
+}
+
+/** True when a message contains rainbow-pen ink (only DSi models can draw it). */
+export function hasRainbowInk(bmp: InkBitmap): boolean {
+  for (let i = 0; i < bmp.px.length; i++) if (bmp.px[i] >= INK_RAINBOW_FIRST) return true;
+  return false;
 }

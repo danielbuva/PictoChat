@@ -31,7 +31,26 @@ export function getVolume() {
   return volume;
 }
 
-type Note = [freq: number, start: number, dur: number, type?: OscillatorType, gain?: number];
+/**
+ * One voice: an oscillator note, or band-passed white noise when `type` is
+ * "noise" (freq = band centre). Noise gives the paper-scratch textures.
+ */
+type Note = [freq: number, start: number, dur: number, type?: OscillatorType | "noise", gain?: number];
+
+let noiseBuf: AudioBuffer | null = null;
+function noise(ctx: AudioContext) {
+  if (!noiseBuf) {
+    noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.5), ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    // Deterministic LCG so the texture is identical every session.
+    let x = 0x2545f491;
+    for (let i = 0; i < d.length; i++) {
+      x = (Math.imul(x, 1664525) + 1013904223) >>> 0;
+      d[i] = (x / 0xffffffff) * 2 - 1;
+    }
+  }
+  return noiseBuf;
+}
 
 const SOUNDS: Record<SoundName, Note[]> = {
   tap: [[1320, 0, 0.03, "square", 0.08]],
@@ -88,6 +107,49 @@ const SOUNDS: Record<SoundName, Note[]> = {
     [2093, 0.36, 0.07, "square", 0.07],
   ],
   brightness: [[1568, 0, 0.04, "triangle", 0.12]],
+
+  // ---- PictoChat (original synthesized effects) ----------------------------
+  // Own entry: a brighter, longer rising figure than someone else joining.
+  enter: [
+    [523, 0, 0.08, "triangle", 0.15],
+    [784, 0.08, 0.08, "triangle", 0.15],
+    [1047, 0.16, 0.08, "triangle", 0.15],
+    [1568, 0.24, 0.22, "triangle", 0.15],
+  ],
+  // Birthday: a short celebratory flourish (original, not the song).
+  birthday: [
+    [1047, 0.3, 0.07, "square", 0.07],
+    [1319, 0.38, 0.07, "square", 0.07],
+    [1568, 0.46, 0.07, "square", 0.07],
+    [2093, 0.54, 0.25, "triangle", 0.12],
+    [2637, 0.54, 0.2, "sine", 0.05],
+  ],
+  scribble: [[3200, 0, 0.035, "noise", 0.05]],
+  erase: [[900, 0, 0.05, "noise", 0.06]],
+  clear: [
+    [1800, 0, 0.18, "noise", 0.09],
+    [700, 0.05, 0.16, "noise", 0.07],
+    [523, 0.02, 0.12, "triangle", 0.06],
+  ],
+  copy: [
+    [1175, 0, 0.04, "square", 0.07],
+    [1175, 0.06, 0.04, "square", 0.07],
+    [1760, 0.12, 0.07, "square", 0.07],
+  ],
+  scroll: [[2093, 0, 0.018, "square", 0.05]],
+  drop: [
+    [1397, 0, 0.03, "square", 0.07],
+    [1047, 0.03, 0.04, "triangle", 0.09],
+  ],
+  // Rainbow message: the receive figure plus a sparkling run on top.
+  receiveRainbow: [
+    [1568, 0, 0.07, "triangle", 0.15],
+    [1175, 0.08, 0.1, "triangle", 0.15],
+    [2093, 0.1, 0.05, "sine", 0.06],
+    [2637, 0.15, 0.05, "sine", 0.06],
+    [3136, 0.2, 0.05, "sine", 0.06],
+    [4186, 0.25, 0.12, "sine", 0.05],
+  ],
 };
 
 export function sfx(name: SoundName) {
@@ -95,15 +157,31 @@ export function sfx(name: SoundName) {
   if (!ctx || !master) return;
   const t0 = ctx.currentTime + 0.005;
   for (const [f, s, d, type = "square", g = 0.1] of SOUNDS[name]) {
-    const o = ctx.createOscillator();
     const gn = ctx.createGain();
-    o.type = type;
-    o.frequency.value = f;
     gn.gain.setValueAtTime(0, t0 + s);
     gn.gain.linearRampToValueAtTime(g, t0 + s + 0.004);
     gn.gain.exponentialRampToValueAtTime(0.0001, t0 + s + d);
-    o.connect(gn).connect(master);
-    o.start(t0 + s);
-    o.stop(t0 + s + d + 0.02);
+    let src: AudioScheduledSourceNode;
+    if (type === "noise") {
+      const n = ctx.createBufferSource();
+      n.buffer = noise(ctx);
+      // Random offset so rapid repeats don't sound like the same click.
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = f;
+      bp.Q.value = 1.4;
+      n.connect(bp).connect(gn);
+      src = n;
+      n.start(t0 + s, Math.random() * 0.4);
+    } else {
+      const o = ctx.createOscillator();
+      o.type = type;
+      o.frequency.value = f;
+      o.connect(gn);
+      src = o;
+      o.start(t0 + s);
+    }
+    gn.connect(master);
+    src.stop(t0 + s + d + 0.02);
   }
 }

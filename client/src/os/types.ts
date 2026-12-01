@@ -84,4 +84,14 @@ export type SoundName =
   | "boot"
   | "wake"
   | "alarm"
-  | "brightness";
+  | "brightness"
+  // PictoChat-specific
+  | "enter" // you enter a room (distinct from someone else joining)
+  | "birthday" // birthday banner on join
+  | "scribble" // pencil scratch while the stylus moves
+  | "erase" // eraser rub while the stylus moves
+  | "clear" // CLEAR wipes the board
+  | "copy" // COPY pulls a message into the board
+  | "scroll" // log scroll step
+  | "drop" // a dragged keyboard character is stamped
+  | "receiveRainbow"; // a message drawn with the rainbow pen arrives
