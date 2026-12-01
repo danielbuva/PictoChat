@@ -4,7 +4,9 @@ import { SettingsApp } from "../../../client/src/os/apps/SettingsApp";
 import type { AppContext, TouchEvent } from "../../../client/src/os/types";
 import { useStore } from "../../../client/src/store/profile";
 
-vi.mock("../../../client/src/os/System", () => ({ system: { now: () => clock, awake: true } }));
+vi.mock("../../../client/src/os/System", () => ({
+  system: { now: () => clock, awake: true, cartridge: null, hasApp: () => false, subscribe: () => () => {} },
+}));
 
 const original = useStore.getState();
 let clock = new Date(2026, 0, 1, 12, 0);

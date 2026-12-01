@@ -1,5 +1,5 @@
 import { Screen } from "../screens/Screen";
-import type { App, AppContext, Button, Screens, SoundName, TouchEvent, TransitionOptions } from "./types";
+import type { App, AppContext, Button, CartridgeAwareApp, InsertedCartridge, Screens, SoundName, TouchEvent, TransitionOptions } from "./types";
 import { sfx } from "./sound";
 import { useStore } from "../store/profile";
 import { virtualNow } from "./time";
@@ -54,6 +54,44 @@ export class System {
   private fade: Fade | null = null;
   private snaps: { top: HTMLCanvasElement; bottom: HTMLCanvasElement } | null = null;
   private shuttingDown = false;
+
+  // ---- DS card slot -------------------------------------------------------
+  private card: InsertedCartridge | null = null;
+
+  /** The card currently in the DS slot, if any. Independent of power state. */
+  get cartridge(): InsertedCartridge | null {
+    return this.card;
+  }
+
+  /**
+   * Physically insert a card. Like the hardware, the slot accepts a card at any
+   * time; the system menu notices it when it next draws.
+   */
+  insertCartridge(card: InsertedCartridge) {
+    if (this.card?.cartridgeId === card.cartridgeId) return;
+    if (this.card) throw new Error("slot occupied");
+    this.card = card;
+    this.emit();
+  }
+
+  /**
+   * Physically remove the card. If a game from it is running, the app gets a
+   * chance to flush its save, then the console shows the hardware-style error.
+   */
+  async ejectCartridge() {
+    if (!this.card) return;
+    const app = this.app as Partial<CartridgeAwareApp> | null;
+    this.card = null;
+    if (app && typeof app.cartridgeRemoved === "function") {
+      await app.cartridgeRemoved();
+      if (this.registry.has("card-error")) this.launch("card-error");
+    }
+    this.emit();
+  }
+
+  hasApp(id: string) {
+    return this.registry.has(id);
+  }
 
   register(id: string, factory: AppFactory) {
     this.registry.set(id, factory);

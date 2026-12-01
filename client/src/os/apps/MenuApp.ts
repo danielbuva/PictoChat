@@ -247,10 +247,17 @@ export class MenuApp implements App {
     const r = it.rect;
     const cx = r.x + r.w / 2;
     switch (it.id) {
-      case "card":
-        iconCard(b, r.x + 12, r.y + 14, "#b0b0b0");
-        textCenter(b, "There is no DS Card inserted.", cx + 10, r.y + 16, GREY_TEXT);
+      case "card": {
+        const card = system.cartridge;
+        if (card) {
+          iconCard(b, r.x + 12, r.y + 14, accent);
+          textCenter(b, fitLabel(card.label, r.w - 48), cx + 10, r.y + 16, INK);
+        } else {
+          iconCard(b, r.x + 12, r.y + 14, "#b0b0b0");
+          textCenter(b, "There is no DS Card inserted.", cx + 10, r.y + 16, GREY_TEXT);
+        }
         break;
+      }
       case "gba":
         iconPak(b, r.x + 10, r.y + 10, "#b0b0b0");
         textCenter(b, "There is no Game Pak inserted.", cx + 10, r.y + 13, GREY_TEXT);
@@ -335,7 +342,7 @@ export class MenuApp implements App {
       this.ctx.sound("brightness");
       return;
     }
-    const target = LAUNCH[it.id];
+    const target = it.id === "card" ? (system.cartridge && system.hasApp("game") ? "game" : undefined) : LAUNCH[it.id];
     if (!target) return; // empty slot: the firmware simply does nothing
     this.launching = true;
     lastSel = i;
@@ -347,4 +354,12 @@ export class MenuApp implements App {
 /** Resolve the current model on each launch of the shared menu route. */
 export function createSystemMenu(): App {
   return isDSiModel(useStore.getState().hardware.model) ? new DSiMenuApp() : new MenuApp();
+}
+
+/** Truncate a card label with an ellipsis so it fits `max` pixels. */
+function fitLabel(label: string, max: number) {
+  if (measure(label) <= max) return label;
+  let t = label;
+  while (t.length > 1 && measure(t + "…") > max) t = t.slice(0, -1);
+  return t + "…";
 }

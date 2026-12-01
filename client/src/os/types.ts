@@ -95,3 +95,19 @@ export type SoundName =
   | "scroll" // log scroll step
   | "drop" // a dragged keyboard character is stamped
   | "receiveRainbow"; // a message drawn with the rainbow pen arrives
+
+/** What the console knows about the card in its DS slot (no ROM bytes here). */
+export interface InsertedCartridge {
+  cartridgeId: string;
+  gameId: string;
+  label: string;
+}
+
+/**
+ * Apps that run the inserted card implement this so the OS can handle card
+ * removal the way the hardware does (the game stops) after saves are flushed.
+ */
+export interface CartridgeAwareApp extends App {
+  /** Called when the card is pulled while this app is active. Must persist saves first. */
+  cartridgeRemoved(): Promise<void> | void;
+}
