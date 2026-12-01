@@ -101,9 +101,11 @@ export function button(c: CanvasRenderingContext2D, x: number, y: number, w: num
 
 /** Centred label; pressed buttons nudge their label down one pixel. */
 export function label(c: CanvasRenderingContext2D, text: string, x: number, y: number, w: number, h: number, state: ButtonState, color = PAL.text) {
-  const tx = x + Math.floor((w - measure(text) + 1) / 2);
+  const compact = measure(text) - 1 > w - 3;
+  const inkWidth = measure(text, compact) - 1;
+  const tx = x + Math.floor((w - inkWidth) / 2);
   const ty = y + Math.floor((h - 12) / 2) + (state === "down" ? 1 : 0);
-  drawText(c, text, tx, ty, color);
+  drawText(c, text, tx, ty, color, compact);
 }
 
 /** Room letter tile, e.g. the ■ in "Now entering ■". */

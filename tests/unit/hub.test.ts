@@ -46,11 +46,11 @@ function makeHub(opts: HubOptions = {}) {
 }
 
 /** A connected client driven through the real frame parser. */
-function client(session = "SESS1", nickname = "user", opts: { resume?: string; color?: number } = {}) {
+function client(session = "SESS1", nickname = "user", opts: { resume?: string; color?: number; message?: string } = {}) {
   const sock = new FakeSocket();
   const conn = hub.connect(sock);
   const raw = (o: unknown) => conn.frame(typeof o === "string" ? o : JSON.stringify(o));
-  raw({ t: "hello", v: PROTOCOL_VERSION, session, nickname, color: opts.color ?? 3, resume: opts.resume });
+  raw({ t: "hello", v: PROTOCOL_VERSION, session, nickname, color: opts.color ?? 3, resume: opts.resume, message: opts.message });
   const welcome = sock.last("welcome");
   let n = 0;
   return {
@@ -430,6 +430,50 @@ describe("resume", () => {
 });
 
 describe("profile updates", () => {
+  it("shares a personal message with the room through join, profile update, and resume", () => {
+    const a = client("SESS1", "alice", { message: "  はじめまして  " });
+    const b = client("SESS1", "bob");
+    const c = client("SESS1", "carol");
+    b.join(0);
+    c.join(1);
+    a.join(0);
+    expect(a.welcome.you.message).toBe("はじめまして");
+    expect(a.sock.last("joined")?.members).toContainEqual(a.welcome.you);
+    expect(b.sock.last("member_join")?.member).toEqual(a.welcome.you);
+
+    a.raw({ t: "profile", nickname: "alice", color: 3, message: "こんにちは" });
+    expect(b.sock.of("member_update")).toHaveLength(1);
+    expect(b.sock.last("member_update")?.member.message).toBe("こんにちは");
+    expect(c.sock.of("member_update")).toHaveLength(0);
+    a.send();
+    expect(b.sock.last("message")?.msg.from).not.toHaveProperty("message");
+
+    a.drop();
+    const resumed = client("SESS1", "alice", { resume: a.welcome.resume, message: "updated offline" });
+    expect(resumed.welcome.you.message).toBe("updated offline");
+    resumed.join(0);
+    expect(resumed.sock.last("joined")?.members).toContainEqual(resumed.welcome.you);
+    expect(b.sock.last("member_update")?.member.message).toBe("updated offline");
+
+    resumed.raw({ t: "profile", nickname: "alice", color: 3 });
+    expect(b.sock.last("member_update")?.member.message ?? "").toBe("");
+  });
+
+  it("announces birthdays on a fresh join only", () => {
+    const a = client("SESS1", "alice");
+    const b = client("SESS1", "bob");
+    a.join(0);
+    b.raw({ t: "join", room: 0, birthday: true });
+    expect(b.sock.last("joined")?.birthday).toBe(true);
+    expect(a.sock.last("member_join")?.birthday).toBe(true);
+
+    b.drop();
+    const resumed = client("SESS1", "bob", { resume: b.welcome.resume });
+    resumed.raw({ t: "join", room: 0, birthday: true });
+    expect(resumed.sock.last("joined")?.birthday).toBeUndefined();
+    expect(a.sock.of("member_join")).toHaveLength(1);
+  });
+
   it("broadcasts member_update to the room only, and skips no-op updates", () => {
     const a = client("SESS1", "alice");
     const b = client("SESS1", "bob");

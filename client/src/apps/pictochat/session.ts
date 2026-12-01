@@ -1,4 +1,5 @@
 import { useStore } from "../../store/profile";
+import { virtualNow } from "../../os/time";
 import { ChatNet } from "./net";
 
 /**
@@ -36,12 +37,19 @@ export function getNet(): ChatNet {
   if (!net) {
     net = new ChatNet(currentSessionCode(), () => {
       const p = useStore.getState().profile;
-      return { nickname: p.nickname, color: p.color };
+      return { nickname: p.nickname, color: p.color, message: p.message };
+    }, () => {
+      const { hardware, profile, settings } = useStore.getState();
+      if (hardware.model !== "dsi" && hardware.model !== "dsixl") return false;
+      const today = virtualNow(settings.clockOffsetMs);
+      return today.getMonth() + 1 === profile.birthMonth && today.getDate() === profile.birthDay;
     });
-    // Keep the server in sync when the user edits nickname/colour in settings.
+    // Keep the server in sync when the user edits their public profile in settings.
     let prev = useStore.getState().profile;
     unsubscribeProfile = useStore.subscribe((s) => {
-      if (s.profile.nickname !== prev.nickname || s.profile.color !== prev.color) net?.updateProfile();
+      if (s.profile.nickname !== prev.nickname || s.profile.color !== prev.color || s.profile.message !== prev.message) {
+        net?.updateProfile();
+      }
       prev = s.profile;
     });
   }

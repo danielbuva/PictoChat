@@ -10,12 +10,14 @@ import {
 import { decodeBitmap } from "./bitmap";
 
 export const PROTOCOL_VERSION = 1;
+export const PROFILE_MESSAGE_MAX = 26;
 
 export interface Member {
   id: string;
   nickname: string;
   /** Index into FAVORITE_COLORS. */
   color: number;
+  message?: string;
 }
 
 export interface ChatMessage {
@@ -24,7 +26,7 @@ export interface ChatMessage {
   room: number;
   /** Client-generated id; used for de-duplication of retries. */
   id: string;
-  from: Member;
+  from: Omit<Member, "message">;
   w: number;
   h: number;
   /** base64(RLE(ink indices)) */
@@ -40,13 +42,14 @@ export type ClientMsg =
       session: string;
       nickname: string;
       color: number;
+      message?: string;
       /** Opaque token from a previous `welcome`, to reclaim a seat. */
       resume?: string;
     }
-  | { t: "join"; room: number; /** last seq seen, for replay on resume */ since?: number }
+  | { t: "join"; room: number; /** last seq seen, for replay on resume */ since?: number; birthday?: boolean }
   | { t: "leave" }
   | { t: "send"; id: string; w: number; h: number; data: string }
-  | { t: "profile"; nickname: string; color: number }
+  | { t: "profile"; nickname: string; color: number; message?: string }
   | { t: "ping"; n: number }
   /** Flag a member (optionally a specific message) for moderator review. */
   | { t: "report"; member: string; seq?: number };
@@ -55,10 +58,10 @@ export type ClientMsg =
 export type ServerMsg =
   | { t: "welcome"; you: Member; resume: string; counts: number[]; room: number | null }
   | { t: "counts"; counts: number[] }
-  | { t: "joined"; room: number; members: Member[]; seq: number }
+  | { t: "joined"; room: number; members: Member[]; seq: number; birthday?: boolean }
   | { t: "full"; room: number }
   | { t: "left"; room: number }
-  | { t: "member_join"; room: number; member: Member }
+  | { t: "member_join"; room: number; member: Member; birthday?: boolean }
   | { t: "member_leave"; room: number; member: Member }
   | { t: "member_update"; room: number; member: Member }
   | { t: "message"; msg: ChatMessage }
@@ -95,8 +98,8 @@ const INVISIBLE_RE = /[\p{Cc}\p{Cf}\p{Co}\p{Cs}\p{Zl}\p{Zp}\u034f\u115f\u1160\u3
 /** Combining marks: allow at most two stacked on one base ("Zalgo" guard). */
 const ZALGO_RE = /(\p{M}{2})\p{M}+/gu;
 
-export function sanitizeNickname(raw: unknown): string | null {
-  if (typeof raw !== "string" || raw.length > NICKNAME_MAX * 8) return null;
+function sanitizeProfileText(raw: unknown, max: number): string | null {
+  if (typeof raw !== "string" || raw.length > max * 8) return null;
   const s = raw
     .normalize("NFC")
     .replace(/[\t\n\v\f\r\p{Zs}]/gu, " ")
@@ -104,11 +107,12 @@ export function sanitizeNickname(raw: unknown): string | null {
     .replace(ZALGO_RE, "$1")
     .replace(/ {2,}/g, " ")
     .trim();
-  const chars = Array.from(s);
-  if (chars.length === 0 || chars.length > NICKNAME_MAX) return null;
-  // A name made only of combining marks renders as nothing.
-  if (/^\p{M}*$/u.test(s)) return null;
+  if (Array.from(s).length > max || /^\p{M}+$/u.test(s)) return null;
   return s;
+}
+
+export function sanitizeNickname(raw: unknown): string | null {
+  return sanitizeProfileText(raw, NICKNAME_MAX) || null;
 }
 
 const safeInt = (n: unknown, min = 0): n is number => Number.isSafeInteger(n) && (n as number) >= min;
@@ -136,22 +140,25 @@ export function parseClientMsg(raw: string): ClientMsg | null {
   switch (m.t) {
     case "hello": {
       const nickname = sanitizeNickname(m.nickname);
+      const message = m.message === undefined ? undefined : sanitizeProfileText(m.message, PROFILE_MESSAGE_MAX);
       if (m.v !== PROTOCOL_VERSION || typeof m.session !== "string" || !SESSION_RE.test(m.session))
         return null;
-      if (!nickname || !validColor(m.color)) return null;
+      if (!nickname || !validColor(m.color) || message === null) return null;
       if (m.resume !== undefined && (typeof m.resume !== "string" || !TOKEN_RE.test(m.resume))) return null;
-      return { t: "hello", v: m.v, session: m.session, nickname, color: m.color, resume: m.resume };
+      return { t: "hello", v: m.v, session: m.session, nickname, color: m.color, resume: m.resume, message };
     }
     case "join":
       if (!validRoom(m.room)) return null;
       if (m.since !== undefined && !safeInt(m.since)) return null;
-      return { t: "join", room: m.room, since: m.since };
+      if (m.birthday !== undefined && typeof m.birthday !== "boolean") return null;
+      return { t: "join", room: m.room, since: m.since, birthday: m.birthday };
     case "leave":
       return { t: "leave" };
     case "profile": {
       const nickname = sanitizeNickname(m.nickname);
-      if (!nickname || !validColor(m.color)) return null;
-      return { t: "profile", nickname, color: m.color };
+      const message = m.message === undefined ? undefined : sanitizeProfileText(m.message, PROFILE_MESSAGE_MAX);
+      if (!nickname || !validColor(m.color) || message === null) return null;
+      return { t: "profile", nickname, color: m.color, message };
     }
     case "ping":
       return safeInt(m.n) ? { t: "ping", n: m.n } : null;

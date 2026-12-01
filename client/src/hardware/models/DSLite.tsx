@@ -28,6 +28,8 @@ import {
 } from "../geometry";
 import { approach, DPad, FaceButton, NO_RAYCAST, ScreenAssembly, solveParam, usePointerTools, usePointerTracking, type Press } from "./parts";
 
+const STYLUS_TRAVEL = 5.2;
+
 /**
  * Procedurally modelled DS Lite–style handheld (original geometry, no extracted assets).
  * Every part is built from simple profiles (extruded rounded rectangles, lathes) in dims.ts units.
@@ -295,6 +297,37 @@ export function DSLite(p: ConsoleModelProps) {
   const stylus = useRef<THREE.Group>(null);
   const stylusOut = useRef(false);
   const stylusPos = useRef(0);
+  const stylusHeld = useRef(false);
+
+  const onStylusDown = (e: ThreeEvent<PointerEvent>) => {
+    const slot = stylus.current?.parent;
+    if (e.button > 0 || stylusHeld.current || !slot) return;
+    // Only the part sticking past the slot can be grabbed.
+    const hit = slot.worldToLocal(e.point.clone());
+    if (hit.x < 0) return;
+    e.stopPropagation();
+    stylusHeld.current = true;
+    latest.current.onGrab?.(true);
+
+    const world = slot.matrixWorld.clone();
+    const start = stylusPos.current;
+    const scratch = new THREE.Vector3();
+    const pointAt = (value: number) => scratch.copy(hit).addScaledVector(X_AXIS, (value - start) * STYLUS_TRAVEL).applyMatrix4(world);
+    let dragged = false;
+    const move = (event: PointerEvent) => {
+      if (!dragged && Math.hypot(event.clientX - e.clientX, event.clientY - e.clientY) < 5) return;
+      dragged = true;
+      stylusPos.current = solveParam(tools, tools.ndc(event), pointAt, 0, 1);
+    };
+    followPointer(e.pointerId, move, (event) => {
+      if (event) {
+        move(event);
+        stylusOut.current = dragged ? stylusPos.current >= 0.5 : !stylusOut.current;
+      }
+      stylusHeld.current = false;
+      latest.current.onGrab?.(false);
+    });
+  };
 
   useFrame((state, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
@@ -327,8 +360,8 @@ export function DSLite(p: ConsoleModelProps) {
     if (volKnob.current) volKnob.current.position.z = VOL_Z + (0.5 - volShown.current) * VOL_TRAVEL;
 
     // Stylus slides out of / back into its silo.
-    stylusPos.current = approach(stylusPos.current, stylusOut.current ? 1 : 0, 9, dt);
-    if (stylus.current) stylus.current.position.x = stylusPos.current * 5.2;
+    if (!stylusHeld.current) stylusPos.current = approach(stylusPos.current, stylusOut.current ? 1 : 0, 9, dt);
+    if (stylus.current) stylus.current.position.x = stylusPos.current * STYLUS_TRAVEL;
   });
 
   const onVolDown = (e: ThreeEvent<PointerEvent>) => {
@@ -408,10 +441,8 @@ export function DSLite(p: ConsoleModelProps) {
             material={trimMat}
             position={[-8.75 / 2 + 0.16, 0, 0]}
             castShadow
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              stylusOut.current = !stylusOut.current;
-            }}
+            userData={{ control: "stylus" }}
+            onPointerDown={onStylusDown}
           />
         </group>
       </group>

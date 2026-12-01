@@ -76,10 +76,23 @@ describe("accessories", () => {
       const geometry = new LoopGeometry(style, 11);
       geometry.update(spine, new Vector3(0, 0, -1), 0, []);
       const position = geometry.getAttribute("position");
+      const normal = geometry.getAttribute("normal");
+      const vertex = new Vector3();
       let minimum = Infinity;
-      for (let i = 0; i < position.count; i++) minimum = Math.min(minimum, position.getY(i));
+      for (let i = 0; i < position.count; i++) {
+        minimum = Math.min(minimum, position.getY(i));
+        expect(vertex.fromBufferAttribute(normal, i).length()).toBeCloseTo(1);
+      }
       expect(minimum).toBeGreaterThanOrEqual(-1e-6);
       expect(geometry.index?.count).toBe(position.count * 6);
+      const index = geometry.index;
+      const oldX = position.getX(0);
+      const shift = new Vector3(0.5, 0, 0);
+      geometry.update(spine.map((point) => point.clone().add(shift)), new Vector3(0, 0, -1), 0, []);
+      expect(geometry.getAttribute("position")).toBe(position);
+      expect(geometry.getAttribute("normal")).toBe(normal);
+      expect(geometry.index).toBe(index);
+      expect(position.getX(0)).toBeCloseTo(oldX + 0.5);
       geometry.dispose();
     }
   });

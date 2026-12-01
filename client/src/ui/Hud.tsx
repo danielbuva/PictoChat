@@ -93,7 +93,7 @@ export function Hud({
       </div>
       <div className="session">
         <span title="Private session — only people with the link can join">
-          🔒 Private session <b data-testid="session-code">{code}</b>
+          🔒 <span className="session-label">Private session </span><b data-testid="session-code">{code}</b>
         </span>
         <button onClick={invite}>{copied ? "Link copied" : "Invite a friend"}</button>
       </div>

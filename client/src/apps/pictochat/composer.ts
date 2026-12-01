@@ -150,7 +150,7 @@ export class Composer {
   }
 
   /** Cells of characters typed with the keyboard, so backspace removes exactly one. */
-  private typed: { line: number; x: number; adv: number }[] = [];
+  private typed: { line: number; x: number; adv: number; ch: string }[] = [];
 
   private lineStart(line: number) {
     return line === 0 ? this.nameTagW + 2 : 2;
@@ -167,7 +167,7 @@ export class Composer {
         const py = y + gy;
         if (px < 0 || py < 0 || px >= COMPOSE_W || py >= COMPOSE_H) continue;
         if (py < COMPOSE_LINE_H && px < this.nameTagW) continue;
-      this.setPixel(py * COMPOSE_W + px, v);
+        this.setPixel(py * COMPOSE_W + px, v);
       }
   }
 
@@ -179,9 +179,30 @@ export class Composer {
       if (!this.newline()) return false;
     }
     this.stampGlyph(ch, this.cursorX, this.cursorLine * COMPOSE_LINE_H + 2);
-    this.typed.push({ line: this.cursorLine, x: this.cursorX, adv: g.advance });
+    this.typed.push({ line: this.cursorLine, x: this.cursorX, adv: g.advance, ch });
     if (this.typed.length > 256) this.typed.shift();
     this.cursorX += g.advance;
+    this.dirty = true;
+    return true;
+  }
+
+  /** Replace the kana immediately to the left of the cursor within its fixed-width cell. */
+  convertLastKana(convert: (ch: string) => string): boolean {
+    const last = this.typed.at(-1);
+    if (!last || last.line !== this.cursorLine || last.x + last.adv !== this.cursorX) return false;
+    const ch = convert(last.ch);
+    if (ch === last.ch) return false;
+    const before = glyph(last.ch);
+    const after = glyph(ch);
+    const y = last.line * COMPOSE_LINE_H + 2;
+    for (let row = 0; row < before.h; row++) {
+      for (let col = 0; col < before.w; col++) {
+        const i = row * before.w + col;
+        if (before.bits[i] && !after.bits[i]) this.setPixel((y + row) * COMPOSE_W + last.x + col, INK_NONE);
+      }
+    }
+    this.stampGlyph(ch, last.x, y);
+    last.ch = ch;
     this.dirty = true;
     return true;
   }

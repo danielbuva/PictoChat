@@ -238,6 +238,8 @@ export class Hub {
       prior.socket = socket;
       prior.awaitingReplay = prior.room !== null;
       if (old && old !== socket) old.close(CLOSE.REPLACED, "replaced");
+      // A resumed seat receives its current profile in welcome and the roster on join.
+      this.profile(prior, msg);
       socket.send({
         t: "welcome",
         you: prior.member,
@@ -245,9 +247,6 @@ export class Hub {
         counts: this.counts(prior.session),
         room: prior.room,
       });
-      if (prior.member.nickname !== msg.nickname || prior.member.color !== msg.color) {
-        this.profile(prior, msg.nickname, msg.color);
-      }
       return prior;
     }
     const existing = this.sessions.get(msg.session);
@@ -262,7 +261,7 @@ export class Hub {
     }
     const session = this.session(msg.session);
     const seat: Seat = {
-      member: { id: newId(), nickname: msg.nickname, color: msg.color },
+      member: { id: newId(), nickname: msg.nickname, color: msg.color, message: msg.message || undefined },
       resume: newId(18),
       session,
       room: null,
@@ -287,11 +286,11 @@ export class Hub {
       case "ping":
         return seat.socket?.send({ t: "pong", n: msg.n });
       case "join":
-        return this.join(seat, msg.room, msg.since);
+        return this.join(seat, msg);
       case "leave":
         return this.leave(seat);
       case "profile":
-        return this.profile(seat, msg.nickname, msg.color);
+        return this.profile(seat, msg);
       case "send":
         return this.post(seat, msg);
       case "report":
@@ -314,7 +313,7 @@ export class Hub {
     }
   }
 
-  private join(seat: Seat, roomIdx: number, since?: number) {
+  private join(seat: Seat, { room: roomIdx, since, birthday }: Extract<ClientMsg, { t: "join" }>) {
     const s = seat.session;
     const room = s.rooms[roomIdx];
     if (seat.room === roomIdx) {
@@ -335,8 +334,8 @@ export class Hub {
     room.seats.add(seat);
     seat.room = roomIdx;
     seat.joinedAtSeq = room.seq;
-    seat.socket?.send({ t: "joined", room: roomIdx, members: [...room.seats].map((x) => x.member), seq: room.seq });
-    this.toRoom(s, roomIdx, { t: "member_join", room: roomIdx, member: seat.member }, seat);
+    seat.socket?.send({ t: "joined", room: roomIdx, members: [...room.seats].map((x) => x.member), seq: room.seq, birthday });
+    this.toRoom(s, roomIdx, { t: "member_join", room: roomIdx, member: seat.member, birthday }, seat);
     this.broadcastCounts(s);
   }
 
@@ -357,9 +356,10 @@ export class Hub {
     this.broadcastCounts(s);
   }
 
-  private profile(seat: Seat, nickname: string, color: number) {
-    if (seat.member.nickname === nickname && seat.member.color === color) return;
-    seat.member = { ...seat.member, nickname, color };
+  private profile(seat: Seat, { nickname, color, message: rawMessage }: Omit<Member, "id">) {
+    const message = rawMessage || undefined;
+    if (seat.member.nickname === nickname && seat.member.color === color && seat.member.message === message) return;
+    seat.member = { id: seat.member.id, nickname, color, message };
     if (seat.room !== null) this.toRoom(seat.session, seat.room, { t: "member_update", room: seat.room, member: seat.member });
   }
 
@@ -381,11 +381,12 @@ export class Hub {
     }
     seat.sendTimes.push(t);
     const room = s.rooms[seat.room];
+    const { id, nickname, color } = seat.member;
     const chat: ChatMessage = {
       seq: ++room.seq,
       room: seat.room,
       id: msg.id,
-      from: seat.member,
+      from: { id, nickname, color },
       w: msg.w,
       h: msg.h,
       data: msg.data,

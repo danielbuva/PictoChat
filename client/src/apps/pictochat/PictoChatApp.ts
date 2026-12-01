@@ -14,20 +14,26 @@ import {
   type Member,
 } from "@pictochat/shared";
 import type { App, AppContext, Button, TouchEvent } from "../../os/types";
-import { drawText, glyph, measure } from "../../screens/font";
+import { FONT_HEIGHT, drawText, glyph, measure } from "../../screens/font";
 import { useStore } from "../../store/profile";
 import { Composer } from "./composer";
 import {
   K_BACK,
   K_CAPS,
+  K_DAKUTEN,
   K_ENTER,
+  K_HANDAKUTEN,
+  K_HIRAGANA,
+  K_KATAKANA,
   K_SHIFT,
+  K_SMALL,
   K_SPACE,
   KB_H,
   KB_W,
   KEYBOARDS,
   KEYBOARD_MODES,
   SPECIAL_KEYS,
+  convertKana,
   keyAt,
   moveCursor,
   type Key,
@@ -58,9 +64,14 @@ type Rect = { x: number; y: number; w: number; h: number };
 // ---- bottom-screen layout (logical px) ------------------------------------
 /** Composition box: outer frame; ink area starts at (x+1, y+1). */
 export const BOX: Rect = { x: 24, y: 2, w: COMPOSE_W + 2, h: COMPOSE_H + 2 };
+const MEMBER_BAR_X = BOX.x;
+const MEMBER_BAR_Y = BOX.y + BOX.h;
+const MEMBER_BAR_H = 14;
+const MEMBER_MORE: Rect = { x: 198, y: MEMBER_BAR_Y + 1, w: 22, h: 12 };
+const PROFILE_CLOSE: Rect = { x: 87, y: 84, w: 82, h: 24 };
 /** Keyboard origin (keyboard-local 0,0). */
-export const KB = { x: 26, y: 88 };
-const KB_PANEL: Rect = { x: 23, y: 86, w: KB_W + 6, h: KB_H + 4 };
+export const KB = { x: 26, y: MEMBER_BAR_Y + MEMBER_BAR_H + 2 };
+const KB_PANEL: Rect = { x: 23, y: KB.y - 2, w: KB_W + 6, h: KB_H + 4 };
 const SIDE_X = 223;
 const SIDE_W = 31;
 export const SIDE_BTNS: readonly { id: string; label: string; r: Rect }[] = [
@@ -78,12 +89,9 @@ const TOOLS: readonly { id: string; y: number; h: number }[] = [
   { id: "eraser", y: 56, h: 16 },
   { id: "thick", y: 76, h: 13 },
   { id: "thin", y: 90, h: 13 },
-  { id: "kb:roman", y: 108, h: 19 },
-  { id: "kb:accent", y: 128, h: 19 },
-  { id: "kb:symbol", y: 148, h: 19 },
-  { id: "kb:emoji", y: 168, h: 19 },
+  ...KEYBOARD_MODES.map((mode, i) => ({ id: "kb:" + mode, y: 107 + i * 17, h: 16 })),
 ];
-const KB_ICON: Record<KeyboardMode, string> = { roman: "A", accent: "Á", symbol: "&", emoji: "☺" };
+const KB_ICON: Record<KeyboardMode, string> = { roman: "A", accent: "Á", kana: "あ", symbol: "&", emoji: "☺" };
 
 // ---- room-select layout --------------------------------------------------------
 export const roomRect = (i: number): Rect => ({ x: 20, y: 30 + i * 37, w: 216, h: 33 });
@@ -91,15 +99,14 @@ const ROOM_EXIT: Rect = { x: 222, y: 4, w: 30, h: 19 };
 
 // ---- top-screen layout ---------------------------------------------------------
 const STRIP_W = 22; // left info strip: signal, room letter, scroll bar
-const MEMBER_BAR_H = 14;
 const LOG_X = 24;
-const LOG_TOP = MEMBER_BAR_H + 1;
+const LOG_TOP = 2;
 const LOG_BOTTOM = SCREEN_H - 2;
 const SCROLLBAR: Rect = { x: 6, y: 36, w: 10, h: SCREEN_H - 40 };
 
 type LogEntry =
   | { kind: "msg"; from: Member; bmp: InkBitmap; seq: number }
-  | { kind: "notice"; verb: "entering" | "leaving"; room: number; who: Member };
+  | { kind: "notice"; verb: "entering" | "leaving" | "birthday"; room: number; who: Member };
 
 /** Scroll animation speed (px per ms), roughly the handheld's 4px/frame. */
 const SCROLL_SPEED = 0.24;
@@ -126,6 +133,9 @@ export class PictoChatApp implements App {
   private kbMode: KeyboardMode = "roman";
   private shift = false;
   private caps = false;
+  private katakana = false;
+  private memberOffset = 0;
+  private profileId: string | null = null;
   private log: LogEntry[] = [];
   /** Entries hidden below the view (0 = pinned to newest). log[len-1-scroll] is the selected entry. */
   private scroll = 0;
@@ -175,7 +185,35 @@ export class PictoChatApp implements App {
     return this.net.me ?? { id: "local", nickname: p.nickname, color: p.color };
   }
 
-  private enterChat(room: number) {
+  private get profileMember() {
+    return this.profileId === null ? undefined : this.net.members.find((member) => member.id === this.profileId);
+  }
+
+  private closeProfile() {
+    this.profileId = null;
+    this.ctx.sound("back");
+    this.dirty = true;
+  }
+
+  private memberBar() {
+    const members = this.net.members;
+    const start = Math.min(this.memberOffset, Math.max(0, members.length - 1));
+    const chips: { member: Member; rect: Rect }[] = [];
+    let x = MEMBER_BAR_X + 2;
+    let i = start;
+    for (; i < members.length; i++) {
+      const member = members[i];
+      const w = measure(member.nickname) + 6;
+      const end = start > 0 || i + 1 < members.length ? MEMBER_MORE.x - 2 : SIDE_X - 2;
+      if (x + w > end) break;
+      chips.push({ member, rect: { x, y: MEMBER_BAR_Y + 1, w, h: 12 } });
+      x += w + 2;
+    }
+    const more = i < members.length ? i : start > 0 ? 0 : null;
+    return { chips, more };
+  }
+
+  private enterChat(room: number, birthday?: boolean) {
     this.cancelTouch();
     this.mode = "chat";
     this.chatRoom = room;
@@ -183,7 +221,10 @@ export class PictoChatApp implements App {
     this.scroll = 0;
     this.animY = 0;
     this.kbCursor = null;
+    this.memberOffset = 0;
+    this.profileId = null;
     this.push({ kind: "notice", verb: "entering", room, who: this.me() });
+    if (birthday) this.push({ kind: "notice", verb: "birthday", room, who: this.me() });
     this.composer.setNameTag(nameTagWidth(this.me().nickname) + 1);
     this.composer.clear();
     this.dirty = true;
@@ -202,9 +243,10 @@ export class PictoChatApp implements App {
       case "joined":
         if (this.mode !== "chat" || this.chatRoom !== e.room) {
           this.ctx.sound("join");
-          this.enterChat(e.room);
+          this.enterChat(e.room, e.birthday);
         } else {
           this.composer.setNameTag(nameTagWidth(this.me().nickname) + 1);
+          if (e.birthday) this.push({ kind: "notice", verb: "birthday", room, who: this.me() });
         }
         break;
       case "full":
@@ -223,9 +265,12 @@ export class PictoChatApp implements App {
         if (this.mode !== "chat") break;
         this.ctx.sound("join");
         this.push({ kind: "notice", verb: "entering", room, who: e.member });
+        if (e.birthday) this.push({ kind: "notice", verb: "birthday", room, who: e.member });
         break;
       case "member_leave":
         if (this.mode !== "chat") break;
+        if (this.profileId === e.member.id) this.profileId = null;
+        this.memberOffset = 0;
         this.ctx.sound("leave");
         this.push({ kind: "notice", verb: "leaving", room, who: e.member });
         break;
@@ -263,6 +308,16 @@ export class PictoChatApp implements App {
     if (e.phase === "cancel") return this.cancelTouch();
     const { x, y } = e;
     if (this.mode === "rooms") return this.touchRooms(e);
+    if (this.profileMember) {
+      const overClose = inside(x, y, PROFILE_CLOSE);
+      if (e.phase === "down") this.pressed = overClose ? "profile:close" : null;
+      if (e.phase === "up") {
+        if (overClose && this.pressed === "profile:close") this.closeProfile();
+        this.pressed = null;
+      }
+      this.dirty = true;
+      return;
+    }
 
     // Drag-and-drop typing in progress.
     if (this.drag) {
@@ -285,7 +340,7 @@ export class PictoChatApp implements App {
             this.ctx.sound("key");
             this.afterChar();
           }
-        } else this.pressKey(d.key.key);
+        } else if (this.drag) this.pressKey(d.key.key);
         this.drag = null;
         this.pressed = null;
       }
@@ -354,10 +409,17 @@ export class PictoChatApp implements App {
   }
 
   private get shifted() {
+    if (this.kbMode === "kana") return this.katakana;
     return KEYBOARDS[this.kbMode].shiftable && (this.shift !== this.caps);
   }
 
   private hit(x: number, y: number): string | null {
+    if (x >= MEMBER_BAR_X && x < SIDE_X && y >= MEMBER_BAR_Y && y < MEMBER_BAR_Y + MEMBER_BAR_H) {
+      const { chips, more } = this.memberBar();
+      if (more !== null && inside(x, y, MEMBER_MORE)) return "member:more";
+      const chip = chips.find(({ rect }) => inside(x, y, rect));
+      if (chip) return "member:" + chip.member.id;
+    }
     for (const t of TOOLS) if (inside(x, y, { x: TOOL_X, y: t.y, w: TOOL_W, h: t.h })) return t.id;
     for (const b of SIDE_BTNS) if (inside(x, y, b.r)) return b.id;
     return null;
@@ -366,6 +428,10 @@ export class PictoChatApp implements App {
   private activate(id: string) {
     const c = this.composer;
     switch (id) {
+      case "member:more":
+        this.memberOffset = this.memberBar().more ?? 0;
+        this.ctx.sound("tap");
+        return;
       case "send":
         return this.send();
       case "copy":
@@ -395,6 +461,11 @@ export class PictoChatApp implements App {
       case "down":
         return this.scrollBy(-1);
     }
+    if (id.startsWith("member:")) {
+      this.profileId = id.slice(7);
+      this.ctx.sound("select");
+      return;
+    }
     if (id.startsWith("kb:")) {
       const m = id.slice(3) as KeyboardMode;
       if (m !== this.kbMode) {
@@ -414,7 +485,9 @@ export class PictoChatApp implements App {
   private pressKey(k: string) {
     const c = this.composer;
     let ok = true;
-    if (k === K_SHIFT) this.shift = !this.shift;
+    if (k === K_HIRAGANA || k === K_KATAKANA) this.katakana = k === K_KATAKANA;
+    else if (k === K_DAKUTEN || k === K_HANDAKUTEN || k === K_SMALL) ok = c.convertLastKana((ch) => convertKana(ch, k));
+    else if (k === K_SHIFT) this.shift = !this.shift;
     else if (k === K_CAPS) {
       this.caps = !this.caps;
       this.shift = false;
@@ -523,6 +596,10 @@ export class PictoChatApp implements App {
       if (b === "UP" || b === "DOWN") this.ctx.sound("tap");
       return;
     }
+    if (this.profileMember) {
+      if (b === "A" || b === "B") this.closeProfile();
+      return;
+    }
     // +Control Pad and A/B operate the keyboard (manual: "Use the stylus or the
     // +Control Pad and A/B Buttons to select letters").
     const keys = KEYBOARDS[this.kbMode].keys(this.shifted);
@@ -539,17 +616,18 @@ export class PictoChatApp implements App {
       }
     } else if (b === "B") this.pressKey(K_BACK);
     else if (b === "L" || b === "START") this.send();
+    else if (b === "X" && this.kbMode === "kana") this.ctx.sound(this.composer.convertLastKana(convertKana) ? "key" : "error");
     else if (b === "X") this.scrollBy(1);
     else if (b === "Y") this.scrollBy(-1);
     else if (b === "R") this.copy();
   }
 
   wantsText() {
-    return this.mode === "chat";
+    return this.mode === "chat" && !this.profileMember;
   }
 
   text(ch: string) {
-    if (this.mode !== "chat") return;
+    if (!this.wantsText()) return;
     if (ch === "\b") this.pressKey(K_BACK);
     else if (ch === "\n") this.send();
     else {
@@ -687,26 +765,6 @@ export class PictoChatApp implements App {
     }
     c.restore();
 
-    // Member bar: nicknames of everyone in the room, in their colours.
-    c.fillStyle = PAL.panel;
-    c.fillRect(STRIP_W, 0, SCREEN_W - STRIP_W, MEMBER_BAR_H);
-    c.fillStyle = PAL.panelEdge;
-    c.fillRect(STRIP_W, MEMBER_BAR_H, SCREEN_W - STRIP_W, 1);
-    const members = net.members.length ? net.members : [this.me()];
-    let mx = STRIP_W + 3;
-    for (let i = 0; i < members.length; i++) {
-      const m = members[i];
-      const w = measure(m.nickname) + 5;
-      const more = `+${members.length - i}`;
-      if (mx + w > SCREEN_W - (i < members.length - 1 ? measure(more) + 4 : 2)) {
-        drawText(c, more, mx, 1, PAL.textSoft);
-        break;
-      }
-      rrect(c, mx, 1, w, 12, tint(FAVORITE_COLORS[m.color], 0.62), FAVORITE_COLORS[m.color]);
-      drawText(c, m.nickname, mx + 3, 1, inkFor(m.color));
-      mx += w + 2;
-    }
-
     // Left strip: signal, room letter, scroll bar.
     c.fillStyle = PAL.panel;
     c.fillRect(0, 0, STRIP_W, SCREEN_H);
@@ -731,6 +789,52 @@ export class PictoChatApp implements App {
         c.fillRect(sb.x - 2, ty + 1, 1, 2);
       }
     });
+    const member = this.profileMember;
+    if (member) this.renderProfile(c, member);
+  }
+
+  private renderProfile(c: CanvasRenderingContext2D, member: Member) {
+    const x = LOG_X;
+    const y = 68;
+    const w = COMPOSE_W + 2;
+    const color = FAVORITE_COLORS[member.color];
+    rrect(c, x, y, w, 54, PAL.paper, color);
+    c.fillStyle = tint(color, 0.65);
+    c.fillRect(x + 1, y + 1, w - 2, 15);
+    drawText(c, member.nickname, x + 6, y + 2, inkFor(member.color));
+
+    const message = this.net.isMuted(member.id) ? "" : member.message ?? "";
+    let line = "";
+    let lineY = y + 19;
+    for (const ch of message) {
+      if (measure(line + ch) > w - 12) {
+        drawText(c, line.trimEnd(), x + 6, lineY, PAL.text);
+        lineY += FONT_HEIGHT;
+        line = "";
+      }
+      line += !line && ch === " " ? "" : ch;
+    }
+    drawText(c, line, x + 6, lineY, PAL.text);
+  }
+
+  private renderMemberBar(c: CanvasRenderingContext2D) {
+    c.fillStyle = PAL.panel;
+    c.fillRect(MEMBER_BAR_X, MEMBER_BAR_Y, SIDE_X - MEMBER_BAR_X - 1, MEMBER_BAR_H);
+    c.fillStyle = PAL.panelEdge;
+    c.fillRect(MEMBER_BAR_X, MEMBER_BAR_Y, SIDE_X - MEMBER_BAR_X - 1, 1);
+    const { chips, more } = this.memberBar();
+    for (const { member, rect: { x, y, w, h } } of chips) {
+      const color = FAVORITE_COLORS[member.color];
+      const selected = this.profileId === member.id || this.pressed === "member:" + member.id;
+      rrect(c, x, y, w, h, tint(color, selected ? 0.38 : 0.68), color);
+      drawText(c, member.nickname, x + 3, y, inkFor(member.color));
+    }
+    if (more !== null) {
+      const { x, y, w, h } = MEMBER_MORE;
+      const state = this.pressed === "member:more" ? "down" : "up";
+      button(c, x, y, w, h, state);
+      label(c, more === 0 ? "←" : "→", x, y, w, h, state);
+    }
   }
 
   // ---- bottom screen: composer ---------------------------------------------------
@@ -740,6 +844,7 @@ export class PictoChatApp implements App {
     const c = bottom.ctx;
     const comp = this.composer;
     paperBg(c);
+    this.renderMemberBar(c);
 
     // Tool column.
     c.fillStyle = PAL.panel;
@@ -782,7 +887,9 @@ export class PictoChatApp implements App {
       const held =
         this.pressed === "key:" + k.key ||
         (k.key === K_SHIFT && this.shift) ||
-        (k.key === K_CAPS && this.caps);
+        (k.key === K_CAPS && this.caps) ||
+        (k.key === K_HIRAGANA && !this.katakana) ||
+        (k.key === K_KATAKANA && this.katakana);
       const state: ButtonState = this.pressed === "key:" + k.key ? "down" : held ? "on" : "up";
       const x = KB.x + k.x;
       const y = KB.y + k.y;
@@ -808,16 +915,27 @@ export class PictoChatApp implements App {
       drawText(c, this.drag.key.key, gx, gy, PAL.text);
     }
     if (this.notice) this.renderNotice(c);
+    if (this.profileMember) {
+      const { x, y, w, h } = PROFILE_CLOSE;
+      const state = this.pressed === "profile:close" ? "down" : "up";
+      button(c, x, y, w, h, state);
+      label(c, "Close", x, y, w, h, state);
+    }
   }
 }
 
 // ---- helpers -------------------------------------------------------------------
 
-/** "Now entering ■: name" / "Now leaving ■: name" system banner. */
+/** Room entry, exit and birthday system banners. */
 function drawNotice(c: CanvasRenderingContext2D, x: number, y: number, e: LogEntry & { kind: "notice" }) {
   const col = FAVORITE_COLORS[e.who.color];
   const w = COMPOSE_W + 2;
   rrect(c, x, y, w, 13, tint(col, 0.85), col);
+  if (e.verb === "birthday") {
+    const cx = drawText(c, "Happy birthday, ", x + 4, y, PAL.text);
+    drawText(c, e.who.nickname + "!", cx, y, inkFor(e.who.color));
+    return;
+  }
   let cx = drawText(c, e.verb === "entering" ? "Now entering" : "Now leaving", x + 4, y, PAL.text);
   roomTile(c, cx + 1, y + 1, ROOM_NAMES[e.room]);
   cx = drawText(c, ":", cx + 14, y, PAL.text);

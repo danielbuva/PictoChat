@@ -1,14 +1,9 @@
 /**
  * On-screen keyboard pages. Geometry is in keyboard-local logical pixels:
- * 5 rows of 20px, 16px key unit, 192px wide. Special keys share the same
- * positions on every page (backspace top-right, CAPS/ENTER on row 3, SHIFT
- * on row 4, SPACE on the bottom row) like the handheld's keyboard styles.
- *
- * Pages: "roman" (alphanumeric), "accent" (international), "symbol"
- * (stands in for the Japanese kana page), "emoji" (pictures).
+ * 5 rows of 18px, 16px key unit, 192px wide.
  */
-export type KeyboardMode = "roman" | "accent" | "symbol" | "emoji";
-export const KEYBOARD_MODES: KeyboardMode[] = ["roman", "accent", "symbol", "emoji"];
+export const KEYBOARD_MODES = ["roman", "accent", "kana", "symbol", "emoji"] as const;
+export type KeyboardMode = (typeof KEYBOARD_MODES)[number];
 
 /** Special key ids. Everything else is a character to type. */
 export const K_BACK = "⌫";
@@ -16,7 +11,14 @@ export const K_ENTER = "↵";
 export const K_SHIFT = "⇧";
 export const K_CAPS = "CAPS";
 export const K_SPACE = "SPACE";
-export const SPECIAL_KEYS = new Set([K_BACK, K_ENTER, K_SHIFT, K_CAPS, K_SPACE]);
+export const K_HIRAGANA = "hiragana";
+export const K_KATAKANA = "katakana";
+export const K_DAKUTEN = "dakuten";
+export const K_HANDAKUTEN = "handakuten";
+export const K_SMALL = "small";
+export const SPECIAL_KEYS = new Set([
+  K_BACK, K_ENTER, K_SHIFT, K_CAPS, K_SPACE, K_HIRAGANA, K_KATAKANA, K_DAKUTEN, K_HANDAKUTEN, K_SMALL,
+]);
 
 export interface Key {
   key: string;
@@ -28,7 +30,7 @@ export interface Key {
   row: number;
 }
 
-export const KB_ROW_H = 20;
+export const KB_ROW_H = 18;
 export const KB_W = 192;
 export const KB_H = KB_ROW_H * 5;
 const UNIT = 16;
@@ -101,6 +103,44 @@ const accentUpper = build(
   [0, 0, 0, 0, 16],
 );
 
+// Gojūon columns, with the script switches and transformations on the same keys
+// in both scripts. Holes in the yōon column leave room for punctuation.
+const kanaRows: RowSpec[] = [
+  [[K_HIRAGANA, 1, "あ"], ...s("あかさたなはまやらわ"), [K_BACK, 1, "←"]],
+  [[K_KATAKANA, 1, "ア"], ...s("いきしちにひみ「りを"), [K_ENTER, 1, "↵"]],
+  [[K_DAKUTEN, 1, "゛"], ...s("うくすつぬふむゆるん"), "、"],
+  [[K_HANDAKUTEN, 1, "゜"], ...s("えけせてねへめ」れー。")],
+  [[K_SMALL, 1, "小"], ...s("おこそとのほもよろ"), [K_SPACE, 2, "␣"]],
+];
+const hiragana = build(kanaRows);
+const katakana = hiragana.map((k) => {
+  const cp = k.key.codePointAt(0)!;
+  return cp >= 0x3041 && cp <= 0x3096 ? { ...k, key: String.fromCodePoint(cp + 0x60) } : k;
+});
+
+const kanaVariants = [
+  "うゔぅ", "かが", "きぎ", "くぐ", "けげ", "こご", "さざ", "しじ", "すず", "せぜ", "そぞ",
+  "ただ", "ちぢ", "つづっ", "てで", "とど", "はばぱ", "ひびぴ", "ふぶぷ", "へべぺ", "ほぼぽ",
+  "あぁ", "いぃ", "えぇ", "おぉ", "やゃ", "ゆゅ", "よょ", "わゎ",
+  "ウヴゥ", "カガヵ", "キギ", "クグ", "ケゲヶ", "コゴ", "サザ", "シジ", "スズ", "セゼ", "ソゾ",
+  "タダ", "チヂ", "ツヅッ", "テデ", "トド", "ハバパ", "ヒビピ", "フブプ", "ヘベペ", "ホボポ",
+  "アァ", "イィ", "エェ", "オォ", "ヤャ", "ユュ", "ヨョ", "ワヮ",
+];
+
+/** Convert the last kana, or cycle its available variants for the X button. */
+export function convertKana(ch: string, modifier?: typeof K_DAKUTEN | typeof K_HANDAKUTEN | typeof K_SMALL): string {
+  if (!ch) return ch;
+  const variants = kanaVariants.find((group) => group.includes(ch));
+  if (!variants) return ch;
+  if (modifier === undefined) return variants[(variants.indexOf(ch) + 1) % variants.length];
+  const mark = modifier === K_DAKUTEN ? "\u3099" : "\u309a";
+  const small = "ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ";
+  const next = s(variants).find((variant) =>
+    modifier === K_SMALL ? small.includes(variant) : variant.normalize("NFD").endsWith(mark),
+  );
+  return next === ch ? variants[0] : next ?? ch;
+}
+
 const symbol = build(
   [
     s("!?&\"'~:;@_#%"),
@@ -126,6 +166,7 @@ const emoji = build(
 export const KEYBOARDS: Record<KeyboardMode, { shiftable: boolean; keys(shift: boolean): Key[] }> = {
   roman: { shiftable: true, keys: (sh) => (sh ? romanUpper : romanLower) },
   accent: { shiftable: true, keys: (sh) => (sh ? accentUpper : accentLower) },
+  kana: { shiftable: false, keys: (kata) => (kata ? katakana : hiragana) },
   symbol: { shiftable: false, keys: () => symbol },
   emoji: { shiftable: false, keys: () => emoji },
 };

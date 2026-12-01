@@ -28,13 +28,14 @@ Short, actionable, ordered. ✅ = done, ⬜ = todo.
 - ✅ Charms (5), wrist straps (2), stickers (6); cord physics; persisted
 - ⬜ DSi system menu (model-specific) and DSi PictoChat details beyond the rainbow pen
 - ⬜ Shell/button/stylus variants as an in-world "case" drawer instead of HUD selects
-- ⬜ Smoother strap loop geometry (more segments / tube)
+- ✅ Smooth tube strap; stylus drag-out; phone close-up play camera
 
 ## Phase 6 — Flagship
 - ✅ Dockerfile + fly.toml, `/health`
 - ✅ Off-console people panel: mute + report
 - ⬜ Perf: precompressed (br/gzip) assets, lazy-load the 3D scene, same-frame ink redraw (measured 47 ms median pen→ink)
-- ⬜ Japanese kana keyboard page; tap a member to view their personal message
+- ✅ Japanese kana keyboard page; tap a member to view their personal message
+- ⬜ Move the member bar to the top of the touch screen as in the manual (needs re-laying out the board and updating touch coordinates)
 - ⏸ Deploy a public demo — deferred by owner; local only for now (Dockerfile + fly.toml ready)
 - ✅ Performance benchmarks — `scripts/bench`, `docs/PERFORMANCE.md`
 - ⬜ README with screenshots/recording, architecture + case study, attribution, limitations

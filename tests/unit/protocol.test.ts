@@ -4,6 +4,7 @@ import {
   COMPOSE_LINE_H,
   COMPOSE_W,
   NICKNAME_MAX,
+  PROFILE_MESSAGE_MAX,
   PROTOCOL_VERSION,
   createBitmap,
   encodeBitmap,
@@ -38,6 +39,39 @@ describe("parseClientMsg: well-formed", () => {
     const m = parseClientMsg(hello({ admin: true, extra: { a: 1 } })) as any;
     expect(m.admin).toBeUndefined();
     expect(m.extra).toBeUndefined();
+  });
+});
+
+describe("profile messages", () => {
+  const frames = (message?: unknown) => [
+    hello({ message }),
+    JSON.stringify({ t: "profile", nickname: "Dani", color: 3, message }),
+  ];
+
+  it("accepts missing and explicitly cleared messages", () => {
+    for (const raw of frames()) expect(parseClientMsg(raw)).not.toBeNull();
+    for (const raw of frames("")) expect(parseClientMsg(raw)).toHaveProperty("message", "");
+  });
+
+  it("normalizes and filters messages using the nickname rules", () => {
+    for (const raw of frames("  か\u3099\n\u202e e\u0301\u200b ")) {
+      expect(parseClientMsg(raw)).toHaveProperty("message", "が é");
+    }
+  });
+
+  it("accepts 26 code points and rejects 27", () => {
+    const max = "😀".repeat(PROFILE_MESSAGE_MAX);
+    for (const raw of frames(max)) expect(parseClientMsg(raw)).toHaveProperty("message", max);
+    for (const raw of frames(max + "A")) expect(parseClientMsg(raw)).toBeNull();
+  });
+
+  it.each([null, 1, {}, "\u0300\u0301", " ".repeat(PROFILE_MESSAGE_MAX * 8 + 1)])("rejects invalid message %j", (invalid) => {
+    for (const raw of frames(invalid)) expect(parseClientMsg(raw)).toBeNull();
+  });
+
+  it("accepts only a boolean birthday flag on join", () => {
+    expect(parseClientMsg('{"t":"join","room":0,"birthday":true}')).toHaveProperty("birthday", true);
+    expect(parseClientMsg('{"t":"join","room":0,"birthday":"true"}')).toBeNull();
   });
 });
 

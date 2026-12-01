@@ -14,10 +14,10 @@ export type NetStatus = "connecting" | "online" | "offline";
 export type NetEvent =
   | { t: "status"; status: NetStatus }
   | { t: "counts"; counts: number[] }
-  | { t: "joined"; room: number; members: Member[] }
+  | { t: "joined"; room: number; members: Member[]; birthday?: boolean }
   | { t: "full"; room: number }
   | { t: "left"; room: number }
-  | { t: "member_join"; member: Member }
+  | { t: "member_join"; member: Member; birthday?: boolean }
   | { t: "member_leave"; member: Member }
   | { t: "member_update"; member: Member }
   | { t: "message"; msg: ChatMessage }
@@ -107,7 +107,8 @@ export class ChatNet {
 
   constructor(
     readonly session: string,
-    private profile: () => { nickname: string; color: number },
+    private profile: () => Omit<Member, "id">,
+    private isBirthday?: () => boolean,
   ) {
     this.resume = store.get(`pc:resume:${session}`);
     this.muted = new Set(this.loadMuted());
@@ -180,7 +181,7 @@ export class ChatNet {
     ws.onopen = () => {
       if (this.ws !== ws) return;
       const p = this.profile();
-      this.raw({ t: "hello", v: PROTOCOL_VERSION, session: this.session, nickname: p.nickname, color: p.color, resume: this.resume ?? undefined });
+      this.raw({ t: "hello", v: PROTOCOL_VERSION, session: this.session, ...p, resume: this.resume ?? undefined });
       this.startPings();
     };
     ws.onmessage = (ev) => {
@@ -285,7 +286,8 @@ export class ChatNet {
     if (this.roomReady && this.serverRoom === this.wantRoom) return;
     const room = this.wantRoom;
     const since = this.serverRoom === room && this.room === room ? this.lastSeq : undefined;
-    if (this.raw({ t: "join", room, since })) this.joining = room;
+    const birthday = this.serverRoom !== room && this.isBirthday?.() ? true : undefined;
+    if (this.raw({ t: "join", room, since, birthday })) this.joining = room;
   }
 
   private clearSendTimer() {
@@ -371,7 +373,7 @@ export class ChatNet {
           this.lastSeq = m.seq;
           this.seenIds.clear();
         }
-        this.emit({ t: "joined", room: m.room, members: m.members });
+        this.emit({ t: "joined", room: m.room, members: m.members, birthday: m.birthday });
         this.flushPending();
         return;
       }
@@ -396,7 +398,7 @@ export class ChatNet {
       case "member_join":
         if (m.room !== this.room) return;
         this.members = [...this.members.filter((x) => x.id !== m.member.id), m.member];
-        this.emit({ t: "member_join", member: m.member });
+        this.emit({ t: "member_join", member: m.member, birthday: m.birthday });
         return;
       case "member_leave":
         if (m.room !== this.room) return;
@@ -465,8 +467,7 @@ export class ChatNet {
   }
 
   updateProfile() {
-    const p = this.profile();
-    this.raw({ t: "profile", nickname: p.nickname, color: p.color });
+    this.raw({ t: "profile", ...this.profile() });
   }
 
   // ---- safety: local mute + report ------------------------------------------

@@ -96,4 +96,10 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
 .people-panel button { font: inherit; font-size: 12px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--chip-border); background: #fff; cursor: pointer; }
 .people-panel button:disabled { opacity: 0.5; cursor: default; }
 .people-empty, .people-note { margin: 4px 0; color: var(--muted); font-size: 12px; }
-@media (max-width: 640px) { .people { bottom: 64px; } }
+@media (max-width: 640px) {
+  /* Share the bottom row with the session chip so nothing covers the screens. */
+  .people { left: 12px; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 30px); font-size: 12px; }
+  .people-chip { padding: 5px 10px; }
+  .session { justify-content: flex-end; padding-right: 12px; }
+  .session-label { display: none; }
+}

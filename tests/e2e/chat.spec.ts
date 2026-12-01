@@ -1,8 +1,33 @@
 import { expect, test } from "@playwright/test";
-import { bootIntoPictoChat, collectMessages, messages, stroke, tap } from "./helpers";
+import { bootIntoPictoChat, collectMessages, messages, netState, stroke, tap } from "./helpers";
 
 const ROOM_A = { x: 128, y: 48 }; // centre of the Chat Room A button
 const SEND = { x: 238, y: 117 }; // centre of the SEND button (right of the keyboard)
+
+test("tapping a member displays their personal message on the top screen", async ({ browser, page }) => {
+  const session = "PROFILE" + Math.random().toString(36).slice(2, 8).toUpperCase();
+  const guest = await (await browser.newContext()).newPage();
+  try {
+    await bootIntoPictoChat(page, session, "A");
+    await tap(page, ROOM_A.x, ROOM_A.y);
+    await expect.poll(() => netState(page, "net.room")).toBe(0);
+    await bootIntoPictoChat(guest, session, "B", 2, "Hello from B!");
+    await tap(guest, ROOM_A.x, ROOM_A.y);
+    await expect.poll(() => netState(page, "net.members[1]?.message")).toBe("Hello from B!");
+
+    const messagePixel = () => page.evaluate(() => {
+      const { top } = (window as any).__pictochat.system.screens;
+      return Array.from(top.ctx.getImageData(30, 89, 1, 1).data);
+    });
+    const before = await messagePixel();
+    await tap(page, 46, 91);
+    await expect.poll(messagePixel).toEqual([40, 48, 56, 255]); // first ink pixel of "H"
+    await tap(page, 128, 96);
+    await expect.poll(messagePixel).toEqual(before);
+  } finally {
+    await guest.context().close();
+  }
+});
 
 test("two independent browsers exchange a drawing in the same room", async ({ browser }) => {
   const session = "E2E" + Math.random().toString(36).slice(2, 8).toUpperCase();

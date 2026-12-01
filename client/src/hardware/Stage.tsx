@@ -10,19 +10,19 @@ import { getNet } from "../apps/pictochat/session";
 import { useStore, type ConsoleModel } from "../store/profile";
 import { DSLite, LITE_STRAP_ATTACHMENT } from "./models/DSLite";
 import { DSi, DSiXL, OriginalDS, DS_STRAP_ATTACHMENT, DSI_STRAP_ATTACHMENT, DSI_XL_STRAP_ATTACHMENT } from "./models/Handheld";
-import { DS_DIMENSIONS, DSI_DIMENSIONS, DSI_XL_DIMENSIONS, modelPoints, tableOffset, type ClamshellDimensions } from "./models/dimensions";
+import { DS_DIMENSIONS, DSI_DIMENSIONS, DSI_XL_DIMENSIONS, tableOffset, type ClamshellDimensions } from "./models/dimensions";
 import { BASE_BOTTOM, DEPTH, MAX_OPEN, R, W } from "./dims";
 import { canvasTexture } from "./geometry";
 import { DEFAULT_SHELL, MODEL_SHELLS } from "./palettes";
 import type { ConsoleModelDefinition, ConsoleModelProps } from "./types";
 import { ConsoleAccessories } from "./accessories/ConsoleAccessories";
 import { useConsoleSway } from "./accessories/useConsoleSway";
+import { computePlayPose } from "./playPose";
+
+export { FOV } from "./playPose";
 
 export type CameraMode = "play" | "inspect";
 
-export const FOV = 30;
-/** Camera elevation in play mode: both screens read well (top ≈ face-on, bottom gently foreshortened). */
-const PLAY_ELEVATION = THREE.MathUtils.degToRad(60);
 const BG = "#d9d6cf";
 const TABLE_Y = BASE_BOTTOM;
 const MODELS: Record<ConsoleModel, ConsoleModelDefinition> = {
@@ -53,59 +53,6 @@ function hudInsets() {
     else bottom = Math.max(bottom, h - r.top);
   }
   return { top: top + 10, bottom: bottom + 8, side: 14 };
-}
-
-/**
- * Fit the fully open console into the viewport: solves the camera distance from fov + aspect so every
- * corner lands inside the free area (minus HUD), then recentres. Works for landscape and portrait.
- */
-export function computePlayPose(width: number, height: number, insets = { top: 60, bottom: 30, side: 14 }, pts = modelPoints()) {
-  const dir = new THREE.Vector3(0, Math.sin(PLAY_ELEVATION), Math.cos(PLAY_ELEVATION));
-  const fwd = dir.clone().negate();
-  const right = new THREE.Vector3(1, 0, 0);
-  const up = new THREE.Vector3().crossVectors(right, fwd).normalize();
-  const tanV = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-  const tanH = tanV * (width / height);
-  // Allowed NDC window.
-  const xMin = -1 + (2 * insets.side) / width;
-  const xMax = 1 - (2 * insets.side) / width;
-  const yMin = -1 + (2 * insets.bottom) / height;
-  const yMax = 1 - (2 * insets.top) / height;
-
-  const box = new THREE.Box3().setFromPoints(pts);
-  const target = box.getCenter(new THREE.Vector3());
-  const rel = new THREE.Vector3();
-  const extents = (d: number) => {
-    const cam = target.clone().addScaledVector(dir, d);
-    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    for (const p of pts) {
-      rel.subVectors(p, cam);
-      const z = rel.dot(fwd);
-      const x = rel.dot(right) / (z * tanH);
-      const y = rel.dot(up) / (z * tanV);
-      x0 = Math.min(x0, x); x1 = Math.max(x1, x);
-      y0 = Math.min(y0, y); y1 = Math.max(y1, y);
-    }
-    return { x0, x1, y0, y1 };
-  };
-  const recentre = (d: number) => {
-    const e = extents(d);
-    target.addScaledVector(right, ((e.x0 + e.x1) / 2 - (xMin + xMax) / 2) * d * tanH);
-    target.addScaledVector(up, ((e.y0 + e.y1) / 2 - (yMin + yMax) / 2) * d * tanV);
-  };
-  let lo = 5;
-  let hi = 400;
-  for (let i = 0; i < 40; i++) {
-    const d = (lo + hi) / 2;
-    recentre(d);
-    const e = extents(d);
-    const fits = e.x1 - e.x0 <= xMax - xMin && e.y1 - e.y0 <= yMax - yMin;
-    if (fits) hi = d;
-    else lo = d;
-  }
-  recentre(hi);
-  recentre(hi);
-  return { position: target.clone().addScaledVector(dir, hi), target, distance: hi };
 }
 
 /** Soft radial "table" that fades into the page background. */
@@ -219,7 +166,7 @@ export function Stage({ mode, lidOpen, onLidToggle }: { mode: CameraMode; lidOpe
   latest.current = { lidOpen, mode, onLidToggle };
 
   // ---- framing ----------------------------------------------------------
-  const [initialPose] = useState(() => computePlayPose(size.width, size.height, hudInsets(), modelPoints(dims)));
+  const [initialPose] = useState(() => computePlayPose(size.width, size.height, hudInsets(), dims, false, lidOpen));
   const pose = useRef(initialPose);
   const [insetsKey, setInsetsKey] = useState(0);
   useEffect(() => {
@@ -232,8 +179,8 @@ export function Stage({ mode, lidOpen, onLidToggle }: { mode: CameraMode; lidOpe
     return () => ro.disconnect();
   }, []);
   useEffect(() => {
-    pose.current = computePlayPose(size.width, size.height, hudInsets(), modelPoints(dims, flatLid));
-  }, [size.width, size.height, insetsKey, dims, flatLid]);
+    pose.current = computePlayPose(size.width, size.height, hudInsets(), dims, flatLid, lidOpen);
+  }, [size.width, size.height, insetsKey, dims, flatLid, lidOpen]);
   useEffect(() => {
     if (!lidOpen) setFlatLid(false);
   }, [lidOpen]);
@@ -250,6 +197,29 @@ export function Stage({ mode, lidOpen, onLidToggle }: { mode: CameraMode; lidOpe
 
   const maxDpr = Math.min(2, typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1);
   const dpr = useRef(maxDpr);
+
+  const canvasPointers = useRef(new Set<number>());
+  useEffect(() => {
+    const canvas = gl.domElement;
+    const active = canvasPointers.current;
+    // Observe before the touch bridge consumes screen events in the capture phase.
+    const down = (event: PointerEvent) => active.add(event.pointerId);
+    const up = (event: PointerEvent) => active.delete(event.pointerId);
+    const clear = () => active.clear();
+    canvas.addEventListener("pointerdown", down, true);
+    canvas.addEventListener("lostpointercapture", up, true);
+    window.addEventListener("pointerup", up, true);
+    window.addEventListener("pointercancel", up, true);
+    window.addEventListener("blur", clear);
+    return () => {
+      canvas.removeEventListener("pointerdown", down, true);
+      canvas.removeEventListener("lostpointercapture", up, true);
+      window.removeEventListener("pointerup", up, true);
+      window.removeEventListener("pointercancel", up, true);
+      window.removeEventListener("blur", clear);
+      clear();
+    };
+  }, [gl]);
 
   useEffect(
     () =>
@@ -300,7 +270,7 @@ export function Stage({ mode, lidOpen, onLidToggle }: { mode: CameraMode; lidOpe
 
     // ---- camera: in play mode, glide to the framed pose (spherical, so it never cuts through the console) ----
     const ctl = controls.current;
-    if (latest.current.mode === "play") {
+    if (latest.current.mode === "play" && (!snapped.current || canvasPointers.current.size === 0)) {
       const goal = pose.current;
       const tgt: THREE.Vector3 = ctl?.target ?? new THREE.Vector3();
       if (!snapped.current) {
@@ -428,7 +398,7 @@ export function Stage({ mode, lidOpen, onLidToggle }: { mode: CameraMode; lidOpe
         minDistance={12}
         maxDistance={Math.max(60, pose.current.distance * 1.4)}
         maxPolarAngle={Math.PI * 0.49}
-        target={pose.current.target}
+        target={initialPose.target}
       />
     </>
   );
