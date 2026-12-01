@@ -1,0 +1,48 @@
+import { useStore } from "../../store/profile";
+import { ChatNet } from "./net";
+
+/**
+ * Invite sessions: the URL carries the session code (`/#/s/CODE` or `?s=CODE`).
+ * A visitor without one gets a fresh private code, so sharing the URL is the invite.
+ */
+const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+export function newSessionCode() {
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  return Array.from(bytes, (b) => ALPHABET[b % ALPHABET.length]).join("");
+}
+
+export function currentSessionCode(): string {
+  const q = new URLSearchParams(location.search).get("s");
+  if (q && /^[A-Za-z0-9_-]{3,32}$/.test(q)) return q.toUpperCase();
+  const code = newSessionCode();
+  const url = new URL(location.href);
+  url.searchParams.set("s", code);
+  history.replaceState(null, "", url);
+  return code;
+}
+
+export function inviteUrl(code = currentSessionCode()) {
+  const url = new URL(location.origin + location.pathname);
+  url.searchParams.set("s", code);
+  return url.toString();
+}
+
+let net: ChatNet | null = null;
+
+/** One connection per page; survives app switches and console-model changes. */
+export function getNet(): ChatNet {
+  if (!net) {
+    net = new ChatNet(currentSessionCode(), () => {
+      const p = useStore.getState().profile;
+      return { nickname: p.nickname, color: p.color };
+    });
+    // Keep the server in sync when the user edits nickname/colour in settings.
+    let prev = useStore.getState().profile;
+    useStore.subscribe((s) => {
+      if (s.profile.nickname !== prev.nickname || s.profile.color !== prev.color) net?.updateProfile();
+      prev = s.profile;
+    });
+  }
+  return net;
+}

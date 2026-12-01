@@ -1,0 +1,21 @@
+{
+  "name": "@pictochat/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "build": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist/main.js --external:ws",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@pictochat/shared": "*",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/ws": "^8.5.12",
+    "esbuild": "^0.25.0",
+    "tsx": "^4.19.0"
+  }
+}

@@ -1,0 +1,92 @@
+import { expect, test } from "@playwright/test";
+import { bootIntoPictoChat, collectMessages, messages, stroke, tap } from "./helpers";
+
+const ROOM_A = { x: 128, y: 48 }; // centre of the Chat Room A button
+const SEND = { x: 238, y: 104 };
+
+test("two independent browsers exchange a drawing in the same room", async ({ browser }) => {
+  const session = "E2E" + Math.random().toString(36).slice(2, 8).toUpperCase();
+  const alice = await (await browser.newContext()).newPage();
+  const bob = await (await browser.newContext()).newPage();
+  await bootIntoPictoChat(alice, session, "Alice", 2);
+  await bootIntoPictoChat(bob, session, "Bob", 11);
+
+  await tap(alice, ROOM_A.x, ROOM_A.y);
+  await expect.poll(() => alice.evaluate(() => (window as any).__pictochat.getNet().room)).toBe(0);
+  await expect.poll(() => bob.evaluate(() => (window as any).__pictochat.getNet().counts[0])).toBe(1);
+
+  await tap(bob, ROOM_A.x, ROOM_A.y);
+  await expect.poll(() => alice.evaluate(() => (window as any).__pictochat.getNet().members.length)).toBe(2);
+
+  await collectMessages(alice);
+  await collectMessages(bob);
+
+  // Alice draws a zig-zag in the composition box and presses SEND.
+  await stroke(alice, [
+    [80, 20],
+    [120, 60],
+    [160, 20],
+    [200, 60],
+  ]);
+  await tap(alice, SEND.x, SEND.y);
+
+  await expect.poll(async () => (await messages(bob)).length).toBe(1);
+  const [got] = await messages(bob);
+  const [echo] = await messages(alice);
+  expect(got.from.nickname).toBe("Alice");
+  expect(got.data).toBe(echo.data); // byte-identical payload on both clients
+  expect(got.h).toBeGreaterThanOrEqual(16);
+
+  // Both clients render the received message identically on the top screen.
+  const topHash = (p: typeof alice) =>
+    p.evaluate(() => {
+      const c: HTMLCanvasElement = (window as any).__pictochat.system.screens.top.canvas;
+      const d = c.getContext("2d")!.getImageData(0, 0, 256, 192).data;
+      let h = 0;
+      for (let i = 0; i < d.length; i++) h = (h * 31 + d[i]) | 0;
+      return h;
+    });
+  // Bob's log has an extra "Bob entered" notice vs Alice's, so compare just the message row.
+  const msgPixels = (p: typeof alice) =>
+    p.evaluate(() => {
+      const c: HTMLCanvasElement = (window as any).__pictochat.system.screens.top.canvas;
+      return Array.from(c.getContext("2d")!.getImageData(15, 150, 228, 40).data).join(",");
+    });
+  expect(await msgPixels(alice)).toBe(await msgPixels(bob));
+  void topHash;
+});
+
+test("simultaneous sends arrive in the same order for everyone", async ({ browser }) => {
+  const session = "E2E" + Math.random().toString(36).slice(2, 8).toUpperCase();
+  const pages = await Promise.all([0, 1, 2].map(async () => (await browser.newContext()).newPage()));
+  await Promise.all(pages.map((p, i) => bootIntoPictoChat(p, session, "P" + i, i)));
+  for (const p of pages) {
+    await p.evaluate(() => (window as any).__pictochat.getNet().join(1));
+    await collectMessages(p);
+  }
+  await expect.poll(() => pages[0].evaluate(() => (window as any).__pictochat.getNet().members.length)).toBe(3);
+  await Promise.all(
+    pages.map((p) =>
+      p.evaluate(() => {
+        const net = (window as any).__pictochat.getNet();
+        // A one-line 228×16 message with a single ink pixel run.
+        // RLE: (255,0)… build via the app path would be slower; payload validity is what matters here.
+        const px = new Uint8Array(228 * 16);
+        px[5] = 1;
+        const runs: number[] = [];
+        let i = 0;
+        while (i < px.length) {
+          let r = 1;
+          while (i + r < px.length && px[i + r] === px[i] && r < 255) r++;
+          runs.push(r, px[i]);
+          i += r;
+        }
+        net.send(228, 16, btoa(String.fromCharCode(...runs)));
+      }),
+    ),
+  );
+  await expect.poll(async () => (await messages(pages[2])).length).toBe(3);
+  const orders = await Promise.all(pages.map(async (p) => (await messages(p)).map((m) => m.seq + ":" + m.from.nickname)));
+  expect(orders[0]).toEqual(orders[1]);
+  expect(orders[1]).toEqual(orders[2]);
+});
