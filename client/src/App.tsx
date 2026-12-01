@@ -1,6 +1,6 @@
 import { Canvas } from "@react-three/fiber";
 import { Suspense, useEffect, useState } from "react";
-import { Stage, type CameraMode } from "./hardware/Stage";
+import { FOV, Stage, type CameraMode } from "./hardware/Stage";
 import { system } from "./os/System";
 import { useStore } from "./store/profile";
 import { FlatView } from "./ui/FlatView";
@@ -38,7 +38,7 @@ export default function App() {
           className="stage"
           shadows
           dpr={[1, 2]}
-          camera={{ fov: 35, position: [0, 19.5, 17.5], near: 0.5, far: 200 }}
+          camera={{ fov: FOV, position: [0, 30, 20], near: 0.5, far: 400 }}
           gl={{ antialias: true, powerPreference: "high-performance" }}
         >
           <Suspense fallback={null}>
