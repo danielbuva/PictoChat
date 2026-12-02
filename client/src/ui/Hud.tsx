@@ -61,7 +61,7 @@ export function Hud({
       <div className="hud" style={{ maxWidth: "min(100%, max(390px, calc(100% - 300px)))" }}>
         {view === "3d" && (
           <>
-            <button className={mode === "play" ? "on" : ""} onClick={() => setMode("play")} title="Play view">
+            <button className={mode === "play" ? "on" : ""} onClick={() => setMode("play")} title="Play view (also resets the camera). Right-drag to look around, middle or Shift+right-drag to pan, scroll to zoom.">
               Play
             </button>
             <button className={mode === "inspect" ? "on" : ""} onClick={() => setMode("inspect")} title="Rotate and zoom the console">

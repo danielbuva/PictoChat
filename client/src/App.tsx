@@ -82,6 +82,7 @@ export default function App() {
   const view = useStore((s) => s.view);
   const setView = useStore((s) => s.setView);
   const [mode, setMode] = useState<CameraMode>("play");
+  const [viewKey, setViewKey] = useState(0);
   const [lidOpen, setLidOpen] = useState(true);
   const [webgl, setWebGL] = useState<boolean>();
   const flat = view === "flat" || webgl === false;
@@ -124,13 +125,13 @@ export default function App() {
       ) : webgl && (
         <SceneBoundary onError={() => setWebGL(false)}>
           <Suspense fallback={null}>
-            <Scene mode={mode} lidOpen={lidOpen} onLidToggle={() => setLidOpen((o) => !o)} cartridgeShelf={cartridgeShelf} />
+            <Scene mode={mode} viewKey={viewKey} lidOpen={lidOpen} onLidToggle={() => setLidOpen((o) => !o)} cartridgeShelf={cartridgeShelf} />
           </Suspense>
         </SceneBoundary>
       )}
       <People />
       <Games physical={{ get current() { return flat ? null : shelfControls.current; } } as React.RefObject<InsertRequest | null>} />
-      <Hud mode={mode} setMode={setMode} lidOpen={lidOpen} setLidOpen={setLidOpen} webgl={webgl === true} />
+      <Hud mode={mode} setMode={(m) => { setMode(m); if (m === "play") setViewKey((k) => k + 1); }} lidOpen={lidOpen} setLidOpen={setLidOpen} webgl={webgl === true} />
     </div>
   );
 }

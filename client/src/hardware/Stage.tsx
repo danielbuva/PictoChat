@@ -137,8 +137,10 @@ function GroundShadows({ dims }: { dims?: ClamshellDimensions }) {
 }
 
 /** The 3D scene: console, lighting, camera rig and the screen-input bridge. */
-export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, cartridgeShelf }: {
+export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, cartridgeShelf, viewKey = 0 }: {
   mode: CameraMode;
+  /** Bumped by the Play button: drop any manual camera move and glide back to the framed view. */
+  viewKey?: number;
   lidOpen: boolean;
   onLidToggle(): void;
   topTexture: THREE.CanvasTexture;
@@ -169,7 +171,8 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
   const cartridgeGrab = useRef(false);
   const { gl, camera, scene, size } = useThree();
   const setDpr = useThree((s) => s.setDpr);
-  if (import.meta.env.DEV) (window as any).__scene = { scene, camera, gl };
+  // DEV ONLY: lets scripts/model-views.mjs frame the console from fixed angles.
+  if (import.meta.env.DEV) (window as any).__scene = { scene, camera, gl, get controls() { return controls.current; }, get model() { return modelGroup.current; } };
   const lid = useRef(lidOpen ? normalOpening : 0);
   const lidVel = useRef(0);
   const drag = useRef<{ active: boolean; value: number }>({ active: false, value: 0 });
@@ -206,6 +209,29 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
     swapTime.current = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 0;
   }, [hw.model, maxOpening]);
   const snapped = useRef(false);
+  // Set once the player moves the camera themselves (right-drag, pan, wheel); play mode then stops framing.
+  const userCamera = useRef(false);
+  useEffect(() => {
+    // Right and middle drags belong to the camera. R3F listens on the canvas's parent, so
+    // stopping them at the canvas keeps them off the console's buttons, lid and switches
+    // while OrbitControls (on the canvas itself) still gets them.
+    const canvas = gl.domElement;
+    const cameraOnly = (e: PointerEvent) => {
+      if (e.pointerType === "mouse" && e.button > 0) e.stopPropagation();
+    };
+    canvas.addEventListener("pointerdown", cameraOnly);
+    return () => canvas.removeEventListener("pointerdown", cameraOnly);
+  }, [gl]);
+  useEffect(() => {
+    userCamera.current = false;
+  }, [viewKey, hw.model]);
+  useEffect(() => {
+    const ctl = controls.current;
+    if (!ctl) return;
+    const moved = () => { userCamera.current = true; };
+    ctl.addEventListener("start", moved);
+    return () => ctl.removeEventListener("start", moved);
+  }, []);
   const sph = useMemo(() => ({ cur: new THREE.Spherical(), goal: new THREE.Spherical(), off: new THREE.Vector3() }), []);
 
   const maxDpr = Math.min(2, typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1);
@@ -283,7 +309,7 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
 
     // ---- camera: in play mode, glide to the framed pose (spherical, so it never cuts through the console) ----
     const ctl = controls.current;
-    if (latest.current.mode === "play" && (!snapped.current || (canvasPointers.current.size === 0 && !cartridgeGrab.current))) {
+    if (latest.current.mode === "play" && !userCamera.current && (!snapped.current || (canvasPointers.current.size === 0 && !cartridgeGrab.current))) {
       const goal = pose.current;
       const tgt: THREE.Vector3 = ctl?.target ?? new THREE.Vector3();
       if (!snapped.current) {
@@ -308,7 +334,7 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
   }, -0.5); // After orbit controls (-1), before the model and accessories read the pose.
 
   const onGrab = (active: boolean) => {
-    if (controls.current) controls.current.enabled = !active && !cartridgeGrab.current && latest.current.mode === "inspect";
+    if (controls.current) controls.current.enabled = !active && !cartridgeGrab.current;
   };
 
   const onVolume = (v: number) => {
@@ -412,8 +438,15 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
       <OrbitControls
         ref={controls}
         makeDefault
-        enabled={mode === "inspect" && !cartridgeGrab.current}
-        enablePan={false}
+        // On the canvas itself (drei's default is its parent), so the right/middle-button filter
+        // above can keep those drags from R3F's handlers without hiding them from the camera.
+        domElement={gl.domElement}
+        enabled={!cartridgeGrab.current}
+        // Right-drag orbits and middle / Shift+right-drag pans everywhere; the wheel zooms.
+        // Left-drag orbits only in Inspect, so in Play it stays free for the buttons, lid and stylus.
+        mouseButtons={{ LEFT: mode === "inspect" ? THREE.MOUSE.ROTATE : (null as never), MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE }}
+        touches={{ ONE: mode === "inspect" ? THREE.TOUCH.ROTATE : (null as never), TWO: mode === "inspect" ? THREE.TOUCH.DOLLY_PAN : (null as never) }}
+        screenSpacePanning
         enableDamping
         dampingFactor={0.12}
         minDistance={12}

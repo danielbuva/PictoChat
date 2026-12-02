@@ -296,3 +296,52 @@ export function DPad({
   );
 }
 
+
+/**
+ * L / R shoulder button. On the real consoles it is hinged along its inner
+ * (front) edge: pressing tips the outer rear edge down toward the table,
+ * rather than pushing the button into the shell.
+ */
+export function ShoulderButton({
+  id,
+  position,
+  geometry,
+  material,
+  held,
+  press,
+  depth,
+  angle = 0.16,
+}: {
+  id: Button;
+  /** Centre of the button at rest. */
+  position: [number, number, number];
+  geometry: THREE.BufferGeometry;
+  material: THREE.Material;
+  held: boolean;
+  press: Press;
+  /** Front-to-back size of the button (the hinge runs along its front edge). */
+  depth: number;
+  /** Rotation at full press, radians. */
+  angle?: number;
+}) {
+  const pivot = useRef<THREE.Group>(null);
+  const off = useRef(0);
+  useFrame((_, dt) => {
+    off.current = approach(off.current, held ? 1 : 0, held ? 45 : 28, Math.min(dt, 0.05));
+    // Negative rotation about +X lowers the rear (−Z) edge.
+    if (pivot.current) pivot.current.rotation.x = -off.current * angle;
+  });
+  const [x, y, z] = position;
+  return (
+    <group ref={pivot} position={[x, y, z + depth / 2]}>
+      <mesh
+        geometry={geometry}
+        material={material}
+        position={[0, 0, -depth / 2]}
+        castShadow
+        userData={{ button: id }}
+        onPointerDown={(e) => press(id, e)}
+      />
+    </group>
+  );
+}

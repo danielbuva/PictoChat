@@ -26,7 +26,7 @@ import {
   slabGeometry,
   surfaceNoise,
 } from "../geometry";
-import { approach, DPad, FaceButton, NO_RAYCAST, ScreenAssembly, solveParam, usePointerTools, usePointerTracking, type Press } from "./parts";
+import { approach, DPad, FaceButton, NO_RAYCAST, ScreenAssembly, ShoulderButton, solveParam, usePointerTools, usePointerTracking, type Press } from "./parts";
 
 const STYLUS_TRAVEL = 5.2;
 
@@ -37,9 +37,10 @@ const STYLUS_TRAVEL = 5.2;
 
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 
+// Rear edge, between the DS card slot and R (manual, "Wrist Strap Attachment").
 export const LITE_STRAP_ATTACHMENT: StrapAttachment = {
-  position: [W / 2 - 0.18, BASE_TOP - TB / 2, -R + 0.17],
-  outward: [Math.SQRT1_2, 0, -Math.SQRT1_2],
+  position: [2.75, BASE_TOP - TB * 0.55, -R + 0.016],
+  outward: [0, 0, -1],
 };
 
 export const LITE_CARTRIDGE_SLOTS: CartridgeSlots = {
@@ -272,12 +273,19 @@ export function DSLite(p: ConsoleModelProps) {
   const powerKnob = useRef<THREE.Mesh>(null);
   const powerKick = useRef(-10);
   const clock = useThree((s) => s.clock);
+  // The power switch is momentary: slide it toward the hinge ("UP") and it
+  // springs back. Reaching the top turns the console on; turning it off needs
+  // the switch held up for a moment (per the DS Lite manual).
+  const sw = useRef({ down: false, dragged: false, target: 0, pos: 0, topSince: -1, fired: false, wasPowered: false });
   const lastPowered = useRef(p.powered);
   if (lastPowered.current !== p.powered) {
     lastPowered.current = p.powered;
-    powerKick.current = clock.elapsedTime;
+    // Animate changes made elsewhere (HUD, keyboard); our own slide already shows.
+    if (!sw.current.down) powerKick.current = clock.elapsedTime;
   }
   const POWER_Z = FRONT - 2.05;
+  const POWER_TRAVEL = 0.2;
+  const HOLD_OFF_S = 0.6;
 
   const ledMat = useMemo(() => new THREE.MeshBasicMaterial({ color: "#1d2a1f", toneMapped: false }), []);
   const chargeMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#5a2d10", roughness: 0.25, emissive: "#1a0800" }), []);
@@ -337,10 +345,19 @@ export function DSLite(p: ConsoleModelProps) {
   useFrame((state, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
     const t = state.clock.elapsedTime;
-    // Power switch: spring-loaded slide toward the front, then back.
+    // Power switch: follows the finger while held, springs back on release.
+    const s = sw.current;
     const k = t - powerKick.current;
-    const slide = k < 0 ? 0 : k < 0.09 ? 1 - (1 - k / 0.09) ** 2 : Math.max(0, 1 - ((k - 0.16) / 0.22) ** 2 * (k > 0.16 ? 1 : 0));
-    if (powerKnob.current) powerKnob.current.position.z = POWER_Z + slide * 0.2;
+    const kick = k < 0 ? 0 : k < 0.09 ? 1 - (1 - k / 0.09) ** 2 : Math.max(0, 1 - ((k - 0.16) / 0.22) ** 2 * (k > 0.16 ? 1 : 0));
+    s.pos = s.down ? approach(s.pos, s.target, 40, dt) : Math.max(kick, approach(s.pos, 0, 22, dt));
+    if (s.down && s.pos > 0.9) {
+      if (s.topSince < 0) s.topSince = t;
+      if (!s.fired && (!s.wasPowered || t - s.topSince >= HOLD_OFF_S)) {
+        s.fired = true;
+        latest.current.onPower();
+      }
+    } else s.topSince = -1;
+    if (powerKnob.current) powerKnob.current.position.z = POWER_Z - s.pos * POWER_TRAVEL;
 
     // LEDs: steady green when on; slow amber-green breathing while asleep.
     const lp = latest.current;
@@ -369,6 +386,31 @@ export function DSLite(p: ConsoleModelProps) {
     if (stylus.current) stylus.current.position.x = stylusPos.current * STYLUS_TRAVEL;
   });
 
+  const onPowerDown = (e: ThreeEvent<PointerEvent>) => {
+    if (e.button > 0 || sw.current.down || !root.current) return;
+    e.stopPropagation();
+    const s = sw.current;
+    Object.assign(s, { down: true, dragged: false, target: 0, topSince: -1, fired: false, wasPowered: latest.current.powered });
+    latest.current.onGrab?.(true);
+    const rootM = root.current.matrixWorld.clone();
+    const pointAt = (v: number) => new THREE.Vector3(W / 2 + 0.06, BASE_TOP - TB / 2, POWER_Z - v * POWER_TRAVEL * 2.5).applyMatrix4(rootM);
+    const start = solveParam(tools, tools.ndc(e), pointAt, 0, 1);
+    followPointer(e.pointerId, (ev) => {
+      if (!s.dragged && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 4) return;
+      s.dragged = true;
+      s.target = THREE.MathUtils.clamp((solveParam(tools, tools.ndc(ev), pointAt, 0, 1) - start) * 2.5, 0, 1);
+    }, (event) => {
+      latest.current.onGrab?.(false);
+      s.down = false;
+      s.target = 0;
+      // A plain click flicks the switch: enough to turn the console on, not off.
+      if (event && !s.dragged && !s.fired) {
+        powerKick.current = clock.elapsedTime;
+        if (!s.wasPowered) latest.current.onPower();
+      }
+    });
+  };
+
   const onVolDown = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
     if (!root.current) return;
@@ -392,6 +434,12 @@ export function DSLite(p: ConsoleModelProps) {
           <ScreenAssembly texture={p.bottomTexture} backlight={p.backlight} meshRef={p.bottomScreenRef} frame={frameMat} glass={glassMat} />
         </group>
 
+        {/* microphone: a short slit centred just in front of the hinge */}
+        <mesh position={[0, 0.003, R + 0.33]} rotation={[-Math.PI / 2, 0, 0]} raycast={NO_RAYCAST}>
+          <planeGeometry args={[0.3, 0.05]} />
+          <meshBasicMaterial color="#0b0b0c" />
+        </mesh>
+
         {/* D-pad sits in a shallow dark well */}
         <mesh geometry={geo.dpadWell} material={holeMat} position={[-4.95, 0.002, 2.75]} raycast={NO_RAYCAST} />
         <DPad material={buttonMat} held={held} onButton={p.onButton} onGrab={p.onGrab} position={[-4.95, -0.06, 2.75]} />
@@ -410,15 +458,33 @@ export function DSLite(p: ConsoleModelProps) {
         </mesh>
       </group>
 
-      {/* front face: game-cartridge slot (dust-covered) */}
-      <mesh position={[0, BASE_TOP - TB * 0.62, FRONT + 0.001]} raycast={NO_RAYCAST}>
-        <planeGeometry args={[6.4, 0.13]} />
-        <meshStandardMaterial color="#1a1a1c" roughness={0.6} />
+      {/* front edge: Game Pak slot with its dust cover (left of centre), headphone + mic jacks (right) */}
+      <group position={[0, BASE_TOP - TB * 0.6, FRONT]}>
+        <mesh position={[-0.55, 0, 0.001]} raycast={NO_RAYCAST}>
+          <planeGeometry args={[6.1, 0.46]} />
+          <meshStandardMaterial color="#121214" roughness={0.7} />
+        </mesh>
+        <mesh position={[-0.55, 0, 0.012]} raycast={NO_RAYCAST}>
+          <boxGeometry args={[5.94, 0.36, 0.02]} />
+          <meshStandardMaterial color={dark ? "#2b2b2e" : "#8d8e92"} roughness={0.55} />
+        </mesh>
+        {[[3.35, 0.13], [3.85, 0.15]].map(([x, r]) => (
+          <mesh key={x} position={[x, 0.02, 0.002]} raycast={NO_RAYCAST}>
+            <circleGeometry args={[r, 20]} />
+            <meshBasicMaterial color="#070707" />
+          </mesh>
+        ))}
+      </group>
+
+      {/* rear edge: AC adapter connector left of the card slot */}
+      <mesh position={[-2.75, BASE_TOP - TB * 0.5, -R - 0.001]} rotation={[0, Math.PI, 0]} raycast={NO_RAYCAST}>
+        <planeGeometry args={[0.62, 0.28]} />
+        <meshBasicMaterial color="#0b0b0c" />
       </mesh>
 
       {/* right side: power slide switch */}
       <group position={[W / 2, sideY, 0]}>
-        <mesh position={[0.004, 0, POWER_Z + 0.1]} rotation={[0, Math.PI / 2, 0]} raycast={NO_RAYCAST}>
+        <mesh position={[0.004, 0, POWER_Z - 0.1]} rotation={[0, Math.PI / 2, 0]} raycast={NO_RAYCAST}>
           <planeGeometry args={[0.56, 0.24]} />
           <meshBasicMaterial color="#101012" />
         </mesh>
@@ -427,11 +493,8 @@ export function DSLite(p: ConsoleModelProps) {
           position={[0.035, 0, POWER_Z]}
           material={smallBtnMat}
           castShadow
-          onPointerDown={(e) => {
-            e.stopPropagation();
-            powerKick.current = clock.elapsedTime;
-            p.onPower();
-          }}
+          userData={{ control: "power" }}
+          onPointerDown={onPowerDown}
         >
           <boxGeometry args={[0.1, 0.17, 0.3]} />
         </mesh>
@@ -470,7 +533,8 @@ export function DSLite(p: ConsoleModelProps) {
           ["R", 1],
         ] as [Button, number][]
       ).map(([b, s]) => (
-        <Shoulder key={b} id={b} side={s} geometry={geo.shoulder} material={trimMat} held={held.has(b)} press={press} />
+        <ShoulderButton key={b} id={b} position={[s * (W / 2 - 1.38), BASE_TOP - TB * 0.5, -R - 0.02]} depth={0.6}
+          geometry={geo.shoulder} material={trimMat} held={held.has(b)} press={press} />
       ))}
 
       {/* ================= hinge ================= */}
@@ -495,6 +559,13 @@ export function DSLite(p: ConsoleModelProps) {
         <group position={[0, -R, SCREEN_Z]} rotation={[Math.PI, 0, 0]}>
           <ScreenAssembly texture={p.topTexture} backlight={p.backlight} frame={frameMat} glass={glassMat} />
           <instancedMesh ref={speakerRef} args={[geo.speaker, holeMat, 14]} raycast={NO_RAYCAST} />
+          {/* rubber bumpers that meet the base when closed */}
+          {[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => (
+            <mesh key={`${sx}${sz}`} position={[sx * 5.55, 0.02, sz * 2.62]} raycast={NO_RAYCAST}>
+              <boxGeometry args={[0.24, 0.04, 0.24]} />
+              <meshStandardMaterial color={dark ? "#202022" : "#b7b8bb"} roughness={0.9} />
+            </mesh>
+          ))}
         </group>
         {/* hinge pin caps visible in the barrel ends */}
         {[-1, 1].map((s) => (
@@ -505,36 +576,6 @@ export function DSLite(p: ConsoleModelProps) {
       </group>
     </group>
   );
-}
-
-function Shoulder({
-  id,
-  side,
-  geometry,
-  material,
-  held,
-  press,
-}: {
-  id: Button;
-  side: number;
-  geometry: THREE.BufferGeometry;
-  material: THREE.Material;
-  held: boolean;
-  press: Press;
-}) {
-  const ref = useRef<THREE.Mesh>(null);
-  const off = useRef(0);
-  const x = side * (W / 2 - 1.38);
-  const y = BASE_TOP - TB * 0.5;
-  const z = -R - 0.02;
-  useFrame((_, dt) => {
-    off.current = approach(off.current, held ? 1 : 0, held ? 45 : 28, Math.min(dt, 0.05));
-    if (ref.current) {
-      ref.current.position.y = y - off.current * 0.06;
-      ref.current.position.z = z + off.current * 0.05;
-    }
-  });
-  return <mesh ref={ref} geometry={geometry} material={material} position={[x, y, z]} castShadow onPointerDown={(e) => press(id, e)} />;
 }
 
 /** Outline of the D-pad well (a slightly larger cross). */

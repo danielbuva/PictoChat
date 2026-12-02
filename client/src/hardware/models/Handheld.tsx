@@ -5,7 +5,7 @@ import { barrelGeometry, buttonGeometry, letterTexture, luminance, slabGeometry 
 import type { CartridgeSlotGeometry, CartridgeSlots, ConsoleModelProps, StrapAttachment } from "../types";
 import { FacePrint, Indicators, Lens, Speakers } from "./details";
 import { DS_DIMENSIONS, DSI_DIMENSIONS, DSI_XL_DIMENSIONS, type ClamshellDimensions } from "./dimensions";
-import { DPad, FaceButton, NO_RAYCAST, ScreenAssembly, solveParam, usePointerTools, usePointerTracking, type Press } from "./parts";
+import { DPad, FaceButton, NO_RAYCAST, ScreenAssembly, ShoulderButton, solveParam, usePointerTools, usePointerTracking, type Press } from "./parts";
 import { FacePower, FrontVolumeSlider, SideVolumeButtons } from "./Switches";
 
 const X_AXIS = new THREE.Vector3(1, 0, 0);
@@ -245,7 +245,16 @@ function Handheld(p: ConsoleModelProps & { dims: ClamshellDimensions; original?:
             </group>
           );
         })}
-        <FacePower position={[-faceSide, 0.006, powerZ]} slide={original} material={mats.buttons} controls={p} />
+        {original && (
+          // Microphone: just left of the bottom screen's front corner, printed "MIC."
+          <group position={[-screenWidth / 2 - 0.55, 0.008, bottomScreenZ + screenWidth * 0.375 + 0.15]}>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} material={mats.dark} raycast={NO_RAYCAST}>
+              <planeGeometry args={[0.07, 0.17]} />
+            </mesh>
+            <FacePrint text="MIC." position={[0.32, 0.001, 0.02]} color={legend} width={0.42} height={0.17} />
+          </group>
+        )}
+        <FacePower position={[-faceSide, 0.006, powerZ]} kind={original ? "wide" : "round"} material={mats.buttons} controls={p} />
         <FacePrint text="POWER" position={[-faceSide, 0.009, powerZ + (original ? -0.33 : 0.34)]} color={legend} width={0.77} />
       </group>
 
@@ -271,12 +280,17 @@ function Handheld(p: ConsoleModelProps & { dims: ClamshellDimensions; original?:
       <mesh position={[original ? 4.74 : 0, sideY + 0.075, front + 0.006]} material={mats.dark} raycast={NO_RAYCAST}>
         <circleGeometry args={[0.168, 24]} />
       </mesh>
+      {original && (
+        <mesh position={[4.18, sideY + 0.075, front + 0.006]} material={mats.dark} raycast={NO_RAYCAST}>
+          <planeGeometry args={[0.24, 0.2]} />
+        </mesh>
+      )}
       <group rotation={[0, Math.PI, 0]} position={[0, sideY, -r]}>
         <Port position={[0, 0.09, 0]} width={3.9} height={0.25} />
         <Port position={[2.88, 0.11, 0]} width={0.86} height={0.31} />
       </group>
       {(["L", "R"] as const).map((id, i) => (
-        <FaceButton key={id} id={id} position={[(i * 2 - 1) * (width / 2 - 1.43), sideY, -r + 0.27]}
+        <ShoulderButton key={id} id={id} position={[(i * 2 - 1) * (width / 2 - 1.43), sideY, -r + 0.27]} depth={0.64}
           geometry={geo.shoulder} material={mats.hinge} held={p.held.has(id)} press={press} />
       ))}
 
@@ -295,19 +309,14 @@ function Handheld(p: ConsoleModelProps & { dims: ClamshellDimensions; original?:
           <ScreenAssembly texture={p.topTexture} {...screen} />
           <Speakers x={original ? 5.05 : xl ? 5.86 : 4.8} z={original ? 0.20 : -0.1} perforated={original} />
         </group>
-        {original ? (
-          <group position={[0, -r * 0.93, r * 0.39]} rotation={[Math.PI - 0.38, 0, 0]}>
-            <mesh rotation={[-Math.PI / 2, 0, 0]} material={mats.dark} raycast={NO_RAYCAST}>
-              <circleGeometry args={[0.062, 18]} />
-            </mesh>
-          </group>
-        ) : (
+        {original ? null : (
           <>
             <Lens position={[0, -r * 0.92, r * 0.39]} rotation={[Math.PI - 0.37, 0, 0]} radius={xl ? 0.20 : 0.18} />
             <mesh position={[0.42, -r * 0.94, r * 0.39]} rotation={[Math.PI / 2 - 0.37, 0, 0]} material={mats.dark} raycast={NO_RAYCAST}>
               <circleGeometry args={[0.046, 16]} />
             </mesh>
-            <Lens position={[-width / 2 + 1.11, halfLid, front - 1.09]} radius={xl ? 0.30 : 0.27} outer />
+            {/* outer camera: right side of the lid, near its front edge (DSi manual, back view) */}
+            <Lens position={[width / 2 - 1.11, halfLid, front - 1.09]} radius={xl ? 0.30 : 0.27} outer />
           </>
         )}
       </group>

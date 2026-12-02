@@ -9,12 +9,18 @@ type Controls = Pick<ConsoleModelProps, "powered" | "onPower" | "onReset" | "onG
 type Point = [number, number, number];
 const HOLD_TO_POWER_OFF_MS = 600;
 
-export function FacePower({ position, slide, material, controls }: {
+/**
+ * Face-mounted power button. Both kinds press down; holding turns the console
+ * off. "wide": the original DS's rectangular POWER button (no reset).
+ * "round": the DSi's power/reset button (a brief press resets to the menu).
+ */
+export function FacePower({ position, kind, material, controls }: {
   position: Point;
-  slide: boolean;
+  kind: "wide" | "round";
   material: THREE.Material;
   controls: Controls;
 }) {
+  const slide = kind === "wide";
   const cap = useRef<THREE.Group>(null);
   const down = useRef(false);
   const travel = useRef(0);
@@ -38,8 +44,7 @@ export function FacePower({ position, slide, material, controls }: {
   useFrame((_, dt) => {
     travel.current = approach(travel.current, down.current ? 1 : 0, 35, dt);
     if (cap.current) {
-      cap.current.position.x = slide ? travel.current * 0.15 : 0;
-      cap.current.position.y = slide ? 0 : travel.current * -0.065;
+      cap.current.position.y = travel.current * -0.06;
     }
   });
 
@@ -50,7 +55,7 @@ export function FacePower({ position, slide, material, controls }: {
     latest.current.onGrab?.(true);
     const wasPowered = latest.current.powered;
     let held = false;
-    const timer = !slide && wasPowered ? window.setTimeout(() => {
+    const timer = wasPowered ? window.setTimeout(() => {
       held = true;
       if (latest.current.powered) latest.current.onPower();
     }, HOLD_TO_POWER_OFF_MS) : undefined;
@@ -59,8 +64,8 @@ export function FacePower({ position, slide, material, controls }: {
       down.current = false;
       latest.current.onGrab?.(false);
       if (!event || held) return;
-      if (slide || (!wasPowered && !latest.current.powered)) latest.current.onPower();
-      else if (wasPowered && latest.current.powered) latest.current.onReset?.();
+      if (!wasPowered && !latest.current.powered) latest.current.onPower();
+      else if (kind === "round" && wasPowered && latest.current.powered) latest.current.onReset?.();
     });
   };
 
