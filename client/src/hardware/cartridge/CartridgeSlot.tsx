@@ -46,11 +46,13 @@ function guideOutline() {
 
 const outline = guideOutline();
 
-export function CartridgeSlot({ mouthRef, guideRef, ejectRef, powered }: {
+export function CartridgeSlot({ mouthRef, guideRef, ejectRef, powered, release = "pull" }: {
   mouthRef: Ref<Group>;
   guideRef: Ref<Group>;
   ejectRef: Ref<Mesh>;
   powered: boolean;
+  /** The eject hint points out of the slot (pull) or into it (push latch). */
+  release?: "pull" | "push";
 }) {
   const hint = powered ? "#f2b471" : "#86d9ce";
   return (
@@ -68,7 +70,7 @@ export function CartridgeSlot({ mouthRef, guideRef, ejectRef, powered }: {
         <mesh ref={ejectRef} visible={false} position={[2.31, 0.28, -0.36]} rotation={[Math.PI, 0, 0]}>
           <circleGeometry args={[0.29, 24]} />
           <meshBasicMaterial color="#41484b" />
-          <mesh geometry={arrow} position-z={0.002} rotation-z={Math.PI} raycast={noRaycast}>
+          <mesh geometry={arrow} position-z={0.002} rotation-z={release === "push" ? 0 : Math.PI} raycast={noRaycast}>
             <meshBasicMaterial color={hint} />
           </mesh>
         </mesh>

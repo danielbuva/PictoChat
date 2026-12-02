@@ -25,12 +25,13 @@ export const DSI_XL_STRAP_ATTACHMENT: StrapAttachment = {
   outward: [0, 0, -1],
 };
 
-function rearCardSlot(dims: ClamshellDimensions, depth: number): CartridgeSlotGeometry {
+function rearCardSlot(dims: ClamshellDimensions, depth: number, release: "pull" | "push" = "pull"): CartridgeSlotGeometry {
   return {
     position: [0, -dims.lidThickness / 2 - dims.baseThickness / 2 + 0.09, -dims.hingeRadius - 0.034],
     inward: [0, 0, 1],
     labelNormal: [0, -1, 0],
     depth,
+    release,
   };
 }
 
@@ -41,8 +42,9 @@ export const DS_CARTRIDGE_SLOTS: CartridgeSlots = {
     inward: [0, 0, -1], labelNormal: [0, -1, 0], depth: 3.95,
   },
 };
-export const DSI_CARTRIDGE_SLOTS: CartridgeSlots = { ds: rearCardSlot(DSI_DIMENSIONS, 3.11) };
-export const DSI_XL_CARTRIDGE_SLOTS: CartridgeSlots = { ds: rearCardSlot(DSI_XL_DIMENSIONS, 3.12) };
+// The DSi family's card slot is spring-latched (push to release).
+export const DSI_CARTRIDGE_SLOTS: CartridgeSlots = { ds: rearCardSlot(DSI_DIMENSIONS, 3.11, "push") };
+export const DSI_XL_CARTRIDGE_SLOTS: CartridgeSlots = { ds: rearCardSlot(DSI_XL_DIMENSIONS, 3.12, "push") };
 
 export function OriginalDS(props: ConsoleModelProps) {
   return <Handheld {...props} dims={DS_DIMENSIONS} original />;

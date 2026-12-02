@@ -18,6 +18,12 @@ export interface CartridgeSlotGeometry {
   labelNormal: [x: number, y: number, z: number];
   /** Travel of the card's leading edge from the mouth to its seated position. */
   depth: number;
+  /**
+   * How a seated card comes out. "pull" (default): friction fit, the card is
+   * pulled out (DS, DS Lite). "push": spring latch, press the card in and it
+   * pops out (DSi, DSi XL, per Nintendo's DSi instructions).
+   */
+  release?: "pull" | "push";
 }
 
 export interface CartridgeSlots {

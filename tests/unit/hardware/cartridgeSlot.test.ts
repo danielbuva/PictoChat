@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { cartridgeGeometry } from "../../../client/src/hardware/cartridge/cardGeometry";
 import {
   CARD_HEIGHT, CARD_THICKNESS, CARD_WIDTH, GUIDE_RADIUS, SNAP_ANGLE, SNAP_RADIUS,
-  cardAtSlot, findSlotSnap, insertionTravel, slotFrame,
+  PUSH_POP, cardAtSlot, findSlotSnap, insertionTravel, pushEjectTravel, slotFrame,
 } from "../../../client/src/hardware/cartridge/slot";
 import { BASE_BOTTOM, BASE_TOP, FRONT, R } from "../../../client/src/hardware/dims";
 import { LITE_CARTRIDGE_SLOTS } from "../../../client/src/hardware/models/DSLite";
@@ -105,5 +105,28 @@ describe("procedural DS card", () => {
     expect(hit(0, -1.28, back)).toBeLessThan(hit(0.083, -1.28, back)!);
     expect(hit(1.69, 1.59, front)).toBeUndefined();
     material.dispose();
+  });
+
+  it("uses pull-out slots on the DS and DS Lite and push latches on the DSi family", () => {
+    expect(slotFrame(LITE_CARTRIDGE_SLOTS.ds).release).toBe("pull");
+    expect(slotFrame(DS_CARTRIDGE_SLOTS.ds).release).toBe("pull");
+    expect(slotFrame(DSI_CARTRIDGE_SLOTS.ds).release).toBe("push");
+    expect(slotFrame(DSI_XL_CARTRIDGE_SLOTS.ds).release).toBe("push");
+  });
+
+  it("push release presses in, pops out, rests, then clears the slot", () => {
+    const depth = DSI_CARTRIDGE_SLOTS.ds.depth;
+    const clear = -0.13;
+    expect(pushEjectTravel(0, depth, clear)).toBeCloseTo(depth);
+    expect(pushEjectTravel(0.14, depth, clear)).toBeGreaterThan(depth); // pressed past the latch
+    expect(pushEjectTravel(0.5, depth, clear)).toBeCloseTo(depth - PUSH_POP); // popped and resting
+    expect(pushEjectTravel(1, depth, clear)).toBeCloseTo(clear);
+    // Continuous: no frame-to-frame jump bigger than the spring's own motion.
+    let prev = pushEjectTravel(0, depth, clear);
+    for (let i = 1; i <= 400; i++) {
+      const v = pushEjectTravel(i / 400, depth, clear);
+      expect(Math.abs(v - prev)).toBeLessThan(0.15);
+      prev = v;
+    }
   });
 });

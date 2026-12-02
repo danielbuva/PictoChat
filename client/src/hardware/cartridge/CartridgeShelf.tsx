@@ -7,7 +7,7 @@ import type { CartridgeSlotGeometry } from "../types";
 import { CartridgeInHand } from "./CartridgeInHand";
 import { CartridgeSlot } from "./CartridgeSlot";
 import { advanceInsertion, type InsertionEvent, type InsertionState } from "./insertion";
-import { CARD_THICKNESS, cardAtSlot, findSlotSnap, insertionTravel, slotFrame, type CardTransform, type SlotFrame } from "./slot";
+import { CARD_THICKNESS, PUSH_EJECT_SECONDS, cardAtSlot, findSlotSnap, insertionTravel, pushEjectTravel, slotFrame, type CardTransform, type SlotFrame } from "./slot";
 import { useCartridgePointer } from "./useCartridgePointer";
 
 export interface CartridgeControls {
@@ -176,6 +176,8 @@ export function CartridgeShelf({ cartridges, artwork, controlsRef, initialInsert
       const point = ray.ray.intersectPlane(control.plane, new Vector3());
       if (!point) return null;
       if (active.phase === "inserted" && active.cartridgeId === id) {
+        // A spring-latched slot releases the card when you press it in.
+        if (frame.release === "push") return eject() ? "press" : null;
         control.origin.copy(point);
         control.pulling = true;
         return "pull";
@@ -284,8 +286,11 @@ export function CartridgeShelf({ cartridges, artwork, controlsRef, initialInsert
         setTransform(mesh, cardAtSlot(frame, frame.depth - control.pull));
         break;
       case "ejecting": {
-        const t = Math.min(1, animation.elapsed / 0.39);
-        const travel = MathUtils.lerp(frame.depth - animation.withdrawal, CLEAR_TRAVEL, MathUtils.smoothstep(t, 0, 1) ** 1.55);
+        const push = frame.release === "push";
+        const t = Math.min(1, animation.elapsed / (push ? PUSH_EJECT_SECONDS : 0.39));
+        const travel = push
+          ? pushEjectTravel(t, frame.depth, CLEAR_TRAVEL)
+          : MathUtils.lerp(frame.depth - animation.withdrawal, CLEAR_TRAVEL, MathUtils.smoothstep(t, 0, 1) ** 1.55);
         setTransform(mesh, cardAtSlot(frame, travel));
         if (t === 1) transition({ type: "extracted" });
         break;
@@ -309,7 +314,7 @@ export function CartridgeShelf({ cartridges, artwork, controlsRef, initialInsert
 
   return (
     <group name="Cartridge shelf">
-      <CartridgeSlot mouthRef={mouth} guideRef={guide} ejectRef={ejectButton} powered={powered} />
+      <CartridgeSlot mouthRef={mouth} guideRef={guide} ejectRef={ejectButton} powered={powered} release={slot.release ?? "pull"} />
       {tray && (
         <mesh geometry={tray} raycast={noRaycast} receiveShadow
           position={[firstX + (columns - 1) * PITCH / 2, tableY + TRAY_THICKNESS / 2, FIRST_Z - (rows - 1) * PITCH / 2]}>
