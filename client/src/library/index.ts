@@ -1,3 +1,4 @@
+import { uuid } from "../util/uuid";
 import { hasErrorName } from "./backend";
 import type { LibraryBackend, LibraryTransaction, SaveHead, StoredRom, StoredSave } from "./backend";
 import { createBrowserBackend } from "./browser";
@@ -101,7 +102,7 @@ export function createLibrary(backend: LibraryBackend): GameLibrary {
     const blob = file.slice(0, file.size);
     const romBuffer = await blob.arrayBuffer();
     const gameId = await checksum(romBuffer);
-    const id = globalThis.crypto.randomUUID();
+    const id = uuid();
     const cartridge: CartridgeRecord = {
       id, gameId, kind: "nds", label: header.title || "Untitled",
       labelColor: LABEL_COLORS[Number.parseInt(id.slice(0, 2), 16) % LABEL_COLORS.length],
@@ -114,7 +115,7 @@ export function createLibrary(backend: LibraryBackend): GameLibrary {
         const current = await getRom(gameId);
         const needsRom = !current || !(await readRomBytes(gameId, current));
         if (needsRom && !staged) {
-          const key = globalThis.crypto.randomUUID();
+          const key = uuid();
           const location = await backend.writeOpfs(key, blob) ? "opfs" : "indexeddb";
           staged = { key, location, checksum: gameId, size: blob.size };
         }
@@ -168,7 +169,7 @@ export function createLibrary(backend: LibraryBackend): GameLibrary {
   }
 
   async function persistSave(gameId: GameId, input: Uint8Array<ArrayBuffer> | Blob): Promise<SaveRecord> {
-    const key = globalThis.crypto.randomUUID();
+    const key = uuid();
     let prepared: { data: Uint8Array<ArrayBuffer>; checksum: string } | undefined;
     for (;;) {
       const state = await readSaveGenerations(gameId);
@@ -251,7 +252,7 @@ export function createLibrary(backend: LibraryBackend): GameLibrary {
     setArtwork: (id, blob) => withStorage(async () => {
       const image = await artworkBlob(blob);
       const imageBytes = await image.arrayBuffer();
-      const artworkId = globalThis.crypto.randomUUID();
+      const artworkId = uuid();
       return transact(["cartridges", "artwork"], "readwrite", async (tx) => {
         const cartridge = await requireCartridge(tx, id);
         const oldArtworkId = cartridge.artworkId;

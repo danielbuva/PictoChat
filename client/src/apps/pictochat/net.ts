@@ -1,3 +1,4 @@
+import { uuid } from "../../util/uuid";
 import {
   PROTOCOL_VERSION,
   RATE_LIMIT_MESSAGES,
@@ -456,7 +457,7 @@ export class ChatNet {
   send(w: number, h: number, data: string) {
     if (this.wantRoom === null) return;
     const room = this.room ?? this.wantRoom;
-    const id = crypto.randomUUID().replace(/-/g, "").slice(0, 24);
+    const id = uuid().replace(/-/g, "").slice(0, 24);
     this.pending.set(id, { room, drawing: { t: "send", id, w, h, data } });
     this.flushPending();
     return id;

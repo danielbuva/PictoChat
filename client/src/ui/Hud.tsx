@@ -44,7 +44,9 @@ export function Hud({
     const url = inviteUrl(code);
     try {
       if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ title: "Join my PictoChat", url });
-      else await navigator.clipboard.writeText(url);
+      else if (navigator.clipboard) await navigator.clipboard.writeText(url);
+      // Plain http on the local network has neither share nor the clipboard API.
+      else if (!legacyCopy(url)) window.prompt("Copy this link", url);
       setCopied(true);
     } catch {}
   };
@@ -102,4 +104,18 @@ export function Hud({
       </footer>
     </>
   );
+}
+
+function legacyCopy(text: string) {
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.cssText = "position:fixed;opacity:0;top:0;left:0";
+  document.body.appendChild(area);
+  area.select();
+  area.setSelectionRange(0, text.length);
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch {}
+  area.remove();
+  return ok;
 }

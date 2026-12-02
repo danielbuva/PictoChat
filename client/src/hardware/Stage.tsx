@@ -222,6 +222,9 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
     canvas.addEventListener("pointerdown", cameraOnly);
     return () => canvas.removeEventListener("pointerdown", cameraOnly);
   }, [gl]);
+  useEffect(() => twoFingerCamera(gl.domElement, camera, () => controls.current, () => {
+    userCamera.current = true;
+  }, () => !cartridgeGrab.current), [gl, camera]);
   useEffect(() => {
     userCamera.current = false;
   }, [viewKey, hw.model]);
@@ -456,4 +459,99 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
       />
     </>
   );
+}
+
+/**
+ * Two fingers always move the camera on a touch screen, in Play and Inspect: drag to orbit,
+ * pinch to zoom. On a tablet the console fills the view, so the first finger almost always
+ * lands on the lid, a button or the touch screen; the second finger cancels whatever the first
+ * one started and takes over. Registered in the capture phase before the touch bridge, so the
+ * gesture's events never reach the screen or the console's controls.
+ */
+function twoFingerCamera(
+  canvas: HTMLCanvasElement,
+  camera: THREE.Camera,
+  controls: () => any,
+  onMove: () => void,
+  canRestore: () => boolean,
+) {
+  const down = new Map<number, { x: number; y: number }>();
+  /** Fingers of a gesture still on the glass; their events are ours until they lift. */
+  const spent = new Set<number>();
+  let gesture: { cx: number; cy: number; dist: number } | null = null;
+  const sph = new THREE.Spherical();
+  const off = new THREE.Vector3();
+
+  const measure = () => {
+    const [a, b] = [...down.values()];
+    return { cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
+  };
+
+  const onDown = (e: PointerEvent) => {
+    if (e.pointerType !== "touch" || !e.isTrusted) return;
+    if (gesture || spent.size) {
+      e.stopImmediatePropagation();
+      spent.add(e.pointerId);
+      return;
+    }
+    if (down.size !== 1) {
+      down.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      return;
+    }
+    // Second finger: cancel the first finger's grab, screen stroke or button press.
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    const [first] = down.keys();
+    down.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    for (const id of down.keys()) spent.add(id);
+    canvas.dispatchEvent(new PointerEvent("pointercancel", { pointerId: first, pointerType: "touch", bubbles: true }));
+    const ctl = controls();
+    if (ctl) ctl.enabled = false;
+    gesture = measure();
+    onMove();
+  };
+
+  const onPointerMove = (e: PointerEvent) => {
+    if (!e.isTrusted) return;
+    if (down.has(e.pointerId)) down.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!spent.has(e.pointerId)) return;
+    e.stopImmediatePropagation();
+    if (!gesture || down.size < 2) return;
+    const now = measure();
+    const ctl = controls();
+    const target: THREE.Vector3 = ctl?.target ?? new THREE.Vector3();
+    const h = canvas.clientHeight || 1;
+    sph.setFromVector3(off.subVectors(camera.position, target));
+    sph.theta -= (2 * Math.PI * (now.cx - gesture.cx)) / h;
+    sph.phi = THREE.MathUtils.clamp(sph.phi - (2 * Math.PI * (now.cy - gesture.cy)) / h, 0.05, ctl?.maxPolarAngle ?? Math.PI * 0.49);
+    sph.radius = THREE.MathUtils.clamp((sph.radius * gesture.dist) / now.dist, ctl?.minDistance ?? 12, ctl?.maxDistance ?? 80);
+    camera.position.setFromSpherical(sph).add(target);
+    camera.lookAt(target);
+    gesture = now;
+  };
+
+  const onUp = (e: PointerEvent) => {
+    if (!e.isTrusted) return;
+    down.delete(e.pointerId);
+    if (!spent.has(e.pointerId)) return;
+    e.stopImmediatePropagation();
+    spent.delete(e.pointerId);
+    if (gesture) {
+      gesture = null;
+      const ctl = controls();
+      if (ctl) ctl.enabled = canRestore();
+    }
+  };
+
+  const opts = { capture: true };
+  canvas.addEventListener("pointerdown", onDown, opts);
+  canvas.addEventListener("pointermove", onPointerMove, opts);
+  canvas.addEventListener("pointerup", onUp, opts);
+  canvas.addEventListener("pointercancel", onUp, opts);
+  return () => {
+    canvas.removeEventListener("pointerdown", onDown, opts);
+    canvas.removeEventListener("pointermove", onPointerMove, opts);
+    canvas.removeEventListener("pointerup", onUp, opts);
+    canvas.removeEventListener("pointercancel", onUp, opts);
+  };
 }
