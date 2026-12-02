@@ -1,26 +1,27 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { canvasTexture, faceDecal, type FaceHeight } from "../geometry";
+import { canvasTexture, conformToFace, faceDecal, roundedRectShape, type FaceHeight } from "../geometry";
 import { NO_RAYCAST } from "./parts";
 
 type Point = [number, number, number];
 
-export function FacePrint({ text, color, position, width, height = 0.26, surface }: {
+export function FacePrint({ text, color, position, width, height = 0.26, weight = 600, surface }: {
   text: string;
   color: string;
   position: Point;
   width: number;
   height?: number;
+  weight?: number;
   surface: FaceHeight;
 }) {
   const texture = useMemo(() => canvasTexture(256, 64, (g) => {
     g.fillStyle = color;
-    g.font = "600 40px system-ui";
+    g.font = `${weight} 40px system-ui`;
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.fillText(text, 128, 32, 250);
-  }), [text, color]);
+  }), [text, color, weight]);
   useEffect(() => () => texture.dispose(), [texture]);
   const [x, , z] = position;
   const geometry = useMemo(() => faceDecal(width, height, surface, x, z), [width, height, surface, x, z]);
@@ -123,35 +124,81 @@ export function Lens({ position, rotation = [0, 0, 0], radius, outer = false, fl
   );
 }
 
-export function Indicators({ position, original, powered, asleep, wireless, surface }: {
+export function Indicators({ position, original, powered, asleep, wireless, surface, recessedSpacing, barrelRadius, barrelSurface, barrelSpacing = 0.30, barrelScale = 1, barrelWidthScale = 1, barrelLensInset = -0.004, barrelLensSegments = 28, diffusedLens = false }: {
   position: Point;
   original: boolean;
   powered: boolean;
   asleep?: boolean;
   wireless?: boolean;
   surface?: FaceHeight;
+  recessedSpacing?: number;
+  barrelRadius?: number;
+  barrelSurface?: FaceHeight;
+  barrelSpacing?: number;
+  barrelScale?: number;
+  barrelWidthScale?: number;
+  barrelLensInset?: number;
+  barrelLensSegments?: number;
+  diffusedLens?: boolean;
 }) {
   const led = useRef<THREE.MeshBasicMaterial>(null);
+  const powerLens = useRef<THREE.MeshStandardMaterial>(null);
   const live = useMemo(() => new THREE.Color(original ? "#75ef63" : "#5eabff"), [original]);
   const dark = useMemo(() => new THREE.Color(original ? "#344333" : "#23344b"), [original]);
   useFrame(({ clock }) => {
     const strength = powered ? (asleep ? 0.5 - 0.5 * Math.cos(clock.elapsedTime * Math.PI) : 1) : 0;
     led.current?.color.copy(dark).lerp(live, strength);
+    if (powerLens.current) powerLens.current.emissiveIntensity = 0.86 * strength;
   });
 
-  const indicators = original ? ["power", "charge"] : ["wireless", "charge", "power"];
+  const indicators = recessedSpacing ? ["charge", "power"] : original ? ["power", "charge"] : ["wireless", "charge", "power"];
+  const spacing = recessedSpacing ?? (original ? 0.3 : 0.2);
+  const [x, , z] = position;
+  const recessedLenses = useMemo(() => {
+    if (!recessedSpacing || !surface) return [];
+    return [x, x + recessedSpacing].map((lensX) => {
+      const lens = new THREE.ShapeGeometry(roundedRectShape(0.085, 0.216, 0.026), 8).rotateX(-Math.PI / 2);
+      return conformToFace(lens, (sampleX, sampleZ) => surface(sampleX, sampleZ) - surface(lensX, z), lensX, z);
+    });
+  }, [recessedSpacing, surface, x, z]);
+  const barrelWindow = useMemo(() => {
+    if (!barrelRadius) return null;
+    const halfWidth = 0.048 * barrelScale * barrelWidthScale, halfLength = 0.15 * barrelScale;
+    const lens = new THREE.PlaneGeometry(2, halfLength * 2, diffusedLens ? 6 : 1, barrelLensSegments).rotateX(-Math.PI / 2);
+    const points = lens.attributes.position;
+    for (let i = 0; i < points.count; i++) {
+      const dz = points.getZ(i);
+      const tip = Math.max(0, Math.abs(dz) - (halfLength - halfWidth));
+      const x = points.getX(i) * Math.sqrt(Math.max(0, halfWidth ** 2 - tip ** 2));
+      points.setX(i, x);
+      if (diffusedLens) points.setY(i, 0.006 * (1 - (x * x + tip * tip) / halfWidth ** 2));
+    }
+    return conformToFace(lens, (x, dz) => (barrelSurface?.(x, z + dz) ?? Math.sqrt(barrelRadius ** 2 - (z + dz) ** 2)) - barrelLensInset);
+  }, [barrelRadius, barrelSurface, barrelScale, barrelWidthScale, barrelLensInset, barrelLensSegments, diffusedLens, z]);
+  useEffect(() => () => barrelWindow?.dispose(), [barrelWindow]);
+  useEffect(() => () => recessedLenses.forEach((lens) => lens.dispose()), [recessedLenses]);
   return (
     // Original: two slits in the face's front strip. DSi family: a row on the hinge end.
-    <group position={position} rotation={[original ? 0 : Math.PI / 2 - 0.45, 0, 0]}>
+    <group position={position} rotation={[original || barrelWindow ? 0 : Math.PI / 2 - 0.45, 0, 0]}>
       {indicators.map((id, i) => (
-        <group key={id} position={[i * (original ? 0.3 : 0.2), surface?.(position[0] + i * 0.3, position[2]) ?? 0, 0]}>
-          <mesh raycast={NO_RAYCAST}>
-            <boxGeometry args={original ? [0.11, 0.02, 0.27] : [0.1, 0.02, 0.3]} />
-            <meshStandardMaterial color="#161619" roughness={0.72} />
-          </mesh>
-          <mesh position={[0, 0.011, 0]} raycast={NO_RAYCAST}>
-            <boxGeometry args={original ? [0.06, 0.006, 0.2] : [0.055, 0.006, 0.24]} />
-            {id === "power" ? <meshBasicMaterial ref={led} toneMapped={false} /> : (
+        <group key={id} position={[i * (barrelWindow ? barrelSpacing : spacing), surface?.(position[0] + i * (recessedSpacing ?? 0.3), position[2]) ?? 0, 0]}>
+          {!recessedSpacing && !barrelWindow && (
+            <mesh raycast={NO_RAYCAST}>
+              <boxGeometry args={original ? [0.11, 0.02, 0.27] : [0.1, 0.02, 0.3]} />
+              <meshStandardMaterial color="#161619" roughness={0.72} />
+            </mesh>
+          )}
+          <mesh position={[0, recessedLenses[i] || barrelWindow ? 0 : 0.011, 0]} geometry={barrelWindow ?? recessedLenses[i]} raycast={NO_RAYCAST}>
+            {!barrelWindow && !recessedLenses[i] && <boxGeometry args={original ? [0.06, 0.006, 0.2] : [0.055, 0.006, 0.24]} />}
+            {diffusedLens ? (
+              <meshStandardMaterial ref={id === "power" ? powerLens : undefined}
+                color={id === "power" ? "#142137" : id === "charge" ? "#39241a" : "#37301e"}
+                emissive={id === "power" ? live : "#eabc4f"}
+                emissiveIntensity={id === "power" ? Number(powered) * 0.86 : Number(id === "wireless" && powered && wireless) * 0.86}
+                roughness={0.42} envMapIntensity={0.24} toneMapped={false} />
+            ) : id === "power" ? (
+              <meshBasicMaterial ref={led} toneMapped={false} color={recessedSpacing || barrelWindow ? (powered && !asleep ? live : dark) : undefined} />
+            ) : (
               <meshBasicMaterial color={id === "charge" ? "#64402d" : (powered && wireless ? "#eabc4f" : "#554b28")} toneMapped={false} />
             )}
           </mesh>

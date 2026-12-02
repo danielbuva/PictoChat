@@ -101,7 +101,7 @@ export function solveParam(
 
 // Screens -------------------------------------------------------------------
 
-function ScreenMesh({ texture, backlight, meshRef, width, height, angleLoss }: {
+export function ScreenMesh({ texture, backlight, meshRef, width, height, angleLoss }: {
   texture: THREE.Texture;
   backlight: React.RefObject<number>;
   meshRef?: React.RefObject<THREE.Mesh | null>;
@@ -144,6 +144,11 @@ export function ScreenAssembly({
   width = SCREEN_W,
   height = SCREEN_H,
   border = 0.25,
+  verticalBorder = border,
+  frameRadius = 0.12,
+  apertureRadius,
+  glassOverhang = 0,
+  activeArea,
   angleLoss = 0,
 }: {
   texture: THREE.Texture;
@@ -154,20 +159,33 @@ export function ScreenAssembly({
   width?: number;
   height?: number;
   border?: number;
+  verticalBorder?: number;
+  frameRadius?: number;
+  apertureRadius?: number;
+  glassOverhang?: number;
+  activeArea?: { width: number; height: number; offsetZ: number };
   angleLoss?: number;
 }) {
   const frameWidth = width + border * 2;
-  const frameHeight = height + border * 2;
-  const frameGeo = useMemo(() => new THREE.ShapeGeometry(roundedRectShape(frameWidth, frameHeight, 0.12), 6), [frameWidth, frameHeight]);
+  const frameHeight = height + verticalBorder * 2;
+  const frameGeo = useMemo(() => {
+    const shape = roundedRectShape(frameWidth, frameHeight, frameRadius);
+    if (apertureRadius) shape.holes.push(roundedRectShape(width, height, apertureRadius));
+    return new THREE.ShapeGeometry(shape, 6);
+  }, [frameWidth, frameHeight, frameRadius, apertureRadius, width, height]);
+  const glassGeo = useMemo(() => glassOverhang ? new THREE.ShapeGeometry(
+    roundedRectShape(frameWidth + 2 * glassOverhang, frameHeight + 2 * glassOverhang, frameRadius), 8,
+  ) : null, [frameWidth, frameHeight, frameRadius, glassOverhang]);
   useEffect(() => () => frameGeo.dispose(), [frameGeo]);
+  useEffect(() => () => glassGeo?.dispose(), [glassGeo]);
   return (
     <group>
-      <mesh geometry={frameGeo} material={frame} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} raycast={NO_RAYCAST} receiveShadow />
-      <group position={[0, 0.006, 0]}>
-        <ScreenMesh texture={texture} backlight={backlight} meshRef={meshRef} width={width} height={height} angleLoss={angleLoss} />
+      <mesh geometry={frameGeo} material={frame} rotation={[-Math.PI / 2, 0, 0]} position={[0, apertureRadius ? 0.009 : 0.002, 0]} raycast={NO_RAYCAST} receiveShadow />
+      <group position={[0, 0.006, activeArea?.offsetZ ?? 0]}>
+        <ScreenMesh texture={texture} backlight={backlight} meshRef={meshRef} width={activeArea?.width ?? width} height={activeArea?.height ?? height} angleLoss={angleLoss} />
       </group>
       <mesh material={glass} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0]} raycast={NO_RAYCAST} renderOrder={2}>
-        <planeGeometry args={[frameWidth, frameHeight]} />
+        {glassGeo ? <primitive object={glassGeo} attach="geometry" /> : <planeGeometry args={[frameWidth, frameHeight]} />}
       </mesh>
     </group>
   );
@@ -221,6 +239,7 @@ export function DPad({
   onGrab,
   position,
   size = 1.86,
+  geometry,
 }: {
   material: THREE.Material;
   held: ReadonlySet<Button>;
@@ -228,9 +247,10 @@ export function DPad({
   onGrab?(a: boolean): void;
   position: [number, number, number];
   size?: number;
+  geometry?: THREE.BufferGeometry;
 }) {
-  const geo = useMemo(() => crossGeometry(size, size * 0.323, 0.2), [size]);
-  useEffect(() => () => geo.dispose(), [geo]);
+  const defaultGeometry = useMemo(() => geometry ? undefined : crossGeometry(size, size * 0.323, 0.2), [geometry, size]);
+  useEffect(() => () => defaultGeometry?.dispose(), [defaultGeometry]);
   const group = useRef<THREE.Group>(null);
   const tilt = useRef({ x: 0, z: 0, y: 0 });
   const tools = usePointerTools();
@@ -291,7 +311,7 @@ export function DPad({
 
   return (
     <group ref={group} position={position}>
-      <mesh geometry={geo} material={material} castShadow onPointerDown={onDown} />
+      <mesh geometry={geometry ?? defaultGeometry} material={material} castShadow onPointerDown={onDown} />
     </group>
   );
 }
@@ -320,7 +340,7 @@ export function ShoulderButton({
   press: Press;
   /** Front-to-back size of the button (kept for callers; unused by the straight travel). */
   depth?: number;
-  /** Downward travel at full press, cm. */
+  /** Forward travel into the shell at full press, cm. */
   travel?: number;
 }) {
   const mesh = useRef<THREE.Mesh>(null);
@@ -328,7 +348,8 @@ export function ShoulderButton({
   const [x, y, z] = position;
   useFrame((_, dt) => {
     off.current = approach(off.current, held ? 1 : 0, held ? 45 : 28, Math.min(dt, 0.05));
-    if (mesh.current) mesh.current.position.y = y - off.current * travel;
+    // Shoulder buttons slide straight into the shell, parallel to the table when the console lies flat.
+    if (mesh.current) mesh.current.position.z = z + off.current * travel;
   });
   return (
     <mesh

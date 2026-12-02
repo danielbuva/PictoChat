@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { conformToFace, faceDecal, profiledSlab } from "../../../client/src/hardware/geometry";
+import { DS_LID_FRONT, DS_LID_REAR, dsInnerLidGeometry } from "../../../client/src/hardware/models/originalDSLid";
+import { XL_INNER_REAR, xlInsidePlate } from "../../../client/src/hardware/models/dsiXLLid";
+import { DS_DIMENSIONS, DSI_XL_DIMENSIONS } from "../../../client/src/hardware/models/dimensions";
+import { DS_CONTROLS, DS_TOUCH_Y, dsDeckGeometry } from "../../../client/src/hardware/models/originalDSDeck";
 import {
   dsInnerBottomHeight, dsInnerTopHeight, dsOuterBottomHeight, dsOuterTopHeight,
   dsiInnerBottomHeight, dsiInnerTopHeight, dsiOuterBottomHeight, dsiOuterTopHeight,
@@ -84,14 +88,83 @@ describe("shell face mounts", () => {
   });
 
   it("exposes the intended outward height at the centre of each shell face", () => {
-    expect(dsInnerBottomHeight(0, 3.6)).toBeGreaterThan(0.03);
     expect(dsOuterTopHeight(0, 3.9)).toBeLessThan(-0.03);
-    for (const height of [liteInnerTopHeight, liteInnerBottomHeight, dsiInnerTopHeight, dsiInnerBottomHeight, dsiXLInnerTopHeight, dsiXLInnerBottomHeight]) {
-      expect(height(0, 3.7)).toBeLessThan(-0.03);
-      expect(height(0, 3.7)).toBeGreaterThanOrEqual(-0.08);
+    // Matched to photos: the DSi XL deck keeps a shallow dish; the standard DSi lid liner reads flat.
+    expect(dsiXLInnerBottomHeight(0, 3.7)).toBeLessThan(-0.01);
+    expect(dsiXLInnerBottomHeight(0, 3.7)).toBeGreaterThanOrEqual(-0.08);
+    for (const height of [dsiInnerTopHeight, dsOuterBottomHeight, liteInnerBottomHeight, liteOuterTopHeight, liteOuterBottomHeight, dsiInnerBottomHeight, dsiOuterTopHeight, dsiOuterBottomHeight, dsiXLOuterTopHeight, dsiXLOuterBottomHeight]) {
+      expect(height(0, 3.7)).toBeCloseTo(0, 6);
     }
-    for (const height of [dsInnerTopHeight, dsOuterBottomHeight, liteOuterTopHeight, liteOuterBottomHeight, dsiOuterTopHeight, dsiOuterBottomHeight, dsiXLOuterTopHeight, dsiXLOuterBottomHeight]) {
-      expect(height(0, 3.7)).toBe(0);
+  });
+
+  it("raises the Lite liner from the flat LCD seat to the side and front lips", () => {
+    const seat = liteInnerTopHeight(0, 3.54);
+    expect(liteInnerTopHeight(3.3, 6.18)).toBeCloseTo(seat, 3);
+    expect(liteInnerTopHeight(6.50, 3.54) - seat).toBeGreaterThan(0.20);
+    expect(liteInnerTopHeight(0, 6.81) - seat).toBeGreaterThan(0.19);
+  });
+
+  it("leaves the original DS LCD window open and carries the speaker wings on the lid surface", () => {
+    const thickness = 0.25;
+    const geometry = dsInnerLidGeometry(thickness);
+    const centre = (DS_LID_FRONT + DS_LID_REAR) / 2;
+    for (const side of [-1, 1]) {
+      for (const z of [1.2, 3.48, 5.75]) {
+        expect(heightAt(geometry, side * 3.05, z - centre, false)).toBeUndefined();
+      }
+      const x = side * 6.2;
+      const height = -heightAt(geometry, x, 4 - centre, false)! - thickness / 2;
+      expect(height).toBeCloseTo(dsInnerTopHeight(x, 4), 2);
+      expect(height - dsInnerTopHeight(0, 4)).toBeGreaterThan(0.08);
     }
+    geometry.dispose();
+  });
+
+  it("cuts both seven-hole XL speaker clusters into the flat lid field", () => {
+    const { width, depth, hingeRadius } = DSI_XL_DIMENSIONS;
+    const front = depth - hingeRadius;
+    const centre = (front + XL_INNER_REAR) / 2;
+    const thickness = 0.42;
+    const geometry = xlInsidePlate(thickness);
+    const height = (x: number, z: number) => -heightAt(geometry, x, z - centre, false)! - thickness / 2;
+    for (const side of [-1, 1]) {
+      const x = side * width * 0.39;
+      const z = front - depth * 0.505;
+      for (const row of [-1, 0, 1]) {
+        for (const column of row === 0 ? [-1, 0, 1] : [-0.5, 0.5]) {
+          expect(height(x + column * 0.38, z + row * 0.33)).toBeCloseTo(-0.072, 4);
+        }
+      }
+      expect(height(x, z + 0.33)).toBeCloseTo(dsiXLInnerTopHeight(x, z + 0.33), 5);
+      const edgeX = side * (width / 2 - 0.14);
+      expect(height(edgeX, z)).toBeCloseTo(dsiXLInnerTopHeight(edgeX, z), 2);
+    }
+    geometry.dispose();
+  });
+
+  it("cuts the original DS panel, touch glass, and microphone into the deck", () => {
+    const thickness = 0.54;
+    const { depth, hingeRadius } = DS_DIMENSIONS;
+    const { dpadX, micX, ledX, frontZ, screenX, screenZ } = DS_CONTROLS;
+    const geometry = dsDeckGeometry(thickness);
+    const height = (x: number, z: number) => heightAt(geometry, x, z - depth / 2 + hingeRadius)! - thickness / 2;
+
+    const controlFloor = height(dpadX, 5.6);
+    expect(controlFloor).toBeCloseTo(dsInnerBottomHeight(dpadX, 5.6), 4);
+    // Across the sloping wing the pad sits about 2 mm below the central rail.
+    expect(controlFloor).toBeLessThan(-0.18);
+    expect(controlFloor).toBeGreaterThan(-0.22);
+    expect(height(dpadX - 1, 5.6)).toBeLessThan(controlFloor - 0.05);
+    const screenPanel = height(screenX, 5.8);
+    expect(screenPanel).toBeGreaterThan(controlFloor);
+    expect(screenPanel).toBeLessThan(height(screenX, 6.3));
+    expect(height(screenX, screenZ)).toBeCloseTo(DS_TOUCH_Y - 0.002, 4);
+    const rail = height(micX - 0.3, frontZ);
+    expect(rail).toBeCloseTo(dsInnerBottomHeight(micX - 0.3, frontZ), 3);
+    expect(rail).toBeGreaterThan(height(micX - 0.3, frontZ + 0.2));
+    expect(height(micX, frontZ)).toBeLessThan(rail - 0.05);
+    expect(height(ledX, frontZ)).toBeLessThan(rail - 0.05);
+    expect(height(micX + 0.345, frontZ)).toBeCloseTo(dsInnerBottomHeight(micX + 0.345, frontZ) - 0.004, 3); // recessed I in MIC
+    geometry.dispose();
   });
 });

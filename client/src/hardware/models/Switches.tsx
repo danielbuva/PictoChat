@@ -1,7 +1,7 @@
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { canvasTexture } from "../geometry";
+import { canvasTexture, profiledSlab } from "../geometry";
 import type { ConsoleModelProps } from "../types";
 import { approach, NO_RAYCAST, solveParam, usePointerTools, usePointerTracking } from "./parts";
 
@@ -14,11 +14,12 @@ const HOLD_TO_POWER_OFF_MS = 600;
  * off. "wide": the original DS's rectangular POWER button (no reset).
  * "round": the DSi's power/reset button (a brief press resets to the menu).
  */
-export function FacePower({ position, kind, material, controls }: {
+export function FacePower({ position, kind, material, controls, engravedCap }: {
   position: Point;
   kind: "wide" | "round";
   material: THREE.Material;
   controls: Controls;
+  engravedCap?: THREE.BufferGeometry;
 }) {
   const slide = kind === "wide";
   const cap = useRef<THREE.Group>(null);
@@ -27,7 +28,7 @@ export function FacePower({ position, kind, material, controls }: {
   const latest = useRef(controls);
   latest.current = controls;
   const follow = usePointerTracking();
-  const legend = useMemo(() => slide ? canvasTexture(128, 40, (g) => {
+  const legend = useMemo(() => engravedCap ? null : slide ? canvasTexture(128, 40, (g) => {
     // The original's button carries the word itself.
     g.fillStyle = "#b9b8bb";
     g.font = "bold 24px Arial, Helvetica, sans-serif";
@@ -45,8 +46,8 @@ export function FacePower({ position, kind, material, controls }: {
     g.moveTo(32, 15);
     g.lineTo(32, 32);
     g.stroke();
-  }), [slide]);
-  useEffect(() => () => legend.dispose(), [legend]);
+  }), [engravedCap, slide]);
+  useEffect(() => () => legend?.dispose(), [legend]);
 
   useFrame((_, dt) => {
     travel.current = approach(travel.current, down.current ? 1 : 0, 35, dt);
@@ -78,18 +79,22 @@ export function FacePower({ position, kind, material, controls }: {
 
   return (
     <group position={position}>
-      <mesh position={[0, 0.005, 0]} raycast={NO_RAYCAST}>
-        {slide ? <boxGeometry args={[1.1, 0.022, 0.4]} /> : <cylinderGeometry args={[0.3, 0.3, 0.022, 32]} />}
-        <meshBasicMaterial color="#141417" />
-      </mesh>
+      {!engravedCap && (
+        <mesh position={[0, 0.005, 0]} raycast={NO_RAYCAST}>
+          {slide ? <boxGeometry args={[1.1, 0.022, 0.4]} /> : <cylinderGeometry args={[0.3, 0.3, 0.022, 32]} />}
+          <meshBasicMaterial color="#141417" />
+        </mesh>
+      )}
       <group ref={cap}>
-        <mesh position={[0, 0.044, 0]} material={material} onPointerDown={press} userData={{ control: "power" }}>
-          {slide ? <boxGeometry args={[0.98, 0.088, 0.30]} /> : <cylinderGeometry args={[0.24, 0.25, 0.088, 32]} />}
+        <mesh geometry={engravedCap} position={[0, engravedCap ? 0 : 0.044, 0]} material={material} onPointerDown={press} userData={{ control: "power" }}>
+          {!engravedCap && (slide ? <boxGeometry args={[0.98, 0.088, 0.30]} /> : <cylinderGeometry args={[0.24, 0.25, 0.088, 32]} />)}
         </mesh>
-        <mesh position={[0, 0.089, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={NO_RAYCAST}>
-          <planeGeometry args={slide ? [0.8, 0.25] : [0.30, 0.30]} />
-          <meshBasicMaterial map={legend} toneMapped={false} transparent depthWrite={false} />
-        </mesh>
+        {legend && (
+          <mesh position={[0, 0.089, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={NO_RAYCAST}>
+            <planeGeometry args={slide ? [0.8, 0.25] : [0.30, 0.30]} />
+            <meshBasicMaterial map={legend} toneMapped={false} transparent depthWrite={false} />
+          </mesh>
+        )}
       </group>
     </group>
   );
@@ -142,36 +147,49 @@ export function FrontVolumeSlider({ position, material, controls }: {
   );
 }
 
-export function SideVolumeButtons({ position, material, controls }: {
+export function SideVolumeButtons({ position, material, controls, lowProfile = false, projection = 0, spacing }: {
   position: Point;
   material: THREE.Material;
   controls: Controls;
+  lowProfile?: boolean;
+  spacing?: number;
+  projection?: number;
 }) {
+  const recess = useMemo(() => lowProfile ? profiledSlab({ w: 0.29, d: 1.54, t: 0.025,
+    rRear: 0.075, rFront: 0.075, bevelBottom: 0.004, bevelTop: 0.012 }).rotateZ(Math.PI / 2) : null, [lowProfile]);
+  useEffect(() => () => recess?.dispose(), [recess]);
   return (
     <group position={position}>
-      <mesh raycast={NO_RAYCAST}>
-        <boxGeometry args={[0.035, 0.37, 1.74]} />
+      <mesh geometry={recess ?? undefined} raycast={NO_RAYCAST}>
+        {!recess && <boxGeometry args={[0.035, 0.37, 1.74]} />}
         <meshBasicMaterial color="#141417" />
       </mesh>
-      <VolumeButton direction={1} material={material} controls={controls} />
-      <VolumeButton direction={-1} material={material} controls={controls} />
+      <VolumeButton direction={1} material={material} controls={controls} lowProfile={lowProfile} projection={projection} spacing={spacing} />
+      <VolumeButton direction={-1} material={material} controls={controls} lowProfile={lowProfile} projection={projection} spacing={spacing} />
     </group>
   );
 }
 
-function VolumeButton({ direction, material, controls }: {
+function VolumeButton({ direction, material, controls, lowProfile = false, projection = 0, spacing = lowProfile ? 0.75 : 0.82 }: {
   direction: 1 | -1;
   material: THREE.Material;
   controls: Controls;
+  lowProfile?: boolean;
+  spacing?: number;
+  projection?: number;
 }) {
   const button = useRef<THREE.Group>(null);
   const down = useRef(false);
   const latest = useRef(controls);
   latest.current = controls;
   const follow = usePointerTracking();
-  const x = -0.06;
+  const capGeometry = useMemo(() => lowProfile ? profiledSlab({ w: 0.25, d: 0.735, t: 0.065 + projection,
+    rRear: 0.058, rFront: 0.058, bevelBottom: 0.01, bevelTop: 0.025 }).rotateZ(Math.PI / 2) : null, [lowProfile, projection]);
+  useEffect(() => () => capGeometry?.dispose(), [capGeometry]);
+  const x = lowProfile ? -0.015 - projection / 2 : -0.06;
+  const markX = lowProfile ? -0.033 - projection / 2 : -0.067;
   useFrame((_, dt) => {
-    if (button.current) button.current.position.x = approach(button.current.position.x, down.current ? x + 0.05 : x, 36, dt);
+    if (button.current) button.current.position.x = approach(button.current.position.x, down.current ? x + (lowProfile ? 0.025 : 0.05) : x, 36, dt);
   });
 
   const press = (e: ThreeEvent<PointerEvent>) => {
@@ -195,16 +213,16 @@ function VolumeButton({ direction, material, controls }: {
   };
 
   return (
-    <group ref={button} position={[x, 0, -direction * 0.41]}>
-      <mesh material={material} onPointerDown={press} userData={{ control: direction > 0 ? "volume-up" : "volume-down" }}>
-        <boxGeometry args={[0.13, 0.25, 0.76]} />
+    <group ref={button} position={[x, 0, -direction * spacing / 2]}>
+      <mesh geometry={capGeometry ?? undefined} material={material} onPointerDown={press} userData={{ control: direction > 0 ? "volume-up" : "volume-down" }}>
+        {!capGeometry && <boxGeometry args={[0.13, 0.25, 0.76]} />}
       </mesh>
-      <mesh position={[-0.067, 0, 0]} raycast={NO_RAYCAST}>
+      <mesh position={[markX, 0, 0]} raycast={NO_RAYCAST}>
         <boxGeometry args={[0.015, 0.027, 0.16]} />
         <meshStandardMaterial color="#b1adb4" roughness={0.8} />
       </mesh>
       {direction > 0 && (
-        <mesh position={[-0.067, 0, 0]} raycast={NO_RAYCAST}>
+        <mesh position={[markX, 0, 0]} raycast={NO_RAYCAST}>
           <boxGeometry args={[0.015, 0.15, 0.027]} />
           <meshStandardMaterial color="#b1adb4" roughness={0.8} />
         </mesh>

@@ -14,11 +14,11 @@ export interface ClamshellDimensions {
   maxAngle: number;
 }
 
-// Centimetres. Closed sizes and LCD diagonals follow Nintendo's hardware specifications.
+// Centimetres. The original DS depth is fitted to the inner deck photos.
 // Screen centres, individual shell thicknesses and the play detents are modelled estimates.
 export const DS_DIMENSIONS: ClamshellDimensions = {
-  width: 14.87, depth: 8.47, baseThickness: 1.65, lidThickness: 1.24, hingeRadius: 0.62,
-  screenWidth: 6.144, topScreenZ: 4.15, bottomScreenZ: 3.3,
+  width: 14.87, depth: 7.91, baseThickness: 1.65, lidThickness: 1.24, hingeRadius: 0.62,
+  screenWidth: 6.144, topScreenZ: 3.47, bottomScreenZ: 2.93,
   playAngle: 150, maxAngle: 180,
 };
 export const DSI_DIMENSIONS: ClamshellDimensions = {

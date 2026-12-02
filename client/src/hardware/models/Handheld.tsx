@@ -1,21 +1,35 @@
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { TessellateModifier } from "three/addons/modifiers/TessellateModifier.js";
-import { barrelGeometry, buttonGeometry, conformToFace, crossGeometry, faceDecal, letterTexture, luminance, profiledSlab, slabGeometry, type FaceHeight } from "../geometry";
+import { barrelGeometry, buttonGeometry, conformToFace, luminance, profiledSlab, surfaceNoise, type FaceHeight } from "../geometry";
 import type { CartridgeSlotGeometry, CartridgeSlots, ConsoleModelProps, StrapAttachment } from "../types";
-import { FacePrint, Indicators, Lens, Speakers } from "./details";
+import { FacePrint, Indicators } from "./details";
 import { DS_DIMENSIONS, DSI_DIMENSIONS, DSI_XL_DIMENSIONS, type ClamshellDimensions } from "./dimensions";
-import { DPad, FaceButton, NO_RAYCAST, ScreenAssembly, ShoulderButton, solveParam, usePointerTools, usePointerTracking, type Press } from "./parts";
+import { DSI_CAMERA, DSI_CAMERA_ANGLE, DSI_TOUCH_OFFSET, DSI_TOUCH_VERTICAL_BORDER, DSI_LED, DSI_MIC_X, dsiLedFlange, dsiLensFloor, dsiMicFloor, dsiMicStamp, dsiHingePin, dsiInnerBarrel, dsiDeckGeometry, dsiRoundPocket, dsiEndKnuckle, dsiIndicatorKnuckle, DsiHingeCamera, DsiIndicatorSymbols, dsiActionPrint, dsiHingeFoot, dsiPadGeometry, dsiPadPocket, dsiPadPrint, dsiPowerPrint, dsiTouchSeat } from "./dsiDeck";
+import { XL_CAMERA_ANGLE, XL_CAMERA_LENS, XL_DIGITIZER_MARGIN, XL_LED, XL_SMALL_RADIUS, XL_POWER_RADIUS, xlPowerPocket, xlPadPocket, xlAudioOpening, xlCameraFloor, xlCameraSeat, xlHingeBarrel, xlHingeEnd, xlHingePin, xlHingeSaddle, xlMicStamp, xlPadCap, xlPowerPrint, xlDeckGeometry, XL_TOUCH_Y } from "./dsiXLDeck";
+import { XL_INNER_REAR, XL_HINGE_SEAM_X, XL_LCD_DROP, XL_LCD_Z, xlEdgeInsert, xlInsidePlate, xlOuterLid, xlCoverGlass } from "./dsiXLLid";
+import { DSI_KNUCKLE_LENGTH, DSI_LCD_BORDER, DSI_LCD_VERTICAL_BORDER, DSI_LCD_Y, DSI_LCD_Z, dsiHingeLand, dsiInnerLidGeometry } from "./dsiInnerLid";
+import { DSI_OUTER_COLLAR_X, dsiKnuckleSkirt, dsiLedSurface, dsiOuterCollar, dsiOuterLid, dsiSweepBarrelEnds } from "./dsiOuterLid";
+import { DsiUnderside, DSI_BASE_FRONT_RADIUS, DSI_BASE_REAR_RADIUS, DSI_FLAP_CENTER_Z, DSI_PAN_HEIGHT } from "./dsiUnderside";
+import { DsiXLUnderside, XL_BASE_FRONT_RADIUS, XL_PAN_HEIGHT, XL_PAN_REAR_INSET, XL_PAN_REAR_RADIUS, xlLowerWallProfile, xlPanColor } from "./dsiXLUnderside";
+import { DS_SHOULDER_X, DS_SHOULDER_Z, dsShoulderGeometry, OriginalDSUnderside } from "./originalDSUnderside";
+import { DS_CONTROLS, DS_TOUCH_ACTIVE_AREA, DS_TOUCH_HEIGHT, DS_TOUCH_WIDTH, DS_TOUCH_Y, dsActionCap, dsActionX, dsCapLettering, dsDeckGeometry, dsDpadCap, dsHingeSupport, dsPowerCap, dsSmallCap, dsTouchSurround } from "./originalDSDeck";
+import {
+  DS_HINGE_POCKET_WIDTH, DS_LID_BUMPERS, DS_LID_FRONT, DS_LID_REAR, DS_TOP_BEZEL_Y, DS_TOP_LCD_X, DS_TOP_LCD_Y, DS_TOP_LCD_Z,
+  DS_TOP_VISIBLE_HEIGHT, DS_TOP_VISIBLE_WIDTH, dsHingeCover, dsHingeReturn, dsHingeKnuckleGeometry, dsInnerLidGeometry, dsOuterLidGeometry, dsLidBezelGeometry, dsLidBumperGeometry, dsLidGlassGeometry, dsLidGrain,
+} from "./originalDSLid";
+import { DPad, FaceButton, NO_RAYCAST, ScreenAssembly, ScreenMesh, ShoulderButton, solveParam, usePointerTools, usePointerTracking, type Press } from "./parts";
 import { FacePower, FrontVolumeSlider, SideVolumeButtons } from "./Switches";
 import {
-  dsInnerBottomHeight, dsInnerTopHeight, dsOuterBottomHeight, dsOuterTopHeight,
-  dsiInnerBottomHeight, dsiInnerTopHeight, dsiOuterBottomHeight, dsiOuterTopHeight,
-  dsiXLInnerBottomHeight, dsiXLInnerTopHeight, dsiXLOuterBottomHeight, dsiXLOuterTopHeight,
-  PARTING_BEVEL, screenSeat,
+  dsInnerBottomHeight, dsInnerTopHeight, dsOuterTopHeight,
+  dsiInnerBottomHeight, dsiInnerTopHeight, dsiOuterTopHeight,
+  dsiXLInnerBottomHeight, dsiXLInnerTopHeight, dsiXLOuterTopHeight,
+  PARTING_BEVEL,
 } from "./surfaces";
 
 const X_AXIS = new THREE.Vector3(1, 0, 0);
+// Keep the supports tucked under the rounded outboard ends of the DSi hinge.
+const DSI_TIP_CLEARANCE = 0.15;
 const FACE = [["X", 0, -1], ["Y", -1, 0], ["A", 1, 0], ["B", 0, 1]] as const;
 type Face = (typeof FACE)[number][0];
 
@@ -65,46 +79,62 @@ export function DSiXL(props: ConsoleModelProps) {
   return <Handheld {...props} dims={DSI_XL_DIMENSIONS} xl />;
 }
 
-/**
- * The original DS's centre hinge, measured from photos: five alternating knuckles
- * about 6.7 cm across, the rest of the lid's rear edge is plain. [x0, x1, owner]
- */
-const DS_KNUCKLES: Array<[number, number, "lid" | "base"]> = [
-  [-3.36, -2.78, "lid"], [-2.74, -0.06, "base"], [-0.02, 2.2, "lid"], [2.24, 2.74, "base"], [2.78, 3.3, "lid"],
+// Molded end collars and coaxial knuckles share a pin.
+const dsHingeEnd = DS_HINGE_POCKET_WIDTH / 2 - 0.012;
+const dsLeftCollar = -2.75;
+const dsRightKnuckle = 2.20;
+const dsRightCollar = 2.73;
+const DS_KNUCKLES: Array<[left: number, right: number, covered: boolean, radius: number]> = [
+  [-dsHingeEnd, dsLeftCollar - 0.007, false, 0.533],
+  [dsLeftCollar + 0.007, -0.007, true, 0.542],
+  [0.007, dsRightKnuckle - 0.007, false, 0.551],
+  [dsRightKnuckle + 0.007, dsRightCollar - 0.007, true, 0.528],
+  [dsRightCollar + 0.007, dsHingeEnd, false, 0.534],
 ];
-/** Raised plates on the original's face: left controls, screen surround, right controls (x centre, width). */
-const DS_PLATES: Array<[number, number]> = [[-5.62, 3.1], [0, 7.6], [5.62, 3.1]];
-const DS_PLATE_Z: [number, number] = [0.45, 6.5];
-/** Height of the original's face plates above the front strip. */
-const DS_DECK = 0.07;
+// The lid land only underlaps the inboard portion of the long base knuckle.
+const dsLandLeft = -0.564 * dsHingeEnd;
+const dsLandRight = DS_KNUCKLES[1][1];
+const dsHingeLeft = DS_KNUCKLES[0][0];
+const dsHingeRight = DS_KNUCKLES[DS_KNUCKLES.length - 1][1];
 
 function Handheld(p: ConsoleModelProps & { dims: ClamshellDimensions; original?: boolean; xl?: boolean }) {
   const { dims, original = false, xl = false } = p;
-  const { width, depth, baseThickness, lidThickness, hingeRadius: r, screenWidth, topScreenZ, bottomScreenZ } = dims;
+  const { width, depth, baseThickness, lidThickness, hingeRadius: r, screenWidth, bottomScreenZ } = dims;
+  const dsi = !original && !xl;
   const halfLid = lidThickness / 2;
   const front = depth - r;
   const baseTop = -halfLid;
   const sideY = baseTop - baseThickness * 0.5;
-  const lidWidth = original ? width - 0.1 : width;
-  // DSi positions are measured from photos; the XL uses the same layout scaled to its size.
-  const sx = xl ? 16.1 / 13.7 : 1;
-  const sz = xl ? 9.14 / 7.49 : 1;
   // DSi family: the lid's slab stops in front of the hinge barrel, which stays visible (photos).
-  const lidRear = original ? 0 : r * 0.75;
-  const lidDepth = front - lidRear;
-  const lidCentre = (front + lidRear) / 2;
+  const lidRear = original ? DS_LID_REAR : xl ? XL_INNER_REAR : r * 0.75;
+  // The XL axle is slightly inboard of the rear tangent of the base.
+  const axleZ = xl ? 0.040 : 0;
+  const lidFront = original ? DS_LID_FRONT : front;
+  const lidDepth = lidFront - lidRear;
+  const lidCentre = (lidFront + lidRear) / 2;
   const baseCentre = depth / 2 - r;
-  const lower = baseThickness * 0.64;
-  const lip = original ? 0.55 : xl ? 0.42 : 0.34;
+  const lower = baseThickness * (original ? 0.74 : 0.64);
+  const baseWallHeight = lower - (xl ? XL_PAN_HEIGHT : dsi ? DSI_PAN_HEIGHT : 0);
+  const socketX = width * 0.38;
+  const socketHeight = 0.435; // Above the XL base floor.
+  const lip = original ? 0.250 : xl ? 0.42 : 0.34;
   const innerTop = original ? dsInnerTopHeight : xl ? dsiXLInnerTopHeight : dsiInnerTopHeight;
   const innerBottom = original ? dsInnerBottomHeight : xl ? dsiXLInnerBottomHeight : dsiInnerBottomHeight;
   const outerTop = original ? dsOuterTopHeight : xl ? dsiXLOuterTopHeight : dsiOuterTopHeight;
-  const outerBottom = original ? dsOuterBottomHeight : xl ? dsiXLOuterBottomHeight : dsiOuterBottomHeight;
   // The lid's inside-facing feature group turns 180° about X at the screen centre.
-  const lidFace = useMemo<FaceHeight>(() => (x, z) => innerTop(x, topScreenZ - z), [innerTop, topScreenZ]);
-  const knobLength = original ? 1.85 : xl ? 1.43 : 1.22;
-  const knobX = width / 2 - knobLength / 2 - 0.08;
-  const barrelLength = (knobX - knobLength / 2 - 0.055) * 2;
+  const lidScreenZ = original ? DS_TOP_LCD_Z : xl ? XL_LCD_Z : DSI_LCD_Z;
+  const lidFace = useMemo<FaceHeight>(() => (x, z) => innerTop(x, lidScreenZ - z), [innerTop, lidScreenZ]);
+  const tipInset = dsi ? 0.008 : xl ? 0.025 : 0.08;
+  const knobLength = original ? 1.85 : xl ? width / 2 - tipInset - XL_HINGE_SEAM_X : DSI_KNUCKLE_LENGTH - tipInset;
+  const knobX = width / 2 - knobLength / 2 - tipInset;
+  const dsiSupportX = knobX - DSI_TIP_CLEARANCE / 2;
+  const dsiFootX = knobX - 0.05;
+  const xlLedSpacing = 0.36;
+  const xlFirstLedX = -width / 2 + 0.59;
+  const barrelRadius = original ? r - 0.004 : r;
+  const barrelFace = useMemo<FaceHeight>(() => (_x, z) => Math.sqrt(Math.max(0, barrelRadius ** 2 - z ** 2)), [barrelRadius]);
+  const hingeJoint = original ? 0.055 : 0.014;
+  const barrelLength = (knobX - knobLength / 2 - hingeJoint) * 2;
   const root = useRef<THREE.Group>(null);
   const lid = useRef<THREE.Group>(null);
   const latest = useRef(p);
@@ -117,98 +147,249 @@ function Handheld(p: ConsoleModelProps & { dims: ClamshellDimensions; original?:
   const mats = useMemo(() => {
     const plastic = (color: string, roughness: number, clearcoat = 0) =>
       new THREE.MeshPhysicalMaterial({ color, roughness, metalness, clearcoat, clearcoatRoughness: 0.14 });
-    const letters = Object.fromEntries(FACE.map(([id]) => [id,
-      new THREE.MeshStandardMaterial({ map: letterTexture(id, buttons), roughness: 0.63 }),
-    ])) as Record<Face, THREE.MeshStandardMaterial>;
+    const base = plastic(original ? p.colors.lower ?? new THREE.Color(inner).multiplyScalar(0.69).getStyle() : inner, 0.70);
+    if (original) {
+      base.color.lerp(new THREE.Color("#575453"), 0.30);
+      base.metalness = 0;
+      base.roughness = 0.55;
+    }
+    const capMaterial = (id: string) => original
+      ? new THREE.MeshStandardMaterial({ ...dsCapLettering(id, buttons), roughness: 0.53, metalness })
+      : new THREE.MeshStandardMaterial({ map: dsiActionPrint(id, buttons, xl ? 65 : 62, xl ? 1.1 : 0), roughness: xl ? 0.45 : 0.53 });
+    const letters = Object.fromEntries(FACE.map(([id]) => [id, capMaterial(id)])) as Record<Face, THREE.MeshStandardMaterial>;
     const hingeColor = original ? "#7e8289" : new THREE.Color(inner).multiplyScalar(0.84).getStyle();
+    const glass = new THREE.MeshStandardMaterial({
+      color: "#000000", roughness: xl ? 0.21 : 0.13, transparent: true,
+      blending: THREE.AdditiveBlending, depthWrite: false, envMapIntensity: xl ? 0.19 : 0.33,
+    });
+    const lidGlass = original ? glass.clone() : null;
+    if (lidGlass) lidGlass.opacity = 0.16;
+    const outer = plastic(shell, original ? 0.50 : xl ? 0.28 : 0.64, original ? 0.07 : xl ? 0.84 : 0);
+    if (xl) {
+      outer.roughness = 0.24;
+      outer.envMapIntensity = 0.125;
+      outer.clearcoat = 0.48;
+      outer.clearcoatRoughness = 0.16;
+      outer.specularIntensity = 0.29;
+    }
+    if (original) {
+      outer.vertexColors = true;
+    }
+    const touchGlass = !original ? glass.clone() : null;
+    if (touchGlass) touchGlass.opacity = 0.15;
+    const deck = original ? plastic(inner, 0.59, 0.045) : null;
+    const lidFace = original ? plastic(inner, 0.48, 0.11) : null;
+    if (lidFace) {
+      lidFace.map = lidFace.roughnessMap = lidFace.bumpMap = dsLidGrain();
+      lidFace.bumpScale = 0.006;
+      outer.map = outer.roughnessMap = outer.bumpMap = lidFace.bumpMap;
+      outer.bumpScale = 0.003;
+    }
+    if (deck && lidFace) {
+      deck.map = deck.roughnessMap = deck.bumpMap = lidFace.map;
+      deck.bumpScale = 0.003;
+      deck.clearcoatRoughness = 0.46;
+    }
+    const xlFacePlate = xl ? plastic(inner, 0.61, 0.05) : null;
+    if (xlFacePlate) {
+      xlFacePlate.roughnessMap = xlFacePlate.bumpMap = surfaceNoise();
+      xlFacePlate.bumpScale = 0.005;
+    }
+    const dsiBarrel = dsi ? plastic(inner, 0.71) : null;
+    if (dsiBarrel) {
+      dsiBarrel.map = dsiBarrel.bumpMap = dsiMicStamp();
+      dsiBarrel.bumpScale = 0.004;
+    }
+    const xlHingeColor = new THREE.Color(inner).lerp(new THREE.Color(shell), 0.78).getStyle();
+    const xlHingeEndMaterial = xl ? plastic(xlHingeColor, 0.58) : null;
+    const xlShoulder = xl ? plastic(xlPanColor(shell, inner), 0.56) : null;
+    if (xlShoulder) {
+      // The button flank and the lower shell share the maximum-width plane.
+      xlShoulder.polygonOffset = true;
+      xlShoulder.polygonOffsetUnits = -2;
+    }
+    const xlBarrel = xlHingeEndMaterial?.clone() ?? null;
+    if (xlBarrel) {
+      xlBarrel.vertexColors = true;
+      xlBarrel.map = xlBarrel.bumpMap = xlMicStamp();
+      xlBarrel.bumpScale = 0.003;
+    }
+    const deckFloor = deck?.clone() ?? null;
+    if (deckFloor) {
+      deckFloor.roughness = 0.60;
+    }
     return {
       face: plastic(inner, original ? 0.62 : 0.71),
-      base: plastic(original ? p.colors.lower ?? new THREE.Color(inner).multiplyScalar(0.69).getStyle() : inner, 0.70),
-      // The sloped chin of the original's screen surround catches less light.
+      lidFace,
+      lidSeam: original ? plastic(new THREE.Color(inner).multiplyScalar(0.63).getStyle(), 0.67) : null,
+      lidBezel: original ? new THREE.MeshStandardMaterial({ color: "#141619", map: surfaceNoise(), roughness: 0.62 }) : null,
+      lidLcdBorder: original ? new THREE.MeshBasicMaterial({ color: "#121519", toneMapped: false }) : null,
+      lidBezelLip: original ? plastic(new THREE.Color(inner).multiplyScalar(1.16).getStyle(), 0.48, 0.08) : null,
+      lidBumper: original ? plastic(new THREE.Color(inner).lerp(new THREE.Color("#e3e0d8"), 0.35).getStyle(), 0.68) : null,
+      deck,
+      deckFloor,
+      dsiBarrel,
+      dsiDeck: dsi ? plastic(inner, 0.85) : null,
+      touchInsert: dsi ? plastic(inner, 0.78) : null,
+      lidInsert: dsi ? plastic(new THREE.Color(inner).multiplyScalar(0.97).getStyle(), 0.75) : null,
+      speakerLip: dsi ? plastic(new THREE.Color(inner).multiplyScalar(1.23).getStyle(), 0.45) : null,
+      xlBarrel,
+      xlHingeEndMaterial,
+      xlShoulder,
+      xlFacePlate,
+      xlOuterFrame: xl ? plastic(new THREE.Color(shell).lerp(new THREE.Color(inner), 0.55).getStyle(), 0.51) : null,
+      cameraWindow: !original ? new THREE.MeshPhysicalMaterial({ color: "#0c0b0e", roughness: 0.20, specularIntensity: 0.18, envMapIntensity: 0.18 }) : null,
+      cameraOptic: !original ? new THREE.MeshPhysicalMaterial({ color: xl ? "#18191e" : "#28282f", roughness: 0.22, specularIntensity: 0.32, envMapIntensity: 0.25 }) : null,
+      cameraIndicator: xl ? plastic("#301e23", 0.47) : dsi ? new THREE.MeshPhysicalMaterial({
+        color: "#28222a", roughness: 0.46, specularIntensity: 0.12, envMapIntensity: 0.17,
+      }) : null,
+      xlDeckEdge: xl ? plastic(new THREE.Color(inner).multiplyScalar(0.62).getStyle(), 0.54) : null,
+      digitizerEdge: xl ? new THREE.MeshStandardMaterial({
+        color: new THREE.Color(inner).lerp(new THREE.Color("#141417"), 0.65), roughness: 0.78,
+      }) : null,
+      deckSeam: original ? plastic(new THREE.Color(inner).multiplyScalar(0.86).getStyle(), 0.70) : null,
+      deckLip: original ? plastic(new THREE.Color(inner).multiplyScalar(1.16).getStyle(), 0.42, 0.12) : null,
+      base,
       chin: plastic(new THREE.Color(inner).multiplyScalar(0.84).getStyle(), 0.62),
       recess: plastic(new THREE.Color(inner).multiplyScalar(0.94).getStyle(), 0.82),
-      outer: plastic(shell, xl ? 0.28 : 0.64, xl ? 0.84 : 0),
+      outer,
       hinge: new THREE.MeshStandardMaterial({ color: hingeColor, roughness: 0.53, metalness: original ? 0.40 : 0 }),
       buttons: plastic(buttons, 0.68),
       letters,
+      smallLetters: original ? { SELECT: capMaterial("SELECT"), START: capMaterial("START") } : null,
+      powerLetter: original ? capMaterial("POWER") : new THREE.MeshStandardMaterial({ map: xl ? xlPowerPrint(buttons) : dsiPowerPrint(), bumpMap: dsi ? dsiPowerPrint(true) : null, bumpScale: 0.003, roughness: 0.62 }),
+      dpad: original ? plastic(buttons, 0.51, 0.10) : new THREE.MeshStandardMaterial({ map: dsiPadPrint(buttons, xl), roughness: xl ? 0.46 : 0.55 }),
       dark: new THREE.MeshBasicMaterial({ color: "#131316" }),
       bezel: new THREE.MeshStandardMaterial({ color: original ? "#222327" : "#151518", roughness: 0.59 }),
-      glass: new THREE.MeshStandardMaterial({
-        color: "#000000", roughness: xl ? 0.21 : 0.13, transparent: true,
-        blending: THREE.AdditiveBlending, depthWrite: false, envMapIntensity: xl ? 0.19 : 0.33,
-      }),
+      touchBorder: !original ? new THREE.MeshBasicMaterial({ color: "#151518", toneMapped: false }) : null,
+      touchGlass,
+      glass,
+      lidGlass,
     };
-  }, [inner, shell, buttons, metalness, original, xl, p.colors.lower]);
+  }, [inner, shell, buttons, metalness, dsi, original, xl, p.colors.lower]);
 
   useEffect(() => () => {
-    const { letters, ...materials } = mats;
-    Object.values(materials).forEach((mat) => mat.dispose());
-    Object.values(letters).forEach((mat) => {
+    const { letters, smallLetters, powerLetter, ...materials } = mats;
+    materials.dpad?.map?.dispose();
+    materials.lidFace?.map?.dispose();
+    materials.dsiBarrel?.map?.dispose();
+    materials.xlBarrel?.bumpMap?.dispose();
+    Object.values(materials).forEach((mat) => mat?.dispose());
+    [...Object.values(letters), ...Object.values(smallLetters ?? {}), powerLetter].forEach((mat) => {
+      if (!mat) return;
       mat.map?.dispose();
+      mat.bumpMap?.dispose();
       mat.dispose();
     });
   }, [mats]);
 
-  const faceSide = original ? 5.62 : 5.17 * sx;
-  const dpadZ = original ? 3.5 : 2.82 * sz;
-  const actionZ = original ? 3.36 : 2.6 * sz;
-  const faceSpacing = original ? 0.76 : 0.75 * sx;
-  const smallZ = original ? 0.97 : 5.1 * sz;
-  const smallX = original ? faceSide : 4.22 * sx;
-  const dpadSize = original ? 2.05 : 1.84 * sx;
-  const dsPlateCentre = (DS_PLATE_Z[0] + DS_PLATE_Z[1]) / 2;
-  const bottomSupportZ = original ? bottomScreenZ : bottomScreenZ + 0.28 * sz;
-  const ovalZ = front - 0.7;
+  const faceSide = original ? DS_CONTROLS.side : dsi ? 5.24 : width * 0.39 + 0.03;
+  const dpadZ = original ? DS_CONTROLS.dpadZ : dsi ? 2.89 : 3.23;
+  const actionZ = original ? DS_CONTROLS.actionZ : dsi ? 2.585 : 3.08;
+  const faceSpacing = original ? DS_CONTROLS.actionSpacing : xl ? width * 0.047 : 0.75;
+  const smallZ = original ? DS_CONTROLS.smallZ : dsi ? 5.277 : 6.42;
+  const smallX = original ? faceSide : dsi ? 4.29 : width * 0.332;
+  const smallSpacing = xl ? width * 0.053 - 0.02 : 0.76;
+  const dpadSize = original ? DS_CONTROLS.dpadSize : xl ? width * 0.115 : 1.84;
+  const dpadX = original ? DS_CONTROLS.dpadX : xl ? -width * 0.39 - 0.030 : -5.17;
+  const powerZ = original ? DS_CONTROLS.powerZ : dsi ? smallZ + smallSpacing : 7.192;
+  const powerX = original ? DS_CONTROLS.powerX : dsi ? -4.34 : -width * 0.334;
+  const bottomSupportZ = original ? DS_CONTROLS.screenZ : bottomScreenZ + (xl ? 0.070 : -0.075);
 
   const geo = useMemo(() => {
-    const base = { w: width, d: depth, rRear: original ? 0.42 : 0.30, rFront: original ? 0.62 : xl ? 0.42 : 0.34 };
-    const cover = { w: lidWidth, d: lidDepth, rRear: original ? 0.30 : 0.28, rFront: original ? 0.50 : base.rFront };
+    const base = { w: width, d: depth, rRear: original ? 0.42 : dsi ? DSI_BASE_REAR_RADIUS : 0.36, rFront: original ? 0.68 : xl ? XL_BASE_FRONT_RADIUS : DSI_BASE_FRONT_RADIUS };
     const baseShape = (height: FaceHeight) => (u: number, v: number) => height(u * width / 2, baseCentre + v * depth / 2);
-    const lidShape = (height: FaceHeight) => (u: number, v: number) => height(u * lidWidth / 2, lidCentre + v * lidDepth / 2);
-    const plateDepth = DS_PLATE_Z[1] - DS_PLATE_Z[0];
-    const faceRadius = original ? 0.32 : 0.37 * sx;
-    const rings = FACE.map(([, dx, dz]) => conformToFace(
-      new THREE.RingGeometry(faceRadius - 0.008, faceRadius + 0.052, 32).rotateX(-Math.PI / 2),
-      innerBottom, faceSide + dx * faceSpacing, actionZ + dz * faceSpacing,
-    ));
+    const faceRadius = original ? DS_CONTROLS.actionRadius : xl ? width * 0.0232 : 0.384;
+    const parting = original ? PARTING_BEVEL : xl ? 0.004 : 0.010;
+    const buildFace: typeof profiledSlab = xl ? options => xlDeckGeometry(options, innerBottom, baseCentre, screenWidth, bottomSupportZ) : dsiDeckGeometry;
+    const deckPockets = dsi ? [
+      dsiPadPocket(dpadSize, dpadX, dpadZ - baseCentre),
+      ...FACE.map(([, dx, dz]) => dsiRoundPocket(faceSide + dx * faceSpacing, actionZ + dz * faceSpacing - baseCentre, faceRadius)),
+      ...[0, 1].map(i => dsiRoundPocket(smallX, smallZ + i * smallSpacing - baseCentre, 0.21, 0.021)),
+      dsiRoundPocket(powerX, powerZ - baseCentre, 0.217),
+    ] : xl ? [
+      xlPadPocket(dpadSize, dpadX, dpadZ - baseCentre),
+      ...FACE.map(([, dx, dz]) => dsiRoundPocket(faceSide + dx * faceSpacing, actionZ + dz * faceSpacing - baseCentre, faceRadius, 0.017)),
+      ...[0, 1].map(i => dsiRoundPocket(smallX, smallZ + i * smallSpacing - baseCentre, XL_SMALL_RADIUS, 0.014)),
+      xlPowerPocket(powerX, powerZ - baseCentre),
+    ] : undefined;
+    const socket = xl ? xlAudioOpening(socketX, socketHeight - XL_PAN_HEIGHT - baseWallHeight / 2) : null;
     return {
-      base: profiledSlab({ ...base, t: lower, bevelBottom: original ? 0.22 : 0.16, bevelTop: PARTING_BEVEL, bottom: baseShape(outerBottom) }),
-      face: profiledSlab({ ...base, t: baseThickness - lower, bevelBottom: PARTING_BEVEL, bevelTop: PARTING_BEVEL, top: baseShape(innerBottom) }),
-      outer: profiledSlab({ ...cover, t: lidThickness - lip, bevelBottom: PARTING_BEVEL, bevelTop: original ? 0.20 : 0.15, top: lidShape(outerTop) }),
-      inner: profiledSlab({ ...cover, t: lip, bevelBottom: PARTING_BEVEL, bevelTop: PARTING_BEVEL, bottom: lidShape(innerTop) }),
-      barrel: barrelGeometry(r - 0.018, barrelLength, 0.05, 0.05),
-      knuckle: barrelGeometry(r, knobLength, 0.15, 0.15),
-      pin: new THREE.CylinderGeometry(r * 0.61, r * 0.61, width - 0.32, 22).rotateZ(Math.PI / 2),
-      shoulder: profiledSlab({ w: original ? 2.55 : 2.24, d: 0.64, t: baseThickness * 0.56, rRear: 0.24, rFront: 0.22, bevelBottom: 0.15, bevelTop: 0.15 }),
-      faceButton: buttonGeometry(faceRadius, 0.25, 0.018, 0.052),
-      rings,
-      smallButton: slabGeometry(original ? 0.96 : 0.47, original ? 0.33 : 0.30, 0.22, 0.14, 0.14, 0.05),
-      plates: original ? DS_PLATES.map(([x, w]) => profiledSlab({
-        w, d: plateDepth, t: 0.12, rRear: 0.24, rFront: 0.24, bevelBottom: PARTING_BEVEL, bevelTop: 0.045,
-        offset: (dx, dz) => innerBottom(x + dx, dsPlateCentre + dz),
-      })) : [],
-      knuckles: original ? DS_KNUCKLES.map(([a, b]) => barrelGeometry(0.55, b - a, 0.06, 0.06)) : [],
-      oval: original ? conformToFace(new THREE.CircleGeometry(1.25, 40).rotateX(-Math.PI / 2).scale(1, 1, 0.22), outerTop, 0, ovalZ) : null,
-      well: original ? conformToFace(crossGeometry(dpadSize + 0.16, dpadSize * 0.323 + 0.16, 0.02), innerBottom, -faceSide, dpadZ) : null,
-      chin: original ? conformToFace(screenChin(screenWidth, screenWidth * 0.75, DS_PLATE_Z[1] - bottomScreenZ - 0.14), innerBottom, 0, bottomScreenZ) : null,
-      mic: original ? faceDecal(0.08, 0.26, innerBottom, -3.2, 7.28) : null,
-      baseHingeSeam: original ? null : faceDecal(barrelLength, 0.025, innerBottom, 0, r + 0.03),
-      smallRound: buttonGeometry(0.22 * sx, 0.22, 0.012, 0.04),
-      smallRings: original ? [] : [0, 1].map((i) => conformToFace(
-        new THREE.RingGeometry(0.215 * sx, 0.255 * sx, 28).rotateX(-Math.PI / 2), innerBottom, smallX, smallZ + i * 0.76 * sz,
-      )),
+      base: original ? null : profiledSlab({ ...base, t: baseWallHeight, bevelTop: xl ? 0.006 : parting, bevelBottom: 0, openBottom: true,
+        ...(dsi ? { sidewallSegments: 4 } : {}),
+        ...(xl ? { frontOpening: socket ?? undefined, d: depth - XL_PAN_REAR_INSET, rRear: XL_PAN_REAR_RADIUS,
+          topRoll: [0.008, parting, 0.008] as [number, number, number], depthProfile: xlLowerWallProfile(baseWallHeight) } : {}) }),
+      audioSocket: xl ? new THREE.ExtrudeGeometry(xlAudioOpening(0, 0), { depth: 0.18, bevelEnabled: false, curveSegments: 10 }) : null,
+      face: original ? dsDeckGeometry(baseThickness - lower) : buildFace({
+        ...base, t: baseThickness - lower, bevelBottom: parting, bevelTop: xl ? 0.085 : 0.044,
+        wallDraft: xl ? [0.012, 0.065, 0.012] : undefined,
+        topRoll: xl ? [0.086, 0.060, 0.090] : [0.052, 0.046, 0.052],
+        ellipticalRollCorners: dsi || xl,
+        bottomRoll: xl ? [parting, XL_PAN_REAR_INSET, parting] : undefined,
+        topRollMaterialIndex: xl ? 1 : undefined,
+        topRecesses: deckPockets,
+        sidewallSegments: 6, top: baseShape(innerBottom),
+      }),
+      outer: xl ? xlOuterLid(lidThickness - lip, outerTop) : original ? dsOuterLidGeometry(lidThickness - lip) : dsiOuterLid(lidThickness - lip, lidCentre, outerTop),
+      outerCollar: dsi ? dsiOuterCollar() : null,
+      inner: original ? dsInnerLidGeometry(lip) : xl ? xlInsidePlate(lip) : dsiInnerLidGeometry(lip, lidCentre, lidDepth),
+      xlEdgeInserts: xl ? [-1, 1].map(side => xlEdgeInsert(side, lidFace)) : [],
+      lidBezel: original ? dsLidBezelGeometry() : null,
+      lidBumpers: original ? DS_LID_BUMPERS.map(({ x, z }) =>
+        conformToFace(dsLidBumperGeometry(), lidFace, x, DS_TOP_LCD_Z - z)) : [],
+      lidGlass: original ? dsLidGlassGeometry() : null,
+      xlCoverGlass: xl ? xlCoverGlass() : null,
+      xlCameraSeat: xl ? xlCameraSeat(barrelRadius) : null,
+      xlMic: xl ? conformToFace(new THREE.RingGeometry(0, 0.073, 32, 4).rotateX(-Math.PI / 2), barrelFace) : null,
+      barrel: dsi ? dsiSweepBarrelEnds(dsiInnerBarrel(barrelRadius, barrelLength)) : xl ? xlHingeBarrel(barrelRadius, barrelLength, width * 0.046) : barrelGeometry(barrelRadius, barrelLength, 0.016, 0.016),
+      ledFlange: dsi ? dsiLedFlange(dsiLedSurface) : null,
+      ledKnuckle: xl ? xlHingeEnd(r, knobLength, [0, 1, 2].map(i => xlFirstLedX + knobX + i * xlLedSpacing))
+        : dsi ? dsiKnuckleSkirt(dsiIndicatorKnuckle(r, knobLength, -knobX), -knobX) : null,
+      knuckle: xl ? xlHingeEnd(r, knobLength) : dsi ? dsiKnuckleSkirt(dsiEndKnuckle(r, knobLength).rotateY(Math.PI), knobX) : barrelGeometry(r, knobLength, 0.032, 0.032),
+      pin: dsi ? dsiSweepBarrelEnds(dsiHingePin(r, barrelLength, hingeJoint)) : xl ? xlHingePin(r * 0.82, width - 0.32)
+        : new THREE.CylinderGeometry(r * 0.61, r * 0.61, width - 0.32, 22).rotateZ(Math.PI / 2),
+      dsShoulders: original ? [-1, 1].map(dsShoulderGeometry) : [],
+      shoulder: original ? null : xl ? profiledSlab({ w: width * 0.13, d: 0.72, t: baseThickness * 0.52,
+        rRear: 0.41, rFront: 0.07, bevelBottom: 0.12, bevelTop: 0.085,
+        bottomRoll: [0.17, 0.060, 0.12],
+      }) : profiledSlab({ w: 1.92, d: 0.64, t: baseThickness * 0.56, rRear: 0.17, rFront: 0.22, bevelBottom: 0.095, bevelTop: 0.12 }),
+      faceButtons: original ? FACE.map(([, dx, dz]) => dsActionCap(dx, dz))
+        : [xl ? buttonGeometry(faceRadius, 0.135, 0.010, 0.040,
+          { height: 0.078, inset: 0.018, bevel: 0.005, taper: 0.006 }) : buttonGeometry(faceRadius, 0.25, 0.032, 0.032)],
+      smallButtons: original ? [dsSmallCap(-1), dsSmallCap(1)] : [],
+      powerCap: original ? dsPowerCap() : buttonGeometry(xl ? XL_POWER_RADIUS : 0.217, 0.12, xl ? 0.005 : 0.009, xl ? 0.018 : 0.021),
+      dpadCap: original ? dsDpadCap() : xl ? xlPadCap(dpadSize) : dsiPadGeometry(dpadSize),
+      touchSurround: original ? dsTouchSurround() : null,
+      dsHingeSupport: original ? dsHingeSupport() : null,
+      knuckles: original ? DS_KNUCKLES.map(([a, b, covered, radius], i) => {
+        const endClearance = i === 2 ? 0.012 : 0;
+        return dsHingeKnuckleGeometry(radius, b - a - 2 * endClearance, covered);
+      }) : [],
+      hingeCovers: original ? DS_KNUCKLES.map(([a, b, covered]) => covered ? dsHingeCover(b - a) : null) : [],
+      knuckleFeet: original ? DS_KNUCKLES.map(([a, b, covered]) => covered ? profiledSlab({
+        w: b - a - 0.035, d: a > 0 ? 0.48 : 0.58, t: a > 0 ? 0.21 : halfLid,
+        rRear: 0.055, rFront: 0.055, bevelBottom: 0.025, bevelTop: 0.055,
+      }) : null) : [],
+      // The inner pin fills the splits without projecting past the molded knuckles.
+      dsAxle: original ? barrelGeometry(0.495, dsHingeRight - dsHingeLeft - 0.06, 0.06, 0.06).scale(1, 0.88, 0.98) : null,
+      hingeShelf: original ? profiledSlab({ w: DS_HINGE_POCKET_WIDTH + 0.06, d: 0.13, t: 0.045,
+        rRear: 0.018, rFront: 0.018, bevelBottom: 0.006, bevelTop: 0.009 }) : null,
+      hingeLand: original ? dsHingeReturn(dsLandRight - dsLandLeft) : null,
+      hingeFoot: xl ? xlHingeSaddle(knobX * 2 + knobLength, r, innerBottom, axleZ)
+        : dsi ? dsiSweepBarrelEnds(dsiHingeFoot(barrelLength, r)) : null,
+      endFoot: dsi ? dsiSweepBarrelEnds(dsiHingeFoot(knobLength - 0.10, r, true), dsiFootX) : null,
+      barrelLand: dsi ? dsiSweepBarrelEnds(dsiHingeLand(barrelLength, barrelRadius)) : null,
+      capLand: dsi ? dsiSweepBarrelEnds(dsiHingeLand(knobLength - DSI_TIP_CLEARANCE, r, true), dsiSupportX) : null,
+      smallRound: xl ? buttonGeometry(XL_SMALL_RADIUS, 0.106, 0.026, 0.022)
+        : buttonGeometry(0.21, 0.22, dsi ? 0.015 : 0.012, dsi ? 0.022 : 0.023),
     };
-  }, [actionZ, barrelLength, baseCentre, baseThickness, bottomScreenZ, depth, dpadSize, dpadZ, dsPlateCentre, faceSide, faceSpacing, innerBottom, innerTop, knobLength,
-    lidCentre, lidDepth, lidThickness, lidWidth, lip, lower, original, outerBottom, outerTop, ovalZ, r, screenWidth, smallX, smallZ, sx, sz, width, xl]);
+  }, [actionZ, axleZ, barrelFace, barrelLength, barrelRadius, baseCentre, baseThickness, baseWallHeight, bottomSupportZ, depth, dsi, dsiFootX, dsiSupportX, dpadSize, faceSide, faceSpacing, halfLid, hingeJoint, innerBottom, innerTop, knobLength, knobX,
+    lidCentre, lidDepth, lidFace, lidThickness, lip, lower, original, outerTop, r, smallX, smallZ, smallSpacing, socketX, screenWidth, dpadX, dpadZ, powerX, powerZ, width, xl, xlFirstLedX, xlLedSpacing]);
 
-  const bottomSeat = useMemo(() => screenSeat(innerBottom, screenWidth + (original ? 0.26 : 0.44 * sx),
-    screenWidth * 0.75 + (original ? 0.26 : 1.0 * sz), 0.14, 0, bottomSupportZ), [innerBottom, screenWidth, original, sx, sz, bottomSupportZ]);
-  const topSeat = useMemo(() => original ? null : screenSeat(lidFace, screenWidth + 0.44 * sx, screenWidth * 0.75 + 0.44 * sz, 0.14, 0, 0),
-    [original, lidFace, screenWidth, sx, sz]);
+  const bottomSeat = useMemo(() => dsi ? dsiTouchSeat(innerBottom, screenWidth, bottomSupportZ) : null, [innerBottom, screenWidth, dsi, bottomSupportZ]);
 
   useEffect(() => () => Object.values(geo).flat().forEach((g) => g?.dispose()), [geo]);
-  useEffect(() => () => bottomSeat.geometry.dispose(), [bottomSeat]);
-  useEffect(() => () => topSeat?.geometry.dispose(), [topSeat]);
+  useEffect(() => () => bottomSeat?.geometry.dispose(), [bottomSeat]);
 
   useFrame(() => {
     if (lid.current) lid.current.rotation.x = -maxAngle * Math.min(p.lid.current, 1);
@@ -230,7 +411,7 @@ function Handheld(p: ConsoleModelProps & { dims: ClamshellDimensions; original?:
     e.stopPropagation();
     const start = p.lid.current;
     const point = lid.current.worldToLocal(e.point.clone());
-    const world = root.current.matrixWorld.clone();
+    const world = root.current.matrixWorld.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, axleZ));
     const pointAt = (v: number) => point.clone().applyAxisAngle(X_AXIS, -maxAngle * v).applyMatrix4(world);
     let value = start;
     let dragging = false;
@@ -250,82 +431,83 @@ function Handheld(p: ConsoleModelProps & { dims: ClamshellDimensions; original?:
     });
   };
 
-  const powerZ = original ? 1.02 : 5.8 * sz;
-  const powerX = original ? -faceSide : -4.38 * sx;
   const legend = luminance(inner) > 0.35 ? "#56555b" : "#acaaac";
   const angleLoss = original ? 0.65 : xl ? 0.12 : 0.55;
+  const bumperMaterial = mats.lidBumper;
   const screen = {
     backlight: p.backlight, width: screenWidth, height: screenWidth * 0.75, angleLoss,
-    border: original ? 0.13 : 0.08, frame: mats.bezel, glass: mats.glass,
+    border: original ? DS_CONTROLS.screenBorder : 0.08, frame: mats.bezel, glass: mats.glass,
   };
-  const deck = original ? DS_DECK : 0;
 
   return (
     <group ref={root} name={original ? "Original DS" : xl ? "DSi XL" : "DSi"}>
-      <mesh geometry={geo.base} material={mats.base} position={[0, baseTop - baseThickness + lower / 2, baseCentre]} castShadow receiveShadow />
-      <mesh geometry={geo.face} material={mats.face} position={[0, baseTop - (baseThickness - lower) / 2, baseCentre]} castShadow receiveShadow />
-      {original && DS_PLATES.map(([x], i) => (
-        <mesh key={x} geometry={geo.plates[i]} material={mats.face} position={[x, baseTop + deck - 0.06, dsPlateCentre]} castShadow receiveShadow />
-      ))}
-      <group position={[0, baseTop + deck, 0]}>
-        {geo.chin && (
-          <mesh geometry={geo.chin} material={mats.chin} position={[0, 0.003, bottomScreenZ]} raycast={NO_RAYCAST} receiveShadow />
+      {geo.base ? <mesh geometry={geo.base} material={mats.base} position={[0, baseTop - baseThickness + lower - baseWallHeight / 2, baseCentre + (xl ? XL_PAN_REAR_INSET / 2 : 0)]} castShadow receiveShadow />
+        : <OriginalDSUnderside thickness={lower} color={mats.base.color} position={[0, baseTop - baseThickness, baseCentre]} />}
+      {dsi && <DsiUnderside base={mats.base} y={baseTop - baseThickness} />}
+      {xl && <DsiXLUnderside shell={shell} inner={inner} y={baseTop - baseThickness} />}
+      <mesh geometry={geo.face} material={mats.deck && mats.deckFloor && mats.deckSeam && mats.deckLip
+        ? [mats.deck, mats.dark, mats.deckFloor, mats.deckSeam, mats.deckLip] : xl ? [mats.face, mats.xlDeckEdge!, mats.digitizerEdge!, mats.dark] : dsi ? [mats.dsiDeck!, mats.dark, mats.chin] : mats.face}
+        position={[0, baseTop - (baseThickness - lower) / 2, baseCentre]} castShadow receiveShadow />
+      <group position={[0, baseTop, 0]}>
+        {bottomSeat && (
+          <mesh geometry={bottomSeat.geometry} material={mats.touchInsert ? [mats.dsiDeck!, mats.chin, mats.touchInsert] : [mats.face, mats.digitizerEdge ?? mats.chin]} position={[0, bottomSeat.supportY, bottomSupportZ]} castShadow receiveShadow />
         )}
-        <mesh geometry={bottomSeat.geometry} material={original ? mats.bezel : mats.face} position={[0, bottomSeat.supportY, bottomSupportZ]} castShadow receiveShadow />
-        {geo.baseHingeSeam && (
-          <mesh geometry={geo.baseHingeSeam} position={[0, 0.004, r + 0.03]} material={mats.dark} raycast={NO_RAYCAST} />
-        )}
-        {geo.well && <mesh geometry={geo.well} material={mats.dark} position={[-faceSide, -0.012, dpadZ]} raycast={NO_RAYCAST} />}
-        <group position={[0, bottomSeat.screenY, bottomScreenZ]}>
-          <ScreenAssembly texture={p.bottomTexture} meshRef={p.bottomScreenRef} {...screen} />
+        {geo.hingeFoot && <mesh geometry={geo.hingeFoot} material={mats.xlHingeEndMaterial ?? mats.face} position={[0, xl ? 0 : innerBottom(0, 0), axleZ]} castShadow receiveShadow />}
+        {geo.endFoot && [-dsiFootX, dsiFootX].map(x => <mesh key={x} geometry={geo.endFoot!} material={mats.face}
+          scale-x={Math.sign(x)} position={[x, innerBottom(x, axleZ), axleZ]} castShadow receiveShadow />)}
+        {geo.touchSurround && <mesh geometry={geo.touchSurround} material={mats.deckFloor!} raycast={NO_RAYCAST}
+          position={[DS_CONTROLS.screenX, innerBottom(DS_CONTROLS.screenX, bottomSupportZ), bottomSupportZ]} receiveShadow />}
+        <group position={[original ? DS_CONTROLS.screenX : 0, bottomSeat?.screenY ?? (xl ? XL_TOUCH_Y : DS_TOUCH_Y), dsi ? bottomSupportZ + DSI_TOUCH_OFFSET : bottomSupportZ]}>
+          <ScreenAssembly texture={p.bottomTexture} meshRef={p.bottomScreenRef} {...screen}
+            width={original ? DS_TOUCH_WIDTH : screen.width} height={original ? DS_TOUCH_HEIGHT : screen.height}
+            activeArea={original ? DS_TOUCH_ACTIVE_AREA : undefined}
+            frame={original ? mats.dark : xl ? mats.digitizerEdge! : mats.touchBorder ?? screen.frame} glass={mats.touchGlass ?? screen.glass}
+            glassOverhang={original ? -DS_CONTROLS.screenBorder : 0} verticalBorder={xl ? XL_DIGITIZER_MARGIN.z : dsi ? DSI_TOUCH_VERTICAL_BORDER : undefined}
+            border={original ? screen.border : xl ? XL_DIGITIZER_MARGIN.x : 0.091} frameRadius={original ? 0.084 : xl ? 0.065 : 0.045} />
         </group>
-        <DPad material={mats.buttons} held={p.held} onButton={p.onButton} onGrab={p.onGrab} position={[-faceSide, innerBottom(-faceSide, dpadZ) - 0.068, dpadZ]} size={dpadSize} />
+        <DPad material={mats.dpad ?? mats.buttons} held={p.held} onButton={p.onButton} onGrab={p.onGrab}
+          position={[dpadX, innerBottom(dpadX, dpadZ) - (original ? 0.158 : dsi ? 0.116 : 0.034), dpadZ]} size={dpadSize} geometry={geo.dpadCap ?? undefined} />
         {FACE.map(([id, dx, dz], i) => {
-          const x = faceSide + dx * faceSpacing;
+          const x = original ? dsActionX(dx) : faceSide + dx * faceSpacing;
           const z = actionZ + dz * faceSpacing;
           return (
             <group key={id}>
-              <mesh geometry={geo.rings[i]} material={mats.dark} position={[x, 0.006, z]} raycast={NO_RAYCAST} />
-              <FaceButton id={id} position={[x, innerBottom(x, z) - 0.155, z]} geometry={geo.faceButton} material={mats.letters[id]} held={p.held.has(id)} press={press} />
+              <FaceButton id={id} position={[x, innerBottom(x, z) - (original ? 0.207 : dsi ? 0.15 : 0.077), z]} geometry={geo.faceButtons[original ? i : 0]} material={mats.letters[id]} held={p.held.has(id)} press={press} />
             </group>
           );
         })}
         {/* Original: SELECT then START side by side above X. DSi family: START over SELECT below the buttons. */}
         {(original ? (["SELECT", "START"] as const) : (["START", "SELECT"] as const)).map((id, i) => {
-          const x = original ? smallX + (i - 0.5) * 1.15 : smallX;
-          const z = original ? smallZ : smallZ + i * 0.76 * sz;
-          return original ? (
-            <FaceButton key={id} id={id} position={[x, innerBottom(x, z) - 0.043, z]} geometry={geo.smallButton} material={mats.buttons} held={p.held.has(id)} press={press} travel={0.055} />
+          const x = original ? smallX + (i - 0.5) * DS_CONTROLS.smallSpacing : smallX;
+          const z = original ? smallZ : smallZ + i * smallSpacing;
+          return mats.smallLetters ? (
+            <FaceButton key={id} id={id} position={[x, innerBottom(x, z) - 0.094, z]} geometry={geo.smallButtons[i]} material={mats.smallLetters[id]} held={p.held.has(id)} press={press} travel={0.055} />
           ) : (
             // DSi: small round buttons, labels printed to their right
             <group key={id}>
-              <mesh geometry={geo.smallRings[i]} material={mats.dark} position={[x, 0.004, z]} raycast={NO_RAYCAST} />
-              <FaceButton id={id} position={[x, innerBottom(x, z) - 0.12, z]} geometry={geo.smallRound} material={mats.buttons} held={p.held.has(id)} press={press} travel={0.05} />
-              <FacePrint text={id} position={[x + 0.3 * sx + 0.37, 0.009, z]} color={legend} width={0.73} surface={innerBottom} />
+              <FaceButton id={id} position={[x, innerBottom(x, z) - (dsi ? 0.135 : 0.066), z]} geometry={geo.smallRound} material={mats.buttons} held={p.held.has(id)} press={press} travel={0.05} />
+              <FacePrint text={id} position={[x + (dsi ? (id === "START" ? 0.646 : 0.711) : (id === "START" ? 0.73 : 0.80)), 0.009, z]} color={legend} width={dsi ? 1.44 : 1.57} height={dsi ? 0.38 : 0.40} weight={dsi ? 450 : 400} surface={innerBottom} />
             </group>
           );
         })}
-        <FacePower position={[powerX, innerBottom(powerX, powerZ) + 0.006, powerZ]} kind={original ? "wide" : "round"} material={mats.buttons} controls={p} />
-        {!original && <FacePrint text="POWER" position={[powerX - 0.4 * sx - 0.39, 0.009, powerZ]} color={legend} width={0.77} surface={innerBottom} />}
+        <FacePower position={[powerX, innerBottom(powerX, powerZ) + (original ? -0.108 : xl ? -0.077 : -0.052), powerZ]}
+          kind={original ? "wide" : "round"} material={mats.powerLetter ?? mats.buttons} controls={p} engravedCap={geo.powerCap ?? undefined} />
+        {!original && <FacePrint text="POWER" position={[powerX - (dsi ? 0.75 : 1.00), 0.009, powerZ]} color={legend} width={dsi ? 1.53 : 1.68} height={dsi ? 0.38 : 0.40} weight={dsi ? 450 : 400} surface={innerBottom} />}
+        {original && (
+          <Indicators position={[DS_CONTROLS.ledX, -0.037, DS_CONTROLS.frontZ]} original powered={p.powered}
+            asleep={p.asleep} wireless={p.wireless} surface={innerBottom} recessedSpacing={DS_CONTROLS.ledSpacing} />
+        )}
       </group>
-      {geo.mic && (
-        // The front strip below the plates: microphone ("MIC.") left, the two LED slits right.
-        <group position={[0, baseTop, 0]}>
-          <mesh geometry={geo.mic} position={[-3.2, 0.006, 7.28]} material={mats.dark} raycast={NO_RAYCAST} />
-          <FacePrint text="MIC." position={[-2.9, 0.007, 7.31]} color={legend} width={0.42} height={0.17} surface={innerBottom} />
-          <Indicators position={[2.9, 0.004, 7.28]} original powered={p.powered} asleep={p.asleep} wireless={p.wireless} surface={innerBottom} />
-        </group>
-      )}
 
       {original ? (
         <>
-          <FrontVolumeSlider position={[-width / 2 + 2.10, sideY + 0.12, front]} material={mats.buttons} controls={p} />
-          <Port position={[0, sideY + 0.14, front]} width={6.0} height={0.38} />
+          <FrontVolumeSlider position={[-width / 2 + 2.10, sideY + 0.12, front - 0.13]} material={mats.buttons} controls={p} />
         </>
       ) : (
         <>
-          <SideVolumeButtons position={[-width / 2, sideY + 0.035, 2.01]} material={mats.buttons} controls={p} />
-          <group position={[width / 2, sideY, front - 2.44]} rotation={[0, Math.PI / 2, 0]}>
+          <SideVolumeButtons position={[-width / 2 + (xl ? 0.006 : 0), sideY + 0.035, dsi ? 1.66 : 2.01]} material={mats.buttons} controls={p}
+            lowProfile projection={xl ? 0.016 : 0.033} spacing={xl ? 0.865 : 0.766} />
+          <group position={[width / 2 - (xl ? 0.008 : 0.013), sideY, xl ? depth * 0.325 - r : DSI_FLAP_CENTER_Z]} scale-z={xl ? 0.38 : 0.53} rotation={[0, Math.PI / 2, 0]}>
             <Port position={[0, 0, 0]} width={2.65} height={0.38} />
             <mesh position={[0.07, 0, 0.026]} material={mats.hinge} raycast={NO_RAYCAST}>
               <boxGeometry args={[2.32, 0.27, 0.047]} />
@@ -336,79 +518,139 @@ function Handheld(p: ConsoleModelProps & { dims: ClamshellDimensions; original?:
           </group>
         </>
       )}
-      <mesh position={[original ? 4.74 : 0, sideY + 0.075, front + 0.006]} material={mats.dark} raycast={NO_RAYCAST}>
+      {geo.audioSocket ? (
+        <group position={[socketX, baseTop - baseThickness + socketHeight, front]}>
+          <mesh geometry={geo.audioSocket} position-z={-0.18} raycast={NO_RAYCAST}>
+            <meshStandardMaterial color="#201b1e" roughness={0.69} side={THREE.BackSide} />
+          </mesh>
+          <mesh position={[0.37, 0, -0.15]} material={mats.dark} raycast={NO_RAYCAST}>
+            <circleGeometry args={[0.150, 48]} />
+          </mesh>
+          {[-0.415, -0.24].map(x => <mesh key={x} position={[x, 0.081, -0.112]} rotation-x={0.33} raycast={NO_RAYCAST}>
+            <boxGeometry args={[0.056, 0.061, 0.086]} />
+            <meshStandardMaterial color="#81613a" roughness={0.55} metalness={0.42} />
+          </mesh>)}
+        </group>
+      ) : <mesh position={[original ? 4.74 : 0, sideY + 0.075, front + 0.006]} material={mats.dark} raycast={NO_RAYCAST}>
         <circleGeometry args={[0.168, 24]} />
-      </mesh>
+      </mesh>}
       {original && (
         <mesh position={[4.18, sideY + 0.075, front + 0.006]} material={mats.dark} raycast={NO_RAYCAST}>
           <planeGeometry args={[0.24, 0.2]} />
         </mesh>
       )}
-      <group rotation={[0, Math.PI, 0]} position={[0, sideY, -r]}>
-        <Port position={[0, 0.09, 0]} width={3.9} height={0.25} />
+      <group rotation={[0, Math.PI, 0]} position={[0, sideY - (xl ? 0.075 : 0), -r + (xl ? XL_PAN_REAR_INSET + 0.025 : 0)]}>
+        {!original && <Port position={[0, 0.09, 0]} width={3.9} height={0.25} />}
         <Port position={[2.88, 0.11, 0]} width={0.86} height={0.31} />
       </group>
       {(["L", "R"] as const).map((id, i) => (
-        <ShoulderButton key={id} id={id} position={[(i * 2 - 1) * (width / 2 - 1.43), sideY, -r + 0.27]} depth={0.64}
-          geometry={geo.shoulder} material={original ? mats.base : mats.hinge} held={p.held.has(id)} press={press} />
+        <ShoulderButton key={id} id={id} position={[(i * 2 - 1) * (original ? DS_SHOULDER_X : width / 2 - (xl ? width * 0.065 : 0.99)),
+          sideY - baseThickness * (original ? 0.055 : xl ? 0.10 : 0), original ? DS_SHOULDER_Z : -r + (xl ? 0.36 : 0.165)]} depth={original ? 1.11 : xl ? 0.72 : 0.64}
+          geometry={original ? geo.dsShoulders[i] : geo.shoulder!} material={original ? mats.base : mats.xlShoulder ?? mats.hinge} held={p.held.has(id)} press={press} />
       ))}
 
-      {original ? DS_KNUCKLES.map(([a, b, owner], i) => owner === "base" && (
-        <group key={a} position={[(a + b) / 2, 0, 0]}>
-          <mesh geometry={geo.knuckles[i]} material={mats.face} castShadow receiveShadow />
-          {/* the knuckle's foot on the base */}
-          <mesh position={[0, baseTop / 2, -0.26]} material={mats.face} castShadow receiveShadow>
-            <boxGeometry args={[b - a - 0.04, -baseTop, 0.52]} />
-          </mesh>
-        </group>
-      )) : (
+      {original ? (
         <>
-          <mesh geometry={geo.pin} material={mats.dark} raycast={NO_RAYCAST} />
-          {[-knobX, knobX].map((x) => (
-            <mesh key={x} geometry={geo.knuckle} material={mats.face} position={[x, 0, 0]} castShadow receiveShadow />
+          {geo.dsHingeSupport && [-2.94, 2.97].map(x => (
+            <mesh key={x} geometry={geo.dsHingeSupport!} material={mats.face}
+              position={[x, innerBottom(x, 0), 0]} castShadow receiveShadow />
+          ))}
+          {geo.dsAxle && <mesh geometry={geo.dsAxle} material={mats.dark} position={[(dsHingeLeft + dsHingeRight) / 2, 0, 0]} raycast={NO_RAYCAST} />}
+          {/* The axle carries three exposed sleeves. The other two sit beneath the rotating lid skin. */}
+          {DS_KNUCKLES.map(([a, b, covered], i) => (
+            <group key={a} position={[(a + b) / 2, 0, 0]}>
+              <mesh geometry={geo.knuckles[i]} material={covered ? mats.face : mats.lidFace!} onPointerDown={covered ? undefined : dragLid} castShadow receiveShadow />
+              {covered && <mesh geometry={geo.knuckleFeet[i] ?? undefined} position={[0, a > 0 ? baseTop + 0.085 : baseTop / 2 - 0.035, a > 0 ? 0.075 : -0.26]}
+                material={mats.face} castShadow receiveShadow />}
+            </group>
           ))}
         </>
-      )}
-      {!original && (
-        <Indicators position={[-width / 2 + 0.55 * sx, Math.sin(0.45) * r, Math.cos(0.45) * r]} original={false} powered={p.powered} asleep={p.asleep} wireless={p.wireless} />
+      ) : (
+        <group position-z={axleZ}>
+          <mesh geometry={geo.pin} material={mats.dark} raycast={NO_RAYCAST} />
+          {[-knobX, knobX].map((x) => (
+            <mesh key={x} geometry={x < 0 && geo.ledKnuckle ? geo.ledKnuckle : geo.knuckle} material={mats.xlHingeEndMaterial ?? mats.face} position={[x, 0, 0]} scale-x={xl && x > 0 ? -1 : 1} castShadow receiveShadow />
+          ))}
+          {geo.ledFlange && [0, 1, 2].map(i => <mesh key={i} geometry={geo.ledFlange!} material={mats.chin}
+            position={[DSI_LED.firstX + i * DSI_LED.spacing, 0, DSI_LED.z]} raycast={NO_RAYCAST} />)}
+          <Indicators barrelRadius={r} barrelLensInset={dsi ? DSI_LED.inset : XL_LED.inset}
+            diffusedLens={dsi} barrelSurface={dsi ? dsiLedSurface : undefined} barrelLensSegments={dsi ? 64 : undefined}
+            barrelSpacing={xl ? xlLedSpacing : DSI_LED.spacing} barrelScale={xl ? XL_LED.scale : DSI_LED.scale} barrelWidthScale={xl ? XL_LED.widthScale : DSI_LED.widthScale}
+            position={dsi ? [DSI_LED.firstX, 0, DSI_LED.z] : [xlFirstLedX, 0, XL_LED.z]}
+            original={false} powered={p.powered} asleep={p.asleep} wireless={p.wireless} />
+        </group>
       )}
 
-      <group ref={lid} name="Console lid" userData={{ maxOpenAngle: maxAngle }} rotation={[-maxAngle * p.lid.current, 0, 0]} onPointerDown={dragLid}>
-        <mesh geometry={geo.outer} material={mats.outer} position={[0, lip / 2, lidCentre]} castShadow receiveShadow />
-        <mesh geometry={geo.inner} material={mats.face} position={[0, -halfLid + lip / 2, lidCentre]} castShadow receiveShadow />
+      <group ref={lid} position-z={axleZ} name="Console lid" userData={{ maxOpenAngle: maxAngle }} rotation={[-maxAngle * p.lid.current, 0, 0]} onPointerDown={dragLid}>
+        {geo.outerCollar && [-DSI_OUTER_COLLAR_X, DSI_OUTER_COLLAR_X].map(x => <mesh key={x} position-x={x} scale-x={Math.sign(x)} geometry={geo.outerCollar!} material={mats.outer} castShadow receiveShadow />)}
+        <mesh geometry={geo.outer} material={!original ? [mats.outer, mats.cameraWindow!, mats.cameraOptic!, mats.cameraIndicator!, mats.dark, ...(mats.xlOuterFrame ? [mats.xlOuterFrame] : [])] : mats.lidSeam ? [mats.outer, mats.lidSeam, mats.chin] : mats.outer} position={[0, lip / 2, lidCentre - axleZ]} castShadow receiveShadow />
+        <mesh geometry={geo.inner} material={mats.lidFace && mats.lidSeam && mats.lidBezelLip
+          ? [mats.lidFace, mats.lidSeam, mats.dark, mats.lidBezelLip]
+          : dsi ? [mats.face, mats.chin, mats.lidInsert!, mats.dark, mats.speakerLip!] : xl ? [mats.xlFacePlate!, mats.xlDeckEdge!, mats.dark, mats.touchBorder!, mats.face, mats.digitizerEdge!] : mats.face}
+          position={[0, -halfLid + lip / 2, lidCentre - axleZ]} castShadow receiveShadow />
         {original ? (
-          DS_KNUCKLES.map(([a, b, owner], i) => owner === "lid" && (
-            <mesh key={a} geometry={geo.knuckles[i]} material={mats.face} position={[(a + b) / 2, 0, 0]} castShadow receiveShadow />
+          DS_KNUCKLES.map(([a, b, covered], i) => covered && (
+            <mesh key={a} geometry={geo.hingeCovers[i]!} position={[(a + b) / 2, 0, 0]}
+              material={mats.lidFace!} castShadow receiveShadow />
           ))
         ) : (
-          <mesh geometry={geo.barrel} material={mats.face} castShadow receiveShadow />
+          <mesh geometry={geo.barrel} material={mats.xlBarrel ?? mats.dsiBarrel ?? mats.face} castShadow receiveShadow />
         )}
-        {geo.oval && (
-          // the oval finger recess at the front of the closed lid
-          <mesh geometry={geo.oval} position={[0, halfLid + 0.004, ovalZ]} material={mats.chin} raycast={NO_RAYCAST} />
-        )}
-        <group position={[0, -halfLid, topScreenZ]} rotation={[Math.PI, 0, 0]}>
-          {topSeat && <mesh geometry={topSeat.geometry} material={mats.face} position={[0, topSeat.supportY, 0]} castShadow receiveShadow />}
-          <group position={[0, topSeat?.screenY ?? lidFace(0, 0) + 0.004, 0]}>
-            <ScreenAssembly texture={p.topTexture} {...screen} border={original ? 0.68 : screen.border} frame={original ? mats.dark : screen.frame} />
-          </group>
-          <Speakers x={original ? 5.45 : 5.1 * sx} z={topScreenZ - (original ? 2.5 : 1.9 * sz)} perforated={original} surface={lidFace} />
-          {[-1, 1].flatMap((side) => (original ? [7.3, 1.17] : [6.5 * sz, 0.67 * sz]).map((z) => [side * (original ? 4.75 : 5.1 * sx), topScreenZ - z])).map(([x, z]) => (
-            // the four small square rubber bumpers
-            <mesh key={`${x},${z}`} position={[x, lidFace(x, z) + 0.016, z]} raycast={NO_RAYCAST}>
-              <boxGeometry args={[0.3, 0.048, 0.3]} />
-              {original ? <meshStandardMaterial color="#d8d8d2" roughness={0.6} transparent opacity={0.85} /> : <primitive object={mats.recess} attach="material" />}
-            </mesh>
-          ))}
+        {geo.barrelLand && <mesh geometry={geo.barrelLand} material={mats.face} castShadow receiveShadow />}
+        {geo.capLand && [-dsiSupportX, dsiSupportX].map(x => <mesh key={x} position-x={x} scale-x={Math.sign(x)} geometry={geo.capLand!} material={mats.face} castShadow receiveShadow />)}
+        {geo.hingeShelf && <mesh geometry={geo.hingeShelf} material={mats.dark}
+          position={[0, 0.24, 0.58]} castShadow receiveShadow />}
+        {geo.hingeLand && <mesh geometry={geo.hingeLand} material={mats.lidFace!}
+          position-x={(dsLandLeft + dsLandRight) / 2} castShadow receiveShadow />}
+        <group position={[0, -halfLid, lidScreenZ - axleZ]} rotation={[Math.PI, 0, 0]}>
+          {original ? (
+            <>
+              <mesh geometry={geo.lidBezel!} material={mats.lidBezel!}
+                position={[DS_TOP_LCD_X, lidFace(DS_TOP_LCD_X, 0) + DS_TOP_BEZEL_Y, 0]} castShadow />
+              <group position={[DS_TOP_LCD_X, lidFace(DS_TOP_LCD_X, 0) + DS_TOP_LCD_Y, 0]}>
+                <mesh geometry={geo.lidGlass!} material={mats.lidLcdBorder!} position-y={-0.003} raycast={NO_RAYCAST} />
+                <ScreenMesh texture={p.topTexture} backlight={screen.backlight} width={DS_TOP_VISIBLE_WIDTH} height={DS_TOP_VISIBLE_HEIGHT} angleLoss={screen.angleLoss} />
+                <mesh geometry={geo.lidGlass ?? undefined} material={mats.lidGlass ?? mats.glass} position={[0, 0.006, 0]} raycast={NO_RAYCAST} renderOrder={2} />
+              </group>
+              {bumperMaterial && DS_LID_BUMPERS.map(({ x, z }, i) => (
+                <mesh key={x} geometry={geo.lidBumpers[i]} material={bumperMaterial}
+                  position={[x, 0, lidScreenZ - z]} raycast={NO_RAYCAST} receiveShadow />
+              ))}
+            </>
+          ) : xl ? (
+            <>
+              <group position={[0, lidFace(0, 0) - XL_LCD_DROP + 0.012, 0]}>
+                <ScreenMesh texture={p.topTexture} {...screen} />
+                <mesh geometry={geo.xlCoverGlass!} material={mats.touchGlass!} position-y={0.006} raycast={NO_RAYCAST} renderOrder={2} />
+              </group>
+              {geo.xlEdgeInserts.map((geometry, i) => <mesh key={i} geometry={geometry}
+                material={[mats.face, mats.xlDeckEdge!]} raycast={NO_RAYCAST} />)}
+              <DsiIndicatorSymbols position={[-width / 2 + 0.915, 0.006, lidScreenZ - 0.940]}
+                width={1.14} height={0.405} symbolScale={1.19} xlPlug surface={lidFace} color={legend} />
+            </>
+          ) : (
+            <>
+              <DsiIndicatorSymbols position={[DSI_LED.firstX + DSI_LED.spacing, 0.005, lidScreenZ - 0.768]}
+                width={3 * DSI_LED.spacing} height={0.335} symbolScale={1.28} surface={lidFace} color={luminance(inner) > 0.35 ? legend : "#c8c7c5"} />
+              <group position={[0, lidFace(0, 0) + DSI_LCD_Y, 0]}>
+                <ScreenAssembly texture={p.topTexture} {...screen} frame={mats.touchBorder ?? mats.dark} glass={mats.touchGlass ?? mats.glass}
+                  border={DSI_LCD_BORDER} verticalBorder={DSI_LCD_VERTICAL_BORDER} frameRadius={0.037} glassOverhang={-0.005} />
+              </group>
+            </>
+          )}
         </group>
         {original ? null : (
           <>
-            <Lens position={[0, -r * 0.92, r * 0.39]} rotation={[Math.PI - 0.37, 0, 0]} radius={xl ? 0.20 : 0.18} />
-            <mesh position={[0.42, -r * 0.94, r * 0.39]} rotation={[Math.PI / 2 - 0.37, 0, 0]} material={mats.dark} raycast={NO_RAYCAST}>
-              <circleGeometry args={[0.046, 16]} />
-            </mesh>
-            {/* outer camera: right side of the lid, near its front edge (DSi manual, back view) */}
-            <Lens position={[4.97 * sx, halfLid + outerTop(4.97 * sx, front - 1.4 * sz), front - 1.4 * sz]} radius={xl ? 0.30 : 0.27} outer flush />
+            <group rotation={[xl ? XL_CAMERA_ANGLE : DSI_CAMERA_ANGLE, 0, 0]}>
+              <group scale-z={dsi ? DSI_CAMERA.heightScale : 1}>
+                {geo.xlCameraSeat && <mesh geometry={geo.xlCameraSeat} material={[mats.dark, mats.face]} raycast={NO_RAYCAST} />}
+                <DsiHingeCamera flatFloor={xl ? xlCameraFloor(barrelRadius) : dsiLensFloor(barrelRadius)} subduedIris={dsi} radius={barrelRadius} material={mats.face} glassRadius={xl ? XL_CAMERA_LENS : DSI_CAMERA.lens} />
+              </group>
+              {geo.xlMic ? <mesh position={[width * 0.046, -0.014, 0]} geometry={geo.xlMic} material={mats.dark} raycast={NO_RAYCAST} /> :
+                <mesh position={[DSI_MIC_X, dsiMicFloor(barrelRadius), 0]} rotation={[-Math.PI / 2, 0, 0]} material={mats.dark} raycast={NO_RAYCAST}>
+                  <circleGeometry args={[0.06, 32]} />
+                </mesh>}
+            </group>
           </>
         )}
       </group>
@@ -423,28 +665,4 @@ function Port({ position, width, height }: { position: [number, number, number];
       <meshStandardMaterial color="#171719" roughness={0.76} />
     </mesh>
   );
-}
-
-/** The original's sloped screen surround: narrow at the top, a wide chin toward the front. */
-function screenChin(w: number, h: number, front: number) {
-  const shape = new THREE.Shape();
-  // Shape +Y becomes -Z (toward the hinge) once laid flat, so the chin is at -Y.
-  const top = h / 2 + 0.18;
-  const bottom = -front;
-  shape.moveTo(-w / 2 - 0.22, top);
-  shape.lineTo(w / 2 + 0.22, top);
-  shape.lineTo(w / 2 + 0.62, bottom);
-  shape.lineTo(-w / 2 - 0.62, bottom);
-  shape.closePath();
-  const hole = new THREE.Path();
-  hole.moveTo(-w / 2 - 0.1, -h / 2 - 0.1);
-  hole.lineTo(-w / 2 - 0.1, h / 2 + 0.1);
-  hole.lineTo(w / 2 + 0.1, h / 2 + 0.1);
-  hole.lineTo(w / 2 + 0.1, -h / 2 - 0.1);
-  hole.closePath();
-  shape.holes.push(hole);
-  const geometry = new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2);
-  const tessellated = new TessellateModifier(0.23, 10).modify(geometry);
-  geometry.dispose();
-  return tessellated;
 }
