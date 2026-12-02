@@ -37,6 +37,8 @@ const MIME: Record<string, string> = {
   ".mp3": "audio/mpeg",
   ".wav": "audio/wav",
   ".webmanifest": "application/manifest+json",
+  // Emulator cores (client/public/cores): streaming compilation needs this type.
+  ".wasm": "application/wasm",
 };
 
 const PRECOMPRESSED = [

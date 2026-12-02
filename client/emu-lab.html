@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- DEV ONLY: emulator lab. Served by `npm run dev` at /emu-lab.html; not a
+     production build input (vite.config.ts builds index.html only). -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Emulator lab</title>
+    <style>
+      :root { color-scheme: light dark; font: 14px/1.4 system-ui, sans-serif; }
+      body { margin: 16px; background: Canvas; color: CanvasText; }
+      .screens { display: flex; flex-direction: column; gap: 6px; width: max-content; }
+      .screens canvas { width: 512px; height: 384px; image-rendering: pixelated; background: #000; touch-action: none; }
+      .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+      #stats { font: 12px ui-monospace, monospace; white-space: pre; }
+      @media (max-width: 560px) { .screens canvas { width: calc(100vw - 32px); height: auto; } }
+    </style>
+  </head>
+  <body>
+    <h1>Emulator lab <small>(dev only)</small></h1>
+    <div class="row">
+      <label>Core <select id="core"></select></label>
+      <label>Mode <select id="mode"><option>worker</option><option>main</option></select></label>
+      <label>ROM <input id="rom" type="file" accept=".nds,.srl,.dsi" /></label>
+      <span id="fixtures"></span>
+    </div>
+    <div class="row">
+      <label>BIOS9 <input id="bios9" type="file" /></label>
+      <label>BIOS7 <input id="bios7" type="file" /></label>
+      <label>Firmware <input id="fw" type="file" /></label>
+      <button id="pause">Pause</button>
+      <button id="save">Download save</button>
+    </div>
+    <div class="screens" id="screens"></div>
+    <p>Keys: arrows = D-pad, X = A, Z = B, S = X, A = Y, Q = L, W = R, Enter = Start, Right Shift = Select. Click/touch the bottom screen.</p>
+    <div id="stats"></div>
+    <script type="module" src="/src/emu/lab/lab.ts"></script>
+  </body>
+</html>

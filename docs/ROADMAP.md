@@ -18,11 +18,11 @@ Hard boundaries (apply to every milestone):
 - Test fixtures are our own or permissively licensed homebrew, and never part of the production library or served assets.
 
 ### Milestone 1 — Emulator feasibility
-- [ ] Survey current upstream: melonDS, DeSmuME, EmulatorJS cores, other WASM ports (desmume-wasm, NooDS…); DraStic techniques (public sources only)
-- [ ] Our own homebrew test ROMs (dual-screen patterns, input echo, touch, audio, saves, 3D load), built reproducibly
-- [ ] Reusable benchmark harness; ≥2 cores under identical workloads (speed vs hardware, fps, frame-time percentiles, audio underruns, input latency, memory, init/load time, main-thread blocking, save round-trip)
-- [ ] Configurations: standalone, in virtual console, full 3D + accessories, CPU-throttled, graphics-quality variants
-- [ ] Select a baseline core from measured evidence; dual-screen prototype
+- [x] Survey current upstream: melonDS, DeSmuME, EmulatorJS cores, other WASM ports (desmume-wasm, NooDS…); DraStic techniques (public sources only)
+- [x] Our own homebrew test ROMs (dual-screen patterns, input echo, touch, audio, saves, 3D load), built reproducibly
+- [x] Reusable benchmark harness; ≥2 cores under identical workloads (speed vs hardware, fps, frame-time percentiles, audio underruns, input latency, memory, init/load time, main-thread blocking, save round-trip)
+- [x] Configurations: standalone, in virtual console, full 3D + accessories, CPU-throttled, graphics-quality variants
+- [x] Select a baseline core from measured evidence; dual-screen prototype — melonDS, see [EMULATORS.md](EMULATORS.md)
 
 ### Milestone 2 — Integrated virtual console
 - [ ] Emulator output on the console's own 3D screens (and flat view)

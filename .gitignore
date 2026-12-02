@@ -26,3 +26,11 @@ yarn.lock
 test-results
 playwright-report
 .env
+
+# Emulator work: benchmark-only core builds (rebuild with scripts/cores/libretro/build.sh)
+scripts/emu-bench/.cores/
+# Local-only representative-game benchmark output (may name commercial titles)
+scripts/emu-bench/.local/
+
+# Committed homebrew test ROM builds (tiny, reproducible; see tests/fixtures/roms/README.md)
+!tests/fixtures/roms/dist/

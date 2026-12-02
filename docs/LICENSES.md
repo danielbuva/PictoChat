@@ -15,7 +15,15 @@
 | ws (server) | 8.23.1 | MIT |
 
 ## Emulator core
-_Filled in when the baseline core is selected (see [EMULATORS.md](EMULATORS.md))._ Requirements we follow for any GPL core compiled to WebAssembly:
+| Component | Where | Licence | Notes |
+| --- | --- | --- | --- |
+| melonDS (upstream commit `ff97252`), WebAssembly build with our frontend `scripts/cores/melonds/frontend/pictochat_melonds.cpp` (GPL-3.0-or-later, no changes to melonDS itself) | `client/public/cores/melonds/` — fetched only when a game starts | GPL-3.0-or-later | `COPYING`, `THIRD-PARTY-NOTICES.txt` (teakra MIT, FreeBIOS BSD-2-Clause, blip_buf LGPL-2.1+, FatFs, xxHash BSD-2-Clause, tiny-AES-c Unlicense, SHA-1 public domain) and `SOURCE.md` (exact source, reproducible Docker build, hashes, written offer) ship next to the binary |
+
+Benchmark-only builds (never shipped, gitignored output): EmulatorJS's forks of
+DeSmuME 2015 and DeSmuME (GPL-2.0-or-later) and melonDS 0.9.3 libretro
+(GPL-3.0-or-later), pinned in `scripts/cores/libretro/Dockerfile`.
+
+Requirements we follow for any GPL core compiled to WebAssembly:
 - Ship its licence text next to the served core files.
 - Record the exact upstream commit and our build scripts (`scripts/cores/<core>/`) so the corresponding source can be provided; link to it from the app's about/credits.
 - Note any modifications we make.
@@ -27,6 +35,8 @@ _Filled in when the baseline core is selected (see [EMULATORS.md](EMULATORS.md))
 - Test ROMs under `tests/fixtures/` are our own homebrew (or clearly licensed homebrew, recorded below) and are excluded from production builds.
 
 ## Test fixtures
-_Recorded per fixture when added._
+| Fixture | Source | Licence |
+| --- | --- | --- |
+| `tests/fixtures/roms/dist/dual-screen-input.nds`, `stress-3d.nds` | our own, `tests/fixtures/roms/src/` (built with BlocksDS v1.25.0 in Docker) | zlib; statically linked BlocksDS libnds/crt0/ARM7 core are zlib, MIT and CC0-1.0 |
 
 This is an unofficial, independently developed fan recreation, not affiliated with or endorsed by Nintendo.

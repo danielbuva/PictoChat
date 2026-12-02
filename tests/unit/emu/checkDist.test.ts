@@ -1,0 +1,35 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { checkDist } from "../../../scripts/check-dist.mjs";
+
+function dist(files: Record<string, Uint8Array | string>) {
+  const dir = mkdtempSync(join(tmpdir(), "dist-"));
+  for (const [name, data] of Object.entries(files)) {
+    mkdirSync(join(dir, name, ".."), { recursive: true });
+    writeFileSync(join(dir, name), data);
+  }
+  return dir;
+}
+
+describe("check-dist", () => {
+  it("accepts the app and the shipped core", () => {
+    expect(checkDist(dist({ "index.html": "<html>", "assets/a.js": "x", "cores/melonds/melonds.wasm": new Uint8Array(1000), "cores/melonds/COPYING": "GPL" }))).toEqual([]);
+  });
+
+  it("rejects ROMs, saves, BIOS/firmware and dev-only pages", () => {
+    const header = new Uint8Array(0x200);
+    header[0x15c] = 0x56;
+    header[0x15d] = 0xcf;
+    const problems = checkDist(dist({
+      "game.nds": "x",
+      "x/save.dsv": "x",
+      "bios7.bin": "x",
+      "blob.bin": new Uint8Array(16384),
+      "renamed.dat": header,
+      "emu-lab.html": "x",
+    }));
+    expect(problems).toHaveLength(6);
+  });
+});

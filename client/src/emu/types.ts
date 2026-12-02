@@ -43,6 +43,8 @@ export interface FrameStats {
   frames: number;
   /** Wall time spent in the core for the last frame (ms). */
   lastFrameMs: number;
+  /** Frames the pacer skipped because the host could not keep up (optional). */
+  droppedFrames?: number;
 }
 
 export interface EmulatorCore {
@@ -67,4 +69,15 @@ export interface EmulatorCore {
   saveDirty(): boolean;
   stats(): FrameStats;
   destroy(): Promise<void>;
+
+  // ---- optional extensions (added for Milestone 1; see docs/EMULATORS.md) ----
+
+  /** 1 = hardware rate (default), 0 = unthrottled (benchmarks / fast-forward). */
+  setSpeed?(speed: number): void;
+  /** Read the save straight from the core (exact even if a worker owns it). */
+  flushSave?(): Promise<Uint8Array | null>;
+  /** Output volume 0..1 when the core drives its own audio output. */
+  setVolume?(volume: number): void;
+  /** Closed lid: the DS sleeps (games may pause themselves). */
+  setLid?(closed: boolean): void;
 }
