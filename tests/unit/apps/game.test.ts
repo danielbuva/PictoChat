@@ -211,11 +211,28 @@ describe("GameApp", () => {
     await settle();
     t.core.save = new Uint8Array([3]);
     await t.app.flush();
-    expect(t.app.saveError).toMatch(/Quota/);
+    expect(t.app.saveError).toMatch(/out of storage/);
     t.failWrites(false);
     await t.app.flush();
     expect(t.writes).toEqual([new Uint8Array([3])]);
     expect(t.app.saveError).toBeNull();
+  });
+
+  it("keeps retrying a failed save on the poll and reports recovery", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const statuses: Array<string | null> = [];
+    const t = setup({ writeFails: true, onSaveStatus: (e) => statuses.push(e) });
+    t.app.start(t.ctx);
+    await settle();
+    t.core.write([6]);
+    vi.advanceTimersByTime(1600);
+    await settle();
+    expect(statuses).toEqual(["This device is out of storage space."]);
+    t.failWrites(false);
+    vi.advanceTimersByTime(1600); // the game wrote nothing new; the poll retries anyway
+    await settle();
+    expect(t.writes).toEqual([new Uint8Array([6])]);
+    expect(statuses.at(-1)).toBeNull();
   });
 
   it("forwards the lid to the core", async () => {

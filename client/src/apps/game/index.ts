@@ -2,6 +2,7 @@ import { system } from "../../os/System";
 import { getVolume, onVolume } from "../../os/sound";
 import { GameApp } from "./GameApp";
 import { getLibrary } from "../../library";
+import { useLibrary } from "../../library/useLibrary";
 
 /**
  * The production wiring for GameApp. The emulator (GameHost, melonDS glue and
@@ -24,6 +25,7 @@ export function createGameApp() {
     },
     volume: getVolume,
     onVolume,
+    onSaveStatus: (error) => useLibrary.setState({ saveError: error }),
   });
 }
 

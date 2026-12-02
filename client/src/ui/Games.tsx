@@ -92,6 +92,7 @@ export function Games({ physical }: { physical: React.RefObject<InsertRequest | 
     <div className="games" onKeyDown={(e) => e.stopPropagation()}>
       <button className="games-chip" onClick={() => setOpen((o) => !o)} aria-expanded={open} data-testid="games-chip">
         Games{lib.cartridges.length ? ` · ${lib.cartridges.length}` : ""}
+        {lib.saveError && <span className="games-alert" aria-label="Save problem"> ⚠</span>}
       </button>
       {open && (
         <div className="games-panel" role="dialog" aria-label="Your game cards">
@@ -107,6 +108,11 @@ export function Games({ physical }: { physical: React.RefObject<InsertRequest | 
           </div>
           <p className="games-note">Games you import stay on this device. Nothing is uploaded.</p>
           {lib.error && <p className="games-error">{lib.error}</p>}
+          {lib.saveError && (
+            <p className="games-error" role="alert" data-testid="games-save-error">
+              Your game couldn't be saved: {lib.saveError} Keep the console on, free up space, then the game saves again on its own. Export the save as a backup.
+            </p>
+          )}
           {notice && <p className="games-notice" role="status">{notice}</p>}
           {lib.cartridges.length === 0 && lib.loaded && (
             <p className="games-empty">No cards yet. Import a Nintendo DS game file (.nds) you own to make a card.</p>

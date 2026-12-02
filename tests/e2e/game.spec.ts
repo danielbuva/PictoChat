@@ -172,3 +172,91 @@ test.describe("native games", () => {
     await expect.poll(() => page.evaluate(() => (window as any).__pictochat.system.activeAppId)).toBe("pictochat");
   });
 });
+
+test.describe("game lifecycle", () => {
+  test("switching console model mid-game keeps the game running and saving", async ({ page }) => {
+    await boot(page);
+    await importAndInsert(page);
+    await launchFromMenu(page);
+    await page.getByLabel("Console model").selectOption("dsi");
+    await expect.poll(() => page.evaluate(() => (window as any).__pictochat.app?.state?.phase)).toBe("running");
+    const f0 = (await cells(page)).frame;
+    await expect.poll(async () => (await cells(page)).frame).not.toBe(f0);
+    await pressA(page, 1);
+    await expect.poll(() => storedSaveCounter(page), { timeout: 10_000 }).toBe(1);
+    await page.getByLabel("Console model").selectOption("lite");
+    await expect.poll(() => page.evaluate(() => (window as any).__pictochat.app?.state?.phase)).toBe("running");
+  });
+
+  test("a hidden tab pauses the game; showing it resumes", async ({ page }) => {
+    await boot(page);
+    await importAndInsert(page);
+    await launchFromMenu(page);
+    const setHidden = (hidden: boolean) => page.evaluate((h) => {
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => h });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden);
+    await setHidden(true);
+    await expect.poll(() => page.evaluate(() => (window as any).__pictochat.app.state.paused)).toBe(true);
+    await page.waitForTimeout(250); // frames already posted by the worker still land
+    const f0 = (await cells(page)).frame;
+    await page.waitForTimeout(500);
+    expect((await cells(page)).frame).toBe(f0);
+    await setHidden(false);
+    await expect.poll(async () => (await cells(page)).frame).not.toBe(f0);
+  });
+
+  test("a full disk is reported to the player and the save lands once space is back", async ({ page }) => {
+    await boot(page);
+    await importAndInsert(page);
+    await launchFromMenu(page);
+    await page.evaluate(() => {
+      const lib = (window as any).__pictochat.getLibrary();
+      (window as any).__realWriteSave = lib.writeSave;
+      lib.writeSave = async () => { const e = new Error("There is not enough browser storage for this operation."); (e as any).code = "quota"; throw e; };
+    });
+    await pressA(page, 1);
+    await expect(page.getByTestId("games-chip")).toContainText("⚠", { timeout: 10_000 });
+    await page.getByTestId("games-chip").click();
+    await expect(page.getByTestId("games-save-error")).toContainText("out of storage space");
+    // Space is back: the next poll retries without the game writing again.
+    await page.evaluate(() => { const lib = (window as any).__pictochat.getLibrary(); lib.writeSave = (window as any).__realWriteSave; });
+    await expect(page.getByTestId("games-save-error")).toHaveCount(0, { timeout: 10_000 });
+    await expect.poll(() => storedSaveCounter(page)).toBe(1);
+  });
+
+  test("a card whose game data is gone shows an error on the console, not a crash", async ({ page }) => {
+    await boot(page);
+    await importAndInsert(page);
+    await page.evaluate(() => { (window as any).__pictochat.getLibrary().readRom = async () => null; });
+    await page.evaluate(() => {
+      const s = (window as any).__pictochat.system;
+      s.touch({ phase: "down", x: 128, y: 30 });
+      s.touch({ phase: "up", x: 128, y: 30 });
+    });
+    await expect.poll(() => page.evaluate(() => (window as any).__pictochat.app?.state?.phase)).toBe("error");
+    expect(await page.evaluate(() => (window as any).__pictochat.app.state.message.detail)).toMatch(/missing/);
+    // The bottom screen shows the explanation (not blank).
+    const lit = await page.evaluate(() => {
+      const d = (window as any).__pictochat.system.screens.bottom.ctx.getImageData(0, 0, 256, 192).data;
+      let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 100) n++; return n;
+    });
+    expect(lit).toBeGreaterThan(50);
+  });
+
+  test("an emulator crash keeps the last save and asks for a power cycle", async ({ page }) => {
+    await boot(page);
+    await importAndInsert(page);
+    await launchFromMenu(page);
+    await pressA(page, 1);
+    await expect.poll(async () => (await cells(page)).saveCounter).toBe(1);
+    // Simulated: the core's worker reports a fatal error (as a wasm trap would).
+    await page.evaluate(() => (window as any).__pictochat.app.core.fail(new Error("RuntimeError: unreachable")));
+    await expect.poll(() => page.evaluate(() => (window as any).__pictochat.app?.state?.phase)).toBe("error");
+    await expect.poll(() => storedSaveCounter(page)).toBe(1);
+    // Power cycle and play again.
+    await page.evaluate(() => { const s = (window as any).__pictochat.system; s.powerOffNow(); s.powerOn(); s.launch("menu"); });
+    await launchFromMenu(page);
+    await expect.poll(async () => (await cells(page)).saveAtBoot, { timeout: 10_000 }).toBe("valid");
+  });
+});

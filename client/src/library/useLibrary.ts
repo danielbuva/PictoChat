@@ -30,6 +30,8 @@ interface LibraryState {
   insertedId: string | null;
   usage: StorageUsage | null;
   error: string | null;
+  /** The running game could not write its save (cleared when a save succeeds). */
+  saveError: string | null;
   refresh(): Promise<void>;
   importFiles(files: Iterable<File>): Promise<{ imported: number; failed: string[] }>;
   /** Seat a card in the console's slot (after the 3D animation, or directly). */
@@ -46,6 +48,7 @@ export const useLibrary = create<LibraryState>()((set, get) => ({
   insertedId: null,
   usage: null,
   error: null,
+  saveError: null,
 
   async refresh() {
     const lib = getLibrary();

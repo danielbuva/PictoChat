@@ -26,6 +26,8 @@ export interface GameAppDeps {
   watchConsole(fn: (s: { lidOpen: boolean }) => void): () => void;
   volume(): number;
   onVolume(fn: (v: number) => void): () => void;
+  /** Tell the player when saving fails (null once a save succeeds again). */
+  onSaveStatus?(error: string | null): void;
 }
 
 type Phase = "loading" | "running" | "error" | "stopped";
@@ -131,7 +133,9 @@ export class GameApp implements CartridgeAwareApp {
 
   private pollSave() {
     const core = this.core;
-    if (!core || this.phase !== "running" || !core.saveDirty()) return;
+    if (!core || this.phase !== "running") return;
+    // After a failed write, keep retrying the latest save until it lands.
+    if (!core.saveDirty() && !this.saveError) return;
     const data = core.readSave();
     if (data) this.persist(data);
   }
@@ -145,13 +149,15 @@ export class GameApp implements CartridgeAwareApp {
       .then(async () => {
         const lib = await this.deps.library();
         await lib.writeSave(gameId, copy);
+        if (this.saveError) this.deps.onSaveStatus?.(null);
         this.saveError = null;
       })
       .catch((e) => {
-        // Keep the bytes so the next flush retries the write.
+        // Forget what was written so the next poll or flush retries.
         this.lastSaved = null;
-        this.saveError = e instanceof Error ? e.message : String(e);
-        console.warn("[game] save failed:", this.saveError);
+        this.saveError = saveErrorMessage(e);
+        console.warn("[game] save failed:", e);
+        this.deps.onSaveStatus?.(this.saveError);
       });
   }
 
@@ -289,6 +295,14 @@ export class GameApp implements CartridgeAwareApp {
   get state() {
     return { phase: this.phase, paused: this.paused, card: this.card, message: this.message, saveError: this.saveError };
   }
+}
+
+function saveErrorMessage(e: unknown) {
+  const name = (e as { name?: string })?.name ?? "";
+  if ((e as { code?: string })?.code === "quota") return "This device is out of storage space.";
+  const msg = e instanceof Error ? e.message : String(e);
+  if (name === "QuotaExceededError" || /quota/i.test(msg)) return "This device is out of storage space.";
+  return msg || "The browser refused to store it.";
 }
 
 function sameBytes(a: Uint8Array, b: Uint8Array) {
