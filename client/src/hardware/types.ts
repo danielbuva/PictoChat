@@ -70,7 +70,7 @@ export interface ConsoleModelProps {
   volume?: number;
   onVolume?(v: number): void;
   onVolumeStep?(delta: number): void;
-  colors: { shell: string; buttons: string; metalness?: number; inner?: string };
+  colors: { shell: string; buttons: string; metalness?: number; inner?: string; lower?: string };
   /** Wireless radio status for models with a separate indicator. */
   wireless?: boolean;
 }

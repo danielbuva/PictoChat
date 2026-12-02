@@ -30,15 +30,15 @@ export function FacePrint({ text, color, position, width, height = 0.26 }: {
   );
 }
 
-/** The original uses perforated grids, the DSi family uses small horizontal outlets. */
+/** The original uses perforated 6×4 grids, the DSi family uses small horizontal outlets. */
 export function Speakers({ x, z, perforated }: { x: number; z: number; perforated: boolean }) {
   const holes = useMemo(() => {
     if (!perforated) return [-1, 1].map((side) => [side * x, z]);
     const out: number[][] = [];
     for (const side of [-1, 1]) {
-      for (let row = -2; row <= 2; row++) {
-        for (let column = -1; column <= 1; column++) {
-          out.push([side * x + column * 0.225 + side * row * 0.04, z + row * 0.215]);
+      for (let row = 0; row < 4; row++) {
+        for (let column = 0; column < 6; column++) {
+          out.push([side * x + (column - 2.5) * 0.44, z + (row - 1.5) * 0.44]);
         }
       }
     }
@@ -58,7 +58,7 @@ export function Speakers({ x, z, perforated }: { x: number; z: number; perforate
   return (
     <group position={[0, 0.006, 0]}>
       <instancedMesh ref={ref} args={[undefined, undefined, holes.length]} raycast={NO_RAYCAST}>
-        {perforated ? <circleGeometry args={[0.055, 14]} /> : <planeGeometry args={[0.38, 0.105]} />}
+        {perforated ? <circleGeometry args={[0.048, 12]} /> : <planeGeometry args={[0.38, 0.105]} />}
         <meshBasicMaterial color="#101014" />
       </instancedMesh>
     </group>
@@ -112,15 +112,16 @@ export function Indicators({ position, original, powered, asleep, wireless }: {
 
   const indicators = original ? ["power", "charge"] : ["wireless", "charge", "power"];
   return (
-    <group position={position} rotation={[original ? Math.PI / 2 : 0.32, 0, 0]}>
+    // Original: two slits in the face's front strip. DSi family: a row on the hinge end.
+    <group position={position} rotation={[original ? 0 : 0.32, 0, 0]}>
       {indicators.map((id, i) => (
-        <group key={id} position={[i * 0.285, 0, 0]}>
+        <group key={id} position={[i * (original ? 0.3 : 0.285), 0, 0]}>
           <mesh raycast={NO_RAYCAST}>
-            <boxGeometry args={[0.21, 0.052, 0.23]} />
+            <boxGeometry args={original ? [0.11, 0.02, 0.27] : [0.21, 0.052, 0.23]} />
             <meshStandardMaterial color="#161619" roughness={0.72} />
           </mesh>
-          <mesh position={[0, 0.031, 0]} raycast={NO_RAYCAST}>
-            <boxGeometry args={[0.15, 0.025, 0.17]} />
+          <mesh position={[0, original ? 0.011 : 0.031, 0]} raycast={NO_RAYCAST}>
+            <boxGeometry args={original ? [0.06, 0.006, 0.2] : [0.15, 0.025, 0.17]} />
             {id === "power" ? <meshBasicMaterial ref={led} toneMapped={false} /> : (
               <meshBasicMaterial color={id === "charge" ? "#64402d" : (powered && wireless ? "#eabc4f" : "#554b28")} toneMapped={false} />
             )}

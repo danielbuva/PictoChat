@@ -18,7 +18,7 @@ export interface ClamshellDimensions {
 // Screen centres, individual shell thicknesses and the play detents are modelled estimates.
 export const DS_DIMENSIONS: ClamshellDimensions = {
   width: 14.87, depth: 8.47, baseThickness: 1.65, lidThickness: 1.24, hingeRadius: 0.62,
-  screenWidth: 6.144, topScreenZ: 4.15, bottomScreenZ: 4.0,
+  screenWidth: 6.144, topScreenZ: 4.15, bottomScreenZ: 3.3,
   playAngle: 150, maxAngle: 180,
 };
 export const DSI_DIMENSIONS: ClamshellDimensions = {

@@ -27,7 +27,14 @@ export function FacePower({ position, kind, material, controls }: {
   const latest = useRef(controls);
   latest.current = controls;
   const follow = usePointerTracking();
-  const legend = useMemo(() => canvasTexture(64, 64, (g) => {
+  const legend = useMemo(() => slide ? canvasTexture(128, 40, (g) => {
+    // The original's button carries the word itself.
+    g.fillStyle = "#b9b8bb";
+    g.font = "bold 24px Arial, Helvetica, sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText("POWER", 64, 21);
+  }) : canvasTexture(64, 64, (g) => {
     g.strokeStyle = "#cac9cb";
     g.lineWidth = 5;
     g.lineCap = "round";
@@ -38,7 +45,7 @@ export function FacePower({ position, kind, material, controls }: {
     g.moveTo(32, 15);
     g.lineTo(32, 32);
     g.stroke();
-  }), []);
+  }), [slide]);
   useEffect(() => () => legend.dispose(), [legend]);
 
   useFrame((_, dt) => {
@@ -72,15 +79,15 @@ export function FacePower({ position, kind, material, controls }: {
   return (
     <group position={position}>
       <mesh position={[0, 0.005, 0]} raycast={NO_RAYCAST}>
-        <boxGeometry args={[slide ? 1.09 : 0.62, 0.022, slide ? 0.39 : 0.47]} />
+        <boxGeometry args={[slide ? 1.1 : 0.62, 0.022, slide ? 0.4 : 0.47]} />
         <meshBasicMaterial color="#141417" />
       </mesh>
       <group ref={cap}>
-        <mesh position={[slide ? -0.09 : 0, 0.044, 0]} material={material} onPointerDown={press} userData={{ control: "power" }}>
-          <boxGeometry args={[slide ? 0.82 : 0.55, 0.088, slide ? 0.31 : 0.40]} />
+        <mesh position={[0, 0.044, 0]} material={material} onPointerDown={press} userData={{ control: "power" }}>
+          <boxGeometry args={[slide ? 0.98 : 0.55, 0.088, slide ? 0.30 : 0.40]} />
         </mesh>
-        <mesh position={[slide ? -0.09 : 0, 0.089, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={NO_RAYCAST}>
-          <planeGeometry args={[0.30, 0.30]} />
+        <mesh position={[0, 0.089, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={NO_RAYCAST}>
+          <planeGeometry args={slide ? [0.8, 0.25] : [0.30, 0.30]} />
           <meshBasicMaterial map={legend} toneMapped={false} transparent depthWrite={false} />
         </mesh>
       </group>

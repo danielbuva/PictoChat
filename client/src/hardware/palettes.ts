@@ -9,17 +9,19 @@ export interface ShellPalette {
   metalness?: number;
   /** The inner body and lower shell for two-tone finishes. */
   inner?: string;
+  /** The original DS's lower shell, a separate (usually dark) moulding. */
+  lower?: string;
 }
 
 export const SHELLS: Record<string, ShellPalette> = {
-  "polar-white": { name: "Polar White", shell: "#f4f4f1", buttons: "#2b2b2b" },
+  "polar-white": { name: "Polar White", shell: "#f4f4f1", buttons: "#e9e9e4" },
   "jet-black": { name: "Jet Black", shell: "#141416", buttons: "#2b2b2b" },
-  "ice-blue": { name: "Ice Blue", shell: "#a9d3ea", buttons: "#2b2b2b" },
-  "coral-pink": { name: "Coral Pink", shell: "#f3a7b8", buttons: "#2b2b2b" },
-  "enamel-navy": { name: "Enamel Navy", shell: "#1f2b4d", buttons: "#2b2b2b" },
-  "crimson-red": { name: "Crimson / Black", shell: "#b3122a", buttons: "#1a1a1a" },
-  "metallic-rose": { name: "Metallic Rose", shell: "#d9a3a0", buttons: "#2b2b2b", metalness: 0.45 },
-  "green-lime": { name: "Lime Green", shell: "#b8dc5a", buttons: "#2b2b2b" },
+  "ice-blue": { name: "Ice Blue", shell: "#a9d3ea", buttons: "#a2cbe0" },
+  "coral-pink": { name: "Coral Pink", shell: "#f3a7b8", buttons: "#eba0b1" },
+  "enamel-navy": { name: "Enamel Navy", shell: "#1f2b4d", inner: "#151517", buttons: "#1d1d20" },
+  "crimson-red": { name: "Crimson / Black", shell: "#b3122a", inner: "#151517", buttons: "#1a1a1a" },
+  "metallic-rose": { name: "Metallic Rose", shell: "#d9a3a0", buttons: "#d29c99", metalness: 0.45 },
+  "green-lime": { name: "Lime Green", shell: "#b8dc5a", buttons: "#b0d455" },
 };
 
 export const MODEL_NAMES: Record<ConsoleModel, string> = {
@@ -32,8 +34,8 @@ export const MODEL_NAMES: Record<ConsoleModel, string> = {
 export const MODEL_SHELLS: Record<ConsoleModel, Record<string, ShellPalette>> = {
   lite: SHELLS,
   phat: {
-    "platinum-silver": { name: "Platinum Silver", shell: "#a7a9af", inner: "#a7a9af", buttons: "#27272b", metalness: 0.26 },
-    "electric-blue": { name: "Electric Blue", shell: "#2451a1", inner: "#26292e", buttons: "#202227", metalness: 0.14 },
+    "platinum-silver": { name: "Platinum Silver", shell: "#a7a9af", inner: "#a7a9af", lower: "#2a2b30", buttons: "#27272b", metalness: 0.26 },
+    "electric-blue": { name: "Electric Blue", shell: "#2451a1", inner: "#26292e", lower: "#202227", buttons: "#202227", metalness: 0.14 },
     "graphite-black": { name: "Graphite Black", shell: "#22242a", buttons: "#292b30" },
     "pure-white": { name: "Pure White", shell: "#e3e3df", buttons: "#c1c1be" },
     "candy-pink": { name: "Candy Pink", shell: "#edb9ca", inner: "#eab1c3", buttons: "#ccc5c8" },

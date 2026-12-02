@@ -8,7 +8,7 @@ import { mkdirSync } from "node:fs";
 const [base = "http://localhost:5199", outDir = "model-views", only] = process.argv.slice(2);
 const MODELS = only ? only.split(",") : ["lite", "phat", "dsi", "dsixl"];
 // Directions from the console's centre (front = +Z, up = +Y).
-const OPEN = { front: [0, 0.85, 1], hinge: [0, 0.2, 1], left: [-1, 0.3, 0.15], right: [1, 0.3, 0.15], rear: [0, 0.35, -1] };
+const OPEN = { plan: [0, 1, 0.04], front: [0, 0.85, 1], hinge: [0, 0.2, 1], left: [-1, 0.3, 0.15], right: [1, 0.3, 0.15], rear: [0, 0.35, -1] };
 const CLOSED = { top: [0, 1, 0.12], frontEdge: [0, 0.18, 1], rearEdge: [0, 0.18, -1], leftEdge: [-1, 0.18, 0], rightEdge: [1, 0.18, 0] };
 
 mkdirSync(outDir, { recursive: true });
