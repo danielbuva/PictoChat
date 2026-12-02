@@ -86,7 +86,7 @@ function Table() {
     [],
   );
   return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, TABLE_Y - 0.002, 2]} raycast={() => null}>
+    <mesh name="Console table" rotation={[-Math.PI / 2, 0, 0]} position={[0, TABLE_Y - 0.002, 2]} raycast={() => null}>
       <planeGeometry args={[90, 90]} />
       <meshBasicMaterial map={tex} toneMapped={false} />
     </mesh>
@@ -124,11 +124,11 @@ function GroundShadows({ dims }: { dims?: ClamshellDimensions }) {
   useEffect(() => () => tex.dispose(), [tex]);
   return (
     <>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, TABLE_Y + 0.003, depth / 2 - radius]} raycast={() => null} renderOrder={1}>
+      <mesh name="Console ground contact" rotation={[-Math.PI / 2, 0, 0]} position={[0, TABLE_Y + 0.003, depth / 2 - radius]} raycast={() => null} renderOrder={1}>
         <planeGeometry args={[width + pad * 2, depth + pad * 2]} />
         <meshBasicMaterial map={tex} transparent depthWrite={false} toneMapped={false} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, TABLE_Y + 0.006, 0]} receiveShadow raycast={() => null} renderOrder={1}>
+      <mesh name="Console ground shadow" rotation={[-Math.PI / 2, 0, 0]} position={[0, TABLE_Y + 0.006, 0]} receiveShadow raycast={() => null} renderOrder={1}>
         <planeGeometry args={[40, 40]} />
         <shadowMaterial transparent opacity={0.14} color="#2a2014" depthWrite={false} />
       </mesh>

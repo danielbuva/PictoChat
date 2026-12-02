@@ -23,12 +23,12 @@ export const DS_DIMENSIONS: ClamshellDimensions = {
 };
 export const DSI_DIMENSIONS: ClamshellDimensions = {
   width: 13.7, depth: 7.49, baseThickness: 1.01, lidThickness: 0.88, hingeRadius: 0.44,
-  screenWidth: 6.6, topScreenZ: 3.65, bottomScreenZ: 3.65,
+  screenWidth: 6.6, topScreenZ: 3.53, bottomScreenZ: 3.6,
   playAngle: 155, maxAngle: 180,
 };
 export const DSI_XL_DIMENSIONS: ClamshellDimensions = {
   width: 16.1, depth: 9.14, baseThickness: 1.15, lidThickness: 0.97, hingeRadius: 0.485,
-  screenWidth: 8.525, topScreenZ: 4.55, bottomScreenZ: 4.5,
+  screenWidth: 8.525, topScreenZ: 4.3, bottomScreenZ: 4.4,
   playAngle: 155, maxAngle: 180,
 };
 

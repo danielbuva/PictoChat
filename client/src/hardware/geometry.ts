@@ -233,3 +233,151 @@ export function glowTexture() {
     g.fillRect(0, 0, 64, 64);
   });
 }
+
+/** Points around a rounded rectangle in XZ (front = +Z), counter-clockwise seen from +Y. */
+function ringPoints(w: number, d: number, rRear: number, rFront: number, n: number, straight: number): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  const rr = Math.max(0.001, Math.min(rRear, w / 2, d / 2));
+  const rf = Math.max(0.001, Math.min(rFront, w / 2, d / 2));
+  const corners: Array<[number, number, number, number]> = [
+    [w / 2 - rr, -d / 2 + rr, rr, -Math.PI / 2], // rear right
+    [w / 2 - rf, d / 2 - rf, rf, 0], // front right
+    [-w / 2 + rf, d / 2 - rf, rf, Math.PI / 2], // front left
+    [-w / 2 + rr, -d / 2 + rr, rr, Math.PI], // rear left
+  ];
+  for (let corner = 0; corner < corners.length; corner++) {
+    const [cx, cz, r, a0] = corners[corner];
+    for (let i = 0; i <= n; i++) {
+      const a = a0 + (i / n) * (Math.PI / 2);
+      out.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]);
+    }
+    const [x, z] = out[out.length - 1];
+    const [nextX, nextZ, nextR, nextAngle] = corners[(corner + 1) % corners.length];
+    for (let i = 1; i < straight; i++) {
+      out.push([
+        THREE.MathUtils.lerp(x, nextX + Math.cos(nextAngle) * nextR, i / straight),
+        THREE.MathUtils.lerp(z, nextZ + Math.sin(nextAngle) * nextR, i / straight),
+      ]);
+    }
+  }
+  return out;
+}
+
+export interface ProfiledSlabOptions {
+  /** Width (X), depth (Z), thickness (Y); centred on the origin. */
+  w: number;
+  d: number;
+  t: number;
+  /** Plan corner radii: rear (-Z) and front (+Z). */
+  rRear: number;
+  rFront: number;
+  /** Edge roundings at the bottom and top faces (0 = a crisp edge). */
+  bevelBottom: number;
+  bevelTop: number;
+  /**
+   * Optional surface shape: extra height at (u, v) ∈ [-1, 1]² (u = x across the width,
+   * v = z from rear to front), added to the top face (positive = up) and the bottom face
+   * (positive = down, away from the slab). Zero at the edges keeps the rim where it is.
+   */
+  top?: (u: number, v: number) => number;
+  bottom?: (u: number, v: number) => number;
+  /** Bend the whole slab to sit on another face, including its walls and rim. */
+  offset?: FaceHeight;
+  uvScale?: number;
+}
+
+/**
+ * A slab whose top and bottom edges are rounded independently, and whose faces can be
+ * domed or dished. Two of these stacked with a crisp meeting edge read as one closed
+ * body with a parting line, not two pillows.
+ */
+export function profiledSlab(o: ProfiledSlabOptions) {
+  const n = 10; // samples per plan corner
+  const steps = 6; // samples per edge rounding
+  const rings = 20; // concentric rings in each curved face
+  const straight = o.top || o.bottom || o.offset ? 20 : 1;
+  const { w, d, t } = o;
+  // Edge profile from bottom to top: [inset, y].
+  const profile: Array<[number, number]> = [];
+  const round = (b: number, bottom: boolean) => {
+    if (b <= 0.0005) return [[0, bottom ? -t / 2 : t / 2]] as Array<[number, number]>;
+    const pts: Array<[number, number]> = [];
+    for (let i = 0; i <= steps; i++) {
+      const a = (i / steps) * (Math.PI / 2);
+      pts.push(bottom ? [b * (1 - Math.sin(a)), -t / 2 + b * (1 - Math.cos(a))] : [b * (1 - Math.cos(a)), t / 2 - b + b * Math.sin(a)]);
+    }
+    return pts;
+  };
+  profile.push(...round(o.bevelBottom, true), ...round(o.bevelTop, false));
+
+  const positions: number[] = [];
+  const index: number[] = [];
+  const perRing = 4 * (n + straight);
+  const addRing = (pts: Array<[number, number]>, y: (x: number, z: number) => number) => {
+    const start = positions.length / 3;
+    for (const [x, z] of pts) positions.push(x, y(x, z) + (o.offset?.(x, z) ?? 0), z);
+    return start;
+  };
+  const strip = (a: number, b: number, flip: boolean) => {
+    for (let j = 0; j < perRing; j++) {
+      const j1 = (j + 1) % perRing;
+      if (!flip) index.push(a + j, b + j, a + j1, a + j1, b + j, b + j1);
+      else index.push(a + j, a + j1, b + j, a + j1, b + j1, b + j);
+    }
+  };
+  // Side wall.
+  const outlineAt = (inset: number) => ringPoints(w - 2 * inset, d - 2 * inset, o.rRear - inset, o.rFront - inset, n, straight);
+  const wall = profile.map(([inset, y]) => addRing(outlineAt(inset), () => y));
+  for (let k = 0; k + 1 < wall.length; k++) strip(wall[k], wall[k + 1], false);
+  // Faces: concentric rings shrinking toward the centre, displaced by the surface function.
+  const face = (isTop: boolean) => {
+    const [inset, y0] = isTop ? profile[profile.length - 1] : profile[0];
+    const outline = outlineAt(inset);
+    const fn = isTop ? o.top : o.bottom;
+    const height = (x: number, z: number) => {
+      const s = fn ? fn((2 * x) / w, (2 * z) / d) : 0;
+      return isTop ? y0 + s : y0 - s;
+    };
+    let prev = isTop ? wall[wall.length - 1] : wall[0];
+    for (let r = 1; (fn || o.offset) && r < rings; r++) {
+      const k = 1 - r / rings;
+      const cur = addRing(outline.map(([x, z]) => [x * k, z * k]), height);
+      strip(prev, cur, !isTop);
+      prev = cur;
+    }
+    const centre = positions.length / 3;
+    positions.push(0, height(0, 0) + (o.offset?.(0, 0) ?? 0), 0);
+    for (let j = 0; j < perRing; j++) {
+      const next = prev + (j + 1) % perRing;
+      if (isTop) index.push(prev + j, centre, next);
+      else index.push(prev + j, next, centre);
+    }
+  };
+  face(true);
+  face(false);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  g.setIndex(index);
+  return finish(g, o.uvScale ?? 0.09);
+}
+
+/** Height outward from the nominal face, with x and z measured in centimetres. */
+export type FaceHeight = (x: number, z: number) => number;
+
+/** Fit an XZ mesh to the face under its footprint, preserving its existing Y relief. */
+export function conformToFace(geometry: THREE.BufferGeometry, height: FaceHeight, x = 0, z = 0) {
+  const positions = geometry.attributes.position;
+  for (let i = 0; i < positions.count; i++) {
+    positions.setY(i, positions.getY(i) + height(x + positions.getX(i), z + positions.getZ(i)));
+  }
+  positions.needsUpdate = true;
+  geometry.computeVertexNormals();
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
+export function faceDecal(w: number, d: number, height: FaceHeight, x: number, z: number) {
+  const plane = new THREE.PlaneGeometry(w, d, Math.ceil(w / 0.23), Math.ceil(d / 0.23)).rotateX(-Math.PI / 2);
+  return conformToFace(plane, height, x, z);
+}

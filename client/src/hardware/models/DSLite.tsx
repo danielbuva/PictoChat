@@ -1,6 +1,7 @@
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { TessellateModifier } from "three/addons/modifiers/TessellateModifier.js";
 import type { Button } from "../../os/types";
 import type { CartridgeSlots, ConsoleModelProps, StrapAttachment } from "../types";
 import {
@@ -22,13 +23,16 @@ import {
   barrelGeometry,
   buttonGeometry,
   canvasTexture,
+  conformToFace,
+  faceDecal,
   glowTexture,
   letterTexture,
   luminance,
-  slabGeometry,
+  profiledSlab,
   surfaceNoise,
 } from "../geometry";
 import { approach, DPad, FaceButton, NO_RAYCAST, ScreenAssembly, ShoulderButton, solveParam, usePointerTools, usePointerTracking, type Press } from "./parts";
+import { liteInnerBottomHeight, liteInnerTopHeight, liteOuterBottomHeight, liteOuterTopHeight, LITE_LID_REAR, PARTING_BEVEL, screenSeat } from "./surfaces";
 
 const STYLUS_TRAVEL = 5.2;
 
@@ -38,6 +42,16 @@ const STYLUS_TRAVEL = 5.2;
  */
 
 const X_AXIS = new THREE.Vector3(1, 0, 0);
+const BASE_CENTRE = DEPTH / 2 - R;
+const LID_CENTRE = (LID_D + LITE_LID_REAR) / 2;
+const LID_DEPTH = LID_D - LITE_LID_REAR;
+const D_PAD_X = -5.2;
+const D_PAD_Z = 2.62;
+const lidFace = (x: number, z: number) => liteInnerTopHeight(x, SCREEN_Z - z);
+
+// Measured from a top-down photo: diamond centred (5.05, 2.56), 0.77 apart.
+const ABXY = [["X", 5.05, 1.79], ["Y", 4.28, 2.56], ["A", 5.82, 2.56], ["B", 5.05, 3.33]] as const;
+const SMALLS = [["START", 4.1, 5.03], ["SELECT", 4.1, 5.8]] as const;
 
 // Rear edge, between the DS card slot and R (manual, "Wrist Strap Attachment").
 export const LITE_STRAP_ATTACHMENT: StrapAttachment = {
@@ -152,11 +166,23 @@ export function DSLite(p: ConsoleModelProps) {
 
   // ---- geometry -----------------------------------------------------------
   const geo = useMemo(() => {
-    const base = slabGeometry(W, DEPTH, TB, 0.55, 1.0, 0.3);
-    const lid = slabGeometry(W, LID_D, TL, 0.5, 1.0, 0.27);
+    const base = profiledSlab({
+      w: W, d: DEPTH, t: TB, rRear: 0.55, rFront: 1.0, bevelBottom: 0.3, bevelTop: PARTING_BEVEL,
+      top: (u, v) => liteInnerBottomHeight(u * W / 2, BASE_CENTRE + v * DEPTH / 2),
+      bottom: (u, v) => liteOuterBottomHeight(u * W / 2, BASE_CENTRE + v * DEPTH / 2),
+    });
+    // The lid's slab stops just in front of the hinge barrel, which stays visible (photos).
+    const lid = profiledSlab({
+      w: W, d: LID_DEPTH, t: TL, rRear: 0.5, rFront: 1.0, bevelBottom: PARTING_BEVEL, bevelTop: 0.27,
+      top: (u, v) => liteOuterTopHeight(u * W / 2, LID_CENTRE + v * LID_DEPTH / 2),
+      bottom: (u, v) => liteInnerTopHeight(u * W / 2, LID_CENTRE + v * LID_DEPTH / 2),
+    });
     const knuckleLen = 1.22;
     const gap = 0.07;
     const barrelLen = W - 2 * (0.08 + knuckleLen + gap);
+    const wellOutline = new THREE.ShapeGeometry(crossOutline(1.95, 0.68)).rotateX(-Math.PI / 2);
+    const wellGrid = new TessellateModifier(0.23, 10).modify(wellOutline);
+    wellOutline.dispose();
     return {
       base,
       lid,
@@ -168,52 +194,44 @@ export function DSLite(p: ConsoleModelProps) {
       core: new THREE.CylinderGeometry(R - 0.12, R - 0.12, W - 0.6, 20).rotateZ(Math.PI / 2),
       face: buttonGeometry(0.34, 0.3, 0.02, 0.07),
       small: buttonGeometry(0.17, 0.26, 0.015, 0.05),
-      ring: new THREE.RingGeometry(0.33, 0.385, 36).rotateX(-Math.PI / 2),
-      ringSmall: new THREE.RingGeometry(0.165, 0.205, 28).rotateX(-Math.PI / 2),
-      dpadWell: new THREE.ShapeGeometry(crossOutline(1.95, 0.68), 4).rotateX(-Math.PI / 2),
-      shoulder: slabGeometry(2.25, 0.6, 0.5, 0.22, 0.22, 0.16),
-      // The bottom screen sits in a shallow raised frame (manual drawing).
-      screenStep: slabGeometry(SCREEN_W + 0.62, SCREEN_H + 0.62, 0.08, 0.2, 0.2, 0.03),
+      rings: ABXY.map(([, x, z]) => conformToFace(new THREE.RingGeometry(0.33, 0.385, 36).rotateX(-Math.PI / 2), liteInnerBottomHeight, x, z)),
+      smallRings: SMALLS.map(([, x, z]) => conformToFace(new THREE.RingGeometry(0.165, 0.205, 28).rotateX(-Math.PI / 2), liteInnerBottomHeight, x, z)),
+      dpadWell: conformToFace(wellGrid, liteInnerBottomHeight, D_PAD_X, D_PAD_Z),
+      shoulder: profiledSlab({ w: 2.25, d: 0.6, t: 0.5, rRear: 0.22, rFront: 0.22, bevelBottom: 0.16, bevelTop: 0.16 }),
+      baseHingeSeam: faceDecal(barrelLen, 0.03, liteInnerBottomHeight, 0, R + 0.02),
+      lidHingeSeam: faceDecal(barrelLen, 0.03, lidFace, 0, SCREEN_Z - R * 0.95),
+      print: faceDecal(1.59, 1.29, liteInnerBottomHeight, 5.1, 5.415),
       speaker: new THREE.CircleGeometry(0.045, 10).rotateX(-Math.PI / 2),
       stylus: barrelGeometry(0.2, 8.75, 0.12, 0.2),
     };
   }, []);
+  const bottomSeat = useMemo(() => screenSeat(liteInnerBottomHeight, SCREEN_W + 0.62, SCREEN_H + 0.62, 0.2, 0, SCREEN_Z), []);
+  const topSeat = useMemo(() => screenSeat(lidFace, SCREEN_W + 0.62, SCREEN_H + 0.62, 0.2, 0, 0), []);
   useEffect(() => () => {
-    for (const geometry of Object.values(geo)) {
+    for (const geometry of Object.values(geo).flat()) {
       if (geometry instanceof THREE.BufferGeometry) geometry.dispose();
     }
-  }, [geo]);
+    bottomSeat.geometry.dispose();
+    topSeat.geometry.dispose();
+  }, [geo, bottomSeat, topSeat]);
 
   // ---- layout (base top-face frame: y=0 is the base's top surface, z from the hinge) ----
   const BTN_Y = -0.18; // face buttons sit in holes; their tops protrude ~0.12
-  const abxy: [Button, number, number][] = [
-    // Measured from a top-down photo: diamond centred (5.05, 2.56), 0.77 apart.
-    ["X", 5.05, 1.79],
-    ["Y", 4.28, 2.56],
-    ["A", 5.82, 2.56],
-    ["B", 5.05, 3.33],
-  ];
-  const smalls: [Button, number, number][] = [
-    // Below-left of the diamond, labels printed to their right.
-    ["START", 4.1, 5.03],
-    ["SELECT", 4.1, 5.8],
-  ];
-
-  // Instanced holes/rings around round buttons (one draw call each kind).
-  const ringRef = useRef<THREE.InstancedMesh>(null);
-  const ringSmallRef = useRef<THREE.InstancedMesh>(null);
   const speakerRef = useRef<THREE.InstancedMesh>(null);
   useLayoutEffect(() => {
+    const mesh = speakerRef.current;
+    if (!mesh) return;
     const m = new THREE.Matrix4();
-    abxy.forEach(([, x, z], i) => ringRef.current?.setMatrixAt(i, m.makeTranslation(x, 0.003, z)));
-    smalls.forEach(([, x, z], i) => ringSmallRef.current?.setMatrixAt(i, m.makeTranslation(x, 0.003, z)));
     // Speaker grilles: two rows of three holes each side of the top screen.
     let i = 0;
     for (const side of [-1, 1])
       for (const hz of [-0.25, 0.25])
-        for (const hx of [-0.5, 0, 0.5]) speakerRef.current?.setMatrixAt(i++, m.makeTranslation(side * 5.1 + hx, 0.002, hz));
-    for (const r of [ringRef, ringSmallRef, speakerRef]) if (r.current) r.current.instanceMatrix.needsUpdate = true;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        for (const hx of [-0.5, 0, 0.5]) {
+          const x = side * 5.1 + hx;
+          mesh.setMatrixAt(i++, m.makeTranslation(x, lidFace(x, hz) + 0.004, hz));
+        }
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
   }, []);
 
   // Printed labels next to START / SELECT.
@@ -452,33 +470,34 @@ export function DSLite(p: ConsoleModelProps) {
   return (
     <group ref={root}>
       {/* ================= base ================= */}
-      <mesh geometry={geo.base} material={baseMat} position={[0, BASE_TOP - TB / 2, DEPTH / 2 - R]} castShadow receiveShadow />
+      <mesh geometry={geo.base} material={baseMat} position={[0, BASE_TOP - TB / 2, BASE_CENTRE]} castShadow receiveShadow />
 
       {/* top face of the base */}
       <group position={[0, BASE_TOP, 0]}>
-        <mesh geometry={geo.screenStep} material={baseMat} position={[0, -0.03, SCREEN_Z]} castShadow receiveShadow />
-        <group position={[0, 0.012, SCREEN_Z]}>
+        <mesh geometry={bottomSeat.geometry} material={baseMat} position={[0, bottomSeat.supportY, SCREEN_Z]} castShadow receiveShadow />
+        <group position={[0, bottomSeat.screenY, SCREEN_Z]}>
           <ScreenAssembly texture={p.bottomTexture} backlight={p.backlight} meshRef={p.bottomScreenRef} frame={frameMat} glass={glassMat} border={0.07} />
         </group>
         {/* seam where the face meets the hinge barrel */}
-        <mesh position={[0, 0.003, R + 0.02]} rotation={[-Math.PI / 2, 0, 0]} material={holeMat} raycast={NO_RAYCAST}>
-          <planeGeometry args={[geo.barrelLen, 0.03]} />
-        </mesh>
+        <mesh geometry={geo.baseHingeSeam} position={[0, 0.004, R + 0.02]} material={holeMat} raycast={NO_RAYCAST} />
 
         {/* D-pad sits in a shallow dark well */}
-        <mesh geometry={geo.dpadWell} material={holeMat} position={[-5.2, 0.002, 2.62]} raycast={NO_RAYCAST} />
-        <DPad material={buttonMat} held={held} onButton={p.onButton} onGrab={p.onGrab} position={[-5.2, -0.06, 2.62]} />
+        <mesh geometry={geo.dpadWell} material={holeMat} position={[D_PAD_X, 0.004, D_PAD_Z]} raycast={NO_RAYCAST} />
+        <DPad material={buttonMat} held={held} onButton={p.onButton} onGrab={p.onGrab} position={[D_PAD_X, liteInnerBottomHeight(D_PAD_X, D_PAD_Z) - 0.06, D_PAD_Z]} />
 
-        <instancedMesh ref={ringRef} args={[geo.ring, holeMat, 4]} raycast={NO_RAYCAST} />
-        {abxy.map(([b, x, z]) => (
-          <FaceButton key={b} id={b} position={[x, BTN_Y, z]} geometry={geo.face} material={letterMats[b as "A"]} held={held.has(b)} press={press} />
+        {ABXY.map(([b, x, z], i) => (
+          <group key={b}>
+            <mesh geometry={geo.rings[i]} material={holeMat} position={[x, 0.004, z]} raycast={NO_RAYCAST} />
+            <FaceButton id={b} position={[x, liteInnerBottomHeight(x, z) + BTN_Y, z]} geometry={geo.face} material={letterMats[b]} held={held.has(b)} press={press} />
+          </group>
         ))}
-        <instancedMesh ref={ringSmallRef} args={[geo.ringSmall, holeMat, 2]} raycast={NO_RAYCAST} />
-        {smalls.map(([b, x, z]) => (
-          <FaceButton key={b} id={b} position={[x, -0.18, z]} geometry={geo.small} material={smallBtnMat} held={held.has(b)} press={press} travel={0.06} />
+        {SMALLS.map(([b, x, z], i) => (
+          <group key={b}>
+            <mesh geometry={geo.smallRings[i]} material={holeMat} position={[x, 0.004, z]} raycast={NO_RAYCAST} />
+            <FaceButton id={b} position={[x, liteInnerBottomHeight(x, z) - 0.18, z]} geometry={geo.small} material={smallBtnMat} held={held.has(b)} press={press} travel={0.06} />
+          </group>
         ))}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[5.1, 0.004, 5.415]} raycast={NO_RAYCAST}>
-          <planeGeometry args={[1.59, 1.29]} />
+        <mesh geometry={geo.print} position={[5.1, 0.004, 5.415]} raycast={NO_RAYCAST}>
           <meshBasicMaterial map={printTex} transparent depthWrite={false} toneMapped={false} />
         </mesh>
       </group>
@@ -576,8 +595,8 @@ export function DSLite(p: ConsoleModelProps) {
       <sprite position={ledPos(geo.knuckleX - 0.32, 0.08)} material={glowMat} scale={[0.42, 0.42, 0.42]} raycast={NO_RAYCAST} />
 
       {/* ================= lid ================= */}
-      <group ref={lidGroup} onPointerDown={onLidDown}>
-        <mesh geometry={geo.lid} material={shellMat} position={[0, 0, LID_D / 2]} castShadow receiveShadow />
+      <group ref={lidGroup} name="Console lid" userData={{ maxOpenAngle: MAX_OPEN }} onPointerDown={onLidDown}>
+        <mesh geometry={geo.lid} material={shellMat} position={[0, 0, LID_CENTRE]} castShadow receiveShadow />
         {/* the lid's rounded rear edge is the central hinge barrel */}
         <mesh geometry={geo.barrel} material={shellMat} castShadow receiveShadow />
         {/* microphone on the barrel's centre, facing the player when open: a slit and "MIC." */}
@@ -593,19 +612,17 @@ export function DSLite(p: ConsoleModelProps) {
         {/* inner face (faces -Y when closed): flip so +Y points out of the face, +Z toward the hinge */}
         <group position={[0, -R, SCREEN_Z]} rotation={[Math.PI, 0, 0]}>
           {/* the top screen also sits in a raised shell-coloured frame */}
-          <mesh geometry={geo.screenStep} material={shellMat} position={[0, -0.03, 0]} castShadow receiveShadow />
-          <group position={[0, 0.012, 0]}>
+          <mesh geometry={topSeat.geometry} material={shellMat} position={[0, topSeat.supportY, 0]} castShadow receiveShadow />
+          <group position={[0, topSeat.screenY, 0]}>
             <ScreenAssembly texture={p.topTexture} backlight={p.backlight} frame={frameMat} glass={glassMat} border={0.07} />
           </group>
           {/* seam where the face meets the hinge barrel */}
-          <mesh position={[0, 0.003, SCREEN_Z - R * 0.95]} rotation={[-Math.PI / 2, 0, 0]} material={holeMat} raycast={NO_RAYCAST}>
-            <planeGeometry args={[geo.barrelLen, 0.03]} />
-          </mesh>
+          <mesh geometry={geo.lidHingeSeam} position={[0, 0.004, SCREEN_Z - R * 0.95]} material={holeMat} raycast={NO_RAYCAST} />
           <instancedMesh ref={speakerRef} args={[geo.speaker, holeMat, 12]} raycast={NO_RAYCAST} />
           {/* rubber bumpers that meet the base when closed */}
           {[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => (
-            <mesh key={`${sx}${sz}`} position={[sx * 5.55, 0.02, sz * 2.62]} raycast={NO_RAYCAST}>
-              <boxGeometry args={[0.24, 0.04, 0.24]} />
+            <mesh key={`${sx}${sz}`} position={[sx * 5.55, lidFace(sx * 5.55, sz * 2.62) + 0.016, sz * 2.62]} raycast={NO_RAYCAST}>
+              <boxGeometry args={[0.24, 0.048, 0.24]} />
               <meshStandardMaterial color={dark ? "#202022" : "#b7b8bb"} roughness={0.9} />
             </mesh>
           ))}

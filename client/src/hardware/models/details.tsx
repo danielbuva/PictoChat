@@ -1,17 +1,18 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { canvasTexture } from "../geometry";
+import { canvasTexture, faceDecal, type FaceHeight } from "../geometry";
 import { NO_RAYCAST } from "./parts";
 
 type Point = [number, number, number];
 
-export function FacePrint({ text, color, position, width, height = 0.26 }: {
+export function FacePrint({ text, color, position, width, height = 0.26, surface }: {
   text: string;
   color: string;
   position: Point;
   width: number;
   height?: number;
+  surface: FaceHeight;
 }) {
   const texture = useMemo(() => canvasTexture(256, 64, (g) => {
     g.fillStyle = color;
@@ -21,17 +22,19 @@ export function FacePrint({ text, color, position, width, height = 0.26 }: {
     g.fillText(text, 128, 32, 250);
   }), [text, color]);
   useEffect(() => () => texture.dispose(), [texture]);
+  const [x, , z] = position;
+  const geometry = useMemo(() => faceDecal(width, height, surface, x, z), [width, height, surface, x, z]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
 
   return (
-    <mesh position={position} rotation={[-Math.PI / 2, 0, 0]} raycast={NO_RAYCAST}>
-      <planeGeometry args={[width, height]} />
+    <mesh position={position} geometry={geometry} raycast={NO_RAYCAST}>
       <meshBasicMaterial map={texture} depthWrite={false} transparent toneMapped={false} />
     </mesh>
   );
 }
 
 /** The original uses perforated 6×4 grids, the DSi family uses small horizontal outlets. */
-export function Speakers({ x, z, perforated }: { x: number; z: number; perforated: boolean }) {
+export function Speakers({ x, z, perforated, surface }: { x: number; z: number; perforated: boolean; surface: FaceHeight }) {
   const holes = useMemo(() => {
     if (!perforated) return [-1, 1].map((side) => [side * x, z]);
     const out: number[][] = [];
@@ -49,11 +52,10 @@ export function Speakers({ x, z, perforated }: { x: number; z: number; perforate
     const mesh = ref.current;
     if (!mesh) return;
     const matrix = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
-    for (let i = 0; i < holes.length; i++)
-      mesh.setMatrixAt(i, matrix.setPosition(holes[i][0], 0, holes[i][1]));
+    holes.forEach(([x, z], i) => mesh.setMatrixAt(i, matrix.setPosition(x, surface(x, z), z)));
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingSphere();
-  }, [holes]);
+  }, [holes, surface]);
 
   return (
     <group position={[0, 0.006, 0]}>
@@ -65,12 +67,38 @@ export function Speakers({ x, z, perforated }: { x: number; z: number; perforate
   );
 }
 
-export function Lens({ position, rotation = [0, 0, 0], radius, outer = false }: {
+export function Lens({ position, rotation = [0, 0, 0], radius, outer = false, flush = false }: {
   position: Point;
   rotation?: Point;
   radius: number;
   outer?: boolean;
+  /** Set into the shell, level with its surface (the DSi's outer camera). */
+  flush?: boolean;
 }) {
+  if (flush) {
+    return (
+      <group position={position} rotation={rotation}>
+        <mesh position={[0, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={NO_RAYCAST}>
+          <circleGeometry args={[radius, 40]} />
+          <meshPhysicalMaterial color="#141418" roughness={0.12} clearcoat={1} clearcoatRoughness={0.05} />
+        </mesh>
+        <mesh position={[0, 0.003, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={NO_RAYCAST}>
+          <ringGeometry args={[radius * 0.3, radius * 0.42, 32]} />
+          <meshStandardMaterial color="#3a3b44" roughness={0.3} metalness={0.5} />
+        </mesh>
+        <mesh position={[0, 0.0035, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={NO_RAYCAST}>
+          <circleGeometry args={[radius * 0.3, 24]} />
+          <meshPhysicalMaterial color="#0d0f1c" roughness={0.08} clearcoat={1} metalness={0.4} />
+        </mesh>
+        {outer && (
+          <mesh position={[radius * 2.2, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={NO_RAYCAST}>
+            <circleGeometry args={[0.05, 16]} />
+            <meshStandardMaterial color="#5d3031" roughness={0.35} />
+          </mesh>
+        )}
+      </group>
+    );
+  }
   return (
     <group position={position} rotation={rotation}>
       <mesh raycast={NO_RAYCAST}>
@@ -95,12 +123,13 @@ export function Lens({ position, rotation = [0, 0, 0], radius, outer = false }: 
   );
 }
 
-export function Indicators({ position, original, powered, asleep, wireless }: {
+export function Indicators({ position, original, powered, asleep, wireless, surface }: {
   position: Point;
   original: boolean;
   powered: boolean;
   asleep?: boolean;
   wireless?: boolean;
+  surface?: FaceHeight;
 }) {
   const led = useRef<THREE.MeshBasicMaterial>(null);
   const live = useMemo(() => new THREE.Color(original ? "#75ef63" : "#5eabff"), [original]);
@@ -113,15 +142,15 @@ export function Indicators({ position, original, powered, asleep, wireless }: {
   const indicators = original ? ["power", "charge"] : ["wireless", "charge", "power"];
   return (
     // Original: two slits in the face's front strip. DSi family: a row on the hinge end.
-    <group position={position} rotation={[original ? 0 : 0.32, 0, 0]}>
+    <group position={position} rotation={[original ? 0 : Math.PI / 2 - 0.45, 0, 0]}>
       {indicators.map((id, i) => (
-        <group key={id} position={[i * (original ? 0.3 : 0.285), 0, 0]}>
+        <group key={id} position={[i * (original ? 0.3 : 0.2), surface?.(position[0] + i * 0.3, position[2]) ?? 0, 0]}>
           <mesh raycast={NO_RAYCAST}>
-            <boxGeometry args={original ? [0.11, 0.02, 0.27] : [0.21, 0.052, 0.23]} />
+            <boxGeometry args={original ? [0.11, 0.02, 0.27] : [0.1, 0.02, 0.3]} />
             <meshStandardMaterial color="#161619" roughness={0.72} />
           </mesh>
-          <mesh position={[0, original ? 0.011 : 0.031, 0]} raycast={NO_RAYCAST}>
-            <boxGeometry args={original ? [0.06, 0.006, 0.2] : [0.15, 0.025, 0.17]} />
+          <mesh position={[0, 0.011, 0]} raycast={NO_RAYCAST}>
+            <boxGeometry args={original ? [0.06, 0.006, 0.2] : [0.055, 0.006, 0.24]} />
             {id === "power" ? <meshBasicMaterial ref={led} toneMapped={false} /> : (
               <meshBasicMaterial color={id === "charge" ? "#64402d" : (powered && wireless ? "#eabc4f" : "#554b28")} toneMapped={false} />
             )}

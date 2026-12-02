@@ -298,9 +298,9 @@ export function DPad({
 
 
 /**
- * L / R shoulder button. On the real consoles it is hinged along its inner
- * (front) edge: pressing tips the outer rear edge down toward the table,
- * rather than pushing the button into the shell.
+ * L / R shoulder button. It travels straight down toward the table, staying
+ * parallel to the bottom case (no tilt): with the console lying flat, the
+ * button's top stays level as it sinks.
  */
 export function ShoulderButton({
   id,
@@ -309,8 +309,7 @@ export function ShoulderButton({
   material,
   held,
   press,
-  depth,
-  angle = 0.16,
+  travel = 0.09,
 }: {
   id: Button;
   /** Centre of the button at rest. */
@@ -319,29 +318,27 @@ export function ShoulderButton({
   material: THREE.Material;
   held: boolean;
   press: Press;
-  /** Front-to-back size of the button (the hinge runs along its front edge). */
-  depth: number;
-  /** Rotation at full press, radians. */
-  angle?: number;
+  /** Front-to-back size of the button (kept for callers; unused by the straight travel). */
+  depth?: number;
+  /** Downward travel at full press, cm. */
+  travel?: number;
 }) {
-  const pivot = useRef<THREE.Group>(null);
+  const mesh = useRef<THREE.Mesh>(null);
   const off = useRef(0);
+  const [x, y, z] = position;
   useFrame((_, dt) => {
     off.current = approach(off.current, held ? 1 : 0, held ? 45 : 28, Math.min(dt, 0.05));
-    // Negative rotation about +X lowers the rear (−Z) edge.
-    if (pivot.current) pivot.current.rotation.x = -off.current * angle;
+    if (mesh.current) mesh.current.position.y = y - off.current * travel;
   });
-  const [x, y, z] = position;
   return (
-    <group ref={pivot} position={[x, y, z + depth / 2]}>
-      <mesh
-        geometry={geometry}
-        material={material}
-        position={[0, 0, -depth / 2]}
-        castShadow
-        userData={{ button: id }}
-        onPointerDown={(e) => press(id, e)}
-      />
-    </group>
+    <mesh
+      ref={mesh}
+      geometry={geometry}
+      material={material}
+      position={[x, y, z]}
+      castShadow
+      userData={{ button: id }}
+      onPointerDown={(e) => press(id, e)}
+    />
   );
 }

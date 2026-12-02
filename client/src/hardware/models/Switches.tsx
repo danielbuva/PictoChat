@@ -79,12 +79,12 @@ export function FacePower({ position, kind, material, controls }: {
   return (
     <group position={position}>
       <mesh position={[0, 0.005, 0]} raycast={NO_RAYCAST}>
-        <boxGeometry args={[slide ? 1.1 : 0.62, 0.022, slide ? 0.4 : 0.47]} />
+        {slide ? <boxGeometry args={[1.1, 0.022, 0.4]} /> : <cylinderGeometry args={[0.3, 0.3, 0.022, 32]} />}
         <meshBasicMaterial color="#141417" />
       </mesh>
       <group ref={cap}>
         <mesh position={[0, 0.044, 0]} material={material} onPointerDown={press} userData={{ control: "power" }}>
-          <boxGeometry args={[slide ? 0.98 : 0.55, 0.088, slide ? 0.30 : 0.40]} />
+          {slide ? <boxGeometry args={[0.98, 0.088, 0.30]} /> : <cylinderGeometry args={[0.24, 0.25, 0.088, 32]} />}
         </mesh>
         <mesh position={[0, 0.089, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={NO_RAYCAST}>
           <planeGeometry args={slide ? [0.8, 0.25] : [0.30, 0.30]} />
