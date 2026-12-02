@@ -11,6 +11,8 @@ import { PictoChatApp } from "./apps/pictochat/PictoChatApp";
 import { attachKeyboard } from "./input/keyboard";
 import { currentNet, getNet } from "./apps/pictochat/session";
 import { useLibrary } from "./library/useLibrary";
+import { createGameApp } from "./apps/game";
+import { getLibrary } from "./library";
 import "./styles.css";
 
 system.register("boot", () => new BootApp());
@@ -21,10 +23,13 @@ system.register("alarm", () => new SettingsApp("alarm"));
 system.register("download", () => new DownloadPlayApp());
 system.register("pictochat", () => new PictoChatApp());
 system.register("card-error", () => new CardErrorApp());
+system.register("game", createGameApp);
 attachKeyboard(system);
 
 // Test/debug hook (used by Playwright e2e). Exposes the virtual console only.
-(window as any).__pictochat = { system, getNet, currentNet, library: useLibrary };
+(window as any).__pictochat = { system, getNet, currentNet, library: useLibrary, getLibrary, get app() { return system.activeApp; } };
+// Dev-only emulator hook for the benchmark harness (scripts/emu-bench); not in production builds.
+if (import.meta.env.DEV) void import("./emu/dev").then((m) => m.installEmuDev(system));
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

@@ -23,9 +23,17 @@ function ensure() {
   return ac;
 }
 
+const volumeListeners = new Set<(v: number) => void>();
+
 export function setVolume(v: number) {
   volume = Math.max(0, Math.min(1, v));
   if (master) master.gain.value = volume;
+  for (const fn of volumeListeners) fn(volume);
+}
+/** Follow the console's volume slider (game audio). Returns an unsubscribe. */
+export function onVolume(fn: (v: number) => void) {
+  volumeListeners.add(fn);
+  return () => volumeListeners.delete(fn);
 }
 export function getVolume() {
   return volume;

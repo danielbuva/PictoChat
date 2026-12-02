@@ -108,6 +108,11 @@ export class System {
     return this.appId;
   }
 
+  /** The running app instance (tests and dev tools). */
+  get activeApp(): App | null {
+    return this.app;
+  }
+
   subscribe(fn: () => void) {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);

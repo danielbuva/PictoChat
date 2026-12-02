@@ -1,5 +1,6 @@
 const HEADER_SIZE = 0x160;
-const MIN_ROM_SIZE = 128 * 1024;
+/** Header (0x200) plus code; homebrew can be far smaller than retail cards. */
+const MIN_ROM_SIZE = 16 * 1024;
 const MAX_ROM_SIZE = 512 * 1024 * 1024;
 
 type HeaderResult =

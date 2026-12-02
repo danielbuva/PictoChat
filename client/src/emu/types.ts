@@ -80,4 +80,6 @@ export interface EmulatorCore {
   setVolume?(volume: number): void;
   /** Closed lid: the DS sleeps (games may pause themselves). */
   setLid?(closed: boolean): void;
+  /** The core crashed (e.g. a wasm trap in its worker). Returns an unsubscribe. */
+  onError?(fn: (e: Error) => void): () => void;
 }

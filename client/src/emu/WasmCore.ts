@@ -315,9 +315,18 @@ export class WasmCore implements EmulatorCore {
     });
   }
 
+  private errorFns = new Set<(e: Error) => void>();
+
+  /** The core crashed (worker error, wasm trap). Returns an unsubscribe. */
+  onError(fn: (e: Error) => void) {
+    this.errorFns.add(fn);
+    return () => this.errorFns.delete(fn);
+  }
+
   private fail(err: Error) {
     for (const w of this.waiters.splice(0)) w.reject(err);
     console.error(`[emu:${this.name}]`, err);
+    for (const fn of this.errorFns) fn(err);
   }
 
   private onWorker(m: FromWorker) {

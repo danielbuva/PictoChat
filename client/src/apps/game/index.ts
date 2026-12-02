@@ -1,0 +1,30 @@
+import { system } from "../../os/System";
+import { getVolume, onVolume } from "../../os/sound";
+import { GameApp } from "./GameApp";
+import { getLibrary } from "../../library";
+
+/**
+ * The production wiring for GameApp. The emulator (GameHost, melonDS glue and
+ * its WASM) is a dynamic import: it is only fetched when a game is launched.
+ */
+export function createGameApp() {
+  return new GameApp({
+    cartridge: () => system.cartridge,
+    library: async () => getLibrary(),
+    createCore: () => import("../../emu/melonds").then((m) => m.createMelonDS()),
+    createHost: (core, ctx) => import("../../emu/GameHost").then((m) => new m.GameHost(core, ctx.screens)),
+    watchConsole: (fn) => {
+      let lid = system.lidOpen;
+      fn({ lidOpen: lid });
+      return system.subscribe(() => {
+        if (system.lidOpen === lid) return;
+        lid = system.lidOpen;
+        fn({ lidOpen: lid });
+      });
+    },
+    volume: getVolume,
+    onVolume,
+  });
+}
+
+export { GameApp };

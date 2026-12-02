@@ -1,0 +1,319 @@
+import { SCREEN_W } from "@pictochat/shared";
+import type { App, AppContext, Button, CartridgeAwareApp, InsertedCartridge, TouchEvent } from "../../os/types";
+import type { EmulatorCore } from "../../emu/types";
+import type { GameHost } from "../../emu/GameHost";
+import type { GameLibrary } from "../../library/types";
+import { drawText, measure } from "../../screens/font";
+
+/**
+ * Runs the game on the card in the DS slot, on the console's own screens.
+ *
+ * Save integrity comes first: the battery save is written to the library
+ * whenever the game changes it (debounced), and flushed before anything that
+ * can end the session — card removal, power off, leaving the page, a hidden
+ * tab. The emulator code is loaded lazily, so PictoChat alone never fetches it.
+ *
+ * Like the hardware there is no "quit": you power off (or pull the card).
+ */
+
+/** How the app talks to the rest of the console; injectable for tests. */
+export interface GameAppDeps {
+  cartridge(): InsertedCartridge | null;
+  library(): Promise<Pick<GameLibrary, "readRom" | "readSave" | "writeSave">>;
+  createCore(): Promise<EmulatorCore>;
+  createHost(core: EmulatorCore, ctx: AppContext): Promise<GameHost>;
+  /** Console lid / power observer: returns an unsubscribe. */
+  watchConsole(fn: (s: { lidOpen: boolean }) => void): () => void;
+  volume(): number;
+  onVolume(fn: (v: number) => void): () => void;
+}
+
+type Phase = "loading" | "running" | "error" | "stopped";
+
+/** Optional crash hook (WasmCore implements it). */
+type CrashAware = EmulatorCore & { onError?(fn: (e: Error) => void): () => void };
+
+const SAVE_POLL_MS = 1500;
+const FLUSH_TIMEOUT_MS = 2500;
+
+export class GameApp implements CartridgeAwareApp {
+  readonly id = "game";
+  private ctx!: AppContext;
+  private phase: Phase = "loading";
+  private card: InsertedCartridge | null = null;
+  private core: CrashAware | null = null;
+  private host: GameHost | null = null;
+  private message: { lines: string[]; detail?: string } | null = null;
+  private dirtyScreens = true;
+  private loadingSince = 0;
+  private loadingShown = false;
+  private offs: Array<() => void> = [];
+  private savePoll: ReturnType<typeof setInterval> | null = null;
+  private lastSaved: Uint8Array | null = null;
+  private writing: Promise<void> = Promise.resolve();
+  private closing: Promise<void> | null = null;
+  private paused = false;
+  /** Last save error (shown in the Games panel by tests / dev tools). */
+  saveError: string | null = null;
+
+  constructor(private deps: GameAppDeps) {}
+
+  start(ctx: AppContext) {
+    this.ctx = ctx;
+    this.card = this.deps.cartridge();
+    this.loadingSince = performance.now();
+    if (!this.card) {
+      // Nothing in the slot (e.g. pulled during the launch transition).
+      ctx.launch("menu");
+      return;
+    }
+    void this.boot(this.card);
+  }
+
+  private async boot(card: InsertedCartridge) {
+    let rom: Uint8Array | null = null;
+    let save: Uint8Array | null = null;
+    try {
+      const lib = await this.deps.library();
+      rom = await lib.readRom(card.gameId);
+      const rec = await lib.readSave(card.gameId).catch(() => null);
+      save = rec?.data ?? null;
+    } catch {
+      rom = null;
+    }
+    if (this.phase !== "loading") return;
+    if (!rom) {
+      return this.fail(["This card can't be read."], "The game file is missing from this device. Import it again in Games.");
+    }
+    this.lastSaved = save ? save.slice() : null;
+
+    let core: CrashAware;
+    try {
+      core = (await this.deps.createCore()) as CrashAware;
+    } catch {
+      return this.fail(["This browser can't run", "DS games."], "WebAssembly is unavailable or blocked.");
+    }
+    if (this.phase !== "loading") return void core.destroy().catch(() => {});
+    this.core = core;
+    if (core.onError) this.offs.push(core.onError((e) => this.crashed(e)));
+    try {
+      await core.init();
+      await core.loadRom(rom, save);
+    } catch (e) {
+      if (this.phase !== "loading") return;
+      return this.fail(["An error has occurred.", "", "Hold down the POWER Button", "to turn the system off."],
+        `The game couldn't start (${e instanceof Error ? e.message : "unknown error"}).`);
+    }
+    if (this.phase !== "loading") return;
+
+    const host = await this.deps.createHost(core, this.ctx);
+    if (this.phase !== "loading") return;
+    this.host = host;
+    host.attach();
+    core.setVolume?.(this.deps.volume());
+    this.offs.push(this.deps.onVolume((v) => core.setVolume?.(v)));
+    this.offs.push(this.deps.watchConsole(({ lidOpen }) => host.setLid(!lidOpen)));
+    if (typeof document !== "undefined") {
+      const vis = () => (document.hidden ? this.background() : this.foreground());
+      const hide = () => void this.flush();
+      document.addEventListener("visibilitychange", vis);
+      window.addEventListener("pagehide", hide);
+      this.offs.push(() => document.removeEventListener("visibilitychange", vis));
+      this.offs.push(() => window.removeEventListener("pagehide", hide));
+    }
+    this.savePoll = setInterval(() => this.pollSave(), SAVE_POLL_MS);
+    this.phase = "running";
+    core.start();
+    if (typeof document !== "undefined" && document.hidden) this.background();
+  }
+
+  // ---- saves ----------------------------------------------------------------
+
+  private pollSave() {
+    const core = this.core;
+    if (!core || this.phase !== "running" || !core.saveDirty()) return;
+    const data = core.readSave();
+    if (data) this.persist(data);
+  }
+
+  private persist(data: Uint8Array) {
+    if (this.lastSaved && sameBytes(this.lastSaved, data)) return;
+    const copy = data.slice();
+    this.lastSaved = copy;
+    const gameId = this.card!.gameId;
+    this.writing = this.writing
+      .then(async () => {
+        const lib = await this.deps.library();
+        await lib.writeSave(gameId, copy);
+        this.saveError = null;
+      })
+      .catch((e) => {
+        // Keep the bytes so the next flush retries the write.
+        this.lastSaved = null;
+        this.saveError = e instanceof Error ? e.message : String(e);
+        console.warn("[game] save failed:", this.saveError);
+      });
+  }
+
+  /** Read the newest save from the core and wait until it is durable. */
+  async flush() {
+    const core = this.core;
+    if (core) {
+      let data: Uint8Array | null = null;
+      try {
+        data = core.flushSave ? await withTimeout(core.flushSave(), FLUSH_TIMEOUT_MS) : core.readSave();
+      } catch {
+        // The core is unresponsive: fall back to its last mirrored save.
+        try { data = core.readSave(); } catch { data = null; }
+      }
+      if (data) this.persist(data);
+    }
+    await this.writing;
+  }
+
+  // ---- lifecycle --------------------------------------------------------------
+
+  private background() {
+    if (this.phase !== "running" || this.paused) return;
+    this.paused = true;
+    this.core?.pause();
+    this.host?.release();
+    void this.flush();
+  }
+
+  private foreground() {
+    if (this.phase !== "running" || !this.paused) return;
+    this.paused = false;
+    this.core?.resume();
+  }
+
+  private crashed(e: Error) {
+    if (this.phase === "stopped" || this.phase === "error") return;
+    console.error("[game] core crashed:", e);
+    // Whatever the game saved last is already mirrored; persist it.
+    void this.flush();
+    this.fail(["An error has occurred.", "", "Hold down the POWER Button", "to turn the system off."],
+      "The game stopped responding. Your last save is kept.");
+  }
+
+  private fail(lines: string[], detail?: string) {
+    if (this.phase === "stopped") return;
+    this.phase = "error";
+    this.message = { lines, detail };
+    this.dirtyScreens = true;
+    this.host?.detach();
+    this.ctx.sound("error");
+  }
+
+  /** Flush the save and tear the core down. Idempotent. */
+  private shutdown(): Promise<void> {
+    this.closing ??= (async () => {
+      if (this.savePoll) clearInterval(this.savePoll);
+      this.savePoll = null;
+      for (const off of this.offs.splice(0)) off();
+      this.host?.detach();
+      await this.flush().catch(() => {});
+      this.phase = "stopped";
+      const core = this.core;
+      this.core = null;
+      this.host = null;
+      await core?.destroy().catch(() => {});
+    })();
+    return this.closing;
+  }
+
+  /** Done once the save is durable and the core destroyed (tests). */
+  get closed() {
+    return this.closing ?? Promise.resolve();
+  }
+
+  stop() {
+    if (this.phase === "loading") this.phase = "stopped";
+    void this.shutdown();
+  }
+
+  async cartridgeRemoved() {
+    await this.shutdown();
+  }
+
+  // ---- App ------------------------------------------------------------------
+
+  frame(_dt: number, now: number) {
+    if (this.phase === "running") return this.host?.consumeChanged() ?? false;
+    if (this.phase === "loading") {
+      if (this.dirtyScreens) {
+        this.dirtyScreens = false;
+        this.ctx.screens.top.clear("#fff");
+        this.ctx.screens.bottom.clear("#fff");
+        return true;
+      }
+      // A slow start (first download of the core) gets a quiet hint.
+      if (!this.loadingShown && now - this.loadingSince > 800) {
+        this.loadingShown = true;
+        const t = "Loading…";
+        drawText(this.ctx.screens.bottom.ctx, t, Math.round((SCREEN_W - measure(t)) / 2), 90, "#999");
+        return true;
+      }
+      return false;
+    }
+    if (this.phase === "error" && this.dirtyScreens && this.message) {
+      this.dirtyScreens = false;
+      const { top, bottom } = this.ctx.screens;
+      top.clear("#000");
+      bottom.clear("#000");
+      this.message.lines.forEach((l, i) => drawText(top.ctx, l, Math.round((SCREEN_W - measure(l)) / 2), 70 + i * 14, "#fff"));
+      if (this.message.detail) {
+        wrap(this.message.detail, SCREEN_W - 24).forEach((l, i) => drawText(bottom.ctx, l, 12, 70 + i * 14, "#aaa"));
+      }
+      return true;
+    }
+    return false;
+  }
+
+  touch(e: TouchEvent) {
+    if (this.phase === "running" && !this.paused) this.host?.touchEvent(e);
+  }
+
+  cancelTouch() {
+    this.host?.cancelTouch();
+  }
+
+  button(b: Button, down: boolean) {
+    if (this.phase !== "running") return;
+    // Releases always pass so nothing stays held.
+    if (down && this.paused) return;
+    this.host?.button(b, down);
+  }
+
+  /** Dev/test introspection. */
+  get state() {
+    return { phase: this.phase, paused: this.paused, card: this.card, message: this.message, saveError: this.saveError };
+  }
+}
+
+function sameBytes(a: Uint8Array, b: Uint8Array) {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error("timeout")), ms);
+    p.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
+  });
+}
+
+function wrap(text: string, width: number) {
+  const out: string[] = [];
+  let line = "";
+  for (const word of text.split(" ")) {
+    const next = line ? `${line} ${word}` : word;
+    if (measure(next) > width && line) {
+      out.push(line);
+      line = word;
+    } else line = next;
+  }
+  if (line) out.push(line);
+  return out;
+}
