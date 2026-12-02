@@ -2,6 +2,8 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { CHARMS, MAX_CHARMS, STICKERS, STRAPS, accessoryIds, isAccessoryId, type CharmId, type StickerId, type StrapId } from "../hardware/accessories/catalog";
 import { DEFAULT_SHELL, isShellForModel } from "../hardware/palettes";
+import type { Orientation } from "../orientation";
+import type { Appearance } from "../ui/theme";
 
 /** DS user settings, stored locally. Chat shares the nickname, colour and personal message. */
 export interface Profile {
@@ -91,10 +93,17 @@ interface Store {
   hardware: Hardware;
   settings: SystemSettings;
   view: "3d" | "flat";
+  orientation: Orientation;
+  /** Look of the space around the console. OLED makes dark mode true black. */
+  appearance: Appearance;
+  oled: boolean;
   setSettings(p: Partial<SystemSettings>): void;
   setProfile(p: Partial<Profile>): void;
   setHardware(h: Partial<Hardware>): void;
   setView(v: "3d" | "flat"): void;
+  setOrientation(orientation: Orientation): void;
+  setAppearance(a: Appearance): void;
+  setOled(on: boolean): void;
 }
 
 const randomName = () => "Player" + Math.floor(Math.random() * 90 + 10);
@@ -113,10 +122,16 @@ export const useStore = create<Store>()(
       hardware: DEFAULT_HARDWARE,
       settings: DEFAULT_SETTINGS,
       view: "3d",
+      orientation: "normal",
+      appearance: "system",
+      oled: false,
       setSettings: (p) => set((s) => ({ settings: { ...s.settings, ...p } })),
       setProfile: (p) => set((s) => ({ profile: { ...s.profile, ...p } })),
       setHardware: (h) => set((s) => ({ hardware: updateHardware(s.hardware, h) })),
       setView: (view) => set({ view }),
+      setOrientation: (orientation) => set({ orientation }),
+      setAppearance: (appearance) => set({ appearance }),
+      setOled: (oled) => set({ oled }),
     }),
     {
       name: "pictochat:v1",

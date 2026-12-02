@@ -2,12 +2,14 @@ import { Environment, Lightformer, OrbitControls, PerformanceMonitor } from "@re
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import * as THREE from "three";
+import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
 import { system } from "../os/System";
 import { getVolume, setVolume } from "../os/sound";
 import { attachTouchBridge } from "../input/touchBridge";
 import { pollGamepads } from "../input/keyboard";
 import { getNet } from "../apps/pictochat/session";
 import { useStore, type ConsoleModel } from "../store/profile";
+import { consoleYaw } from "../orientation";
 import { DSLite, LITE_CARTRIDGE_SLOTS, LITE_STRAP_ATTACHMENT } from "./models/DSLite";
 import {
   DSi, DSiXL, OriginalDS,
@@ -23,12 +25,12 @@ import { ConsoleAccessories } from "./accessories/ConsoleAccessories";
 import { useConsoleSway } from "./accessories/useConsoleSway";
 import { computePlayPose } from "./playPose";
 import { CartridgeShelf, type CartridgeShelfOptions } from "./cartridge/CartridgeShelf";
+import { SCENE_PALETTES, useThemeMode, type ScenePalette } from "../ui/theme";
 
 export { FOV } from "./playPose";
 
 export type CameraMode = "play" | "inspect";
 
-const BG = "#d9d6cf";
 const TABLE_Y = BASE_BOTTOM;
 const MODELS: Record<ConsoleModel, ConsoleModelDefinition> = {
   lite: { View: DSLite, strapAttachment: LITE_STRAP_ATTACHMENT, cartridgeSlots: LITE_CARTRIDGE_SLOTS },
@@ -61,30 +63,32 @@ function hudInsets() {
 }
 
 /** Soft radial "table" that fades into the page background. */
-function Table() {
+function Table({ palette }: { palette: ScenePalette }) {
   const tex = useMemo(
     () =>
       canvasTexture(512, 512, (g) => {
         const gr = g.createRadialGradient(256, 256, 0, 256, 256, 256);
-        gr.addColorStop(0, "#ebe8e2");
-        gr.addColorStop(0.55, "#e2dfd8");
-        gr.addColorStop(1, BG);
+        gr.addColorStop(0, palette.tableCentre);
+        gr.addColorStop(0.55, palette.tableMid);
+        gr.addColorStop(1, palette.background);
         g.fillStyle = gr;
         g.fillRect(0, 0, 512, 512);
+        if (!palette.grain) return;
         // A whisper of grain so the surface reads as a material, not a void.
         const img = g.getImageData(0, 0, 512, 512);
         let s = 7;
         for (let i = 0; i < img.data.length; i += 4) {
           s = (s * 16807) % 2147483647;
-          const n = ((s / 2147483647) - 0.5) * 5;
+          const n = ((s / 2147483647) - 0.5) * palette.grain;
           img.data[i] += n;
           img.data[i + 1] += n;
           img.data[i + 2] += n;
         }
         g.putImageData(img, 0, 0);
       }),
-    [],
+    [palette],
   );
+  useEffect(() => () => tex.dispose(), [tex]);
   return (
     <mesh name="Console table" rotation={[-Math.PI / 2, 0, 0]} position={[0, TABLE_Y - 0.002, 2]} raycast={() => null}>
       <planeGeometry args={[90, 90]} />
@@ -98,7 +102,7 @@ function Table() {
  * shadow-catcher that receives the key light's real shadow (the lid's shadow moves as it opens).
  * Cheaper and steadier than re-rendering the scene for a contact-shadow pass every frame.
  */
-function GroundShadows({ dims }: { dims?: ClamshellDimensions }) {
+function GroundShadows({ dims, palette }: { dims?: ClamshellDimensions; palette: ScenePalette }) {
   const pad = 1.6;
   const width = dims?.width ?? W;
   const depth = dims?.depth ?? DEPTH;
@@ -130,7 +134,7 @@ function GroundShadows({ dims }: { dims?: ClamshellDimensions }) {
       </mesh>
       <mesh name="Console ground shadow" rotation={[-Math.PI / 2, 0, 0]} position={[0, TABLE_Y + 0.006, 0]} receiveShadow raycast={() => null} renderOrder={1}>
         <planeGeometry args={[40, 40]} />
-        <shadowMaterial transparent opacity={0.14} color="#2a2014" depthWrite={false} />
+        <shadowMaterial transparent opacity={palette.shadowOpacity} color={palette.shadowColor} depthWrite={false} />
       </mesh>
     </>
   );
@@ -149,6 +153,11 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
 }) {
   useSystemSnapshot();
   const hw = useStore((s) => s.hardware);
+  const orientation = useStore((s) => s.orientation);
+  const yaw = consoleYaw(orientation);
+  const [initialYaw] = useState(yaw);
+  const [motionPreference] = useState(() => matchMedia("(prefers-reduced-motion: reduce)"));
+  const palette = SCENE_PALETTES[useThemeMode()];
   const { View, dims, strapAttachment, cartridgeSlots } = MODELS[hw.model];
   const palettes = MODEL_SHELLS[hw.model];
   const shell = palettes[hw.shell] ?? palettes[DEFAULT_SHELL[hw.model]];
@@ -159,12 +168,14 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
     () => net?.status === "online",
   );
   const modelGroup = useRef<THREE.Group>(null);
+  const orientationGroup = useRef<THREE.Group>(null);
   const moveConsole = useConsoleSway();
   const maxOpening = dims?.maxAngle ?? THREE.MathUtils.radToDeg(MAX_OPEN);
   const lastModel = useRef({ model: hw.model, maxOpening });
   const swapTime = useRef(1);
   const atTable = dims ? tableOffset(dims) : 0;
   const [flatLid, setFlatLid] = useState(false);
+  const flatterLid = flatLid || orientation !== "normal";
   const normalOpening = dims ? dims.playAngle / dims.maxAngle : 1;
   const bottomRef = useRef<THREE.Mesh>(null);
   const controls = useRef<any>(null);
@@ -173,7 +184,7 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
   const setDpr = useThree((s) => s.setDpr);
   // DEV ONLY: lets scripts/model-views.mjs frame the console from fixed angles.
   if (import.meta.env.DEV) (window as any).__scene = { scene, camera, gl, get controls() { return controls.current; }, get model() { return modelGroup.current; } };
-  const lid = useRef(lidOpen ? normalOpening : 0);
+  const lid = useRef(lidOpen ? (flatterLid ? 1 : normalOpening) : 0);
   const lidVel = useRef(0);
   const drag = useRef<{ active: boolean; value: number }>({ active: false, value: 0 });
   const backlight = useRef(0);
@@ -182,7 +193,7 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
   latest.current = { lidOpen, mode, onLidToggle };
 
   // ---- framing ----------------------------------------------------------
-  const [initialPose] = useState(() => computePlayPose(size.width, size.height, hudInsets(), dims, false, lidOpen));
+  const [initialPose] = useState(() => computePlayPose(size.width, size.height, hudInsets(), dims, flatterLid, lidOpen, orientation));
   const pose = useRef(initialPose);
   const [insetsKey, setInsetsKey] = useState(0);
   useEffect(() => {
@@ -194,9 +205,11 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
     }
     return () => ro.disconnect();
   }, []);
-  useEffect(() => {
-    pose.current = computePlayPose(size.width, size.height, hudInsets(), dims, flatLid, lidOpen);
-  }, [size.width, size.height, insetsKey, dims, flatLid, lidOpen]);
+  useLayoutEffect(() => {
+    const next = computePlayPose(size.width, size.height, hudInsets(), dims, flatterLid, lidOpen, orientation);
+    pose.current = next;
+    if (controls.current) controls.current.maxDistance = Math.max(60, next.distance * 1.4);
+  }, [size.width, size.height, insetsKey, dims, flatterLid, lidOpen, orientation]);
   useEffect(() => {
     if (!lidOpen) setFlatLid(false);
   }, [lidOpen]);
@@ -206,8 +219,8 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
     lid.current = Math.min(lid.current * angleRatio, 1);
     lidVel.current *= angleRatio;
     lastModel.current = { model: hw.model, maxOpening };
-    swapTime.current = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 0;
-  }, [hw.model, maxOpening]);
+    swapTime.current = motionPreference.matches ? 1 : 0;
+  }, [hw.model, maxOpening, motionPreference]);
   const snapped = useRef(false);
   // Set once the player moves the camera themselves (right-drag, pan, wheel); play mode then stops framing.
   const userCamera = useRef(false);
@@ -225,9 +238,9 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
   useEffect(() => twoFingerCamera(gl.domElement, camera, () => controls.current, () => {
     userCamera.current = true;
   }, () => !cartridgeGrab.current), [gl, camera]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     userCamera.current = false;
-  }, [viewKey, hw.model]);
+  }, [viewKey, hw.model, orientation]);
   useEffect(() => {
     const ctl = controls.current;
     if (!ctl) return;
@@ -278,13 +291,44 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
     [gl, camera],
   );
 
+  useEffect(() => {
+    // Extend the existing Playwright hook with projections of the actual LCD meshes.
+    const debug = (window as any).__pictochat;
+    if (!debug) return;
+    debug.projectScreens = (pixel = { x: SCREEN_W / 2, y: SCREEN_H / 2 }) => {
+      const bottom = bottomRef.current;
+      const top = modelGroup.current?.getObjectsByProperty("isMesh", true).find((object) =>
+        ((object as THREE.Mesh).material as THREE.MeshBasicMaterial).map === topTexture,
+      ) as THREE.Mesh | undefined;
+      if (!top || !bottom) return null;
+      const rect = gl.domElement.getBoundingClientRect();
+      const project = (mesh: THREE.Mesh, u: number, v: number) => {
+        const { width, height } = (mesh.geometry as THREE.PlaneGeometry).parameters;
+        const local = new THREE.Vector3((u - 0.5) * width, (0.5 - v) * height, 0);
+        const p = mesh.localToWorld(local).project(camera);
+        return { x: rect.left + (p.x + 1) * rect.width / 2, y: rect.top + (1 - p.y) * rect.height / 2, z: p.z };
+      };
+      const corners = (mesh: THREE.Mesh) => [project(mesh, 0, 0), project(mesh, 1, 0), project(mesh, 1, 1), project(mesh, 0, 1)];
+      return { top: corners(top), bottom: corners(bottom), touchPoint: project(bottom, pixel.x / SCREEN_W, pixel.y / SCREEN_H) };
+    };
+    return () => { delete debug.projectScreens; };
+  }, [camera, gl, topTexture]);
+
   useFrame((state, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
+    const reducedMotion = motionPreference.matches;
     pollGamepads(system);
     system.frame(dt, state.clock.elapsedTime * 1000);
 
     // The model can change while the same scene, touch bridge and system keep running.
     swapTime.current = Math.min(1, swapTime.current + dt / 0.27);
+    const interacting = canvasPointers.current.size > 0 || cartridgeGrab.current;
+    const oriented = orientationGroup.current;
+    if (oriented && !interacting) {
+      oriented.rotation.y = reducedMotion || Math.abs(oriented.rotation.y - yaw) < 0.001
+        ? yaw
+        : THREE.MathUtils.damp(oriented.rotation.y, yaw, 9, dt);
+    }
 
     // ---- lid: direct drag, else a slightly under-damped spring (tiny physical overshoot) ----
     if (drag.current.active) {
@@ -294,10 +338,15 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
     } else {
       const k = 70;
       const c = 2 * Math.sqrt(k) * 0.82;
-      const target = latest.current.lidOpen ? (flatLid ? 1 : normalOpening) : 0;
+      const target = latest.current.lidOpen ? (flatterLid ? 1 : normalOpening) : 0;
       const limit = dims ? 1 : 1.015;
-      lidVel.current += (k * (target - lid.current) - c * lidVel.current) * dt;
-      lid.current = THREE.MathUtils.clamp(lid.current + lidVel.current * dt, 0, limit);
+      if (reducedMotion) {
+        lid.current = target;
+        lidVel.current = 0;
+      } else {
+        lidVel.current += (k * (target - lid.current) - c * lidVel.current) * dt;
+        lid.current = THREE.MathUtils.clamp(lid.current + lidVel.current * dt, 0, limit);
+      }
       if ((lid.current === 0 && lidVel.current < 0) || (lid.current >= limit && lidVel.current > 0)) lidVel.current = 0;
     }
     system.setLid(lid.current > 0.35);
@@ -312,10 +361,10 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
 
     // ---- camera: in play mode, glide to the framed pose (spherical, so it never cuts through the console) ----
     const ctl = controls.current;
-    if (latest.current.mode === "play" && !userCamera.current && (!snapped.current || (canvasPointers.current.size === 0 && !cartridgeGrab.current))) {
+    if (latest.current.mode === "play" && !userCamera.current && (!snapped.current || !interacting)) {
       const goal = pose.current;
       const tgt: THREE.Vector3 = ctl?.target ?? new THREE.Vector3();
-      if (!snapped.current) {
+      if (!snapped.current || reducedMotion) {
         snapped.current = true;
         tgt.copy(goal.target);
         camera.position.copy(goal.position);
@@ -360,7 +409,7 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
 
   return (
     <>
-      <color attach="background" args={[BG]} />
+      <color attach="background" args={[palette.background]} />
       <PerformanceMonitor
         bounds={(refresh) => (refresh > 90 ? [55, 85] : [40, 55])}
         onDecline={() => {
@@ -374,7 +423,7 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
         flipflops={4}
         onFallback={() => setDpr(1)}
       />
-      <hemisphereLight args={["#fffaf2", "#bdb6aa", 0.55]} />
+      <hemisphereLight args={[palette.sky, palette.ground, 0.55]} />
       <directionalLight
         position={[5, 16, 9]}
         intensity={1.9}
@@ -402,32 +451,35 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
         {/* Broad, dim back softbox: gives the glossy faces a gentle reflected gradient. */}
         <Lightformer form="rect" intensity={0.55} position={[0, 10, -9]} rotation-x={Math.PI / 4} scale={[26, 7, 1]} color="#f4f0ea" />
       </Environment>
-      <Table />
-      <group ref={modelGroup} position={[0, atTable, 0]}>
-        <View key={hw.model}
-          topTexture={topTexture}
-          bottomTexture={bottomTexture}
-          lid={lid}
-          powered={system.power !== "off"}
-          asleep={system.power === "sleep"}
-          backlight={backlight}
-          bottomScreenRef={bottomRef}
-          held={system.heldButtons}
-          onButton={(b, d) => system.button(b, d)}
-          onPower={() => system.togglePower()}
-          onReset={() => {
-            if (system.awake && !system.shuttingDownNow) system.transition("menu");
-          }}
-          onLidToggle={onLidToggle}
-          onLidDrag={onLidDrag}
-          onGrab={onGrab}
-          volume={volume}
-          wireless={wireless}
-          onVolume={onVolume}
-          onVolumeStep={(delta) => onVolume(getVolume() + delta)}
-          colors={shell}
-        />
-        <ConsoleAccessories consoleRef={modelGroup} attachment={strapAttachment} hardware={hw} dims={dims} lid={lid} tableY={TABLE_Y} />
+      <Table palette={palette} />
+      <group ref={orientationGroup} rotation-y={initialYaw}>
+        <group ref={modelGroup} position={[0, atTable, 0]}>
+          <View key={hw.model}
+            topTexture={topTexture}
+            bottomTexture={bottomTexture}
+            lid={lid}
+            powered={system.power !== "off"}
+            asleep={system.power === "sleep"}
+            backlight={backlight}
+            bottomScreenRef={bottomRef}
+            held={system.heldButtons}
+            onButton={(b, d) => system.button(b, d)}
+            onPower={() => system.togglePower()}
+            onReset={() => {
+              if (system.awake && !system.shuttingDownNow) system.transition("menu");
+            }}
+            onLidToggle={onLidToggle}
+            onLidDrag={onLidDrag}
+            onGrab={onGrab}
+            volume={volume}
+            wireless={wireless}
+            onVolume={onVolume}
+            onVolumeStep={(delta) => onVolume(getVolume() + delta)}
+            colors={shell}
+          />
+          <ConsoleAccessories consoleRef={modelGroup} attachment={strapAttachment} hardware={hw} dims={dims} lid={lid} tableY={TABLE_Y} />
+        </group>
+        <GroundShadows dims={dims} palette={palette} />
       </group>
       {cartridgeShelf && (
         <CartridgeShelf {...cartridgeShelf} consoleRef={modelGroup} slot={cartridgeSlots.ds}
@@ -437,7 +489,6 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
             onGrab(active);
           }} />
       )}
-      <GroundShadows dims={dims} />
       <OrbitControls
         ref={controls}
         makeDefault
@@ -445,15 +496,16 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
         // above can keep those drags from R3F's handlers without hiding them from the camera.
         domElement={gl.domElement}
         enabled={!cartridgeGrab.current}
-        // Right-drag orbits and middle / Shift+right-drag pans everywhere; the wheel zooms.
-        // Left-drag orbits only in Inspect, so in Play it stays free for the buttons, lid and stylus.
-        mouseButtons={{ LEFT: mode === "inspect" ? THREE.MOUSE.ROTATE : (null as never), MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE }}
+        // Right-drag (a two-finger click-and-drag on a Mac trackpad) pans: camera and focus move
+        // together. Shift+right-drag orbits instead (OrbitControls swaps pan for rotate under a
+        // modifier) and middle-drag orbits, everywhere. Left-drag orbits only in Inspect, so in Play
+        // it stays free for the buttons, lid and stylus. The wheel and pinch zoom.
+        mouseButtons={{ LEFT: mode === "inspect" ? THREE.MOUSE.ROTATE : (null as never), MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.PAN }}
         touches={{ ONE: mode === "inspect" ? THREE.TOUCH.ROTATE : (null as never), TWO: mode === "inspect" ? THREE.TOUCH.DOLLY_PAN : (null as never) }}
         screenSpacePanning
         enableDamping
         dampingFactor={0.12}
         minDistance={12}
-        maxDistance={Math.max(60, pose.current.distance * 1.4)}
         maxPolarAngle={Math.PI * 0.49}
         target={initialPose.target}
       />

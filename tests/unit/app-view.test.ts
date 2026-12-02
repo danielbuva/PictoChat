@@ -13,6 +13,7 @@ vi.mock("../../client/src/os/System", () => ({ system: { setLid: mocks.setLid } 
 vi.mock("../../client/src/store/profile", () => ({ useStore: (select: (state: unknown) => unknown) => select({ view: "3d", setView: mocks.setView }) }));
 vi.mock("../../client/src/ui/FlatView", () => ({ FlatView: () => null }));
 vi.mock("../../client/src/ui/Hud", () => ({ Hud: () => null }));
+vi.mock("../../client/src/ui/theme", () => ({ useThemeMode: () => "light", useThemeDocument: () => {} }));
 vi.mock("../../client/src/ui/People", () => ({ People: () => null }));
 vi.mock("../../client/src/ui/Games", () => ({ Games: () => null }));
 vi.mock("../../client/src/library/useLibrary", () => ({

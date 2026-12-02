@@ -4,6 +4,7 @@ import { system } from "./os/System";
 import { useStore } from "./store/profile";
 import { FlatView } from "./ui/FlatView";
 import { Hud } from "./ui/Hud";
+import { useThemeDocument, useThemeMode } from "./ui/theme";
 import { People } from "./ui/People";
 import { Games, type InsertRequest } from "./ui/Games";
 import { useLibrary } from "./library/useLibrary";
@@ -80,6 +81,7 @@ function hasWebGL() {
 
 export default function App() {
   const view = useStore((s) => s.view);
+  useThemeDocument(useThemeMode());
   const setView = useStore((s) => s.setView);
   const [mode, setMode] = useState<CameraMode>("play");
   const [viewKey, setViewKey] = useState(0);

@@ -1,10 +1,14 @@
 import * as THREE from "three";
 import { afterEach, expect, it, vi } from "vitest";
 import { attachTouchBridge } from "../../client/src/input/touchBridge";
+import type { Orientation } from "../../client/src/orientation";
 import { system } from "../../client/src/os/System";
 import { FlatView } from "../../client/src/ui/FlatView";
 
 vi.mock("../../client/src/os/System", () => ({ system: { touch: vi.fn(), flushTouch: vi.fn(), screens: {} } }));
+vi.mock("../../client/src/store/profile", () => ({ useStore: (select: (state: { orientation: Orientation }) => unknown) =>
+  select({ orientation: "normal" }),
+}));
 
 class TouchSurface extends EventTarget {
   getBoundingClientRect() { return { left: 0, top: 0, width: 256, height: 192 }; }
@@ -14,31 +18,48 @@ class TouchSurface extends EventTarget {
 }
 
 let canvas: TouchSurface;
-let effects: (() => (() => void))[];
+let effects: (() => (() => void) | undefined)[];
 vi.mock("react", async (original) => ({
   ...await original<typeof import("react")>(),
   useRef: () => ({ current: canvas }),
   useEffect: (effect: () => (() => void)) => effects.push(effect),
+  useLayoutEffect: (effect: () => (() => void) | undefined) => effects.push(effect),
 }));
 
 afterEach(() => vi.unstubAllGlobals());
 
-it.each(["flat", "3D"])("forwards each %s pointer sample timestamp to the console", (view) => {
+it.each([
+  { view: "flat", yaw: 0 },
+  { view: "3D normal", yaw: 0 },
+  { view: "3D book-right", yaw: Math.PI / 2 },
+  { view: "3D book-left", yaw: -Math.PI / 2 },
+])("forwards each $view pointer sample with its coordinates and timestamp", ({ view, yaw }) => {
   canvas = new TouchSurface();
   vi.mocked(system.touch).mockClear();
   let detach: () => void;
   if (view === "flat") {
+    vi.stubGlobal("document", { querySelector: () => null });
     vi.stubGlobal("requestAnimationFrame", () => 1);
     vi.stubGlobal("cancelAnimationFrame", () => {});
     effects = [];
     FlatView();
     const cleanups = effects.map((effect) => effect());
-    detach = () => cleanups.reverse().forEach((cleanup) => cleanup());
+    detach = () => cleanups.reverse().forEach((cleanup) => cleanup?.());
   } else {
     const camera = new THREE.OrthographicCamera(-128, 128, 96, -96, 0.1, 100);
-    camera.position.z = 5;
-    camera.updateMatrixWorld();
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(256, 192));
+    camera.position.z = 5;
+    if (yaw) {
+      const console = new THREE.Group();
+      console.rotation.y = yaw;
+      screen.rotation.x = -Math.PI / 2;
+      console.add(screen);
+      console.updateMatrixWorld(true);
+      camera.position.set(0, 5, 0);
+      camera.up.set(0, 0, -1);
+      camera.lookAt(0, 0, 0);
+    }
+    camera.updateMatrixWorld();
     const unlisten = attachTouchBridge({
       canvas: canvas as unknown as HTMLCanvasElement, camera: () => camera, screen: () => screen,
       system, size: () => ({ w: 256, h: 192 }),
@@ -60,9 +81,10 @@ it.each(["flat", "3D"])("forwards each %s pointer sample timestamp to the consol
     dispatch("pointerdown", 128, 10);
     dispatch("pointermove", 88, 120, [sample(108, 60), sample(88, 110)]);
     dispatch("pointerup", 88, 128);
-    expect(vi.mocked(system.touch).mock.calls.map(([event]) => [event.phase, event.timeStamp])).toEqual([
-      ["down", 10], ["move", 60], ["move", 110], ["up", 128],
-    ]);
+    const phases = [["down", 10], ["move", 60], ["move", 110], ["up", 128]];
+    const pixels = [128, 108, 88, 88].map((x) => yaw > 0 ? [109, x - 32] : yaw < 0 ? [147, 224 - x] : [x, 115]);
+    expect(vi.mocked(system.touch).mock.calls.map(([event]) => [event.phase, event.timeStamp, Math.round(event.x), Math.round(event.y)]))
+      .toEqual(phases.map((phase, index) => [...phase, ...pixels[index]]));
   } finally {
     detach();
   }

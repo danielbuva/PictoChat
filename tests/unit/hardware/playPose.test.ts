@@ -65,6 +65,27 @@ describe("play camera framing", () => {
     }
   });
 
+  it.each(models)("frames the open $name sideways on portrait and landscape displays", ({ dims }) => {
+    const insets = { top: 108, bottom: 78, side: 14 };
+    for (const [width, height] of [[390, 844], [844, 390], [1280, 800]]) {
+      for (const right of [true, false]) {
+        const pose = computePlayPose(width, height, insets, dims, false, true, right ? "book-right" : "book-left");
+        const { top, bottom, topCenter, bottomCenter } = playScreenPoints(dims, true);
+        const turn = (points: Vector3[]) => points.map((point) =>
+          point.clone().applyAxisAngle(new Vector3(0, 1, 0), right ? Math.PI / 2 : -Math.PI / 2),
+        );
+        const lcds = project(turn([...top, ...bottom]), width, height, pose);
+        expectWithin(lcds, width, height, insets);
+        expectWithin(project(turn(modelPoints(dims, true)), width, height, pose), width, height, insets);
+        const [topMiddle, bottomMiddle] = project(turn([topCenter, bottomCenter]), width, height, pose);
+        expect(right ? bottomMiddle.x - topMiddle.x : topMiddle.x - bottomMiddle.x).toBeGreaterThan(0);
+        expect(Math.abs(topMiddle.y - bottomMiddle.y)).toBeLessThan(height * 0.015);
+        // Source left-to-right reads bottom-to-top in book-right and top-to-bottom in book-left.
+        expect(right ? lcds[4].y - lcds[6].y : lcds[6].y - lcds[4].y).toBeGreaterThan(0);
+      }
+    }
+  });
+
   it.each(models)("centers the actual closed $name shell in the phone viewport", ({ dims }) => {
     const width = 390, height = 844;
     const insets = { top: 108, bottom: 78, side: 14 };

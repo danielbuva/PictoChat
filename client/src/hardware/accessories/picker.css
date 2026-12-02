@@ -11,8 +11,8 @@
   padding: 15px;
   border: 1px solid var(--chip-border);
   border-radius: 15px;
-  background: #fbfaf7;
-  box-shadow: 0 8px 25px #27212a25;
+  background: var(--panel);
+  box-shadow: 0 8px 25px var(--shadow);
   font-size: 13px;
 }
 
@@ -25,3 +25,5 @@
 .hud .accessory-options button:disabled { opacity: 0.5; cursor: default; }
 .accessory-strap { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .accessory-hint { margin: 0; color: var(--muted); font-size: 12px; }
+:root[data-theme="dark"] .hud .accessory-options button[aria-pressed="true"],
+:root[data-theme="oled"] .hud .accessory-options button[aria-pressed="true"] { background: #3a2f42; border-color: #6f5a7d; color: #efe4f5; }

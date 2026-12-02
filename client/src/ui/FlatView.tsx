@@ -1,18 +1,40 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
 import { system } from "../os/System";
 import { pollGamepads } from "../input/keyboard";
+import { consoleYaw, mapFlatTouch } from "../orientation";
 import type { Button } from "../os/types";
+import { useStore } from "../store/profile";
 
 /**
  * Accessibility / small-device view: both screens drawn flat at the largest
  * integer-friendly scale, with on-screen buttons. Input maps 1:1 to logical pixels.
  */
 export function FlatView() {
+  const orientation = useStore((s) => s.orientation);
+  const book = orientation !== "normal";
+  const width = book ? SCREEN_H : SCREEN_W;
+  const height = book ? SCREEN_W : SCREEN_H;
+  const flatRef = useRef<HTMLDivElement>(null);
   const topRef = useRef<HTMLCanvasElement>(null);
   const botRef = useRef<HTMLCanvasElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const view = flatRef.current;
+    const hud = document.querySelector(".hud");
+    if (!view || !hud) return;
+    const update = () => view.style.setProperty("--flat-hud-bottom", `${hud.getBoundingClientRect().bottom + 8}px`);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(hud);
+    window.addEventListener("resize", update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
     const unsubscribe = ([
       [topRef.current, system.screens.top],
       [botRef.current, system.screens.bottom],
@@ -20,11 +42,17 @@ export function FlatView() {
       const ctx = canvas?.getContext("2d");
       if (!ctx) return;
       ctx.imageSmoothingEnabled = false;
-      const present = () => ctx.drawImage(screen.canvas, 0, 0);
+      ctx.resetTransform();
+      ctx.translate(width / 2, height / 2);
+      ctx.rotate(-consoleYaw(orientation));
+      const present = () => ctx.drawImage(screen.canvas, -SCREEN_W / 2, -SCREEN_H / 2);
       present();
       return screen.onPresent(present);
     });
+    return () => { for (const dispose of unsubscribe) dispose?.(); };
+  }, [orientation, width, height]);
 
+  useEffect(() => {
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
@@ -34,18 +62,16 @@ export function FlatView() {
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(raf);
-      for (const dispose of unsubscribe) dispose?.();
-    };
+    return () => cancelAnimationFrame(raf);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const c = botRef.current!;
     let active: number | null = null;
     const map = (e: PointerEvent) => {
       const r = c.getBoundingClientRect();
-      return { x: ((e.clientX - r.left) / r.width) * SCREEN_W, y: ((e.clientY - r.top) / r.height) * SCREEN_H, timeStamp: e.timeStamp };
+      const point = mapFlatTouch((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, orientation);
+      return { ...point, timeStamp: e.timeStamp };
     };
     const down = (e: PointerEvent) => {
       if (active !== null || e.button > 0) return;
@@ -74,14 +100,17 @@ export function FlatView() {
     c.addEventListener("pointercancel", finish, true);
     c.addEventListener("lostpointercapture", finish, true);
     return () => {
-      if (active !== null) system.touch({ phase: "cancel", x: -1, y: -1 });
       c.removeEventListener("pointerdown", down, true);
       c.removeEventListener("pointermove", move, true);
       c.removeEventListener("pointerup", finish, true);
       c.removeEventListener("pointercancel", finish, true);
       c.removeEventListener("lostpointercapture", finish, true);
+      if (active !== null) {
+        system.touch({ phase: "cancel", x: -1, y: -1 });
+        if (c.hasPointerCapture(active)) c.releasePointerCapture(active);
+      }
     };
-  }, []);
+  }, [orientation]);
 
   const btn = (b: Button, label: string = b) => (
     <button
@@ -99,10 +128,12 @@ export function FlatView() {
   );
 
   return (
-    <div className="flat">
-      <div className="flat-screens">
-        <canvas ref={topRef} width={SCREEN_W} height={SCREEN_H} className="flat-screen" data-testid="flat-top" />
-        <canvas ref={botRef} width={SCREEN_W} height={SCREEN_H} className="flat-screen touch" data-testid="flat-bottom" />
+    <div ref={flatRef} className={book ? `flat flat-book flat-${orientation}` : "flat"}>
+      <div className="flat-screen-area">
+        <div className="flat-screens">
+          <canvas ref={topRef} width={width} height={height} className="flat-screen" data-testid="flat-top" />
+          <canvas ref={botRef} width={width} height={height} className="flat-screen touch" data-testid="flat-bottom" />
+        </div>
       </div>
       <div className="flat-controls">
         <div className="dpad">

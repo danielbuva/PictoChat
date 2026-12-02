@@ -1,10 +1,13 @@
 import { Box3, MathUtils, Vector3 } from "three";
+import { consoleYaw, type Orientation } from "../orientation";
 import { MAX_OPEN, R, SCREEN_H, SCREEN_W, SCREEN_Z } from "./dims";
 import { modelPoints, tableOffset, type ClamshellDimensions } from "./models/dimensions";
 
 export const FOV = 30;
 const PORTRAIT_ASPECT = 0.8;
 const FULL_CONSOLE_ELEVATION = MathUtils.degToRad(60);
+const BOOK_ELEVATION = MathUtils.degToRad(89);
+const TABLE_UP = new Vector3(0, 1, 0);
 
 export interface PlayInsets {
   top: number;
@@ -35,14 +38,18 @@ export function playScreenPoints(dims?: ClamshellDimensions, flat = false) {
 }
 
 export function computePlayPose(width: number, height: number, insets: PlayInsets,
-  dims?: ClamshellDimensions, flat = false, lidOpen = true) {
+  dims?: ClamshellDimensions, flat = false, lidOpen = true, orientation: Orientation = "normal") {
+  const yaw = consoleYaw(orientation);
   const aspect = Math.max(1, width) / Math.max(1, height);
-  const screens = lidOpen && aspect < PORTRAIT_ASPECT ? playScreenPoints(dims, flat) : null;
-  const points = screens ? [...screens.top, ...screens.bottom] : modelPoints(dims, flat, lidOpen);
+  const screens = !yaw && lidOpen && aspect < PORTRAIT_ASPECT ? playScreenPoints(dims, flat) : null;
+  const points = screens ? [...screens.top, ...screens.bottom] : modelPoints(dims, flat || Boolean(yaw), lidOpen);
+  if (yaw) {
+    for (const point of points) point.applyAxisAngle(TABLE_UP, yaw);
+  }
   // Equalize the depth of the LCD centres to keep their apparent widths similar.
   const elevation = screens ? Math.min(MathUtils.degToRad(85), Math.atan2(
     screens.bottomCenter.z - screens.topCenter.z, screens.topCenter.y - screens.bottomCenter.y,
-  )) : FULL_CONSOLE_ELEVATION;
+  )) : yaw ? BOOK_ELEVATION : FULL_CONSOLE_ELEVATION;
   const direction = new Vector3(0, Math.sin(elevation), Math.cos(elevation));
   const up = new Vector3(0, direction.z, -direction.y);
   const tanV = Math.tan(MathUtils.degToRad(FOV / 2));

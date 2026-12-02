@@ -3,6 +3,7 @@
 import { chromium, webkit } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 // Directions from the console's centre (front = +Z, up = +Y).
@@ -12,6 +13,7 @@ const legacy = (directions, open) => Object.entries(directions).map(([name, dire
 const VIEWS = Object.fromEntries([
   ...legacy(OPEN, true),
   ...legacy(CLOSED, false),
+  ["book", { open: true, book: true }],
   ["innerTop", { open: true, face: "lid", fov: 12 }],
   ["innerBottom", { open: true, face: "base", direction: [0, 1, 0], up: [0, 0, -1], fov: 12 }],
   ["outerTop", { direction: [0, 1, 0], up: [0, 0, -1], fov: 12 }],
@@ -19,6 +21,7 @@ const VIEWS = Object.fromEntries([
   ["profileFront", { direction: [0, 0, 1], fov: 2.5 }],
   ["profileLeft", { direction: [-1, 0, 0], fov: 2.5 }],
   ["profileRear", { direction: [0, 0, -1], fov: 2.5 }],
+  ["exportGlb", { exportGlb: true }],
 ]);
 const MODELS = ["lite", "phat", "dsi", "dsixl"];
 const { values, positionals } = parseArgs({
@@ -72,20 +75,178 @@ try {
     await page.getByLabel("Console model").selectOption(model);
     const lidButton = page.getByRole("button", { name: /^(Open|Close) lid$/ });
     for (const open of [true, false]) {
-      const poses = names.filter((name) => Boolean(VIEWS[name].open) === open);
+      const poses = names.filter((name) => !VIEWS[name].book && Boolean(VIEWS[name].open) === open);
       if (!poses.length) continue;
       const change = (await lidButton.textContent()) === (open ? "Open lid" : "Close lid");
       if (change) await lidButton.click();
       await page.waitForTimeout(900);
       for (const name of poses) {
-        const png = await capture(page, VIEWS[name]);
+        const view = VIEWS[name];
+        if (view.exportGlb) {
+          await exportGlb(page, model);
+          console.log(model + "-" + name);
+          continue;
+        }
+        // The original handheld's underside reference is oriented with Slot-2 at the top.
+        const png = await capture(page, model === "phat" && view.underside ? { ...view, up: [0, 0, 1] } : view);
         writeFileSync(join(outDir, model + "-" + name + ".png"), Buffer.from(png, "base64"));
         console.log(model + "-" + name);
       }
     }
+    if (names.includes("book")) {
+      if ((await lidButton.textContent()) === "Open lid") await lidButton.click();
+      await page.getByTestId("orientation-book-right").click();
+      await page.getByRole("button", { name: "Play", exact: true }).click();
+      await page.waitForFunction(() => {
+        const scene = window.__scene;
+        if (!scene?.controls || !scene.model?.parent) return false;
+        const { camera, controls, model } = scene;
+        return camera.position.y - controls.target.y > 10 && controls.getPolarAngle() < 0.025
+          && Math.abs(model.parent.rotation.y - Math.PI / 2) < 0.001;
+      });
+      const png = await page.evaluate(() => {
+        const { gl, scene, camera } = window.__scene;
+        gl.render(scene, camera);
+        return gl.domElement.toDataURL("image/png").split(",")[1];
+      });
+      writeFileSync(join(outDir, model + "-book.png"), Buffer.from(png, "base64"));
+      console.log(model + "-book");
+      await page.getByTestId("orientation-normal").click();
+      await page.getByRole("button", { name: "Inspect" }).click();
+    }
   }
 } finally {
   await browser.close();
+}
+
+async function exportGlb(page, modelId) {
+  const viteModule = (specifier) => "/@fs" + fileURLToPath(import.meta.resolve(specifier));
+  const result = await page.evaluate(async ({ threeUrl, exporterUrl, modelId }) => {
+    const [{ Box3, Group, MeshBasicMaterial, Vector3 }, { GLTFExporter }] = await Promise.all([
+      import(threeUrl), import(exporterUrl),
+    ]);
+    const { model } = window.__scene;
+    const lid = model.getObjectByName("Console lid");
+    const body = lid.parent;
+    const parts = { units: "cm", hingeWorld: [], lid: [], base: [] };
+    const halves = { lid: new Group(), base: new Group() };
+    const angle = lid.rotation.x;
+    lid.rotation.x = 0;
+
+    function omitLiteStylusTip(geometry) {
+      // The seated tip is also represented by two separate indexed islands in
+      // the underside molding. Keep the deeper molded pocket surrounding it.
+      const position = geometry.attributes.position;
+      const index = geometry.index;
+      if (!index || geometry.type !== "BufferGeometry") return geometry;
+      const bounds = new Box3().setFromBufferAttribute(position);
+      if (bounds.max.x - bounds.min.x < 12 || bounds.max.z - bounds.min.z < 5) return geometry;
+      const parents = Int32Array.from({ length: position.count }, (_, i) => i);
+      function rootOf(i) {
+        while (parents[i] !== i) {
+          parents[i] = parents[parents[i]];
+          i = parents[i];
+        }
+        return i;
+      }
+      for (let i = 0; i < index.count; i += 3) {
+        const root = rootOf(index.getX(i));
+        parents[rootOf(index.getX(i + 1))] = root;
+        parents[rootOf(index.getX(i + 2))] = root;
+      }
+      const islands = new Map();
+      const point = new Vector3();
+      for (let i = 0; i < position.count; i++) {
+        const root = rootOf(i);
+        if (!islands.has(root)) islands.set(root, new Box3());
+        islands.get(root).expandByPoint(point.fromBufferAttribute(position, i));
+      }
+      const tips = new Set();
+      for (const [root, { min, max }] of islands) {
+        const width = max.x - min.x;
+        const depth = max.z - min.z;
+        if (max.x > 6.4 && min.x > 5.35 && width > 0.65 && min.z > 3.3 && max.z < 4.23
+          && depth > 0.4 && depth < 0.85 && min.y - bounds.min.y < 0.05) tips.add(root);
+      }
+      if (!tips.size) return geometry;
+      const kept = [];
+      for (let i = 0; i < index.count; i += 3) {
+        if (!tips.has(rootOf(index.getX(i)))) kept.push(index.getX(i), index.getX(i + 1), index.getX(i + 2));
+      }
+      return geometry.clone().setIndex(kept);
+    }
+
+    try {
+      model.updateWorldMatrix(true, true);
+      parts.hingeWorld = new Vector3().setFromMatrixPosition(lid.matrixWorld).toArray();
+      function collect(object, half, path) {
+        if (!object.visible || object.userData.control === "stylus") return;
+        if (object.isMesh && object.geometry?.attributes.position) {
+          const sources = Array.isArray(object.material) ? object.material : [object.material];
+          const decal = sources.every((material) => material.transparent && !material.depthWrite) && object.renderOrder !== 2;
+          if (!decal) {
+            const mesh = object.clone(false);
+            mesh.name = `${half}-${parts[half].length}`;
+            const materials = sources.map((material, index) => new MeshBasicMaterial({
+              name: `${mesh.name}-finish-${index}`,
+              color: material.color,
+            }));
+            if (Array.isArray(object.material)) {
+              // Empty draw groups have no visible triangles. GLTFExporter would
+              // emit them as unindexed primitives using the entire vertex buffer.
+              mesh.geometry = object.geometry.clone();
+              mesh.geometry.groups = mesh.geometry.groups.filter(({ count }) => count >= 3);
+              if (!mesh.geometry.groups.length) return;
+            } else if (modelId === "lite" && half === "base") {
+              mesh.geometry = omitLiteStylusTip(object.geometry);
+            }
+            mesh.material = Array.isArray(object.material) ? materials : materials[0];
+            mesh.userData = {};
+            mesh.matrixAutoUpdate = false;
+            mesh.matrix.copy(object.matrixWorld);
+            halves[half].add(mesh);
+            parts[half].push({
+              name: mesh.name,
+              scenePath: path,
+              geometry: object.geometry.type,
+              button: object.userData.button,
+              control: object.userData.control,
+              renderOrder: object.renderOrder,
+              textured: sources.some((material) => Boolean(material.map)),
+              omittedStylusTriangles: (object.geometry.index?.count - mesh.geometry.index?.count) / 3 || undefined,
+            });
+          }
+        }
+        object.children.forEach((child, i) => collect(child, half, `${path}/${child.name || child.type}[${i}]`));
+      }
+      collect(lid, "lid", lid.name);
+      body.children.forEach((child, i) => {
+        if (child !== lid) collect(child, "base", `${child.name || child.type}[${i}]`);
+      });
+    } finally {
+      lid.rotation.x = angle;
+      model.updateWorldMatrix(true, true);
+    }
+
+    async function encode(group) {
+      const buffer = await new GLTFExporter().parseAsync(group, { binary: true });
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(",")[1]);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(new Blob([buffer]));
+      });
+    }
+    return { parts, lid: await encode(halves.lid), base: await encode(halves.base) };
+  }, {
+    threeUrl: viteModule("three"),
+    exporterUrl: viteModule("three/addons/exporters/GLTFExporter.js"),
+    modelId,
+  });
+  for (const half of ["lid", "base"]) {
+    writeFileSync(join(outDir, `${modelId}-${half}.glb`), Buffer.from(result[half], "base64"));
+  }
+  writeFileSync(join(outDir, `${modelId}-parts.json`), JSON.stringify(result.parts, null, 2) + "\n");
 }
 
 async function capture(page, view) {
