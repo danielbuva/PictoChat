@@ -82,6 +82,10 @@
       "br": 481,
       "gzip": 545
     },
+    "lazy/src/ui/Controls.tsx": {
+      "br": 1352,
+      "gzip": 1594
+    },
     "lazy/src/ui/GraphicsSettings.tsx": {
       "br": 1234,
       "gzip": 1465
@@ -299,12 +303,12 @@
     "lazy/src/hardware/models/geometryAsset.ts": {
       "br": 764,
       "gzip": 851,
-      "reason": "6266a54 adds the lossless decoder for exact float components. The extra decoder bytes reduce final model Brotli downloads by 18\u201334% while reproducing all previous geometry bytes."
+      "reason": "6266a54 adds the lossless decoder for exact float components. The extra decoder bytes reduce final model Brotli downloads by 18–34% while reproducing all previous geometry bytes."
     },
     "worker/src/hardware/models/geometry.worker.ts": {
       "br": 1287,
       "gzip": 1426,
-      "reason": "6266a54 adds the lossless decoder for exact float components. The extra decoder bytes reduce final model Brotli downloads by 18\u201334% while reproducing all previous geometry bytes."
+      "reason": "6266a54 adds the lossless decoder for exact float components. The extra decoder bytes reduce final model Brotli downloads by 18–34% while reproducing all previous geometry bytes."
     }
   }
 }

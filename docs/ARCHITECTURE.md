@@ -157,7 +157,7 @@ The production build emits a same-origin service worker at `/service-worker.js`
 and a web app manifest. Installation needs HTTPS or a browser-trusted loopback
 origin. The app registers the worker once the flat view or final 3D console is
 ready. The worker installs the document, hashed shell assets, manifest and
-icons as one release. It warms the displayed model's final geometry and scene
+icons as one release. It warms the displayed model's selected detail and scene
 dependencies after rendering, and the selected melonDS build after launching
 a game. Flat view warms neither feature. Game files, saves, chat traffic and
 invite query strings do not enter Cache Storage. Internet chat needs a live relay.
