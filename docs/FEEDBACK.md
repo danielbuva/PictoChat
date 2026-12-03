@@ -64,3 +64,8 @@ private chat, game screens, user artwork and game-card labels even when a user
 consents to share it. A future attachment must come from a separately rendered,
 allowlisted scene that excludes all four sources and presents the exact
 export for explicit approval.
+
+Combined release verification uses the ordinary browser suite for the default app
+and a separate disposable Convex fixture for public drawing rooms. The two
+features have independent bearer secrets and the public room gate can stay
+closed while feedback is enabled.

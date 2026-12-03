@@ -41,4 +41,5 @@ Record results inline: date, device, OS, browser, pass/fail, notes.
 
 ## Desktop with real GPUs (beyond the dev machine)
 - [ ] A Windows laptop with integrated graphics: 3D console at 60 fps, game full speed
-- [ ] Firefox (not covered by the automated suite): console, PictoChat, game
+- [ ] Stock Firefox and Edge on a real desktop GPU: render all four consoles, rejoin a private room after a network drop, and run the homebrew fixture. A five-case headless Firefox smoke already exercised Low graphics, local saves, first-use PictoChat and offline/reconnect behavior.
+- [ ] VoiceOver, TalkBack, NVDA or a switch control: navigate the Flat View pad and system dialog in order, adjust volume and brightness, and return focus to the console after closing the dialog.
