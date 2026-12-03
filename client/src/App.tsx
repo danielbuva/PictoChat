@@ -6,6 +6,7 @@ import { FlatView } from "./ui/FlatView";
 import { Hud } from "./ui/Hud";
 import { useThemeDocument, useThemeMode } from "./ui/theme";
 import { People } from "./ui/People";
+import { Scrapbook } from "./ui/Scrapbook";
 import { Games, type InsertRequest } from "./ui/Games";
 import { useLibrary } from "./library/useLibrary";
 import type { CartridgeControls } from "./hardware/cartridge/CartridgeShelf";
@@ -256,6 +257,7 @@ export default function App() {
         </SceneBoundary>
       )}
       <People />
+      <Scrapbook />
       <Games physical={{ get current() { return flat ? null : shelfControls.current; } } as React.RefObject<InsertRequest | null>} />
       <Hud mode={mode} setMode={(m) => { setMode(m); if (m === "play") setViewKey((k) => k + 1); }} lidOpen={lidOpen} setLidOpen={setLidOpen} webgl={webgl === true} />
       {waitingUpdate && <p className="offline-update" role="status">Update ready. Close each PictoChat tab or app window, then reopen.</p>}

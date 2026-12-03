@@ -1,0 +1,26 @@
+.scrapbook-panel {
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  margin: auto;
+  padding: 16px;
+  border: 1px solid var(--chip-border);
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 8px 24px var(--shadow);
+  overflow: auto;
+}
+.scrapbook-panel::backdrop { background: rgb(0 0 0 / 35%); }
+.scrapbook-header, .scrapbook-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.scrapbook-actions { justify-content: flex-start; flex-wrap: wrap; }
+.scrapbook-header h2 { margin: 0; font-size: 18px; }
+.scrapbook-note { margin: 8px 0; color: var(--muted); font-size: 13px; }
+.scrapbook-drawings { list-style: none; margin: 12px 0 0; padding: 0; }
+.scrapbook-drawings li { display: grid; gap: 8px; padding: 10px 0; border-top: 1px solid var(--rule); }
+.scrapbook-drawings img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.scrapbook-panel :is(button, a) {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 36px; padding: 4px 12px; border: 1px solid var(--chip-border); border-radius: 8px;
+  background: var(--panel-button); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer;
+}
+.scrapbook-panel button:is(:disabled, [aria-disabled="true"]) { opacity: 0.55; cursor: default; }

@@ -7,6 +7,7 @@ import {
   ROOM_NAMES,
   SCREEN_H,
   SCREEN_W,
+  cloneBitmap,
   decodeBitmap,
   encodeBitmap,
   trimToLines,
@@ -72,6 +73,16 @@ import {
   toolIcon,
   type ButtonState,
 } from "./ui";
+
+export interface DrawingCard {
+  from: Pick<Member, "nickname" | "color">;
+  bmp: InkBitmap;
+}
+
+export interface ScrapbookSelection {
+  draft?: DrawingCard;
+  message?: DrawingCard;
+}
 
 const KB_ICON: Record<KeyboardMode, string> = { roman: "A", accent: "Á", kana: "あ", symbol: "&", emoji: "☺" };
 
@@ -549,6 +560,22 @@ export class PictoChatApp implements App {
       if (e.kind === "msg") return e;
     }
     return undefined;
+  }
+
+  /** Capture the draft and COPY target for the external scrapbook. */
+  scrapbookSelection(): ScrapbookSelection {
+    if (this.mode !== "chat") return {};
+    const selection: ScrapbookSelection = {};
+    if (!this.composer.isEmpty()) {
+      const { nickname, color } = this.me();
+      selection.draft = { from: { nickname, color }, bmp: trimToLines(this.composer.bitmap) };
+    }
+    const target = this.copyTarget();
+    if (target) {
+      const { nickname, color } = target.from;
+      selection.message = { from: { nickname, color }, bmp: cloneBitmap(target.bmp) };
+    }
+    return selection;
   }
 
   private copy() {

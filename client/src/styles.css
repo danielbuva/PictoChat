@@ -213,3 +213,14 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
 .hud .orientation button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
 .hud button.oled:disabled { opacity: 0.45; cursor: default; }
 @media (max-width: 640px) { .hud :is(.appearance, .orientation) button { padding: 5px 8px; } }
+
+/* Outside the measured console insets and native LCD controls. */
+.scrapbook { position: absolute; z-index: 3; left: 50%; transform: translateX(-50%); bottom: max(28px, calc(env(safe-area-inset-bottom) + 20px)); }
+.scrapbook-chip { font: inherit; font-size: 13px; color: var(--ink); background: var(--chip); border: 1px solid var(--chip-border); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.scrapbook-load-error { position: absolute; bottom: 100%; right: 0; width: 180px; padding: 8px; border-radius: 8px; background: var(--panel); font-size: 13px; }
+@media (max-width: 640px) {
+  .scrapbook { left: auto; right: max(12px, env(safe-area-inset-right)); transform: none; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 64px); }
+  .scrapbook-chip { font-size: 12px; padding: 5px 10px; }
+  .app:has(.power-hint) .scrapbook { right: auto; left: max(12px, env(safe-area-inset-left)); bottom: calc(max(8px, env(safe-area-inset-bottom)) + 30px); }
+  .app:has(.power-hint) .scrapbook-load-error { left: 0; right: auto; }
+}

@@ -11,6 +11,7 @@ Open the lid, slide the power switch, pick your favourite colour, and draw to yo
 - **A physical object, not a web page.** Four procedurally modelled consoles — original DS, DS Lite, DSi, DSi XL — with a hinge you drag open, buttons that travel, a D-pad that rocks, power and volume sliders, indicator LEDs that pulse in sleep, a stylus, and charms that swing on their cords.
 - **The system software you remember.** Warning screen, first-boot setup, the DS Lite menu with its analog clock and calendar, settings for nickname, message, favourite colour, birthday, date/time, alarm and brightness; closing the lid puts the console to sleep.
 - **PictoChat, faithfully.** Rooms A–D, 16 people each, the ruled message box with your name tag, thin/thick pen and eraser, four keyboard pages with drag-and-drop characters, scrolling history, COPY to remix anyone's drawing, join/leave banners, and the DSi rainbow pen on DSi models. See the [parity matrix](docs/PARITY.md).
+- **A local scrapbook.** Open Scrapbook to keep a draft or the selected chat message and download it as a PNG.
 - **Real multiplayer.** Share the invite link; anyone with it lands in the same four rooms. Messages are ink bitmaps, so a drawing is byte-identical on every device.
 
 | | |
@@ -81,7 +82,7 @@ client/
 
 - No accounts, no analytics. Your profile and console customisation live in your browser's local storage.
 - Sessions are private: only people with the invite link can join. There are no public rooms (see the [public-session plan](docs/NETWORKING.md) for what would be required first).
-- Chat history is ephemeral and in memory only; the server keeps a short replay buffer so a dropped connection can catch up, then forgets.
+- The server keeps a short in-memory replay buffer so a dropped connection can catch up, then forgets. Drawings you explicitly save to Scrapbook stay in this browser and are never uploaded by the scrapbook.
 - **Not end-to-end encrypted.** Traffic is protected by TLS when served over HTTPS, but the server can see messages.
 - Mute and Report live in a small panel outside the console (the original had neither). Reports are logged on the server without IP addresses.
 
