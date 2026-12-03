@@ -25,6 +25,10 @@
       <p>The relay keeps up to 64 recent drawings per room in memory so a returning connection can catch up. It clears the buffer when the room empties. Recipients can save or copy drawings they receive. HTTPS protects the connection in transit, and the relay can read messages to deliver them.</p>
       <p>The relay uses connection information to apply rate limits and keep chats working. A report records the reporter and reported seat identifiers, the reported nickname and the room or message reference so the operator can review it. The current relay report log omits the drawing and the user's IP address.</p>
 
+      <h2 id="public-rooms">When public rooms are available</h2>
+      <p>The public relay uses a separate guest credential stored in your browser. The moderation service stores a digest of that credential, your room lease and any mute or block preferences. A pseudonymous network grouping helps rate-limit joins and count independent reports. The moderation service does not receive raw network addresses.</p>
+      <p>Recent public drawings are available for delivery, replay and reporting for up to five minutes, then deleted in batches. A report can include the guest nickname, drawing, reason and pseudonymous reporter information, kept for 30 days from the start of the case. Inactive guest credentials and their preferences expire after 90 days without joining. People in the room may keep copies of drawings they receive.</p>
+
       <h2>Questions</h2>
       <p>See the <a href="https://github.com/danielbuva/PictoChat">PictoChat project on GitHub</a> for general project questions. The issue tracker is public. Keep private messages, personal information and game data out of issues.</p>
     </main>

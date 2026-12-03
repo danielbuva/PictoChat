@@ -7,6 +7,7 @@ import { InviteControls } from "./InviteControls";
 import { AccessoryPicker } from "../hardware/accessories/AccessoryPicker";
 import type { Orientation } from "../orientation";
 import { useThemeMode, type Appearance } from "./theme";
+import { PublicRoomsEntry } from "../publicRooms/PublicRoomsEntry";
 
 const ORIENTATIONS = [
   { id: "normal", text: "Normal", label: "Normal orientation" },
@@ -148,6 +149,7 @@ export function Hud({
           title={themeMode === "light" ? "OLED applies in dark mode" : "True black around the console, so OLED pixels switch off"}>
           OLED
         </button>
+        {import.meta.env.VITE_PUBLIC_ROOMS === "true" && <PublicRoomsEntry />}
       </div>
       {view === "3d" && webgl && <>
         <button type="button" className="graphics-trigger games-chip" aria-haspopup="dialog" onClick={() => void openGraphics()}

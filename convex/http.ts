@@ -1,7 +1,7 @@
 import { isRateLimitError } from "@convex-dev/rate-limiter";
 import { httpRouter, type FunctionArgs } from "convex/server";
 import { ConvexError } from "convex/values";
-import { internal } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import { httpAction } from "./_generated/server";
 import { digestIsValid } from "./model/policy";
 
@@ -60,6 +60,7 @@ const statuses: Readonly<Record<string, number>> = {
   bad_drawing: 400,
   bad_request: 400,
   invalid_credential: 401,
+  invalid_target: 409,
   disabled: 503,
   held: 403,
   suspended: 403,
@@ -68,6 +69,8 @@ const statuses: Readonly<Record<string, number>> = {
   conflict: 409,
   expired: 409,
   full: 409,
+  case_full: 409,
+  preference_limit: 409,
   too_large: 413,
 };
 
@@ -96,6 +99,14 @@ const relay = httpAction(async (ctx, request) => {
         }));
       case "/public-relay/visibility":
         return respond(await ctx.runQuery(internal.relay.visibilityRevision, {}));
+      case "/public-relay/discover":
+        return respond(await ctx.runQuery(api.publicRooms.discover, {}));
+      case "/public-relay/preferences":
+        return respond(await ctx.runQuery(api.publicRooms.preferences, body as FunctionArgs<typeof api.publicRooms.preferences>));
+      case "/public-relay/preference":
+        return respond(await ctx.runMutation(api.publicRooms.setPreference, body as FunctionArgs<typeof api.publicRooms.setPreference>));
+      case "/public-relay/report":
+        return respond(await ctx.runMutation(api.publicRooms.report, body as FunctionArgs<typeof api.publicRooms.report>));
       default:
         return respond({ error: "not_found" }, 404);
     }

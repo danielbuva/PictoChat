@@ -12,6 +12,10 @@ discovery, admission, delivery, replay and reporting.
 The Node relay exposes public chat on `/ws/public`. Enable it with
 `PICTOCHAT_PUBLIC_RELAY=true`, `CONVEX_SITE_URL`, `PICTOCHAT_RELAY_SECRET`,
 and a separate random 32-byte `PICTOCHAT_COHORT_KEY` encoded in lowercase hex.
+Build an opt-in browser candidate with `VITE_PUBLIC_ROOMS=true npm run build`.
+The HUD shows Public rooms only when the same-origin `/api/public-rooms`
+endpoint returns enabled rooms. The panel then loads on demand and requires
+explicit acceptance of the linked, published rules before opening a socket.
 Run one active relay instance for public fan-out. Public upgrades require a
 permitted browser origin. Configure `TRUST_PROXY` only for the actual trusted
 proxy path. The relay derives cohorts from the peer IPv4 address or IPv6 /64.
@@ -20,8 +24,10 @@ Private invitations use `/ws`.
 The first WebSocket frame is `{t:"hello",v:1,room,nickname,color,rulesVersion,credential?}`.
 Omit `credential` to obtain a server-generated capability. Reuse the
 credential returned in `welcome` to reconnect. `welcome` also returns the
-room, member and current lease for reports. Keep the credential private. A
-replacement connection receives a new lease and a fresh authorized snapshot.
+room, member, lease and saved preferences. The browser remembers only the
+public credential between visits. A replacement connection receives a new
+lease and a fresh authorized snapshot. The `presence` event carries the
+current member list for that public room.
 
 Send drawings as `{t:"send",id,w,h,data}` using the shared drawing format
 and a client-generated id. The relay serializes delivery inside each room
@@ -33,6 +39,13 @@ as a replacement for the visible drawing list and `remove` to the specified
 the next authorized snapshot. Closing the socket or `{t:"leave"}` releases
 the lease. Errors carry a `code` and may include the drawing id supplied by
 the client.
+
+The browser sends `preference` and `report` frames with a request ID and
+target guest ID. Reports include a listed reason and, when reporting a
+drawing, its ID. Preference updates send explicit mute and block booleans.
+The relay attaches the current authenticated lease before forwarding reports,
+and attaches the credential before forwarding preference updates. The browser
+waits for `preference_ack` or `report_ack` before showing success.
 
 Send JSON over HTTPS to the Convex HTTP actions origin
 (`CONVEX_SITE_URL`). Send `Authorization: Bearer <PICTOCHAT_RELAY_SECRET>` on
@@ -65,6 +78,10 @@ headers belong in Convex.
 | `/public-relay/drawing` | `credential, lease, eventId, drawing: {w,h,data}`. Derive the event UUIDv4 server-side and reuse it for retries. The response includes `drawingId`, `author`, `audience`, `duplicate`, `expiresAt` and, when applicable, `evictedId`. Deliver to active sockets for the allowed guest IDs and room only. A duplicate acknowledges an earlier operation. Include `drawingId` and the author’s `guestId` in delivered events for later reporting. |
 | `/public-relay/replay` | `credential, lease`. Return ordered recent `{drawingId,author,drawing,expiresAt}` entries for the active guest, applying the original audience and current moderation and preference rules. |
 | `/public-relay/visibility` | Empty object. Returns the current revision number when public rooms are enabled. Holds, decisions and preference changes invalidate the revision. |
+| `/public-relay/discover` | Empty object. Returns the current rules version and the public rooms permitted by the deployment settings. |
+| `/public-relay/preferences` | `credential`. Returns the holder’s saved mute and block preferences. |
+| `/public-relay/preference` | `credential, targetGuestId, muted, blocked`. Sets explicit mute and block preferences for this holder. |
+| `/public-relay/report` | `credential, lease, targetGuestId, reason, drawingId?`. Queues a validated report. |
 
 Public discovery is `publicRooms:discover`. The browser can submit
 `publicRooms:report` with its own credential and lease, the target guest, a
@@ -79,9 +96,9 @@ boolean values when retrying an update.
 The relay checks the visibility revision every eight seconds while users are
 connected and replays authoritative snapshots after a change. The public
 connection closes when the safety check is unavailable or the gate closes.
-The browser integration needs to apply snapshots and clear displayed content
-on disconnect. Hosted capacity should account for the revision checks as well
-as the per-drawing writes and replay reads.
+The browser applies replacement snapshots and removals and clears the
+public drawing list when its socket closes. Hosted capacity should account
+for the revision checks as well as the per-drawing writes and replay reads.
 
 ## Review and retention
 
@@ -111,13 +128,12 @@ occupancy. Per-drawing writes and replay requests still consume I/O. Validate
 expected load and set deployment usage limits before enabling public rooms.
 [Convex limits](https://docs.convex.dev/production/state/limits)
 
-Keep public rooms disabled until the client exposes the public entry and
-enforces the snapshot, report and preference controls, the published terms
-and age policy match the launch settings,
-the owner grants and tests a scoped queue operator role, and the operator
-verifies alerting, retention, backup, and restore. A guest suspension is only
-credential-scoped. A broader operator ban capability and verified relay abuse
-controls are needed before opening to strangers.
+Keep public rooms disabled until the owner confirms the minimum age and
+publishes the matching terms and a private safety contact, grants and tests a
+scoped queue operator role, and verifies alerting, response expectations,
+provider access-log retention, backup and restore. Effective ban controls
+beyond a guest credential and hosted load, limits and abuse verification
+remain release gates.
 
 ## Local verification
 

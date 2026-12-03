@@ -18,6 +18,11 @@ const HEX_SECRET = /^[a-f0-9]{64}$/;
 type Room = "public:lobby" | "public:sketch";
 type Member = { guestId: string; nickname: string; color: number };
 type Drawing = { w: number; h: number; data: string };
+type Preference = { targetGuestId: string; muted: boolean; blocked: boolean };
+type Reason = "harassment" | "unsafe_content" | "personal_information" | "spam" | "other";
+type SafetyFrame = (Preference & { t: "preference"; id: string }) |
+  { t: "report"; id: string; targetGuestId: string; drawingId?: string; reason: Reason };
+type Discovery = { rulesVersion: number; rooms: { id: Room; name: string }[] };
 type Entry = { drawingId: string; author: Member; drawing: Drawing; expiresAt: number };
 type Recorded = Omit<Entry, "drawing"> & { audience: string[]; duplicate: boolean; evictedId?: string };
 type Lease = { credential: string; lease: string };
@@ -38,6 +43,10 @@ type Peer = {
 type Network = { connections: number; attempts: number; updatedAt: number };
 
 interface Backend {
+  discover: { args: Record<string, never>; result: Discovery };
+  preferences: { args: { credential: string }; result: Preference[] };
+  preference: { args: { credential: string } & Preference; result: null };
+  report: { args: Lease & Omit<Extract<SafetyFrame, { t: "report" }>, "t" | "id">; result: null };
   visibility: { args: Record<string, never>; result: number };
   enroll: { args: { credential: string; cohort: string }; result: { guestId: string } };
   join: { args: Lease & Omit<Hello, "credential"> & { cohort: string }; result: Member };
@@ -65,8 +74,26 @@ function isMember(value: unknown) {
   return isObject(value) && isId(value.guestId) && typeof value.nickname === "string" && validColor(value.color);
 }
 
+function isPreference(value: unknown): value is Preference {
+  return isObject(value) && isId(value.targetGuestId) && typeof value.muted === "boolean" && typeof value.blocked === "boolean";
+}
+
+function isRoom(value: unknown): value is Room {
+  return value === "public:lobby" || value === "public:sketch";
+}
+
+function isReason(value: unknown): value is Reason {
+  return value === "harassment" || value === "unsafe_content" || value === "personal_information" || value === "spam" || value === "other";
+}
+
 function validResponse(operation: keyof Backend, result: unknown): boolean {
   switch (operation) {
+    case "discover": return isObject(result) && Number.isInteger(result.rulesVersion) &&
+      Array.isArray(result.rooms) && result.rooms.length <= 2 && result.rooms.every((entry) =>
+        isObject(entry) && isRoom(entry.id) && typeof entry.name === "string");
+    case "preferences": return Array.isArray(result) && result.length <= 100 && result.every(isPreference);
+    case "preference":
+    case "report": return result === null;
     case "visibility": return Number.isSafeInteger(result);
     case "enroll": return isObject(result) && isId(result.guestId);
     case "join": return isMember(result);
@@ -106,12 +133,31 @@ function parseHello(input: string): Hello | null {
     return null;
   }
   if (!frame || frame.t !== "hello" || frame.v !== 1) return null;
-  if (frame.room !== "public:lobby" && frame.room !== "public:sketch") return null;
+  if (!isRoom(frame.room)) return null;
   const nickname = sanitizeNickname(frame.nickname);
   if (!nickname || !validColor(frame.color) || typeof frame.rulesVersion !== "number" ||
       !Number.isSafeInteger(frame.rulesVersion) || frame.rulesVersion < 1 || frame.rulesVersion > 1000) return null;
   if (frame.credential !== undefined && (typeof frame.credential !== "string" || !HEX_SECRET.test(frame.credential))) return null;
   return { room: frame.room, nickname, color: frame.color, rulesVersion: frame.rulesVersion, credential: frame.credential };
+}
+
+function parseSafetyFrame(input: string): SafetyFrame | null {
+  if (input.length > 512) return null;
+  try {
+    const frame: unknown = JSON.parse(input);
+    if (!isObject(frame) || typeof frame.id !== "string" || !/^[a-zA-Z0-9_-]{6,40}$/.test(frame.id)) return null;
+    const { id } = frame;
+    if (frame.t === "preference" && isPreference(frame)) {
+      return { t: "preference", id, targetGuestId: frame.targetGuestId, muted: frame.muted, blocked: frame.blocked };
+    }
+    if (frame.t === "report" && isId(frame.targetGuestId) && isReason(frame.reason) &&
+        (frame.drawingId === undefined || isId(frame.drawingId))) {
+      return { t: frame.t, id, targetGuestId: frame.targetGuestId, reason: frame.reason, drawingId: frame.drawingId };
+    }
+  } catch {
+    return null;
+  }
+  return null;
 }
 
 function send(peer: Peer, frame: unknown) {
@@ -146,6 +192,7 @@ export class PublicRelay {
     "public:sketch": new RoomQueue(),
   };
   private revision: number | undefined;
+  private discovery?: { until: number; result: Promise<Discovery | undefined> };
   private checking = false;
   private stopped = false;
   private readonly timer: ReturnType<typeof setInterval>;
@@ -169,6 +216,13 @@ export class PublicRelay {
 
   canUpgrade() {
     return !this.stopped && this.wss.clients.size < SOCKET_LIMIT;
+  }
+
+  discover() {
+    if (!this.discovery || this.discovery.until <= Date.now()) {
+      this.discovery = { until: Date.now() + 5_000, result: this.call("discover", {}).catch(() => undefined) };
+    }
+    return this.discovery.result;
   }
 
   private async call<T extends keyof Backend>(operation: T, input: Backend[T]["args"]): Promise<Backend[T]["result"]> {
@@ -248,6 +302,7 @@ export class PublicRelay {
       this.peers.delete(peer);
       if (peer.member && this.members.get(peer.member.guestId) === peer) {
         this.members.delete(peer.member.guestId);
+        if (peer.room) this.presence(peer.room);
       }
       if (peer.lease) void this.call("leave", peer.lease).catch(() => {});
     });
@@ -282,6 +337,14 @@ export class PublicRelay {
     const msg = parseClientMsg(input);
     if (msg?.t === "leave") {
       peer.ws.close(1000, "left");
+      return;
+    }
+    const safety = msg ? null : parseSafetyFrame(input);
+    if (safety) {
+      peer.busy = true;
+      void this.safety(peer, safety).catch((error) => {
+        send(peer, { t: "error", code: toError(error), id: safety.id });
+      }).finally(() => { peer.busy = false; });
       return;
     }
     if (msg?.t !== "send" || msg.data.length > 8192) {
@@ -322,15 +385,37 @@ export class PublicRelay {
         const prior = this.members.get(member.guestId);
         if (prior) this.disconnect(prior, "replaced");
         peer.room = room;
-        const entries = await this.call("replay", lease);
+        const [entries, preferences] = await Promise.all([
+          this.call("replay", lease), this.call("preferences", { credential }),
+        ]);
         if (peer.ws.readyState !== peer.ws.OPEN) return;
         peer.member = member;
         this.members.set(member.guestId, peer);
-        send(peer, { t: "welcome", member, room, ...lease });
+        send(peer, { t: "welcome", member, room, ...lease, preferences });
         this.snapshot(peer, entries);
+        this.presence(room);
       });
     } finally {
       this.admitting.delete(credential);
+    }
+  }
+
+  private presence(room: Room) {
+    const active = [...this.members.values()].filter(({ room: joined, ws }) => joined === room && ws.readyState === ws.OPEN);
+    const members = active.map(({ member }) => member!);
+    for (const peer of active) send(peer, { t: "presence", members });
+  }
+
+  private async safety(peer: Peer, frame: SafetyFrame) {
+    if (!peer.lease) return;
+    const { id, targetGuestId } = frame;
+    if (frame.t === "report") {
+      await this.call("report", { ...peer.lease, targetGuestId, reason: frame.reason, drawingId: frame.drawingId });
+      send(peer, { t: "report_ack", id });
+    } else {
+      const preference = { targetGuestId, muted: frame.muted, blocked: frame.blocked };
+      await this.call("preference", { credential: peer.lease.credential, ...preference });
+      send(peer, { t: "preference_ack", id, preference });
     }
   }
 

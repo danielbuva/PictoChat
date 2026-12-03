@@ -82,13 +82,26 @@ const hub = new Hub({
   maxSeats: int(env.MAX_SEATS, 4000),
   maxReplayBytes: int(env.MAX_REPLAY_BYTES, MAX_REPLAY_BYTES),
 });
+const publicRelay = configurePublicRelay(env, TRUST_PROXY);
 
-const http = createServer((req, res) => {
+const http = createServer(async (req, res) => {
   try {
     const url = new URL(req.url ?? "/", "http://x");
     if (url.pathname === "/health") {
       res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
       res.end(JSON.stringify({ ok: true, ...hub.stats(), connections: wss.clients.size }));
+      return;
+    }
+    if (url.pathname === "/api/public-rooms") {
+      if (req.method !== "GET") {
+        res.writeHead(405, { allow: "GET", "cache-control": "no-store" }).end();
+        return;
+      }
+      const discovery = await publicRelay?.discover();
+      res.writeHead(discovery?.rooms.length ? 200 : 404, {
+        "content-type": "application/json",
+        "cache-control": "no-store",
+      }).end(JSON.stringify(discovery ?? { rooms: [] }));
       return;
     }
     if (req.method !== "GET" && req.method !== "HEAD") {
@@ -147,7 +160,6 @@ const wss = new WebSocketServer({
   maxPayload: MAX_FRAME_BYTES,
   perMessageDeflate: false,
 });
-const publicRelay = configurePublicRelay(env, TRUST_PROXY);
 http.on("upgrade", (req, socket, head) => {
   const path = req.url?.split("?", 1)[0];
   const target = path === "/ws" ? wss : path === PUBLIC_WS_PATH ? publicRelay?.wss : undefined;
