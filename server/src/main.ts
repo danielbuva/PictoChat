@@ -7,6 +7,7 @@ import { WebSocketServer, type WebSocket } from "ws";
 import { MAX_FRAME_BYTES } from "@pictochat/shared";
 import { CLOSE, Hub, MAX_REPLAY_BYTES } from "./hub";
 import { IpLimiter, clientIp, parseTrustProxy } from "./ip";
+import { staticSecurityHeaders } from "./securityHeaders";
 
 const env = process.env;
 const int = (v: string | undefined, d: number) => (v && Number.isFinite(Number(v)) ? Number(v) : d);
@@ -21,6 +22,7 @@ const ALLOWED_ORIGINS = (env.ALLOWED_ORIGINS ?? "").split(",").map((s) => s.trim
 const MAX_BUFFERED = 1 << 20;
 const here = fileURLToPath(new URL(".", import.meta.url));
 const STATIC_DIR = resolve(env.STATIC_DIR ?? join(here, "../../client/dist"));
+const securityHeaders = staticSecurityHeaders(STATIC_DIR, env.WS_CONNECT_URL ?? env.VITE_WS_URL);
 
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -119,9 +121,7 @@ const http = createServer((req, res) => {
       "vary": "Accept-Encoding",
       ...(asset.encoding && { "content-encoding": asset.encoding }),
       "cache-control": file.includes(`${sep}assets${sep}`) ? "public, max-age=31536000, immutable" : "no-cache",
-      "x-content-type-options": "nosniff",
-      // The session code lives in the URL: never leak it to other sites.
-      "referrer-policy": "same-origin",
+      ...securityHeaders(req.headers?.host),
     });
     if (req.method === "HEAD") {
       res.end();

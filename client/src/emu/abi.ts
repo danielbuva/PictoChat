@@ -41,16 +41,11 @@ export interface LoadedModule {
   initMs: number;
 }
 
-// A native dynamic import the bundler cannot see or rewrite: core glue lives in
-// client/public (served as-is, never bundled), and Vite's dev server refuses
-// `import()` of public files through its module pipeline.
-const nativeImport = new Function("u", "return import(u)") as (url: string) => Promise<unknown>;
-
 /** Imports the core's ES module glue from a static URL (never bundled). */
 export async function loadModule(url: string, wasmUrl?: string): Promise<LoadedModule> {
   const t0 = performance.now();
-  const glue = (await nativeImport(new URL(url, location.href).href)) as { default: PcFactory };
   const base = new URL(url, location.href);
+  const glue = (await import(/* @vite-ignore */ base.href)) as { default: PcFactory };
   const module = await glue.default({
     locateFile: (file: string) => (file.endsWith(".wasm") && wasmUrl ? new URL(wasmUrl, base).href : new URL(file, base).href),
     print: () => {},

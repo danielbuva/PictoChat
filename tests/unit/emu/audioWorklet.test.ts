@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { AudioOut, mainThreadProcessor } from "../../../client/src/emu/audio";
-
-type Processor = ReturnType<typeof mainThreadProcessor> & { r: number; n: number; cap: number; push(s: Float32Array, rate?: number): void };
+import { AudioOut } from "../../../client/src/emu/audio";
+import { EmuAudioProcessor } from "../../../client/src/emu/audioProcessor";
 
 const ramp = (frames: number) => {
   const samples = new Float32Array(frames * 2);
@@ -11,7 +10,7 @@ const ramp = (frames: number) => {
 
 describe("emulator audio", () => {
   it("advances the read pointer once per consumed frame when downsampling 48 kHz to 44.1 kHz", () => {
-    const p = mainThreadProcessor(44_100) as Processor;
+    const p = new EmuAudioProcessor(44_100);
     const frames = 8000;
     p.push(ramp(frames), 48_000);
     const out: number[] = [];
@@ -20,9 +19,9 @@ describe("emulator audio", () => {
       p.process([], [[L, R]]);
       out.push(...L);
     }
-    const consumed = frames - p.n;
+    const consumed = frames - p["n"];
     // The ring's read pointer and fill must agree.
-    expect(p.r).toBe(consumed % p.cap);
+    expect(p["r"]).toBe(consumed % p["cap"]);
     // Output stays a rising ramp: no frame is replayed after the pointer falls behind.
     for (let i = 1; i < out.length; i++) expect(out[i]).toBeGreaterThan(out[i - 1]);
     expect(consumed / out.length).toBeCloseTo(48_000 / 44_100, 1);

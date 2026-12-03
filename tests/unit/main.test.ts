@@ -28,6 +28,7 @@ vi.mock("node:http", () => ({
 
 vi.mock("node:fs", () => ({
   existsSync: () => true,
+  readFileSync: () => "<!doctype html>",
   statSync: () => ({ isDirectory: () => false }),
   createReadStream: () => mocks.stream,
 }));

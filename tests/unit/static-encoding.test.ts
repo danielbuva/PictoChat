@@ -1,4 +1,5 @@
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import type { RequestListener } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -22,7 +23,8 @@ vi.mock("ws", () => ({
 }));
 
 const script = Buffer.from("const ready = true;\n");
-const html = Buffer.from("<!doctype html><title>PictoChat</title>");
+const preload = "window.preload = true;\n";
+const html = Buffer.from(`<!doctype html><title>PictoChat</title><script data-console-preload>${preload}</script>`);
 const br = brotliCompressSync(script);
 const gz = gzipSync(script);
 const indexGz = gzipSync(html);
@@ -65,7 +67,7 @@ async function request(acceptEncoding?: string, url = "/assets/app-hashed.js", m
     },
   }), { writeHead: vi.fn<(status: number, headers: Record<string, string | number>) => Writable>() });
   response.writeHead.mockReturnValue(response);
-  mocks.request!({ url, method, headers: { "accept-encoding": acceptEncoding } } as never, response as never);
+  mocks.request!({ url, method, headers: { "accept-encoding": acceptEncoding, host: "localhost:8994" } } as never, response as never);
   await finished(response);
   const [status, headers] = response.writeHead.mock.calls[0];
   return { status, headers, body: Buffer.concat(chunks) };
@@ -103,6 +105,21 @@ it("uses the available gzip variant for a route falling back to the SPA document
     "content-type": "text/html; charset=utf-8", "content-encoding": "gzip", "cache-control": "no-cache",
   });
   expect(gunzipSync(response.body)).toEqual(html);
+});
+
+it("sends the exact preload script hash and same-origin security policy", async () => {
+  const { headers } = await request("gzip", "/?s=ABC123");
+  const hash = createHash("sha256").update(preload).digest("base64");
+  expect(headers).toMatchObject({
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+    "cross-origin-resource-policy": "same-origin",
+    "referrer-policy": "same-origin",
+  });
+  const directives = String(headers["content-security-policy"]).split("; ");
+  expect(directives).toContain(`script-src 'self' 'wasm-unsafe-eval' 'sha256-${hash}'`);
+  expect(directives).toContain("connect-src 'self' ws://localhost:8994 wss://localhost:8994");
+  expect(directives).toContain("frame-ancestors 'none'");
 });
 
 it("serves the original when sidecars are unavailable and returns 406 when identity is excluded", async () => {
