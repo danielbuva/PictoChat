@@ -10,7 +10,8 @@ permissions:
 
 concurrency:
   group: runtime-performance-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep the samples and report from the comparison already on the runner.
+  cancel-in-progress: false
 
 jobs:
   paired-runtime:
