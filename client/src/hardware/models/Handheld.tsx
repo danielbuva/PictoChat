@@ -252,13 +252,13 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
       smallButtons: original ? [dsSmallCap(-1), dsSmallCap(1)] : [],
       powerCap: original ? dsPowerCap() : buttonGeometry(xl ? XL_POWER_RADIUS : 0.217, 0.12, xl ? 0.005 : 0.009, xl ? 0.018 : 0.021),
       dpadCap: original ? dsDpadCap() : xl ? xlPadCap(dpadSize) : dsiPadGeometry(dpadSize),
-      touchSurround: original ? dsTouchSurround() : null,
-      dsHingeSupport: original ? dsHingeSupport() : null,
+      touchSurround: original ? dsTouchSurround(preview) : null,
+      dsHingeSupport: original ? dsHingeSupport(preview) : null,
       knuckles: original ? DS_KNUCKLES.map(([a, b, covered, radius], i) => {
         const endClearance = i === 2 ? 0.012 : 0;
         return dsHingeKnuckleGeometry(radius, b - a - 2 * endClearance, covered);
       }) : [],
-      hingeCovers: original ? DS_KNUCKLES.map(([a, b, covered]) => covered ? dsHingeCover(b - a) : null) : [],
+      hingeCovers: original ? DS_KNUCKLES.map(([a, b, covered]) => covered ? dsHingeCover(b - a, preview) : null) : [],
       knuckleFeet: original ? DS_KNUCKLES.map(([a, b, covered]) => covered ? profiledSlab({
         w: b - a - 0.035, d: a > 0 ? 0.48 : 0.58, t: a > 0 ? 0.21 : halfLid,
         rRear: 0.055, rFront: 0.055, bevelBottom: 0.025, bevelTop: 0.055,
@@ -267,7 +267,7 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
       dsAxle: original ? barrelGeometry(0.495, dsHingeRight - dsHingeLeft - 0.06, 0.06, 0.06).scale(1, 0.88, 0.98) : null,
       hingeShelf: original ? profiledSlab({ w: DS_HINGE_POCKET_WIDTH + 0.06, d: 0.13, t: 0.045,
         rRear: 0.018, rFront: 0.018, bevelBottom: 0.006, bevelTop: 0.009 }) : null,
-      hingeLand: original ? dsHingeReturn(dsLandRight - dsLandLeft) : null,
+      hingeLand: original ? dsHingeReturn(dsLandRight - dsLandLeft, preview) : null,
       hingeFoot: xl ? xlHingeSaddle(knobX * 2 + knobLength, r, innerBottom, axleZ)
         : dsi ? dsiSweepBarrelEnds(dsiHingeFoot(barrelLength, r)) : null,
       endFoot: dsi ? dsiSweepBarrelEnds(dsiHingeFoot(knobLength - 0.10, r, true), dsiFootX) : null,

@@ -54,8 +54,8 @@ type Level = [inset: number, drop: number, materialIndex?: number];
 const rectangle = (w: number, d: number, radius: number): Outline => (inset) =>
   roundedRectContour(w - 2 * inset, d - 2 * inset, radius - inset);
 
-const speaker: Outline = (inset) => Array.from({ length: 16 }, (_, i) => {
-  const angle = i * Math.PI / 8;
+const speaker = (inset: number, segments = 16) => Array.from({ length: segments }, (_, i) => {
+  const angle = i * Math.PI / (segments / 2);
   return new THREE.Vector2(Math.cos(angle), Math.sin(angle)).multiplyScalar(0.067 - inset);
 });
 
@@ -209,8 +209,8 @@ export function dsInnerLidGeometry(thickness: number, preview = false) {
       for (let column = 0; column < 7; column++) {
         const x = (side < 0 ? -5.042 : 5.022) + (column - 3) * 0.330;
         const z = (side < 0 ? 1.819 : 1.803) + (row - 1.5) * 0.460;
-        speakers.push(recess(speaker, x, z,
-          [[0, 0], [0.015, 0.006], [0.026, 0.012], [0.035, 0.018, shellShadow],
+        speakers.push(recess(inset => speaker(inset, preview ? 8 : 16), x, z,
+          preview ? [[0.015, 0]] : [[0, 0], [0.015, 0.006], [0.026, 0.012], [0.035, 0.018, shellShadow],
             [0.042, 0.028, shellShadow], [0.044, 0.081, bore]], bore));
       }
     }
@@ -237,6 +237,7 @@ export function dsInnerLidGeometry(thickness: number, preview = false) {
         - hingeEdgeLift(x, lidCentre - z),
     },
   });
+  if (preview) geometry.userData.previewLockMaterial = bore;
   const { position, normal, uv } = geometry.attributes;
   const tangentNormal = new THREE.Vector3();
   for (let i = 0; i < position.count; i++) {
@@ -363,7 +364,7 @@ export function dsHingeKnuckleGeometry(radius: number, length: number, covered: 
 
 // The inboard portion of the long knuckle has a return on both sides of
 // the hinge. Its upper edge tucks beneath the lip of the outer lid.
-export function dsHingeReturn(length: number) {
+export function dsHingeReturn(length: number, preview = false) {
   const joinZ = DS_OUTER_NOTCH_Z + 0.12;
   const joinY = DS_DIMENSIONS.lidThickness / 2 + dsOuterTopHeight(0, joinZ) - 0.015;
   const section = new THREE.Shape();
@@ -376,17 +377,17 @@ export function dsHingeReturn(length: number) {
   section.bezierCurveTo(0.12, 0.374, 0.05, 0.515, -0.13, 0.515);
   section.bezierCurveTo(-0.35, 0.516, -0.578, 0.29, -0.578, 0.010);
   section.closePath();
-  return hingeSkin(section, length);
+  return hingeSkin(section, length, preview);
 }
 
-function hingeSkin(section: THREE.Shape, length: number) {
+function hingeSkin(section: THREE.Shape, length: number, preview: boolean) {
   return new THREE.ExtrudeGeometry(section, {
-    depth: length - 0.012, bevelThickness: 0.006, bevelSize: 0.004, bevelSegments: 3, curveSegments: 16,
+    depth: length - 0.012, bevelThickness: 0.006, bevelSize: 0.004, bevelSegments: preview ? 1 : 3, curveSegments: preview ? 4 : 16,
   }).translate(0, 0, -(length - 0.012) / 2).rotateY(-Math.PI / 2);
 }
 
 // The inside skin of the lid wraps over the wide left knuckle and the narrow right collar.
-export function dsHingeCover(length: number) {
+export function dsHingeCover(length: number, preview = false) {
   const returnZ = DS_INNER_NOTCH_Z + 0.15;
   const faceY = -DS_DIMENSIONS.lidThickness / 2 - dsInnerTopHeight(0, returnZ);
   const section = new THREE.Shape();
@@ -400,5 +401,5 @@ export function dsHingeCover(length: number) {
   section.bezierCurveTo(0.04, -0.558, 0.16, -0.508, 0.29, -0.506);
   section.bezierCurveTo(0.40, -0.506, 0.42, faceY + 0.045, returnZ, faceY + 0.045);
   section.closePath();
-  return hingeSkin(section, length);
+  return hingeSkin(section, length, preview);
 }

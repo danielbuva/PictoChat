@@ -177,9 +177,20 @@ To regenerate the stock assets, serve a `VITE_SCENE_HOOK=1` production build and
 
 ### Lightweight body previews
 
-The build emits a separate preview geometry asset for each model. Brotli sizes range from 275 kB (DSi) to 705 kB (original DS). The previews use fewer samples along selected body surfaces and hinge curves. [Fixed-camera lightweight and final stills](media/console-preview-comparison.webp) show the DS Lite, original DS, DSi and DSi XL from top to bottom.
+The build simplifies each model’s preview triangles with their normals, material boundaries and UV seams. The original DS and DS Lite represent the speaker bores as flat insets using their original dark material. Both live LCDs and all shell materials come from the same components as High.
 
-In one sample per cell of the desktop matrix, the original DS preview appeared before the full model in 8 of 18 switches. The first live startup frame was the final model in all 18 samples. At 6× CPU and 10 Mbps, the fresh original DS switch showed its first change in 1,897 ms versus 1,991 ms in the preceding build. The final DS Lite took 3,252 ms versus 2,945 ms in that cell. Both browser engines preserved the live PictoChat room and the same two LCD textures across a held one-frame geometry swap.
+| Preview download, Brotli bytes | Before | After |
+| --- | ---: | ---: |
+| DS Lite | 485,778 | 63,546 |
+| Original DS | 704,592 | 61,702 |
+| DSi | 274,711 | 45,788 |
+| DSi XL | 289,901 | 51,072 |
+
+The four High mesh files retained their SHA-256 digests. At 1100 × 760, the four fixed-camera High front views also matched the previous release’s captures pixel for pixel on desktop Chromium with Metal. The comparison uses a frozen clock and the same camera for each pair. [Preview and High renders in table order](media/console-preview-comparison.webp).
+
+In a separate held-download check on desktop Chromium and WebKit, the original DS progressed directly from a rendered preview to a rendered final model. The PictoChat app, joined room, lid object and both live LCD textures persisted across the swap.
+
+In the earlier 275–705 kB preview build, with one sample per cell of the desktop matrix, the original DS preview appeared before the full model in 8 of 18 switches. The first live startup frame was the final model in all 18 samples. At 6× CPU and 10 Mbps, the fresh original DS switch showed its first change in 1,897 ms versus 1,991 ms in the preceding build. The final DS Lite took 3,252 ms versus 2,945 ms in that cell. Both browser engines preserved the live PictoChat room and the same two LCD textures across a held one-frame geometry swap.
 
 ### Geometry worker
 

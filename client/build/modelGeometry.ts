@@ -1,11 +1,15 @@
 import { geometryModels, makeModelShapes } from "../src/hardware/models/modelGeometryParts";
-import { compactPreviewPart } from "../src/hardware/models/previewGeometry";
+import { compactPreviewParts } from "../src/hardware/models/previewGeometry";
 import { packGeometryAsset } from "../src/hardware/models/geometryAsset";
+import { simplifyPreview } from "./previewGeometry";
 
 async function bake(preview: boolean) {
   return await Promise.all(geometryModels.map(async (model) => {
     const shapes = await makeModelShapes(model, preview);
-    if (preview) for (const [id, value] of Object.entries(shapes)) compactPreviewPart(id, value);
+    if (preview) {
+      await simplifyPreview(shapes);
+      compactPreviewParts(shapes);
+    }
     return { model, preview, bytes: packGeometryAsset(shapes), parts: Object.keys(shapes) };
   }));
 }

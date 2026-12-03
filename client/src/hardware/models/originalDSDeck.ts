@@ -102,13 +102,13 @@ export const dsInnerBottomHeight: FaceHeight = (x, z) => {
 
 export const DS_TOUCH_Y = dsInnerBottomHeight(DS_CONTROLS.screenX, DS_CONTROLS.screenZ) - screenDrop + 0.002;
 
-export function dsTouchSurround() {
+export function dsTouchSurround(preview = false) {
   const outer = roundedRectShape(DS_TOUCH_WIDTH + 0.068, DS_TOUCH_HEIGHT + 0.068, 0.12);
   const inner = roundedRectShape(DS_TOUCH_ACTIVE_AREA.width + 0.070, DS_TOUCH_HEIGHT - touchRearLip - touchFrontLip,
     0.076, 0.076, [0, DS_TOUCH_ACTIVE_AREA.offsetZ]);
   outer.holes.push(inner);
   return new THREE.ExtrudeGeometry(outer, {
-    depth: 0.018, bevelThickness: 0.004, bevelSize: 0.005, bevelSegments: 3, curveSegments: 16,
+    depth: 0.018, bevelThickness: 0.004, bevelSize: 0.005, bevelSegments: preview ? 1 : 3, curveSegments: preview ? 3 : 16,
   }).rotateX(Math.PI / 2);
 }
 
@@ -335,7 +335,7 @@ function micStamp(x: number, z: number, floor: number) {
 }
 
 /** Cast-in supports behind the rotating end caps. The concave face clears the barrel. */
-export function dsHingeSupport() {
+export function dsHingeSupport(preview = false) {
   const section = new THREE.Shape();
   const clearance = 0.549;
   section.moveTo(0.05, -0.75);
@@ -346,7 +346,7 @@ export function dsHingeSupport() {
   section.lineTo(-0.605, -0.75);
   section.closePath();
   return new THREE.ExtrudeGeometry(section, {
-    depth: 0.35, bevelThickness: 0.011, bevelSize: 0.010, bevelSegments: 4, curveSegments: 24,
+    depth: 0.35, bevelThickness: 0.011, bevelSize: 0.010, bevelSegments: preview ? 1 : 4, curveSegments: preview ? 4 : 24,
   }).translate(0, 0, -0.175).rotateY(-Math.PI / 2);
 }
 

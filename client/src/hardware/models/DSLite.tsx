@@ -842,8 +842,8 @@ function liteLidGeometry(preview: boolean) {
     lidSeat(x, z, w, d, radius, 0.003, 0.019, 6)
   ));
   const speakerBores = SPEAKER_HOLES.map(({ x, z }) => controlPocket(
-    x, z, (inset) => circleOutline(SPEAKER_RADIUS + 0.005 - inset),
-    [[0, 0], [0.005, 0.002, 4], [0.010, 0.005, 1], [0.014, 0.011, 5], [0.015, 0.020, 5], [0.015, 0.060, 5]], SCREEN_Z - LID_CENTRE, 2,
+    x, z, (inset) => circleOutline(SPEAKER_RADIUS + 0.005 - inset, preview ? 9 : 36),
+    preview ? [[0.012, 0]] : [[0, 0], [0.005, 0.002, 4], [0.010, 0.005, 1], [0.014, 0.011, 5], [0.015, 0.020, 5], [0.015, 0.060, 5]], SCREEN_Z - LID_CENTRE, 2,
   ));
   // Build with the liner facing +Y, so its openings use the same orientation as the LCD.
   const geometry = profiledSlab({
@@ -864,6 +864,7 @@ function liteLidGeometry(preview: boolean) {
     },
     topRecesses: [screenSeat, ...padSeats, ...speakerBores],
   });
+  if (preview) geometry.userData.previewLockMaterial = 2;
   levelTopNormals(geometry, R).rotateX(Math.PI).translate(0, 0, LID_CENTRE);
   const { position, normal } = geometry.attributes;
   const rimColors = new Float32Array(position.count * 3);
@@ -950,9 +951,9 @@ function lidSeat(x: number, z: number, width: number, depth: number, radius: num
     [gap * 0.92, drop, material]], SCREEN_Z - LID_CENTRE, material);
 }
 
-function circleOutline(radius: number) {
-  return Array.from({ length: 36 }, (_, i) => {
-    const angle = i * Math.PI / 18;
+function circleOutline(radius: number, segments = 36) {
+  return Array.from({ length: segments }, (_, i) => {
+    const angle = i * Math.PI / (segments / 2);
     return new THREE.Vector2(radius * Math.cos(angle), radius * Math.sin(angle));
   });
 }
