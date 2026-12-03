@@ -12,7 +12,7 @@ await page.addInitScript(() => {
   localStorage.setItem("pictochat:v1", JSON.stringify({ state: { profile: { nickname: "Tester", color: 4, message: "", birthMonth: 1, birthDay: 1, configured: true }, view: "3d" }, version: 4 }));
 });
 await page.goto(new URL("?s=PRINT", base).href);
-await page.waitForFunction(() => window.__scene?.model?.getObjectByName("Console lid"), null, { timeout: 120000 });
+await page.waitForFunction(() => window.__scene?.model?.getObjectByName("Console lid") && window.__scene.rendered !== false, null, { timeout: 120000 });
 const result = {};
 const warm = process.argv.includes("--warm");
 if (process.argv.includes("--prefetched")) {
@@ -21,23 +21,23 @@ if (process.argv.includes("--prefetched")) {
   for (const model of ["phat", "dsi", "dsixl", "lite"]) {
     await page.evaluate(() => { window.__fpOld = window.__scene.model.getObjectByName("Console lid"); });
     await page.getByLabel("Console model").selectOption(model);
-    await page.waitForFunction(() => { const l = window.__scene?.model?.getObjectByName("Console lid"); return l && l !== window.__fpOld; }, null, { timeout: 120000 });
+    await page.waitForFunction(() => { const l = window.__scene?.model?.getObjectByName("Console lid"); return l && l !== window.__fpOld && window.__scene.rendered !== false; }, null, { timeout: 120000 });
     await page.evaluate(() => new Promise((r) => setTimeout(r, 5000)));
   }
   await page.reload();
-  await page.waitForFunction(() => window.__scene?.model?.getObjectByName("Console lid"), null, { timeout: 120000 });
+  await page.waitForFunction(() => window.__scene?.model?.getObjectByName("Console lid") && window.__scene.rendered !== false, null, { timeout: 120000 });
   await page.evaluate(() => new Promise((r) => setTimeout(r, 10000)));
 }
 for (const model of ["phat", "dsi", "dsixl", "lite"]) {
   await page.evaluate(() => { window.__fpOld = window.__scene.model.getObjectByName("Console lid"); });
   await page.getByLabel("Console model").selectOption(model);
-  await page.waitForFunction(() => { const l = window.__scene?.model?.getObjectByName("Console lid"); return l && l !== window.__fpOld; }, null, { timeout: 120000 });
+  await page.waitForFunction(() => { const l = window.__scene?.model?.getObjectByName("Console lid"); return l && l !== window.__fpOld && window.__scene.rendered !== false; }, null, { timeout: 120000 });
   await page.evaluate(() => new Promise((r) => setTimeout(r, 3000)));
   if (warm) {
     // Let the idle save run, then reload: the scene now comes from stored shapes.
     await page.evaluate(() => new Promise((r) => setTimeout(r, 5000)));
     await page.reload();
-    await page.waitForFunction(() => window.__scene?.model?.getObjectByName("Console lid"), null, { timeout: 120000 });
+    await page.waitForFunction(() => window.__scene?.model?.getObjectByName("Console lid") && window.__scene.rendered !== false, null, { timeout: 120000 });
     await page.evaluate(() => new Promise((r) => setTimeout(r, 3000)));
   }
   result[model] = await page.evaluate(() => {

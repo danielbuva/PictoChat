@@ -8,6 +8,10 @@ Record results inline: date, device, OS, browser, pass/fail, notes.
 - [ ] Fresh 3D visit on iPhone Safari and Android Chrome over Wi-Fi and cellular. Record whether a stock poster appears, the visible wait for the live console, and any jump when it appears.
 - [ ] Return at the same viewport and appearance after a powered-off loading frame. Check that the saved frame appears and aligns with the live console. Rotate the phone and change the shell or theme to check that an out-of-date image is skipped.
 - [ ] Repeat with Low Power Mode, a warm device, and private browsing. Note poster storage, visible pauses, and any browser memory reloads.
+- [ ] Switch from DS Lite to original DS for the first time over Wi-Fi and cellular. Record the wait for the first visible change and for final detail. Try the same switch again with both models already displayed in the tab.
+- [ ] While a switch is loading, draw or tap on the visible console. Select two other models quickly and check that the last selection stays on screen. In PictoChat, check that your room and drawing survive the lightweight-to-final swap.
+- [ ] Switch DSi → DS Lite → DSi while on the home menu and while viewing Settings or the boot notice. Check the displayed model, matching screen style and preserved selection or draft.
+- [ ] Return from background or rotate during startup. Check that the poster aligns or disappears, the final view becomes interactive, and the browser keeps its WebGL context.
 - [ ] iPhone (Safari): 3D console renders, close-up play camera readable, drawing in PictoChat feels immediate (no visible lag behind the finger)
 - [ ] Android (Chrome): same as above
 - [ ] Touch: drawing never rotates the camera; two-finger gestures don't zoom the page

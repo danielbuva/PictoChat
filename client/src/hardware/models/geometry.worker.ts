@@ -10,8 +10,13 @@ const scope = self as unknown as {
 scope.onmessage = async ({ data }) => {
   const started = performance.now();
   try {
-    const shapes = data.kind === "baked" ? await download(data.url, data.size)
-      : await (await import("./modelGeometryParts")).makeModelShapes(data.model);
+    let shapes: Record<string, unknown> | undefined;
+    switch (data.kind) {
+      case "baked": shapes = await download(data.url, data.size); break;
+      case "preloaded-stream": shapes = await readStream(data.body, data.size); break;
+      case "preloaded-bytes": shapes = unpackGeometryAsset(data.bytes); break;
+      case "procedural": shapes = await (await import("./modelGeometryParts")).makeModelShapes(data.model); break;
+    }
     if (!shapes) return scope.postMessage({ kind: "unavailable" });
     const buffers = new Set<ArrayBuffer>();
     function collect(value: unknown) {
@@ -29,9 +34,13 @@ async function download(url: string, size: number) {
   const response = await fetch(new URL(url, scope.location.origin), { credentials: "same-origin", priority: "low" });
   if (!response.ok) return;
   if (!size || !response.body) return unpackGeometryAsset(await response.arrayBuffer());
+  return readStream(response.body, size);
+}
+
+async function readStream(body: ReadableStream<Uint8Array>, size: number) {
   const asset = new ArrayBuffer(size);
   const bytes = new Uint8Array(asset);
-  const reader = response.body.getReader();
+  const reader = body.getReader();
   let received = 0;
   let notified = -Infinity;
   try {

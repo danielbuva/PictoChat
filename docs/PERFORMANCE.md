@@ -146,3 +146,25 @@ In the 6× CPU / 10 Mbps single desktop sample, fresh DS Lite final-model latenc
 A picker gesture warms the next native option and starts the other code imports. The arrow-up key hints in the preceding direction. Idle network prefetch covers code when the browser reports a suitable connection, while the existing idle storage prefetch reads local geometry. After a cache miss, a fast transfer gets a short head start. A slow or stalled transfer starts procedural work, and the first valid worker result wins.
 
 At 1× CPU and 10 Mbps, the fresh switch first showed the original DS at 553 ms and reached final geometry in 553 ms from procedural work. The previous build first showed it at 1,369 ms and reached final at 1,919 ms. A separate 300 Mbps run measured 263 ms to final with a direct selection and 188 ms following 650 ms of hover. That cold switch still spends time compiling the model's first shader programs.
+
+### Final before and after
+
+The final comparison ran HEAD and the completed build with three samples per condition. The returning profile primes its local geometry, gives any poster write 750 ms to finish and persists the 3D view before opening a new tab. In each cell the numbers are FCP / first console / final model / first switch response in milliseconds.
+
+| CPU | Mbps | Fresh HEAD | Fresh final | Returning HEAD | Returning final |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1× | 300 | 128 / 704 / 704 / 254 | 144 / 232 / 692 / 253 | 100 / 339 / 339 / 271 | 112 / 148 / 325 / 252 |
+| 1× | 25 | 164 / 971 / 971 / 721 | 168 / 300 / 822 / 520 | 100 / 342 / 342 / 720 | 112 / 144 / 324 / 636 |
+| 1× | 10 | 216 / 1190 / 1190 / 1487 | 220 / 520 / 1308 / 552 | 104 / 327 / 327 / 1486 | 116 / 148 / 327 / 770 |
+| 4× | 300 | 204 / 1060 / 1060 / 549 | 212 / 364 / 1092 / 576 | 196 / 731 / 731 / 533 | 260 / 316 / 746 / 541 |
+| 4× | 25 | 236 / 1558 / 1558 / 983 | 240 / 352 / 1280 / 796 | 192 / 728 / 728 / 982 | 260 / 316 / 744 / 895 |
+| 4× | 10 | 296 / 2211 / 2211 / 1756 | 292 / 588 / 1825 / 817 | 196 / 725 / 725 / 1748 | 256 / 316 / 728 / 1027 |
+| 6× | 300 | 272 / 1282 / 1282 / 753 | 272 / 484 / 1375 / 785 | 268 / 1412 / 1412 / 802 | 352 / 436 / 1429 / 764 |
+| 6× | 25 | 296 / 1830 / 1830 / 1194 | 304 / 520 / 1615 / 1005 | 364 / 1414 / 1414 / 1255 | 356 / 440 / 1449 / 1132 |
+| 6× | 10 | 352 / 2931 / 2931 / 1992 | 356 / 556 / 2077 / 1029 | 264 / 1414 / 1414 / 2029 | 360 / 436 / 1446 / 1224 |
+
+All 27 fresh samples displayed a stock poster first, and all 27 returning samples displayed their saved frame first. The lightweight model was the first live frame in three fresh samples. In the 6× CPU / 10 Mbps fresh case, overlapping startup long-task time went from 2,199 to 944 ms. In the three 4× returning cases, FCP increased by 60–68 ms and the console appeared 409–415 ms earlier. Ready-model revisits took 28–44 ms in a separate 1× desktop run. First-time shader compilation still delays cold switches.
+
+The production index preloads the saved 3D Stage, model and dependencies. It starts the selected geometry with an early same-origin fetch at the worker's usual low priority. The page hands that response to the worker for decoding. With transferable streams the worker consumes the response directly. Other browsers transfer the response bytes. The index skips the geometry request when the current digest is already indicated in local storage. A saved flat view starts no 3D preloads.
+
+In the Chromium 300 Mbps / 30 ms RTT desktop trace with saved 3D settings and an empty geometry cache, the index transferred from 49 to 103 ms after navigation. Stage, Three.js, DS Lite and the meshbin started at 57, 58, 58 and 59 ms. The loopback server saw one meshbin request and the loader used baked geometry in both Chromium and desktop WebKit. Both flat-view traces showed no 3D preloads or meshbin requests. Desktop WebKit duplicated the earlier link-preload implementation, so the early fetch now hands off the original response explicitly.

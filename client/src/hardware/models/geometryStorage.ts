@@ -244,13 +244,15 @@ async function readGeometry(model: string, importsReady?: Promise<unknown>, onCa
     if (firstAt === undefined) {
       firstAt = now;
       firstBytes = bytes;
+      updateStartupDeadline();
       return;
     }
     // Early chunks can arrive in bursts while the model's code is still in flight.
     const span = now - firstAt;
     const sampledBytes = bytes - firstBytes;
-    if (span < 40 || now - (rate?.at ?? firstAt) < 16 || sampledBytes < Math.min(512 * 1024, size / 10)) return;
-    rate = { at: now, bytesPerMs: sampledBytes / span };
+    if (span >= 40 && now - (rate?.at ?? firstAt) >= 16 && sampledBytes >= Math.min(512 * 1024, size / 10)) {
+      rate = { at: now, bytesPerMs: sampledBytes / span };
+    }
     updateStartupDeadline();
     reconsider?.();
   }

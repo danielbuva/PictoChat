@@ -63,6 +63,7 @@ const geometrySource = geometrySourceVersion();
 
 function bakeConsoleGeometry(): Plugin {
   let assets: { model: string; bytes: Uint8Array; parts: string[]; digest: string; preview: boolean }[];
+  let base: string;
   return {
     name: "bake-console-geometry",
     apply: "build",
@@ -77,12 +78,66 @@ function bakeConsoleGeometry(): Plugin {
       const previews = Object.fromEntries(assets.filter((asset) => asset.preview).map(({ model, digest }) => [model, digest]));
       return { define: { __BAKED_GEOMETRY__: JSON.stringify(metadata), __PREVIEW_GEOMETRY__: JSON.stringify(previews) } };
     },
+    configResolved(config) { base = config.base; },
     buildStart() {
       for (const { model, bytes, digest, preview } of assets) {
         this.emitFile({ type: "asset", fileName: `assets/console-${preview ? "preview-" : ""}${model}-${digest}.meshbin`, source: bytes });
       }
     },
+    generateBundle: {
+      order: "post",
+      handler({ format }, bundle) {
+        if (format !== "es") return;
+        const html = bundle["index.html"];
+        if (html?.type !== "asset" || typeof html.source !== "string") return;
+        const stage = Object.values(bundle).find((output) => output.type === "chunk" && output.facadeModuleId?.endsWith("/hardware/Stage.tsx"));
+        if (!stage || stage.type !== "chunk") throw new Error("Missing 3D Stage chunk");
+        const collect = (entry: string) => {
+          const imports = new Set<string>();
+          const visit = (fileName: string) => {
+            if (imports.has(fileName)) return;
+            const chunk = bundle[fileName];
+            if (!chunk || chunk.type !== "chunk" || chunk.isEntry) return;
+            imports.add(fileName);
+            for (const dependency of chunk.imports) visit(dependency);
+          };
+          visit(entry);
+          return imports;
+        };
+        const common = collect(stage.fileName);
+        const modelFiles = { lite: "DSLite.tsx", phat: "OriginalDS.ts", dsi: "DSi.ts", dsixl: "DSiXL.ts" };
+        const manifests = Object.fromEntries(assets.filter((asset) => !asset.preview).map(({ model, digest }) => {
+          const entry = Object.values(bundle).find((output) => output.type === "chunk" &&
+            output.facadeModuleId?.endsWith(`/models/${modelFiles[model as keyof typeof modelFiles]}`));
+          if (!entry || entry.type !== "chunk") throw new Error(`Missing console model chunk for ${model}`);
+          const imports = [...collect(entry.fileName)].filter((fileName) => !common.has(fileName));
+          return [model, { imports, digest, geometry: `assets/console-${model}-${digest}.meshbin` }];
+        }));
+        const script = savedConsolePreloads(base, [...common], manifests);
+        html.source = html.source.replace(/<script\b[^>]*type="module"/, (entry) => `${script}\n    ${entry}`);
+      },
+    },
   };
+}
+
+/** The local settings can be read before the entry bundle is downloaded. */
+function savedConsolePreloads(base: string, stage: string[], models: Record<string, { imports: string[]; digest: string; geometry: string }>) {
+  const data = JSON.stringify({ base, stage, models }).replaceAll("<", "\\u003c");
+  return `<script data-console-preload>(()=>{try{
+    const state=JSON.parse(localStorage.getItem("pictochat:v1")||"null")?.state;
+    if(state?.view!=="3d")return;
+    const {base,stage,models}=${data};
+    const model=Object.hasOwn(models,state.hardware?.model)?models[state.hardware.model]:models.lite;
+    for(const file of [...stage,...model.imports]){
+      const link=document.createElement("link");
+      link.rel="modulepreload";link.href=base+file;link.crossOrigin="anonymous";link.dataset.consoleChunk="";document.head.append(link);
+    }
+    if((localStorage.getItem("pictochat:stored-shapes")||"").split("|").includes(model.digest))return;
+    const url=new URL(base+model.geometry,document.baseURI).href;
+    const controller=new AbortController();
+    const response=fetch(url,{credentials:"same-origin",priority:"low",signal:controller.signal}).catch(()=>undefined);
+    window.__pictochatGeometryPreload={url,controller,response};
+  }catch{}})()</script>`;
 }
 
 /**

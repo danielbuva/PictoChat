@@ -16,6 +16,13 @@ export async function benchmarkPerceived(browser, base, renderBackend, repeats) 
           // Returning users have stayed past the first draw. Give the optional
           // poster encoder and storage transaction time to finish too.
           await prime.waitForTimeout(750);
+          await prime.evaluate(() => {
+            // A returning profile has a saved 3D preference. A first visit
+            // can use the default view without ever persisting it.
+            const key = "pictochat:v1";
+            const { state = {}, version = 4 } = JSON.parse(localStorage.getItem(key) ?? "{}");
+            localStorage.setItem(key, JSON.stringify({ state: { ...state, view: "3d" }, version }));
+          });
           await prime.close();
         }
         const page = await context.newPage();

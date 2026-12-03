@@ -54,7 +54,7 @@ async function profileScene(browser, page, base, gpu) {
   await cdp.send("Profiler.start");
   const t0 = Date.now();
   await page.goto(new URL("?s=PERF", base).href);
-  await page.waitForFunction(() => window.__scene?.model?.getObjectByName("Console lid"), null, { timeout: 120000 });
+  await page.waitForFunction(() => window.__scene?.model?.getObjectByName("Console lid") && window.__scene.rendered !== false, null, { timeout: 120000 });
   console.log("initial load to model:", Date.now() - t0, "ms");
   console.log(await renderBackend(browser, page, gpu));
   const report = async (label) => {
@@ -89,7 +89,7 @@ async function profileScene(browser, page, base, gpu) {
     const t = Date.now();
     await page.evaluate(() => { window.__perfOld = window.__scene.model.getObjectByName("Console lid"); });
     await page.getByLabel("Console model").selectOption(model);
-    await page.waitForFunction(() => { const l = window.__scene?.model?.getObjectByName("Console lid"); return l && l !== window.__perfOld; }, null, { timeout: 120000 });
+    await page.waitForFunction(() => { const l = window.__scene?.model?.getObjectByName("Console lid"); return l && l !== window.__perfOld && window.__scene.rendered !== false; }, null, { timeout: 120000 });
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     console.log(`switch to ${model}:`, Date.now() - t, "ms");
     if (process.argv.includes("--each")) await report(model);
