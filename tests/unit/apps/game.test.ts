@@ -72,7 +72,7 @@ class FakeHost {
 
 const CARD = { cartridgeId: "c1", gameId: "g1", label: "Test" };
 
-function setup(over: Partial<GameAppDeps> & { rom?: Uint8Array | null; save?: Uint8Array | null; writeFails?: boolean } = {}) {
+function setup(over: Partial<GameAppDeps> & { rom?: Uint8Array | null; save?: Uint8Array | null; writeFails?: boolean; saveReadFails?: boolean } = {}) {
   const core = new FakeCore();
   const host = new FakeHost();
   const writes: Uint8Array[] = [];
@@ -83,7 +83,10 @@ function setup(over: Partial<GameAppDeps> & { rom?: Uint8Array | null; save?: Ui
     cartridge: () => CARD,
     library: async () => ({
       readRom: async () => (over.rom === undefined ? new Uint8Array([1, 2, 3]) : over.rom),
-      readSave: async () => (over.save ? { gameId: "g1", data: over.save, updatedAt: 0, generation: 1 } : null),
+      readSave: async () => {
+        if (over.saveReadFails) throw new Error("UnknownError");
+        return over.save ? { gameId: "g1", data: over.save, updatedAt: 0, generation: 1 } : null;
+      },
       writeSave: async (_g, data) => {
         if (failWrites) throw new Error("QuotaExceededError");
         writes.push(data.slice());
@@ -144,6 +147,17 @@ describe("GameApp", () => {
     expect(t.app.state.message?.detail).toMatch(/missing/);
     expect(t.app.frame(0, 0)).toBe(true);
     expect(t.ctx.sounds).toContain("error");
+  });
+
+  it("won't start a game whose existing save can't be read, so autosaves can't replace it", async () => {
+    let created = false;
+    const t = setup({ saveReadFails: true, createCore: async () => { created = true; throw new Error("unexpected"); } });
+    t.app.start(t.ctx);
+    await settle();
+    expect(t.app.state.phase).toBe("error");
+    expect(t.app.state.message?.detail).toMatch(/save couldn't be read/);
+    expect(created).toBe(false);
+    expect(t.writes).toEqual([]);
   });
 
   it("reports an unsupported browser when the core can't be created", async () => {

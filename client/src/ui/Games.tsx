@@ -74,6 +74,8 @@ export function Games({ physical }: { physical: React.RefObject<InsertRequest | 
   const importSave = async (file: File | undefined) => {
     const gameId = saveTarget.current;
     if (!file || !gameId) return;
+    // A seated card's game keeps its save in memory and would write it back over the import.
+    if (useLibrary.getState().insertedId === gameId) return setNotice("Take the card out before importing its save.");
     try {
       await getLibrary().importSave(gameId, file);
       setNotice("Save imported.");

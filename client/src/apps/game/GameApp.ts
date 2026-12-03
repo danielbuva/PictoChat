@@ -75,15 +75,24 @@ export class GameApp implements CartridgeAwareApp {
   private async boot(card: InsertedCartridge) {
     let rom: Uint8Array | null = null;
     let save: Uint8Array | null = null;
+    let saveUnreadable = false;
     try {
       const lib = await this.deps.library();
       rom = await lib.readRom(card.gameId);
-      const rec = await lib.readSave(card.gameId).catch(() => null);
-      save = rec?.data ?? null;
+      try {
+        // Resolves to null when the game has no save; a rejection means it couldn't be read.
+        save = (await lib.readSave(card.gameId))?.data ?? null;
+      } catch {
+        saveUnreadable = true;
+      }
     } catch {
       rom = null;
     }
     if (this.phase !== "loading") return;
+    if (saveUnreadable) {
+      // Starting fresh would let autosaves overwrite the progress we couldn't read.
+      return this.fail(["The save data can't be read."], "The game's save couldn't be read, so the game wasn't started and your save is untouched. Try again.");
+    }
     if (!rom) {
       return this.fail(["This card can't be read."], "The game file is missing from this device. Import it again in Games.");
     }
