@@ -161,7 +161,7 @@ function StartupScene({ canRender, ...props }: Omit<ComponentProps<PreparedScene
       liveRef.current = true;
       setLive(true);
     }
-    if (quality === "final") prepareOfflineConsole(shown.model);
+    if (quality !== "preview") prepareOfflineConsole(shown.model, quality);
     if (quality !== "final" || !canShowPoster || system.power !== "off" || system.cartridge || shown !== hardware || mode !== "play") return;
     // Capture is opportunistic. Skip it if IndexedDB has not confirmed a miss yet.
     if (storedPosterKey.current === undefined) return;

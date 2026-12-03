@@ -46,7 +46,8 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("message", (event) => {
   const message = event.data;
   if (!message || !event.source?.url?.startsWith(scope)) return;
-  const selected = message.type === "warm-console" && Object.hasOwn(RELEASE.scenes, message.model) ? RELEASE.scenes[message.model]
+  const model = message.type === "warm-console" && Object.hasOwn(RELEASE.scenes, message.model) && RELEASE.scenes[message.model];
+  const selected = model ? [...model.shared, message.detail === "low" ? model.low : model.final]
     : message.type === "warm-emulator" && Object.hasOwn(RELEASE.cores, message.variant) ? [...RELEASE.emulator, ...RELEASE.cores[message.variant]]
       : null;
   if (!selected) return;

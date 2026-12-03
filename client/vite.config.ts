@@ -114,7 +114,8 @@ function bakeConsoleGeometry(): Plugin {
             output.facadeModuleId?.endsWith(`/models/${modelFiles[model as keyof typeof modelFiles]}`));
           if (!entry || entry.type !== "chunk") throw new Error(`Missing console model chunk for ${model}`);
           const imports = [...collect(entry.fileName)].filter((fileName) => !common.has(fileName));
-          return [model, { imports, digest, geometry: `assets/console-${model}-${digest}.meshbin` }];
+          const preview = assets.find((asset) => asset.preview && asset.model === model)!;
+          return [model, { imports, digest, low: `assets/console-preview-${model}-${preview.digest}.meshbin`, geometry: `assets/console-${model}-${digest}.meshbin` }];
         }));
         const script = savedConsolePreloads(base, [...common], manifests);
         html.source = html.source.replace(/<script\b[^>]*type="module"/, (entry) => `${script}\n    ${entry}`);
@@ -126,7 +127,8 @@ function bakeConsoleGeometry(): Plugin {
 
 /** The local settings can be read before the entry bundle is downloaded. */
 function savedConsolePreloads(base: string, stage: string[], models: Record<string, { imports: string[]; digest: string; geometry: string }>) {
-  const data = JSON.stringify({ base, stage, models }).replaceAll("<", "\\u003c");
+  const preloadModels = Object.fromEntries(Object.entries(models).map(([id, { imports, digest, geometry }]) => [id, { imports, digest, geometry }]));
+  const data = JSON.stringify({ base, stage, models: preloadModels }).replaceAll("<", "\\u003c");
   return `<script data-console-preload>(()=>{try{
     const read=(key)=>{try{return localStorage.getItem(key)}catch{return null}};
     let state;
@@ -139,6 +141,11 @@ function savedConsolePreloads(base: string, stage: string[], models: Record<stri
       const link=document.createElement("link");
       link.rel="modulepreload";link.href=base+file;link.crossOrigin="anonymous";link.dataset.consoleChunk="";document.head.append(link);
     }
+    let graphics;
+    try{graphics=JSON.parse(read("pictochat:graphics"))}catch{}
+    const detail=graphics?.overrides?.detail,preset=graphics?.preset;
+    const auto=!["high","medium","low"].includes(preset);
+    if(detail==="low"||(detail!=="final"&&(preset==="low"||(auto&&(navigator.connection?.saveData||navigator.deviceMemory<=2)))))return;
     if((read("pictochat:stored-shapes")||"").split("|").includes(model.digest))return;
     const url=new URL(base+model.geometry,document.baseURI).href;
     const controller=new AbortController();

@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { OutputBundle } from "rolldown";
 
-type ModelFiles = Record<string, { imports: string[]; geometry: string }>;
+type ModelFiles = Record<string, { imports: string[]; geometry: string; low: string }>;
 
 export function buildOfflineWorker(root: string, bundle: OutputBundle, stage: string[], models: ModelFiles) {
   const outputs = Object.values(bundle);
@@ -40,7 +40,7 @@ export function buildOfflineWorker(root: string, bundle: OutputBundle, stage: st
   if (!geometryWorker) throw new Error("Missing the console geometry worker");
   const scene = [...stage, geometryWorker, chunk("react-three-fiber.esm.js")];
   const scenes = Object.fromEntries(Object.entries(models).map(([id, model]) => [
-    id, chunks([...scene, ...model.imports, model.geometry]),
+    id, { shared: chunks([...scene, ...model.imports, chunk("ui/GraphicsSettings.tsx")]), final: model.geometry, low: model.low },
   ]));
   const emulator = chunks([chunk("emu/GameHost.ts"), chunk("emu/melonds/index.ts")]);
   const cores = Object.fromEntries(["standard", "simd"].map((variant) => {

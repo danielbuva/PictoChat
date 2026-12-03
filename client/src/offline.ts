@@ -3,6 +3,7 @@ import type { ConsoleModel } from "./store/profile";
 let started = false;
 let registration: ServiceWorkerRegistration | undefined;
 let model: ConsoleModel | null = null;
+let detail: "low" | "final" = "final";
 let emulator: "standard" | "simd" | undefined;
 let sent = new WeakMap<ServiceWorker, Set<string>>();
 let waiting = false;
@@ -25,9 +26,10 @@ function refreshRegistration() {
     if (!worker || worker.state === "redundant") continue;
     let warmed = sent.get(worker);
     if (!warmed) sent.set(worker, warmed = new Set());
-    if (model && !warmed.has(model)) {
-      worker.postMessage({ type: "warm-console", model });
-      warmed.add(model);
+    const selection = `${model}/${detail}`;
+    if (model && !warmed.has(selection)) {
+      worker.postMessage({ type: "warm-console", model, detail });
+      warmed.add(selection);
     }
     if (emulator && !warmed.has(emulator)) {
       worker.postMessage({ type: "warm-emulator", variant: emulator });
@@ -59,9 +61,10 @@ async function register() {
 }
 
 /** Called once the flat view or a final 3D frame is usable. */
-export function prepareOfflineConsole(displayed: ConsoleModel | null) {
+export function prepareOfflineConsole(displayed: ConsoleModel | null, shownDetail: "low" | "final" = "final") {
   if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
   model = displayed;
+  detail = shownDetail;
   refreshRegistration();
   if (started) return;
   started = true;
