@@ -12,7 +12,8 @@ import { consoleYaw } from "../orientation";
 import { tableOffset, type ClamshellDimensions } from "./models/dimensions";
 import { BASE_BOTTOM, DEPTH, MAX_OPEN, R, W } from "./dims";
 import { canvasTexture } from "./geometry";
-import { prefetchPersistent, setPersistentScope } from "./models/persistentMemo";
+import { setPersistentScope } from "./models/persistentMemo";
+import { prefetchStoredModels } from "./loadModel";
 import { DEFAULT_SHELL, MODEL_SHELLS } from "./palettes";
 import type { ConsoleModelDefinition, ConsoleModelProps } from "./types";
 import { ConsoleAccessories } from "./accessories/ConsoleAccessories";
@@ -214,7 +215,7 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
   const { drawnModel, ready: shadersReady } = useSceneRenderer(hw.model, modelGroup, frame);
   // Once the console is up, read the other models' stored shapes for instant switching.
   useEffect(() => {
-    const timer = setTimeout(() => void prefetchPersistent(Object.keys(DEFAULT_SHELL)), 3000);
+    const timer = setTimeout(() => void prefetchStoredModels(), 3000);
     return () => clearTimeout(timer);
   }, []);
   // Dev (or a build with VITE_SCENE_HOOK=1): lets scripts/model-views.mjs, load-profile.mjs

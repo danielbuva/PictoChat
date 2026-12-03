@@ -132,21 +132,23 @@ async function save() {
   }
 }
 
-/** Install the startup bytes before the selected model mounts. */
-export function installStartupGeometry(geometry: StartupGeometry) {
-  if (!geometry) return;
-  if ("cache" in geometry) {
-    installCache(geometry.cache);
-    return;
-  }
+/** Install the selected model's shapes before it mounts. */
+export function installModelGeometry(geometry: StartupGeometry) {
+  if (!geometry) return false;
   try {
+    if ("cache" in geometry) {
+      installCache(geometry.cache);
+      return true;
+    }
     const asset = unpackGeometryAsset(geometry.asset);
     for (const [id, stored] of Object.entries(asset)) {
       const value = decode(stored);
       if (value !== undefined && !preloaded.has(id)) preloaded.set(id, { value, baked: true });
     }
+    return true;
   } catch {
-    // An unreadable asset leaves the procedural generators available.
+    // Unreadable stored shapes leave the procedural generators available.
+    return false;
   }
 }
 
@@ -155,17 +157,6 @@ function installCache(cache: NonNullable<Awaited<ReturnType<typeof readCachedGeo
     const value = decode(cache.values[i]);
     if (value !== undefined && !preloaded.has(id)) preloaded.set(id, { value, baked: false });
   });
-}
-
-/** Read the other models' stored shapes after the selected one is visible. */
-export async function prefetchPersistent(models: string[]) {
-  if (!HAS_STORAGE) return;
-  for (const model of models) {
-    if (model === scope || manifests.has(model)) continue;
-    await new Promise((resolve) => (typeof requestIdleCallback === "function" ? requestIdleCallback(resolve, { timeout: 3000 }) : setTimeout(resolve, 200)));
-    const cache = await readCachedGeometry(model, AbortSignal.timeout(1500));
-    if (cache && !manifests.has(model)) installCache(cache);
-  }
 }
 
 // ---- encoding: plain data and BufferGeometry, nothing else ------------------

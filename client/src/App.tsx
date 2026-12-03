@@ -9,7 +9,6 @@ import { People } from "./ui/People";
 import { Games, type InsertRequest } from "./ui/Games";
 import { useLibrary } from "./library/useLibrary";
 import type { CartridgeControls } from "./hardware/cartridge/CartridgeShelf";
-import { readStartupGeometry } from "./hardware/models/geometryStorage";
 import { loadedModel, loadModel } from "./hardware/loadModel";
 
 async function prepareScene() {
@@ -18,12 +17,10 @@ async function prepareScene() {
     import("@react-three/fiber"),
     import("./hardware/Stage"),
     import("three"),
-    loadModel(hardware.model),
   ]);
-  const [[{ Canvas }, { FOV, Stage }, three, definition], geometry, { installStartupGeometry }] = await Promise.all([
-    imports, readStartupGeometry(hardware.model, imports), import("./hardware/models/persistentMemo"),
+  const [[{ Canvas }, { FOV, Stage }, three], definition] = await Promise.all([
+    imports, loadModel(hardware.model, imports),
   ]);
-  installStartupGeometry(geometry);
   type Textures = Pick<ComponentProps<typeof Stage>, "topTexture" | "bottomTexture">;
   type SceneProps = Omit<ComponentProps<typeof Stage>, keyof Textures | "model" | "hardware">;
 

@@ -1,5 +1,6 @@
 import type { ConsoleModel } from "../store/profile";
 import type { ConsoleModelDefinition } from "./types";
+import { HAS_STORAGE, readCachedGeometry, readStartupGeometry } from "./models/geometryStorage";
 
 const loaders = {
   lite: () => import("./models/DSLite").then(({ DSLite, LITE_STRAP_ATTACHMENT, LITE_CARTRIDGE_SLOTS }) => ({
@@ -12,15 +13,20 @@ const loaders = {
 
 const loading = new Map<ConsoleModel, Promise<ConsoleModelDefinition>>();
 const loaded = new Map<ConsoleModel, ConsoleModelDefinition>();
+const stored = new Set<ConsoleModel>();
 
 export function loadedModel(model: ConsoleModel) {
   return loaded.get(model);
 }
 
-export function loadModel(model: ConsoleModel) {
+export function loadModel(model: ConsoleModel, stageImports?: Promise<unknown>) {
   let promise = loading.get(model);
   if (!promise) {
-    promise = loaders[model]().then((definition) => {
+    const code = loaders[model]();
+    const importsReady = stageImports ? Promise.all([code, stageImports]).then(([definition]) => definition) : code;
+    const geometry = stored.has(model) ? undefined : readStartupGeometry(model, importsReady);
+    promise = Promise.all([importsReady, geometry, import("./models/persistentMemo")]).then(([definition, geometry, memo]) => {
+      memo.installModelGeometry(geometry);
       loaded.set(model, definition);
       return definition;
     }, (error: unknown) => {
@@ -30,4 +36,22 @@ export function loadModel(model: ConsoleModel) {
     loading.set(model, promise);
   }
   return promise;
+}
+
+/** Read saved shapes off the critical path. Missing models are fetched on selection. */
+export async function prefetchStoredModels() {
+  if (!HAS_STORAGE) return;
+  const { installModelGeometry } = await import("./models/persistentMemo");
+  for (const model of Object.keys(loaders) as ConsoleModel[]) {
+    if (loading.has(model) || stored.has(model)) continue;
+    await new Promise<void>((resolve) => {
+      if (typeof requestIdleCallback === "function") requestIdleCallback(() => resolve(), { timeout: 3000 });
+      else setTimeout(resolve, 200);
+    });
+    if (loading.has(model)) continue;
+    const cache = await readCachedGeometry(model, AbortSignal.timeout(1500));
+    if (cache?.values.every((value) => value !== undefined) && !loading.has(model) && installModelGeometry({ cache })) {
+      stored.add(model);
+    }
+  }
 }
