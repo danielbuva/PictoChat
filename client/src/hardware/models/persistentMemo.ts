@@ -1,16 +1,16 @@
 import { useMemo } from "react";
 import * as THREE from "three";
+import { unpackGeometryAsset } from "./geometryAsset";
 
 /**
  * Console shells are built procedurally and take a few hundred milliseconds of main-thread
  * work. This keeps what they build:
  *  - for the page's life (switching back to a model reuses its geometry and GPU buffers), and
- *  - in production, across page loads in IndexedDB, keyed to the exact build, so a reload
- *    reads the same bytes back instead of rebuilding them.
+ *  - in production, as a build artifact and in IndexedDB for the next visit.
  * Values come back bit-for-bit identical, so nothing about how the console looks changes.
  */
 
-/** Set by vite.config.ts at build time; a new build never reads an older build's shapes. */
+/** Set by Vite. Versions only change when the shape sources or format change. */
 declare const __GEOMETRY_BUILD__: string | undefined;
 
 /** One per module, so a hot reload of the module (or of what it imports) rebuilds from fresh code. */
@@ -28,6 +28,17 @@ const sameDeps = (a: readonly unknown[], b: readonly unknown[]) =>
 const depsSignature = (deps: readonly unknown[]) =>
   deps.map((d) => (typeof d === "number" || typeof d === "string" || typeof d === "boolean" ? String(d) : d === null ? "null" : typeof d)).join(",");
 
+const partId = (cache: PersistentCache, key: string, deps: readonly unknown[]) => `${cache.name}|${key}|${depsSignature(deps)}`;
+
+/** A procedural shape shared by the runtime and the production asset build. */
+export function geometryPart<T>(cache: PersistentCache, key: string, create: () => T, deps: readonly unknown[] = []) {
+  return { id: partId(cache, key, deps), cache, key, create, deps };
+}
+
+export function useGeometryPart<T>(part: ReturnType<typeof geometryPart<T>>) {
+  return usePersistentMemo(part.cache, part.key, part.create, part.deps);
+}
+
 /**
  * `useMemo` whose result outlives the component. Callers must not dispose or mutate what
  * this returns: the same objects are handed to the next mount.
@@ -36,11 +47,13 @@ export function usePersistentMemo<T>(cache: PersistentCache, key: string, factor
   return useMemo(() => {
     const hit = cache.entries.get(key);
     if (hit && sameDeps(hit.deps, deps)) return hit.value as T;
-    const id = `${cache.name}|${key}|${depsSignature(deps)}`;
+    const id = partId(cache, key, deps);
     let value: T;
-    if (preloaded.has(id)) {
-      value = preloaded.get(id) as T;
+    const loaded = preloaded.get(id);
+    if (loaded) {
+      value = loaded.value as T;
       preloaded.delete(id);
+      if (loaded.baked) queueSave(id, value);
     } else {
       value = factory();
       queueSave(id, value);
@@ -54,13 +67,13 @@ export function usePersistentMemo<T>(cache: PersistentCache, key: string, factor
 
 // ---- across page loads ------------------------------------------------------
 
-const BUILD = !import.meta.env.DEV && typeof __GEOMETRY_BUILD__ === "string" && typeof indexedDB !== "undefined"
-  ? `${__GEOMETRY_BUILD__}|${THREE.REVISION}` : null;
+const BUILD = typeof __GEOMETRY_BUILD__ === "string" && !import.meta.env.DEV ? __GEOMETRY_BUILD__ : null;
+const HAS_STORAGE = BUILD !== null && typeof indexedDB !== "undefined";
 const DB = "pictochat-shapes";
 const STORE = "shapes";
 
 /** Shapes read back for the console being shown, by id; each is used once. */
-const preloaded = new Map<string, unknown>();
+const preloaded = new Map<string, { value: unknown; baked: boolean }>();
 /** Which ids each console model uses, so a reload reads only what it needs. */
 let scope = "";
 const manifests = new Map<string, Set<string>>();
@@ -73,7 +86,7 @@ export function setPersistentScope(model: string) {
 }
 
 function noteUse(id: string) {
-  if (!BUILD || !scope) return;
+  if (!HAS_STORAGE || !scope) return;
   let ids = manifests.get(scope);
   if (!ids) manifests.set(scope, (ids = new Set()));
   if (ids.has(id)) return;
@@ -82,7 +95,7 @@ function noteUse(id: string) {
 }
 
 function queueSave(id: string, value: unknown) {
-  if (!BUILD) return;
+  if (!HAS_STORAGE) return;
   pending.set(id, value);
   scheduleSave();
 }
@@ -142,36 +155,77 @@ async function save() {
   }
 }
 
-/** Reads back the shapes a console model used last time, before the scene mounts. */
-export async function preloadPersistent(model: string, budgetMs = 1500): Promise<void> {
+/** Prefer local cached shapes. A cold download can overlap the other startup work. */
+export async function preloadPersistent(model: string, importsReady: Promise<unknown>): Promise<void> {
   if (!BUILD) return;
-  // Never hold the scene back for slow storage: anything not read in time is rebuilt.
-  await Promise.race([readModel(model), new Promise((resolve) => setTimeout(resolve, budgetMs))]);
+  const controller = new AbortController();
+  const signal = controller.signal;
+  let storageWait: ReturnType<typeof setTimeout> | undefined;
+  let downloadWait: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const cached = await Promise.race([
+      readStorage(model, signal),
+      new Promise<false>((resolve) => { storageWait = setTimeout(() => resolve(false), 150); }),
+    ]);
+    if (cached || manifests.has(model)) return;
+    // A slow connection should still render procedurally. Give an in-flight
+    // asset a short grace period once the renderer and model code are ready.
+    void importsReady.then(() => {
+      if (!signal.aborted) downloadWait = setTimeout(() => controller.abort(), 48);
+    }, () => controller.abort());
+    await Promise.race([
+      readBakedModel(model, signal),
+      new Promise<void>((resolve) => signal.addEventListener("abort", () => resolve(), { once: true })),
+    ]);
+  } finally {
+    clearTimeout(storageWait);
+    clearTimeout(downloadWait);
+    controller.abort();
+  }
 }
 
 /** In the background, reads the other models' stored shapes so switching to them is instant too. */
 export async function prefetchPersistent(models: string[]) {
-  if (!BUILD) return;
+  if (!HAS_STORAGE) return;
   for (const model of models) {
     if (model === scope || manifests.has(model)) continue;
     await new Promise((resolve) => (typeof requestIdleCallback === "function" ? requestIdleCallback(resolve, { timeout: 3000 }) : setTimeout(resolve, 200)));
-    await readModel(model);
+    await readStorage(model, AbortSignal.timeout(1500));
   }
 }
 
-function readModel(model: string) {
+async function readBakedModel(model: string, signal: AbortSignal) {
+  try {
+    const response = await fetch(`${import.meta.env.BASE_URL}assets/console-${model}-${BUILD}.meshbin`, { signal, priority: "low" });
+    if (!response.ok) return;
+    const bytes = await response.arrayBuffer();
+    if (signal.aborted || manifests.has(model)) return;
+    const asset = unpackGeometryAsset(bytes);
+    for (const [id, stored] of Object.entries(asset)) {
+      const value = decode(stored);
+      if (value !== undefined && !preloaded.has(id)) preloaded.set(id, { value, baked: true });
+    }
+  } catch {
+    // Missing assets, storage errors and timeouts leave procedural geometry available.
+  }
+}
+
+function readStorage(model: string, signal: AbortSignal) {
   return (async () => {
+    if (!HAS_STORAGE) return false;
     const db = await openDb();
     const store = db.transaction(STORE, "readonly").objectStore(STORE);
     const ids = await result(store.get(`${BUILD}|manifest|${model}`)) as string[] | undefined;
-    if (!ids?.length) return;
+    if (!ids?.length || signal.aborted) return false;
     const values = await Promise.all(ids.map((id) => result(store.get(`${BUILD}|${id}`))));
+    if (signal.aborted || manifests.has(model)) return false;
     ids.forEach((id, i) => {
       if (values[i] === undefined) return;
       const value = decode(values[i]);
-      if (value !== undefined && !preloaded.has(id)) preloaded.set(id, value);
+      if (value !== undefined && !preloaded.has(id)) preloaded.set(id, { value, baked: false });
     });
-  })().catch(() => {});
+    return values.every((value) => value !== undefined);
+  })().catch(() => false);
 }
 
 // ---- encoding: plain data and BufferGeometry, nothing else ------------------

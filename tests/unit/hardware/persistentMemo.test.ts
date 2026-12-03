@@ -1,19 +1,22 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { decode, encode } from "../../../client/src/hardware/models/persistentMemo";
+import { packGeometryAsset, unpackGeometryAsset } from "../../../client/src/hardware/models/geometryAsset";
 
 const raw = (a: THREE.TypedArray) => Buffer.from(a.buffer, a.byteOffset, a.byteLength);
 
 describe("stored console shapes", () => {
-  it("round-trip geometry byte for byte, inside plain objects and arrays", () => {
+  it.each([
+    ["IndexedDB", (value: unknown) => structuredClone(value)],
+    ["a baked asset", (value: unknown) => unpackGeometryAsset(packGeometryAsset({ test: value }).buffer).test],
+  ] as const)("round-trips geometry byte for byte through %s", (_name, roundTrip) => {
     const lathe = new THREE.LatheGeometry([new THREE.Vector2(0, -1), new THREE.Vector2(1, 0), new THREE.Vector2(0, 1)], 24);
     lathe.addGroup(0, 36, 1);
     lathe.addGroup(36, Infinity, 0);
     lathe.computeBoundingBox();
     lathe.userData = { seam: 2 };
     const shape = { knuckleX: 3.25, pieces: [{ finish: "shell", rigid: true, geometry: lathe }], none: null };
-    // Structured clone, as IndexedDB stores it.
-    const back = decode(structuredClone(encode(shape))) as typeof shape;
+    const back = decode(roundTrip(encode(shape))) as typeof shape;
     expect(back.knuckleX).toBe(3.25);
     expect(back.none).toBeNull();
     expect(back.pieces[0].finish).toBe("shell");

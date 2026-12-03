@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { persistentCache, usePersistentMemo } from "./persistentMemo";
+import { geometryPart, persistentCache, useGeometryPart } from "./persistentMemo";
 import * as THREE from "three";
 import { canvasTexture, profiledSlab, surfaceNoise, type FaceHeight } from "../geometry";
 import { DS_DIMENSIONS } from "./dimensions";
@@ -676,8 +676,8 @@ function inventoryLabel() {
 
 // All three markings share one small transparent atlas. The offset edges
 // catch the light like the low lettering molded into the original shell.
-function moldedLegends() {
-  const map = canvasTexture(512, 256, g => {
+function moldedLegendsTexture() {
+  return canvasTexture(512, 256, g => {
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.lineJoin = "round";
@@ -715,6 +715,9 @@ function moldedLegends() {
     lettering("#302f30", -1.1);
     lettering("#454344", 0);
   });
+}
+
+function moldedLegendsGeometry() {
   const geometry = new THREE.BufferGeometry();
   const positions: number[] = [], uvs: number[] = [], indices: number[] = [];
   const patch = (u: number, v: number, width: number, height: number, top: number, bottom: number) => {
@@ -740,7 +743,7 @@ function moldedLegends() {
   geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
-  return { map, geometry };
+  return geometry;
 }
 
 /** The moving shoulders wrap the rear corners of the pan. Both lower faces
@@ -767,11 +770,12 @@ export function dsShoulderGeometry(side: number) {
 }
 
 const built = persistentCache("originalDSUnderside");
+export const originalLegendsPart = geometryPart(built, "legends", moldedLegendsGeometry);
 
 export function OriginalDSUnderside({ thickness, color, position }: {
   thickness: number; color: THREE.Color; position: [number, number, number];
 }) {
-  const geometry = usePersistentMemo(built, "tray", () => trayGeometry(thickness), [thickness]);
+  const geometry = useGeometryPart(geometryPart(built, "tray", () => trayGeometry(thickness), [thickness]));
   const label = useMemo(inventoryLabel, []);
   const materials = useMemo(() => {
     const plastic = (c: THREE.ColorRepresentation, roughness: number, metalness = 0) =>
@@ -793,13 +797,15 @@ export function OriginalDSUnderside({ thickness, color, position }: {
     materials[Finish.Film].color.set(0xffffff);
     return materials;
   }, [color, label]);
-  const legends = usePersistentMemo(built, "legends", moldedLegends, []);
+  const legends = useGeometryPart(originalLegendsPart);
+  const legendTexture = useMemo(moldedLegendsTexture, []);
   useEffect(() => () => materials.forEach(m => m.dispose()), [materials]);
   useEffect(() => () => label.dispose(), [label]);
+  useEffect(() => () => legendTexture.dispose(), [legendTexture]);
   return <group position={position} rotation={[Math.PI, 0, 0]}>
     <mesh geometry={geometry} material={materials} castShadow receiveShadow />
-    <mesh geometry={legends.geometry} raycast={NO_RAYCAST}>
-      <meshStandardMaterial map={legends.map} transparent depthWrite={false} roughness={0.58} />
+    <mesh geometry={legends} raycast={NO_RAYCAST}>
+      <meshStandardMaterial map={legendTexture} transparent depthWrite={false} roughness={0.58} />
     </mesh>
   </group>;
 }

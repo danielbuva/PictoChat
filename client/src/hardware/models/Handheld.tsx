@@ -5,7 +5,7 @@ import { barrelGeometry, buttonGeometry, conformToFace, luminance, profiledSlab,
 import { staticTransform } from "../sceneMotion";
 import type { CartridgeSlotGeometry, CartridgeSlots, ConsoleModelProps, StrapAttachment } from "../types";
 import { FacePrint, Indicators } from "./details";
-import { persistentCache, usePersistentMemo } from "./persistentMemo";
+import { geometryPart, persistentCache, useGeometryPart } from "./persistentMemo";
 import { DS_DIMENSIONS, DSI_DIMENSIONS, DSI_XL_DIMENSIONS, type ClamshellDimensions } from "./dimensions";
 import { DSI_CAMERA, DSI_CAMERA_ANGLE, DSI_TOUCH_OFFSET, DSI_TOUCH_VERTICAL_BORDER, DSI_LED, DSI_MIC_X, dsiLedFlange, dsiLensFloor, dsiMicFloor, dsiMicStamp, dsiHingePin, dsiInnerBarrel, dsiDeckGeometry, dsiRoundPocket, dsiEndKnuckle, dsiIndicatorKnuckle, DsiHingeCamera, DsiIndicatorSymbols, dsiActionPrint, dsiHingeFoot, dsiPadGeometry, dsiPadPocket, dsiPadPrint, dsiPowerPrint, dsiTouchSeat } from "./dsiDeck";
 import { XL_CAMERA_ANGLE, XL_CAMERA_LENS, XL_DIGITIZER_MARGIN, XL_LED, XL_SMALL_RADIUS, XL_POWER_RADIUS, xlPowerPocket, xlPadPocket, xlAudioOpening, xlCameraFloor, xlCameraSeat, xlHingeBarrel, xlHingeEnd, xlHingePin, xlHingeSaddle, xlMicStamp, xlPadCap, xlPowerPrint, xlDeckGeometry, XL_TOUCH_Y } from "./dsiXLDeck";
@@ -101,11 +101,9 @@ const dsHingeRight = DS_KNUCKLES[DS_KNUCKLES.length - 1][1];
 
 const shells = persistentCache("Handheld");
 
-function Handheld(p: ConsoleModelProps & { dims: ClamshellDimensions; original?: boolean; xl?: boolean }) {
-  const { dims, original = false, xl = false } = p;
+function handheldLayout(dims: ClamshellDimensions, original: boolean, xl: boolean) {
   const { width, depth, baseThickness, lidThickness, hingeRadius: r, screenWidth, bottomScreenZ } = dims;
   const dsi = !original && !xl;
-  const variant = original ? "ds" : xl ? "dsixl" : "dsi";
   const halfLid = lidThickness / 2;
   const front = depth - r;
   const baseTop = -halfLid;
@@ -128,8 +126,7 @@ function Handheld(p: ConsoleModelProps & { dims: ClamshellDimensions; original?:
   const outerTop = original ? dsOuterTopHeight : xl ? dsiXLOuterTopHeight : dsiOuterTopHeight;
   // The lid's inside-facing feature group turns 180° about X at the screen centre.
   const lidScreenZ = original ? DS_TOP_LCD_Z : xl ? XL_LCD_Z : DSI_LCD_Z;
-  // Persistent like the shell geometry below, which keys on these functions.
-  const lidFace = usePersistentMemo<FaceHeight>(shells, `${variant}:lidFace`, () => (x, z) => innerTop(x, lidScreenZ - z), [innerTop, lidScreenZ]);
+  const lidFace: FaceHeight = (x, z) => innerTop(x, lidScreenZ - z);
   const tipInset = dsi ? 0.008 : xl ? 0.025 : 0.08;
   const knobLength = original ? 1.85 : xl ? width / 2 - tipInset - XL_HINGE_SEAM_X : DSI_KNUCKLE_LENGTH - tipInset;
   const knobX = width / 2 - knobLength / 2 - tipInset;
@@ -138,9 +135,166 @@ function Handheld(p: ConsoleModelProps & { dims: ClamshellDimensions; original?:
   const xlLedSpacing = 0.36;
   const xlFirstLedX = -width / 2 + 0.59;
   const barrelRadius = original ? r - 0.004 : r;
-  const barrelFace = usePersistentMemo<FaceHeight>(shells, `${variant}:barrelFace`, () => (_x, z) => Math.sqrt(Math.max(0, barrelRadius ** 2 - z ** 2)), [barrelRadius]);
+  const barrelFace: FaceHeight = (_x, z) => Math.sqrt(Math.max(0, barrelRadius ** 2 - z ** 2));
   const hingeJoint = original ? 0.055 : 0.014;
   const barrelLength = (knobX - knobLength / 2 - hingeJoint) * 2;
+  const faceSide = original ? DS_CONTROLS.side : dsi ? 5.24 : width * 0.39 + 0.03;
+  const dpadZ = original ? DS_CONTROLS.dpadZ : dsi ? 2.89 : 3.23;
+  const actionZ = original ? DS_CONTROLS.actionZ : dsi ? 2.585 : 3.08;
+  const faceSpacing = original ? DS_CONTROLS.actionSpacing : xl ? width * 0.047 : 0.75;
+  const smallZ = original ? DS_CONTROLS.smallZ : dsi ? 5.277 : 6.42;
+  const smallX = original ? faceSide : dsi ? 4.29 : width * 0.332;
+  const smallSpacing = xl ? width * 0.053 - 0.02 : 0.76;
+  const dpadSize = original ? DS_CONTROLS.dpadSize : xl ? width * 0.115 : 1.84;
+  const dpadX = original ? DS_CONTROLS.dpadX : xl ? -width * 0.39 - 0.030 : -5.17;
+  const powerZ = original ? DS_CONTROLS.powerZ : dsi ? smallZ + smallSpacing : 7.192;
+  const powerX = original ? DS_CONTROLS.powerX : dsi ? -4.34 : -width * 0.334;
+  const bottomSupportZ = original ? DS_CONTROLS.screenZ : bottomScreenZ + (xl ? 0.070 : -0.075);
+
+  return {
+    width, depth, baseThickness, lidThickness, r, screenWidth, dsi, original, xl, halfLid, front, baseTop, sideY,
+    axleZ, lidDepth, lidCentre, baseCentre, lower, baseWallHeight, socketX, socketHeight, lip, innerBottom, outerTop,
+    lidScreenZ, lidFace, knobLength, knobX, dsiSupportX, dsiFootX, xlLedSpacing, xlFirstLedX, barrelRadius,
+    barrelFace, hingeJoint, barrelLength, faceSide, dpadZ, actionZ, faceSpacing, smallZ, smallX, smallSpacing,
+    dpadSize, dpadX, powerZ, powerX, bottomSupportZ,
+  };
+}
+
+function handheldBase(layout: ReturnType<typeof handheldLayout>) {
+  const { width, depth, original, xl, dsi } = layout;
+  return { w: width, d: depth, rRear: original ? 0.42 : dsi ? DSI_BASE_REAR_RADIUS : 0.36, rFront: original ? 0.68 : xl ? XL_BASE_FRONT_RADIUS : DSI_BASE_FRONT_RADIUS };
+}
+
+function buildHandheldDeck(layout: ReturnType<typeof handheldLayout>) {
+  const { original, xl, dsi, width, depth, baseCentre, baseThickness, lower, screenWidth, innerBottom,
+    bottomSupportZ, faceSide, faceSpacing, actionZ, dpadSize, dpadX, dpadZ, smallX, smallZ, smallSpacing, powerX, powerZ } = layout;
+  const base = handheldBase(layout);
+  const baseShape = (height: FaceHeight) => (u: number, v: number) => height(u * width / 2, baseCentre + v * depth / 2);
+  const faceRadius = original ? DS_CONTROLS.actionRadius : xl ? width * 0.0232 : 0.384;
+  const parting = original ? PARTING_BEVEL : xl ? 0.004 : 0.010;
+  const buildFace: typeof profiledSlab = xl ? options => xlDeckGeometry(options, innerBottom, baseCentre, screenWidth, bottomSupportZ) : dsiDeckGeometry;
+  const deckPockets = dsi ? [
+    dsiPadPocket(dpadSize, dpadX, dpadZ - baseCentre),
+    ...FACE.map(([, dx, dz]) => dsiRoundPocket(faceSide + dx * faceSpacing, actionZ + dz * faceSpacing - baseCentre, faceRadius)),
+    ...[0, 1].map(i => dsiRoundPocket(smallX, smallZ + i * smallSpacing - baseCentre, 0.21, 0.021)),
+    dsiRoundPocket(powerX, powerZ - baseCentre, 0.217),
+  ] : xl ? [
+    xlPadPocket(dpadSize, dpadX, dpadZ - baseCentre),
+    ...FACE.map(([, dx, dz]) => dsiRoundPocket(faceSide + dx * faceSpacing, actionZ + dz * faceSpacing - baseCentre, faceRadius, 0.017)),
+    ...[0, 1].map(i => dsiRoundPocket(smallX, smallZ + i * smallSpacing - baseCentre, XL_SMALL_RADIUS, 0.014)),
+    xlPowerPocket(powerX, powerZ - baseCentre),
+  ] : undefined;
+  return original ? dsDeckGeometry(baseThickness - lower) : buildFace({
+    ...base, t: baseThickness - lower, bevelBottom: parting, bevelTop: xl ? 0.085 : 0.044,
+    wallDraft: xl ? [0.012, 0.065, 0.012] : undefined,
+    topRoll: xl ? [0.086, 0.060, 0.090] : [0.052, 0.046, 0.052],
+    ellipticalRollCorners: dsi || xl,
+    bottomRoll: xl ? [parting, XL_PAN_REAR_INSET, parting] : undefined,
+    topRollMaterialIndex: xl ? 1 : undefined,
+    topRecesses: deckPockets,
+    sidewallSegments: 6, top: baseShape(innerBottom),
+  });
+}
+
+function buildHandheldShell(layout: ReturnType<typeof handheldLayout>) {
+  const { width, depth, baseThickness, lidThickness, r, screenWidth, dsi, original, xl, halfLid, axleZ, lidDepth, lidCentre,
+    baseWallHeight, socketX, socketHeight, lip, innerBottom, outerTop, lidFace, knobLength, knobX,
+    dsiSupportX, dsiFootX, xlLedSpacing, xlFirstLedX, barrelRadius, barrelFace, hingeJoint, barrelLength, dpadSize,
+    bottomSupportZ } = layout;
+  const base = handheldBase(layout);
+  const faceRadius = original ? DS_CONTROLS.actionRadius : xl ? width * 0.0232 : 0.384;
+  const parting = original ? PARTING_BEVEL : xl ? 0.004 : 0.010;
+  const socket = xl ? xlAudioOpening(socketX, socketHeight - XL_PAN_HEIGHT - baseWallHeight / 2) : null;
+  return {
+    bottomSeat: dsi ? dsiTouchSeat(innerBottom, screenWidth, bottomSupportZ) : null,
+    base: original ? null : profiledSlab({ ...base, t: baseWallHeight, bevelTop: xl ? 0.006 : parting, bevelBottom: 0, openBottom: true,
+      ...(dsi ? { sidewallSegments: 4 } : {}),
+      ...(xl ? { frontOpening: socket ?? undefined, d: depth - XL_PAN_REAR_INSET, rRear: XL_PAN_REAR_RADIUS,
+        topRoll: [0.008, parting, 0.008] as [number, number, number], depthProfile: xlLowerWallProfile(baseWallHeight) } : {}) }),
+    audioSocket: xl ? new THREE.ExtrudeGeometry(xlAudioOpening(0, 0), { depth: 0.18, bevelEnabled: false, curveSegments: 10 }) : null,
+    outer: xl ? xlOuterLid(lidThickness - lip, outerTop) : original ? dsOuterLidGeometry(lidThickness - lip) : dsiOuterLid(lidThickness - lip, lidCentre, outerTop),
+    outerCollar: dsi ? dsiOuterCollar() : null,
+    inner: original ? dsInnerLidGeometry(lip) : xl ? xlInsidePlate(lip) : dsiInnerLidGeometry(lip, lidCentre, lidDepth),
+    xlEdgeInserts: xl ? [-1, 1].map(side => xlEdgeInsert(side, lidFace)) : [],
+    lidBezel: original ? dsLidBezelGeometry() : null,
+    lidBumpers: original ? DS_LID_BUMPERS.map(({ x, z }) =>
+      conformToFace(dsLidBumperGeometry(), lidFace, x, DS_TOP_LCD_Z - z)) : [],
+    lidGlass: original ? dsLidGlassGeometry() : null,
+    xlCoverGlass: xl ? xlCoverGlass() : null,
+    xlCameraSeat: xl ? xlCameraSeat(barrelRadius) : null,
+    xlMic: xl ? conformToFace(new THREE.RingGeometry(0, 0.073, 32, 4).rotateX(-Math.PI / 2), barrelFace) : null,
+    barrel: dsi ? dsiSweepBarrelEnds(dsiInnerBarrel(barrelRadius, barrelLength)) : xl ? xlHingeBarrel(barrelRadius, barrelLength, width * 0.046) : barrelGeometry(barrelRadius, barrelLength, 0.016, 0.016),
+    ledFlange: dsi ? dsiLedFlange(dsiLedSurface) : null,
+    ledKnuckle: xl ? xlHingeEnd(r, knobLength, [0, 1, 2].map(i => xlFirstLedX + knobX + i * xlLedSpacing))
+      : dsi ? dsiKnuckleSkirt(dsiIndicatorKnuckle(r, knobLength, -knobX), -knobX) : null,
+    knuckle: xl ? xlHingeEnd(r, knobLength) : dsi ? dsiKnuckleSkirt(dsiEndKnuckle(r, knobLength).rotateY(Math.PI), knobX) : barrelGeometry(r, knobLength, 0.032, 0.032),
+    pin: dsi ? dsiSweepBarrelEnds(dsiHingePin(r, barrelLength, hingeJoint)) : xl ? xlHingePin(r * 0.82, width - 0.32)
+      : new THREE.CylinderGeometry(r * 0.61, r * 0.61, width - 0.32, 22).rotateZ(Math.PI / 2),
+    dsShoulders: original ? [-1, 1].map(dsShoulderGeometry) : [],
+    shoulder: original ? null : xl ? profiledSlab({ w: width * 0.13, d: 0.72, t: baseThickness * 0.52,
+      rRear: 0.41, rFront: 0.07, bevelBottom: 0.12, bevelTop: 0.085,
+      bottomRoll: [0.17, 0.060, 0.12],
+    }) : profiledSlab({ w: 1.92, d: 0.64, t: baseThickness * 0.56, rRear: 0.17, rFront: 0.22, bevelBottom: 0.095, bevelTop: 0.12 }),
+    faceButtons: original ? FACE.map(([, dx, dz]) => dsActionCap(dx, dz))
+      : [xl ? buttonGeometry(faceRadius, 0.135, 0.010, 0.040,
+        { height: 0.078, inset: 0.018, bevel: 0.005, taper: 0.006 }) : buttonGeometry(faceRadius, 0.25, 0.032, 0.032)],
+    smallButtons: original ? [dsSmallCap(-1), dsSmallCap(1)] : [],
+    powerCap: original ? dsPowerCap() : buttonGeometry(xl ? XL_POWER_RADIUS : 0.217, 0.12, xl ? 0.005 : 0.009, xl ? 0.018 : 0.021),
+    dpadCap: original ? dsDpadCap() : xl ? xlPadCap(dpadSize) : dsiPadGeometry(dpadSize),
+    touchSurround: original ? dsTouchSurround() : null,
+    dsHingeSupport: original ? dsHingeSupport() : null,
+    knuckles: original ? DS_KNUCKLES.map(([a, b, covered, radius], i) => {
+      const endClearance = i === 2 ? 0.012 : 0;
+      return dsHingeKnuckleGeometry(radius, b - a - 2 * endClearance, covered);
+    }) : [],
+    hingeCovers: original ? DS_KNUCKLES.map(([a, b, covered]) => covered ? dsHingeCover(b - a) : null) : [],
+    knuckleFeet: original ? DS_KNUCKLES.map(([a, b, covered]) => covered ? profiledSlab({
+      w: b - a - 0.035, d: a > 0 ? 0.48 : 0.58, t: a > 0 ? 0.21 : halfLid,
+      rRear: 0.055, rFront: 0.055, bevelBottom: 0.025, bevelTop: 0.055,
+    }) : null) : [],
+    // The inner pin fills the splits without projecting past the molded knuckles.
+    dsAxle: original ? barrelGeometry(0.495, dsHingeRight - dsHingeLeft - 0.06, 0.06, 0.06).scale(1, 0.88, 0.98) : null,
+    hingeShelf: original ? profiledSlab({ w: DS_HINGE_POCKET_WIDTH + 0.06, d: 0.13, t: 0.045,
+      rRear: 0.018, rFront: 0.018, bevelBottom: 0.006, bevelTop: 0.009 }) : null,
+    hingeLand: original ? dsHingeReturn(dsLandRight - dsLandLeft) : null,
+    hingeFoot: xl ? xlHingeSaddle(knobX * 2 + knobLength, r, innerBottom, axleZ)
+      : dsi ? dsiSweepBarrelEnds(dsiHingeFoot(barrelLength, r)) : null,
+    endFoot: dsi ? dsiSweepBarrelEnds(dsiHingeFoot(knobLength - 0.10, r, true), dsiFootX) : null,
+    barrelLand: dsi ? dsiSweepBarrelEnds(dsiHingeLand(barrelLength, barrelRadius)) : null,
+    capLand: dsi ? dsiSweepBarrelEnds(dsiHingeLand(knobLength - DSI_TIP_CLEARANCE, r, true), dsiSupportX) : null,
+    smallRound: xl ? buttonGeometry(XL_SMALL_RADIUS, 0.106, 0.026, 0.022)
+      : buttonGeometry(0.21, 0.22, dsi ? 0.015 : 0.012, dsi ? 0.022 : 0.023),
+  };
+}
+
+const handheldLayouts = {
+  ds: handheldLayout(DS_DIMENSIONS, true, false),
+  dsi: handheldLayout(DSI_DIMENSIONS, false, false),
+  dsixl: handheldLayout(DSI_XL_DIMENSIONS, false, true),
+};
+
+export const handheldShellParts = {
+  ds: geometryPart(shells, "ds", () => buildHandheldShell(handheldLayouts.ds)),
+  dsi: geometryPart(shells, "dsi", () => buildHandheldShell(handheldLayouts.dsi)),
+  dsixl: geometryPart(shells, "dsixl", () => buildHandheldShell(handheldLayouts.dsixl)),
+};
+
+export const handheldDeckParts = {
+  ds: geometryPart(shells, "ds:deck", () => buildHandheldDeck(handheldLayouts.ds)),
+  dsi: geometryPart(shells, "dsi:deck", () => buildHandheldDeck(handheldLayouts.dsi)),
+  // Analytic normals on the XL deck differ between Node and WebKit.
+  dsixl: geometryPart(shells, "dsixl:deck", () => buildHandheldDeck(handheldLayouts.dsixl)),
+};
+
+function Handheld(p: ConsoleModelProps & { dims: ClamshellDimensions; original?: boolean; xl?: boolean }) {
+  const { dims } = p;
+  const variant = p.original ? "ds" : p.xl ? "dsixl" : "dsi";
+  const {
+    width, depth, baseThickness, r, screenWidth, dsi, original, xl, halfLid, front, baseTop, sideY, axleZ, lidCentre,
+    baseCentre, lower, baseWallHeight, socketX, socketHeight, lip, innerBottom, lidScreenZ, lidFace, knobX,
+    dsiSupportX, dsiFootX, xlLedSpacing, xlFirstLedX, barrelRadius, faceSide, dpadZ, actionZ, faceSpacing, smallZ,
+    smallX, smallSpacing, dpadSize, dpadX, powerZ, powerX, bottomSupportZ,
+  } = handheldLayouts[variant];
   const root = useRef<THREE.Group>(null);
   const lid = useRef<THREE.Group>(null);
   const latest = useRef(p);
@@ -289,112 +443,9 @@ function Handheld(p: ConsoleModelProps & { dims: ClamshellDimensions; original?:
     });
   }, [mats]);
 
-  const faceSide = original ? DS_CONTROLS.side : dsi ? 5.24 : width * 0.39 + 0.03;
-  const dpadZ = original ? DS_CONTROLS.dpadZ : dsi ? 2.89 : 3.23;
-  const actionZ = original ? DS_CONTROLS.actionZ : dsi ? 2.585 : 3.08;
-  const faceSpacing = original ? DS_CONTROLS.actionSpacing : xl ? width * 0.047 : 0.75;
-  const smallZ = original ? DS_CONTROLS.smallZ : dsi ? 5.277 : 6.42;
-  const smallX = original ? faceSide : dsi ? 4.29 : width * 0.332;
-  const smallSpacing = xl ? width * 0.053 - 0.02 : 0.76;
-  const dpadSize = original ? DS_CONTROLS.dpadSize : xl ? width * 0.115 : 1.84;
-  const dpadX = original ? DS_CONTROLS.dpadX : xl ? -width * 0.39 - 0.030 : -5.17;
-  const powerZ = original ? DS_CONTROLS.powerZ : dsi ? smallZ + smallSpacing : 7.192;
-  const powerX = original ? DS_CONTROLS.powerX : dsi ? -4.34 : -width * 0.334;
-  const bottomSupportZ = original ? DS_CONTROLS.screenZ : bottomScreenZ + (xl ? 0.070 : -0.075);
-
-  const geo = usePersistentMemo(shells, variant, () => {
-    const base = { w: width, d: depth, rRear: original ? 0.42 : dsi ? DSI_BASE_REAR_RADIUS : 0.36, rFront: original ? 0.68 : xl ? XL_BASE_FRONT_RADIUS : DSI_BASE_FRONT_RADIUS };
-    const baseShape = (height: FaceHeight) => (u: number, v: number) => height(u * width / 2, baseCentre + v * depth / 2);
-    const faceRadius = original ? DS_CONTROLS.actionRadius : xl ? width * 0.0232 : 0.384;
-    const parting = original ? PARTING_BEVEL : xl ? 0.004 : 0.010;
-    const buildFace: typeof profiledSlab = xl ? options => xlDeckGeometry(options, innerBottom, baseCentre, screenWidth, bottomSupportZ) : dsiDeckGeometry;
-    const deckPockets = dsi ? [
-      dsiPadPocket(dpadSize, dpadX, dpadZ - baseCentre),
-      ...FACE.map(([, dx, dz]) => dsiRoundPocket(faceSide + dx * faceSpacing, actionZ + dz * faceSpacing - baseCentre, faceRadius)),
-      ...[0, 1].map(i => dsiRoundPocket(smallX, smallZ + i * smallSpacing - baseCentre, 0.21, 0.021)),
-      dsiRoundPocket(powerX, powerZ - baseCentre, 0.217),
-    ] : xl ? [
-      xlPadPocket(dpadSize, dpadX, dpadZ - baseCentre),
-      ...FACE.map(([, dx, dz]) => dsiRoundPocket(faceSide + dx * faceSpacing, actionZ + dz * faceSpacing - baseCentre, faceRadius, 0.017)),
-      ...[0, 1].map(i => dsiRoundPocket(smallX, smallZ + i * smallSpacing - baseCentre, XL_SMALL_RADIUS, 0.014)),
-      xlPowerPocket(powerX, powerZ - baseCentre),
-    ] : undefined;
-    const socket = xl ? xlAudioOpening(socketX, socketHeight - XL_PAN_HEIGHT - baseWallHeight / 2) : null;
-    return {
-      base: original ? null : profiledSlab({ ...base, t: baseWallHeight, bevelTop: xl ? 0.006 : parting, bevelBottom: 0, openBottom: true,
-        ...(dsi ? { sidewallSegments: 4 } : {}),
-        ...(xl ? { frontOpening: socket ?? undefined, d: depth - XL_PAN_REAR_INSET, rRear: XL_PAN_REAR_RADIUS,
-          topRoll: [0.008, parting, 0.008] as [number, number, number], depthProfile: xlLowerWallProfile(baseWallHeight) } : {}) }),
-      audioSocket: xl ? new THREE.ExtrudeGeometry(xlAudioOpening(0, 0), { depth: 0.18, bevelEnabled: false, curveSegments: 10 }) : null,
-      face: original ? dsDeckGeometry(baseThickness - lower) : buildFace({
-        ...base, t: baseThickness - lower, bevelBottom: parting, bevelTop: xl ? 0.085 : 0.044,
-        wallDraft: xl ? [0.012, 0.065, 0.012] : undefined,
-        topRoll: xl ? [0.086, 0.060, 0.090] : [0.052, 0.046, 0.052],
-        ellipticalRollCorners: dsi || xl,
-        bottomRoll: xl ? [parting, XL_PAN_REAR_INSET, parting] : undefined,
-        topRollMaterialIndex: xl ? 1 : undefined,
-        topRecesses: deckPockets,
-        sidewallSegments: 6, top: baseShape(innerBottom),
-      }),
-      outer: xl ? xlOuterLid(lidThickness - lip, outerTop) : original ? dsOuterLidGeometry(lidThickness - lip) : dsiOuterLid(lidThickness - lip, lidCentre, outerTop),
-      outerCollar: dsi ? dsiOuterCollar() : null,
-      inner: original ? dsInnerLidGeometry(lip) : xl ? xlInsidePlate(lip) : dsiInnerLidGeometry(lip, lidCentre, lidDepth),
-      xlEdgeInserts: xl ? [-1, 1].map(side => xlEdgeInsert(side, lidFace)) : [],
-      lidBezel: original ? dsLidBezelGeometry() : null,
-      lidBumpers: original ? DS_LID_BUMPERS.map(({ x, z }) =>
-        conformToFace(dsLidBumperGeometry(), lidFace, x, DS_TOP_LCD_Z - z)) : [],
-      lidGlass: original ? dsLidGlassGeometry() : null,
-      xlCoverGlass: xl ? xlCoverGlass() : null,
-      xlCameraSeat: xl ? xlCameraSeat(barrelRadius) : null,
-      xlMic: xl ? conformToFace(new THREE.RingGeometry(0, 0.073, 32, 4).rotateX(-Math.PI / 2), barrelFace) : null,
-      barrel: dsi ? dsiSweepBarrelEnds(dsiInnerBarrel(barrelRadius, barrelLength)) : xl ? xlHingeBarrel(barrelRadius, barrelLength, width * 0.046) : barrelGeometry(barrelRadius, barrelLength, 0.016, 0.016),
-      ledFlange: dsi ? dsiLedFlange(dsiLedSurface) : null,
-      ledKnuckle: xl ? xlHingeEnd(r, knobLength, [0, 1, 2].map(i => xlFirstLedX + knobX + i * xlLedSpacing))
-        : dsi ? dsiKnuckleSkirt(dsiIndicatorKnuckle(r, knobLength, -knobX), -knobX) : null,
-      knuckle: xl ? xlHingeEnd(r, knobLength) : dsi ? dsiKnuckleSkirt(dsiEndKnuckle(r, knobLength).rotateY(Math.PI), knobX) : barrelGeometry(r, knobLength, 0.032, 0.032),
-      pin: dsi ? dsiSweepBarrelEnds(dsiHingePin(r, barrelLength, hingeJoint)) : xl ? xlHingePin(r * 0.82, width - 0.32)
-        : new THREE.CylinderGeometry(r * 0.61, r * 0.61, width - 0.32, 22).rotateZ(Math.PI / 2),
-      dsShoulders: original ? [-1, 1].map(dsShoulderGeometry) : [],
-      shoulder: original ? null : xl ? profiledSlab({ w: width * 0.13, d: 0.72, t: baseThickness * 0.52,
-        rRear: 0.41, rFront: 0.07, bevelBottom: 0.12, bevelTop: 0.085,
-        bottomRoll: [0.17, 0.060, 0.12],
-      }) : profiledSlab({ w: 1.92, d: 0.64, t: baseThickness * 0.56, rRear: 0.17, rFront: 0.22, bevelBottom: 0.095, bevelTop: 0.12 }),
-      faceButtons: original ? FACE.map(([, dx, dz]) => dsActionCap(dx, dz))
-        : [xl ? buttonGeometry(faceRadius, 0.135, 0.010, 0.040,
-          { height: 0.078, inset: 0.018, bevel: 0.005, taper: 0.006 }) : buttonGeometry(faceRadius, 0.25, 0.032, 0.032)],
-      smallButtons: original ? [dsSmallCap(-1), dsSmallCap(1)] : [],
-      powerCap: original ? dsPowerCap() : buttonGeometry(xl ? XL_POWER_RADIUS : 0.217, 0.12, xl ? 0.005 : 0.009, xl ? 0.018 : 0.021),
-      dpadCap: original ? dsDpadCap() : xl ? xlPadCap(dpadSize) : dsiPadGeometry(dpadSize),
-      touchSurround: original ? dsTouchSurround() : null,
-      dsHingeSupport: original ? dsHingeSupport() : null,
-      knuckles: original ? DS_KNUCKLES.map(([a, b, covered, radius], i) => {
-        const endClearance = i === 2 ? 0.012 : 0;
-        return dsHingeKnuckleGeometry(radius, b - a - 2 * endClearance, covered);
-      }) : [],
-      hingeCovers: original ? DS_KNUCKLES.map(([a, b, covered]) => covered ? dsHingeCover(b - a) : null) : [],
-      knuckleFeet: original ? DS_KNUCKLES.map(([a, b, covered]) => covered ? profiledSlab({
-        w: b - a - 0.035, d: a > 0 ? 0.48 : 0.58, t: a > 0 ? 0.21 : halfLid,
-        rRear: 0.055, rFront: 0.055, bevelBottom: 0.025, bevelTop: 0.055,
-      }) : null) : [],
-      // The inner pin fills the splits without projecting past the molded knuckles.
-      dsAxle: original ? barrelGeometry(0.495, dsHingeRight - dsHingeLeft - 0.06, 0.06, 0.06).scale(1, 0.88, 0.98) : null,
-      hingeShelf: original ? profiledSlab({ w: DS_HINGE_POCKET_WIDTH + 0.06, d: 0.13, t: 0.045,
-        rRear: 0.018, rFront: 0.018, bevelBottom: 0.006, bevelTop: 0.009 }) : null,
-      hingeLand: original ? dsHingeReturn(dsLandRight - dsLandLeft) : null,
-      hingeFoot: xl ? xlHingeSaddle(knobX * 2 + knobLength, r, innerBottom, axleZ)
-        : dsi ? dsiSweepBarrelEnds(dsiHingeFoot(barrelLength, r)) : null,
-      endFoot: dsi ? dsiSweepBarrelEnds(dsiHingeFoot(knobLength - 0.10, r, true), dsiFootX) : null,
-      barrelLand: dsi ? dsiSweepBarrelEnds(dsiHingeLand(barrelLength, barrelRadius)) : null,
-      capLand: dsi ? dsiSweepBarrelEnds(dsiHingeLand(knobLength - DSI_TIP_CLEARANCE, r, true), dsiSupportX) : null,
-      smallRound: xl ? buttonGeometry(XL_SMALL_RADIUS, 0.106, 0.026, 0.022)
-        : buttonGeometry(0.21, 0.22, dsi ? 0.015 : 0.012, dsi ? 0.022 : 0.023),
-    };
-  }, [actionZ, axleZ, barrelFace, barrelLength, barrelRadius, baseCentre, baseThickness, baseWallHeight, bottomSupportZ, depth, dsi, dsiFootX, dsiSupportX, dpadSize, faceSide, faceSpacing, halfLid, hingeJoint, innerBottom, innerTop, knobLength, knobX,
-    lidCentre, lidDepth, lidFace, lidThickness, lip, lower, original, outerTop, r, smallX, smallZ, smallSpacing, socketX, screenWidth, dpadX, dpadZ, powerX, powerZ, width, xl, xlFirstLedX, xlLedSpacing]);
-
-  const bottomSeat = useMemo(() => dsi ? dsiTouchSeat(innerBottom, screenWidth, bottomSupportZ) : null, [innerBottom, screenWidth, dsi, bottomSupportZ]);
-
-  useEffect(() => () => bottomSeat?.geometry.dispose(), [bottomSeat]);
+  const geo = useGeometryPart(handheldShellParts[variant]);
+  const { bottomSeat } = geo;
+  const deck = useGeometryPart(handheldDeckParts[variant]);
 
   useFrame(() => {
     if (lid.current) lid.current.rotation.x = -maxAngle * Math.min(p.lid.current, 1);
@@ -450,7 +501,7 @@ function Handheld(p: ConsoleModelProps & { dims: ClamshellDimensions; original?:
         : <OriginalDSUnderside thickness={lower} color={mats.base.color} position={[0, baseTop - baseThickness, baseCentre]} />}
       {dsi && <DsiUnderside base={mats.base} y={baseTop - baseThickness} />}
       {xl && <DsiXLUnderside shell={shell} inner={inner} y={baseTop - baseThickness} />}
-      <mesh {...staticTransform} geometry={geo.face} material={mats.deck && mats.deckFloor && mats.deckSeam && mats.deckLip
+      <mesh {...staticTransform} geometry={deck} material={mats.deck && mats.deckFloor && mats.deckSeam && mats.deckLip
         ? [mats.deck, mats.dark, mats.deckFloor, mats.deckSeam, mats.deckLip] : xl ? [mats.face, mats.xlDeckEdge!, mats.digitizerEdge!, mats.dark] : dsi ? [mats.dsiDeck!, mats.dark, mats.chin] : mats.face}
         position={[0, baseTop - (baseThickness - lower) / 2, baseCentre]} castShadow receiveShadow />
       <group position={[0, baseTop, 0]}>

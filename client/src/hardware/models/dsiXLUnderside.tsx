@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { persistentCache, usePersistentMemo } from "./persistentMemo";
+import { geometryPart, persistentCache, useGeometryPart } from "./persistentMemo";
 import * as THREE from "three";
 import { canvasTexture, roundedRectShape } from "../geometry";
 import { DSI_XL_DIMENSIONS } from "./dimensions";
@@ -469,8 +469,9 @@ export function xlPanColor(shell: string, inner: string) {
 
 
 const built = persistentCache("dsiXLUnderside");
+export const dsiXLPanPart = geometryPart(built, "pan", makePan);
 export function DsiXLUnderside({ shell, inner, y }: { shell: string; inner: string; y: number }) {
-  const geometry = usePersistentMemo(built, "pan", makePan, []);
+  const geometry = useGeometryPart(dsiXLPanPart);
   const materials = useMemo(() => {
     const color = new THREE.Color(xlPanColor(shell, inner));
     const wall = new THREE.Color(inner);

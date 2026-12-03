@@ -1,11 +1,14 @@
-import { createReadStream, existsSync, readdirSync, statSync } from "node:fs";
+import { createReadStream, existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { join, normalize, resolve } from "node:path";
 import { promisify } from "node:util";
-import { brotliCompress, gzip } from "node:zlib";
-import { defineConfig, type Plugin } from "vite";
+import { brotliCompress, constants as zlib, gzip } from "node:zlib";
+import { defineConfig, runnerImport, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
+import { REVISION } from "three";
+import { GEOMETRY_SERIALIZER_VERSION } from "./src/hardware/models/geometryAsset.ts";
 // Plain ESM helper shared with CI (scripts/check-dist.mjs).
 import { checkDist } from "../scripts/check-dist.mjs";
 
@@ -18,10 +21,14 @@ function precompress(): Plugin {
     apply: "build",
     async writeBundle({ dir }, bundle) {
       if (!dir) return;
-      await Promise.all(Object.keys(bundle).filter((name) => /\.(?:html|m?js|css|json|svg|webmanifest)$/.test(name)).map(async (name) => {
+      await Promise.all(Object.keys(bundle).filter((name) => /\.(?:html|m?js|css|json|svg|webmanifest|meshbin)$/.test(name)).map(async (name) => {
         const file = join(dir, name);
         const source = await readFile(file);
-        const [br, gz] = await Promise.all([brotli(source), compressGzip(source, { level: 9 })]);
+        const binary = name.endsWith(".meshbin");
+        const [br, gz] = await Promise.all([
+          binary ? brotli(source, { params: { [zlib.BROTLI_PARAM_QUALITY]: 6 } }) : brotli(source),
+          compressGzip(source, { level: 9 }),
+        ]);
         await Promise.all([writeFile(`${file}.br`, br), writeFile(`${file}.gz`, gz)]);
       }));
     },
@@ -41,6 +48,33 @@ function precompress(): Plugin {
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const repo = resolve(here, "..");
+
+function geometryVersion() {
+  const root = join(here, "src/hardware");
+  const sources = ["dims.ts", "geometry.ts", ...readdirSync(join(root, "models"), { withFileTypes: true })
+    .filter((entry) => entry.isFile() && /\.tsx?$/.test(entry.name)).map(({ name }) => `models/${name}`)];
+  const hash = createHash("sha256").update(`format:${GEOMETRY_SERIALIZER_VERSION};three:${REVISION}\0`);
+  hash.update(readFileSync(join(here, "build/modelGeometry.ts"))).update("\0");
+  for (const name of sources.sort()) hash.update(name).update("\0").update(readFileSync(join(root, name))).update("\0");
+  return hash.digest("hex").slice(0, 20);
+}
+
+const geometryBuild = geometryVersion();
+
+function bakeConsoleGeometry(): Plugin {
+  return {
+    name: "bake-console-geometry",
+    apply: "build",
+    async buildStart() {
+      const { module: { modelGeometryAssets } } = await runnerImport<typeof import("./build/modelGeometry")>(
+        join(here, "build/modelGeometry.ts"), { root: here },
+      );
+      for (const { model, bytes } of modelGeometryAssets()) {
+        this.emitFile({ type: "asset", fileName: `assets/console-${model}-${geometryBuild}.meshbin`, source: bytes });
+      }
+    },
+  };
+}
 
 /**
  * DEV ONLY routes for the emulator lab and benchmark harness:
@@ -91,12 +125,12 @@ function forbidGameFiles(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), precompress(), emuDevRoutes(), forbidGameFiles()],
+  plugins: [react(), bakeConsoleGeometry(), precompress(), emuDevRoutes(), forbidGameFiles()],
   server: {
     port: 5173,
     proxy: { "/ws": { target: "ws://localhost:8787", ws: true }, "/health": "http://localhost:8787" },
   },
   build: { target: "es2022", chunkSizeWarningLimit: 1500 },
   // Versions the console shapes the client keeps in IndexedDB (models/persistentMemo.ts).
-  define: { __GEOMETRY_BUILD__: JSON.stringify(Date.now().toString(36)) },
+  define: { __GEOMETRY_BUILD__: JSON.stringify(geometryBuild) },
 });

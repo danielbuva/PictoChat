@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { BASE_BOTTOM, DEPTH, R, W } from "../dims";
 import { canvasTexture, faceDecal, mergeVertices } from "../geometry";
-import { persistentCache, usePersistentMemo } from "./persistentMemo";
+import { geometryPart, persistentCache, useGeometryPart } from "./persistentMemo";
 import { NO_RAYCAST, ShoulderButton, type Press } from "./parts";
 import { LITE_BASE_FRONT_RADIUS, LITE_BASE_REAR_RADIUS, LITE_BASE_WIDTH, liteBaseFrontSetback } from "./liteDeck";
 import { liteOuterBottomHeight } from "./surfaces";
@@ -606,12 +606,15 @@ function markings(dark: boolean) {
 }
 
 const built = persistentCache("liteUnderside");
+export const litePanPart = geometryPart(built, "pan", makeUnderside);
+export const litePanDecalPart = geometryPart(built, "decal", () =>
+  faceDecal(W, DEPTH, (x, z) => liteOuterBottomHeight(-x, z + DEPTH / 2 - R), 0, 0));
 
 export function LiteUnderside({ shell, joint, shade, foot, steel, black, dark, held, press }: {
   shell: THREE.Material; joint: THREE.Material; shade: THREE.Material; foot: THREE.MeshStandardMaterial;
   steel: THREE.Material; black: THREE.Material; dark: boolean; held: ReadonlySet<Button>; press: Press;
 }) {
-  const model = usePersistentMemo(built, "pan", makeUnderside, []);
+  const model = useGeometryPart(litePanPart);
   const panRoll = useMemo(() => {
     const material = shell.clone();
     material.vertexColors = true;
@@ -631,7 +634,7 @@ export function LiteUnderside({ shell, joint, shade, foot, steel, black, dark, h
   const nickel = useMemo(() => new THREE.MeshStandardMaterial({ color: "#eeede8", roughness: 0.4, metalness: 0.25 }), []);
   useEffect(() => () => nickel.dispose(), [nickel]);
   const print = useMemo(() => markings(dark), [dark]);
-  const decal = usePersistentMemo(built, "decal", () => faceDecal(W, DEPTH, (x, z) => liteOuterBottomHeight(-x, z + DEPTH / 2 - R), 0, 0), []);
+  const decal = useGeometryPart(litePanDecalPart);
   useEffect(() => () => print.dispose(), [print]);
   const finishes = { shell, bore, panRoll, joint, shade, foot: rubber, steel, nickel, black };
   return <group>

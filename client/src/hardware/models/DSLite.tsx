@@ -37,7 +37,7 @@ import { liteInnerBottomHeight, liteInnerTopHeight, liteOuterTopHeight } from ".
 import { LITE_BASE_WIDTH, LITE_TOUCH_SEAT, liteBaseFrontSetback, liteDeckGeometry } from "./liteDeck";
 import { LITE_LCD_SEAT, LITE_LINER_WIDTH, LITE_LINER_FRONT, LITE_LINER_CORNER, liteLinerInset } from "./liteLidSurface";
 import { LiteUnderside, LITE_PAN_HEIGHT, LITE_STYLUS_Y, LITE_STYLUS_Z, liteStylusGrip } from "./liteUnderside";
-import { persistentCache, usePersistentMemo } from "./persistentMemo";
+import { geometryPart, persistentCache, useGeometryPart } from "./persistentMemo";
 
 const STYLUS_TRAVEL = 5.2;
 const POWER_TRAVEL = 0.2;
@@ -154,6 +154,75 @@ export const LITE_CARTRIDGE_SLOTS: CartridgeSlots = {
 // The console ---------------------------------------------------------------
 
 const shells = persistentCache("DSLite");
+const KNUCKLE_LENGTH = KNUCKLE_END_X - BARREL_LENGTH / 2 - 0.012;
+const KNUCKLE_X = KNUCKLE_END_X - KNUCKLE_LENGTH / 2;
+
+// The skirt's finite differences use Math.hypot. Node and Chromium can produce
+// different final normal bits, so keep these bearings in the browser's cache.
+const liteKnucklePart = geometryPart(shells, "knuckles", () => {
+  const knuckleR = knuckleGeometry(KNUCKLE_X, KNUCKLE_LENGTH, KNUCKLE_SEAM_ROUND, KNUCKLE_END_ROUND);
+  return {
+    knuckleL: knuckleGeometry(-KNUCKLE_X, KNUCKLE_LENGTH, KNUCKLE_END_ROUND, KNUCKLE_SEAM_ROUND),
+    knuckleR,
+    ledPanel: finishHingeCover(hingeIndicatorPanel(knuckleR, KNUCKLE_X), true),
+  };
+});
+
+export const liteShellPart = geometryPart(shells, "lite", () => {
+  const upperThickness = TB - LITE_PAN_HEIGHT;
+  const base = liteDeckGeometry([
+    ...indicatorSeats(),
+    touchBezelPocket(),
+    controlPocket(D_PAD_X + 0.003, D_PAD_Z, (inset) => {
+      const clearance = 0.025 - inset;
+      const points = roundedCrossShape(
+        D_PAD_SIZE + 2 * clearance, D_PAD_ARM + 2 * clearance, D_PAD_CORNER + clearance,
+        D_PAD_INSIDE_RADIUS - clearance,
+      ).getPoints();
+      points.pop(); // Shape closes at its starting point.
+      return points;
+    }, [[0, 0], [0.005, 0.006, 1], [0.017, 0.025, 1], [0.017, 0.205, 1]]),
+    ...ABXY.map(([, x, z]) => controlPocket(x, z, (inset) => circleOutline(ACTION_RADIUS + 0.014 - inset),
+      [[0, 0], [0.004, 0.008], [0.008, 0.022, 1], [0.008, 0.060, 1]])),
+    ...SMALLS.map(([, x, z]) => controlPocket(x, z, (inset) => circleOutline(SMALL_RADIUS + 0.017 - inset),
+      [[0, 0], [0.003, 0.007, 2], [0.003, 0.076, 1]])),
+  ], upperThickness);
+  const barrel = liteBarrelGeometry();
+  return {
+    base,
+    lid: liteLidGeometry(),
+    barrel,
+    hingeBlend: hingeBlendGeometry(barrel),
+    core: new THREE.CylinderGeometry(R - 0.12, R - 0.12, BARREL_LENGTH + 0.12, 64).rotateZ(Math.PI / 2),
+    dPad: shadeCapSkirt(moldedCap(
+      roundedCrossShape(
+        D_PAD_SIZE - 2 * D_PAD_BEVEL, D_PAD_ARM - 2 * D_PAD_BEVEL,
+        D_PAD_CORNER - D_PAD_BEVEL, D_PAD_INSIDE_RADIUS + D_PAD_BEVEL,
+      ),
+      D_PAD_SIZE, D_PAD_SIZE, 0.187, D_PAD_BEVEL,
+    )),
+    face: shadeCapSkirt(buttonGeometry(ACTION_RADIUS, 0.372, 0.014, 0.049,
+      { height: 0.172, inset: 0.008, bevel: 0.009, taper: 0.010 })),
+    small: buttonGeometry(SMALL_RADIUS, 0.227, 0.019, 0.024),
+    print: faceDecal(1.59, (SMALLS[1][2] - SMALLS[0][2]) * 208 / 124, liteInnerBottomHeight, LABEL_X, LABEL_Z),
+    stylusGrip: liteStylusGrip(),
+    stylus: barrelGeometry(0.2, 8.75, 0.12, 0.2),
+    powerTrack: new THREE.ShapeGeometry(roundedRectShape(0.56, 0.24, 0.035)),
+    volumeTrack: new THREE.ShapeGeometry(roundedRectShape(VOL_TRAVEL + 0.32, 0.16, 0.025)),
+    touchBezel: touchBezelGeometry(),
+    topBezel: topBezelGeometry(),
+    ledGlow: finishHingeCover(hingeDecal(new THREE.PlaneGeometry(0.23, LED_LENGTH + 0.06, 6, 18), KNUCKLE_RADIUS + 0.003, LED_VIEW_Z), true),
+    micLabel: micDecal(new THREE.PlaneGeometry(0.80, 0.31, 1, 8)),
+    lidPads: LID_PADS.map(({ x, z, w, d, radius, edge }) => profiledSlab({
+      w, d, t: edge ? 0.050 : 0.024, rRear: radius, rFront: radius, bevelBottom: 0, bevelTop: edge ? 0.012 : 0.007,
+      topRoll: edge ? undefined : [0.014, 0.014],
+      depthProfile: {
+        axis: "x", sections: edge ? [-0.04, 0, 0.04] : [], preserveNormals: true,
+        height: (y, localZ, localX) => y + lidFace(x + localX, z + localZ) - lidFace(x, z),
+      },
+    })),
+  };
+});
 
 export function DSLite(p: ConsoleModelProps) {
   const held = p.held;
@@ -326,69 +395,8 @@ export function DSLite(p: ConsoleModelProps) {
   }, [gl, p.topTexture, p.bottomTexture]);
 
   // ---- geometry -----------------------------------------------------------
-  const geo = usePersistentMemo(shells, "lite", () => {
-    const upperThickness = TB - LITE_PAN_HEIGHT;
-    const base = liteDeckGeometry([
-      ...indicatorSeats(),
-      touchBezelPocket(),
-      controlPocket(D_PAD_X + 0.003, D_PAD_Z, (inset) => {
-        const clearance = 0.025 - inset;
-        const points = roundedCrossShape(
-          D_PAD_SIZE + 2 * clearance, D_PAD_ARM + 2 * clearance, D_PAD_CORNER + clearance,
-          D_PAD_INSIDE_RADIUS - clearance,
-        ).getPoints();
-        points.pop(); // Shape closes at its starting point.
-        return points;
-      }, [[0, 0], [0.005, 0.006, 1], [0.017, 0.025, 1], [0.017, 0.205, 1]]),
-      ...ABXY.map(([, x, z]) => controlPocket(x, z, (inset) => circleOutline(ACTION_RADIUS + 0.014 - inset),
-        [[0, 0], [0.004, 0.008], [0.008, 0.022, 1], [0.008, 0.060, 1]])),
-      ...SMALLS.map(([, x, z]) => controlPocket(x, z, (inset) => circleOutline(SMALL_RADIUS + 0.017 - inset),
-        [[0, 0], [0.003, 0.007, 2], [0.003, 0.076, 1]])),
-    ], upperThickness);
-    const seam = 0.012;
-    const knuckleLen = KNUCKLE_END_X - BARREL_LENGTH / 2 - seam;
-    const knuckleX = KNUCKLE_END_X - knuckleLen / 2;
-    const knuckleR = knuckleGeometry(knuckleX, knuckleLen, KNUCKLE_SEAM_ROUND, KNUCKLE_END_ROUND);
-    const barrel = liteBarrelGeometry();
-    return {
-      base,
-      lid: liteLidGeometry(),
-      barrel,
-      hingeBlend: hingeBlendGeometry(barrel),
-      knuckleL: knuckleGeometry(-knuckleX, knuckleLen, KNUCKLE_END_ROUND, KNUCKLE_SEAM_ROUND),
-      knuckleR,
-      ledPanel: finishHingeCover(hingeIndicatorPanel(knuckleR, knuckleX), true),
-      knuckleX,
-      core: new THREE.CylinderGeometry(R - 0.12, R - 0.12, BARREL_LENGTH + 0.12, 64).rotateZ(Math.PI / 2),
-      dPad: shadeCapSkirt(moldedCap(
-        roundedCrossShape(
-          D_PAD_SIZE - 2 * D_PAD_BEVEL, D_PAD_ARM - 2 * D_PAD_BEVEL,
-          D_PAD_CORNER - D_PAD_BEVEL, D_PAD_INSIDE_RADIUS + D_PAD_BEVEL,
-        ),
-        D_PAD_SIZE, D_PAD_SIZE, 0.187, D_PAD_BEVEL,
-      )),
-      face: shadeCapSkirt(buttonGeometry(ACTION_RADIUS, 0.372, 0.014, 0.049,
-        { height: 0.172, inset: 0.008, bevel: 0.009, taper: 0.010 })),
-      small: buttonGeometry(SMALL_RADIUS, 0.227, 0.019, 0.024),
-      print: faceDecal(1.59, (SMALLS[1][2] - SMALLS[0][2]) * 208 / 124, liteInnerBottomHeight, LABEL_X, LABEL_Z),
-      stylusGrip: liteStylusGrip(),
-      stylus: barrelGeometry(0.2, 8.75, 0.12, 0.2),
-      powerTrack: new THREE.ShapeGeometry(roundedRectShape(0.56, 0.24, 0.035)),
-      volumeTrack: new THREE.ShapeGeometry(roundedRectShape(VOL_TRAVEL + 0.32, 0.16, 0.025)),
-      touchBezel: touchBezelGeometry(),
-      topBezel: topBezelGeometry(),
-      ledGlow: finishHingeCover(hingeDecal(new THREE.PlaneGeometry(0.23, LED_LENGTH + 0.06, 6, 18), KNUCKLE_RADIUS + 0.003, LED_VIEW_Z), true),
-      micLabel: micDecal(new THREE.PlaneGeometry(0.80, 0.31, 1, 8)),
-      lidPads: LID_PADS.map(({ x, z, w, d, radius, edge }) => profiledSlab({
-        w, d, t: edge ? 0.050 : 0.024, rRear: radius, rFront: radius, bevelBottom: 0, bevelTop: edge ? 0.012 : 0.007,
-        topRoll: edge ? undefined : [0.014, 0.014],
-        depthProfile: {
-          axis: "x", sections: edge ? [-0.04, 0, 0.04] : [], preserveNormals: true,
-          height: (y, localZ, localX) => y + lidFace(x + localX, z + localZ) - lidFace(x, z),
-        },
-      })),
-    };
-  }, []);
+  const geo = useGeometryPart(liteShellPart);
+  const { knuckleL, knuckleR, ledPanel } = useGeometryPart(liteKnucklePart);
   const baseMaterials = useMemo(() => [knuckleMat, recessMat, seamMat], [knuckleMat, recessMat, seamMat]);
   const barrelMaterials = useMemo(() => [linerMat, shellMat], [linerMat, shellMat]);
   const hingeMaterials = useMemo(() => [linerMat, seamMat, holeMat], [linerMat, seamMat, holeMat]);
@@ -720,9 +728,9 @@ export function DSLite(p: ConsoleModelProps) {
 
       {/* ================= hinge ================= */}
       <mesh geometry={geo.core} material={holeMat} raycast={NO_RAYCAST} />
-      <mesh geometry={geo.knuckleL} material={knuckleMat} position={[-geo.knuckleX, 0, 0]} castShadow receiveShadow />
-      <mesh geometry={geo.knuckleR} material={knuckleMat} position={[geo.knuckleX, 0, 0]} castShadow receiveShadow />
-      <mesh geometry={geo.ledPanel} material={ledPanelMaterials} position-x={geo.knuckleX} castShadow receiveShadow raycast={NO_RAYCAST} />
+      <mesh geometry={knuckleL} material={knuckleMat} position={[-KNUCKLE_X, 0, 0]} castShadow receiveShadow />
+      <mesh geometry={knuckleR} material={knuckleMat} position={[KNUCKLE_X, 0, 0]} castShadow receiveShadow />
+      <mesh geometry={ledPanel} material={ledPanelMaterials} position-x={KNUCKLE_X} castShadow receiveShadow raycast={NO_RAYCAST} />
       <mesh position-x={POWER_LED_X} geometry={geo.ledGlow} material={glowMat} raycast={NO_RAYCAST} />
 
       {/* ================= lid ================= */}

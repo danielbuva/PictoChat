@@ -11,13 +11,14 @@ import { useLibrary } from "./library/useLibrary";
 import type { CartridgeControls } from "./hardware/cartridge/CartridgeShelf";
 
 const Scene = lazy(async () => {
-  const [{ Canvas }, { FOV, Stage }, three] = await Promise.all([
+  const imports = Promise.all([
     import("@react-three/fiber"),
     import("./hardware/Stage"),
     import("three"),
-    // Shapes kept from the last visit, so the console needn't be rebuilt (production only).
-    import("./hardware/models/persistentMemo").then(({ preloadPersistent }) => preloadPersistent(useStore.getState().hardware.model)),
   ]);
+  const geometry = import("./hardware/models/persistentMemo")
+    .then(({ preloadPersistent }) => preloadPersistent(useStore.getState().hardware.model, imports));
+  const [[{ Canvas }, { FOV, Stage }, three]] = await Promise.all([imports, geometry]);
   type Textures = Pick<ComponentProps<typeof Stage>, "topTexture" | "bottomTexture">;
   type SceneProps = Omit<ComponentProps<typeof Stage>, keyof Textures>;
 

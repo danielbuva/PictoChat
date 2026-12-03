@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { persistentCache, usePersistentMemo } from "./persistentMemo";
+import { geometryPart, persistentCache, useGeometryPart } from "./persistentMemo";
 import * as THREE from "three";
 import { canvasTexture, roundedRectShape } from "../geometry";
 import { DSI_DIMENSIONS } from "./dimensions";
@@ -373,8 +373,9 @@ function serialPaper() {
 
 
 const built = persistentCache("dsiUnderside");
+export const dsiPanPart = geometryPart(built, "pan", panGeometry);
 export function DsiUnderside({ base, y }: { base: THREE.MeshStandardMaterial; y: number }) {
-  const geometry = usePersistentMemo(built, "pan", panGeometry, []);
+  const geometry = useGeometryPart(dsiPanPart);
   const materials = useMemo(() => {
     const grain = canvasTexture(192, 192, g => {
       const pixels = g.createImageData(192, 192);
