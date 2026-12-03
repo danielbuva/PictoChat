@@ -186,11 +186,24 @@ The build simplifies each model’s preview triangles with their normals, materi
 | DSi | 274,711 | 45,788 |
 | DSi XL | 289,901 | 51,072 |
 
-The four High mesh files retained their SHA-256 digests. At 1100 × 760, the four fixed-camera High front views also matched the previous release’s captures pixel for pixel on desktop Chromium with Metal. The comparison uses a frozen clock and the same camera for each pair. [Preview and High renders in table order](media/console-preview-comparison.webp).
+Introducing the smaller previews preserved all four High mesh file SHA-256 digests. At 1100 × 760, the four fixed-camera High front views also matched the previous release’s captures pixel for pixel on desktop Chromium with Metal. The comparison uses a frozen clock and the same camera for each pair. [Preview and High renders in table order](media/console-preview-comparison.webp).
 
 In a separate held-download check on desktop Chromium and WebKit, the original DS progressed directly from a rendered preview to a rendered final model. The PictoChat app, joined room, lid object and both live LCD textures persisted across the swap.
 
 In the earlier 275–705 kB preview build, with one sample per cell of the desktop matrix, the original DS preview appeared before the full model in 8 of 18 switches. The first live startup frame was the final model in all 18 samples. At 6× CPU and 10 Mbps, the fresh original DS switch showed its first change in 1,897 ms versus 1,991 ms in the preceding build. The final DS Lite took 3,252 ms versus 2,945 ms in that cell. Both browser engines preserved the live PictoChat room and the same two LCD textures across a held one-frame geometry swap.
+
+### Lossless compression of the High models
+
+Each final mesh stores repeating float components in per-axis dictionaries when the table and its indices compress better than the original array. The worker restores the original 32-bit words before uploading geometry. The build checks the entire decoded model against its procedural source, byte for byte, and precompresses the final download at Brotli quality 10.
+
+| Final download, Brotli bytes | Before | After | Reduction |
+| --- | ---: | ---: | ---: |
+| DS Lite | 2,032,796 | 1,627,796 | 19.9% |
+| Original DS | 1,552,487 | 1,275,031 | 17.9% |
+| DSi | 541,256 | 418,057 | 22.8% |
+| DSi XL | 1,071,879 | 711,172 | 33.7% |
+
+All four decompressed models reproduced the preceding build’s complete geometry bytes. On desktop Chromium with Metal the four frozen-clock front views also reproduced every pixel. The baked and procedural worker checks passed for all four models on Chromium and WebKit.
 
 ### Geometry worker
 

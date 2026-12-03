@@ -25,8 +25,10 @@ function precompress(): Plugin {
         const file = join(dir, name);
         const source = await readFile(file);
         const binary = name.endsWith(".meshbin");
+        // Final shapes dominate cold transfers. Their stronger compression runs once at build time.
+        const meshQuality = name.includes("console-preview-") ? 6 : 10;
         const [br, gz] = await Promise.all([
-          binary ? brotli(source, { params: { [zlib.BROTLI_PARAM_QUALITY]: 6 } }) : brotli(source),
+          binary ? brotli(source, { params: { [zlib.BROTLI_PARAM_QUALITY]: meshQuality } }) : brotli(source),
           compressGzip(source, { level: 9 }),
         ]);
         await Promise.all([writeFile(`${file}.br`, br), writeFile(`${file}.gz`, gz)]);

@@ -1,4 +1,4 @@
-export const GEOMETRY_SERIALIZER_VERSION = 1;
+export const GEOMETRY_SERIALIZER_VERSION = 2;
 const MAGIC = 0x31474350; // PCG1, little endian
 const HEADER_BYTES = 8;
 const align = (length: number) => Math.ceil(length / 8) * 8;
@@ -8,12 +8,20 @@ const arrays = {
   Int32Array, Uint32Array, Float32Array, Float64Array,
 };
 
+export type FloatAxis = Uint32Array | { words: Uint32Array; indices: Uint8Array | Uint16Array | Uint32Array };
+type EncodeFloat = (array: Float32Array, components: number) => { $float32Axes: FloatAxis[] } | undefined;
+
 /** Store metadata as JSON and leave the GPU-ready typed arrays in an aligned binary tail. */
-export function packGeometryAsset(parts: Record<string, unknown>) {
+export function packGeometryAsset(parts: Record<string, unknown>, encodeFloat?: EncodeFloat) {
   const buffers: { bytes: Uint8Array; offset: number }[] = [];
   let size = 0;
   const json = JSON.stringify(parts, function (this: unknown, _key, value: unknown) {
     if (ArrayBuffer.isView(value) && !(value instanceof DataView)) {
+      const itemSize = Array.isArray(this) && typeof this[0] === "string" && this[1] === value ? Number(this[2]) : 1;
+      if (encodeFloat && value instanceof Float32Array) {
+        const compact = encodeFloat(value, itemSize);
+        if (compact) return compact;
+      }
       const array = value as InstanceType<(typeof arrays)[keyof typeof arrays]>;
       const bytes = new Uint8Array(array.buffer, array.byteOffset, array.byteLength);
       const name = array.constructor.name;
@@ -21,7 +29,6 @@ export function packGeometryAsset(parts: Record<string, unknown>) {
       const offset = size;
       // Put the same byte of successive vertex components next to one another.
       // Modulo-256 differences are exact and compress well under Brotli.
-      const itemSize = Array.isArray(this) && this[1] === value ? Number(this[2]) : 1;
       const lanes = array.BYTES_PER_ELEMENT * itemSize;
       const packed = new Uint8Array(bytes.length);
       let next = 0;
@@ -62,6 +69,7 @@ export function unpackGeometryAsset(asset: ArrayBuffer): Record<string, unknown>
   return JSON.parse(new TextDecoder().decode(metadata), (_key, value) => {
     if (!value || typeof value !== "object") return value;
     if (typeof value.$number === "string") return Number(value.$number);
+    if (Object.hasOwn(value, "$float32Axes")) return restoreFloatAxes(value.$float32Axes);
     if (!Object.hasOwn(arrays, value.$array)) return value;
     const TypedArray = arrays[value.$array as keyof typeof arrays];
     if (!Number.isSafeInteger(value.offset) || value.offset < 0 || !Number.isSafeInteger(value.length) || value.length < 0) {
@@ -82,4 +90,30 @@ export function unpackGeometryAsset(asset: ArrayBuffer): Record<string, unknown>
     }
     return new TypedArray(bytes.buffer);
   });
+}
+
+function restoreFloatAxes(axes: FloatAxis[]) {
+  if (!Array.isArray(axes) || axes.length < 1 || axes.length > 4) throw new Error("Invalid float attribute dimensions");
+  const lengthOf = (axis: FloatAxis) => {
+    if (axis instanceof Uint32Array) return axis.length;
+    if (axis?.words instanceof Uint32Array && (axis.indices instanceof Uint8Array ||
+      axis.indices instanceof Uint16Array || axis.indices instanceof Uint32Array)) return axis.indices.length;
+    throw new Error("Invalid float attribute table");
+  };
+  const count = lengthOf(axes[0]);
+  if (axes.some(axis => lengthOf(axis) !== count)) throw new Error("Inconsistent float attribute lengths");
+  const result = new Uint32Array(count * axes.length);
+  for (const [component, axis] of axes.entries()) {
+    if (axis instanceof Uint32Array) {
+      for (let i = 0; i < count; i++) result[i * axes.length + component] = axis[i];
+    } else {
+      for (let i = 0; i < count; i++) {
+        const index = axis.indices[i];
+        if (index >= axis.words.length) throw new Error("Invalid float attribute index");
+        result[i * axes.length + component] = axis.words[index];
+      }
+    }
+  }
+  // Copy the bits through integers to retain signed zero and every NaN payload.
+  return new Float32Array(result.buffer);
 }

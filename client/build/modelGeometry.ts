@@ -1,6 +1,7 @@
 import { geometryModels, makeModelShapes } from "../src/hardware/models/modelGeometryParts";
 import { compactPreviewParts } from "../src/hardware/models/previewGeometry";
 import { packGeometryAsset } from "../src/hardware/models/geometryAsset";
+import { packFinalGeometry } from "./finalGeometry";
 import { simplifyPreview } from "./previewGeometry";
 
 async function bake(preview: boolean) {
@@ -10,7 +11,8 @@ async function bake(preview: boolean) {
       await simplifyPreview(shapes);
       compactPreviewParts(shapes);
     }
-    return { model, preview, bytes: packGeometryAsset(shapes), parts: Object.keys(shapes) };
+    const bytes = preview ? packGeometryAsset(shapes) : packFinalGeometry(model, shapes);
+    return { model, preview, bytes, parts: Object.keys(shapes) };
   }));
 }
 
