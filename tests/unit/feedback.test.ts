@@ -1,0 +1,142 @@
+import { register } from "@convex-dev/rate-limiter/test";
+import { convexTest } from "convex-test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { internal } from "../../convex/_generated/api";
+import schema from "../../convex/schema";
+import { normalizeFeedbackDescription } from "../../shared/src/feedback";
+
+const modules = import.meta.glob("../../convex/**/*.{ts,js}");
+const secret = "a".repeat(64);
+const now = new Date("2026-01-02T03:04:05Z");
+const validReport = {
+  category: "bug",
+  description: "The controller button keeps scrolling the settings list.",
+  acknowledgePublic: true,
+  diagnostics: {
+    browser: "Safari", browserMajor: 18, view: "3d", model: "lite", graphics: "auto",
+    modelDetail: "final", frameCap: 60, domReadyMs: 700, recentErrors: ["renderer"],
+  },
+};
+const requestId = (number: number) => number.toString(16).padStart(32, "0");
+const github = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
+
+function setup() {
+  const t = convexTest(schema, modules);
+  register(t);
+  return t;
+}
+
+function http(t: ReturnType<typeof setup>, path: string, body?: unknown, bearer = secret) {
+  return t.fetch(`/feedback/${path}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${bearer}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body ?? {}),
+  });
+}
+
+function submit(t: ReturnType<typeof setup>, id: number, report: unknown = validReport, bucket = "0a") {
+  return http(t, "submit", { requestId: requestId(id), bucket, report });
+}
+
+describe("feedback submission", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
+    vi.stubEnv("PICTOCHAT_FEEDBACK_SECRET", secret);
+    vi.stubEnv("PICTOCHAT_RELAY_SECRET", "b".repeat(64));
+    vi.stubEnv("GITHUB_ISSUES_TOKEN", "mock-issues-token");
+    vi.stubGlobal("fetch", github);
+    github.mockResolvedValue(new Response(null, { status: 201 }));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    github.mockReset();
+  });
+
+  it("requires its own bearer and a configured server token", async () => {
+    const t = setup();
+    expect((await http(t, "availability", undefined, "b".repeat(64))).status).toBe(401);
+    vi.stubEnv("GITHUB_ISSUES_TOKEN", "");
+    expect(await (await http(t, "availability")).json()).toEqual({ available: false });
+    expect((await submit(t, 1)).status).toBe(503);
+    vi.stubEnv("PICTOCHAT_FEEDBACK_SECRET", "b".repeat(64));
+    expect((await http(t, "availability", undefined, "b".repeat(64))).status).toBe(401);
+    expect(github).not.toHaveBeenCalled();
+  });
+
+  it("publishes one fixed-destination issue and expires its receipt", async () => {
+    const t = setup();
+    expect(await (await http(t, "availability")).json()).toEqual({ available: true });
+    expect(await (await submit(t, 1)).json()).toEqual({ status: "submitted" });
+    expect(github).toHaveBeenCalledTimes(1);
+    const [target, request] = github.mock.calls[0];
+    expect(target).toBe("https://api.github.com/repos/danielbuva/PictoChat/issues");
+    expect(request).toMatchObject({
+      method: "POST", redirect: "error", headers: { Authorization: "Bearer mock-issues-token" },
+    });
+    const outbound = JSON.parse(request!.body as string);
+    expect(outbound).toMatchObject({ title: "PictoChat feedback: Bug report", labels: ["bug"] });
+    expect(outbound.body).toContain("    The controller button keeps scrolling the settings list.");
+    expect(outbound.body).toContain('"browser": "Safari"');
+    expect(outbound.body).not.toContain(requestId(1));
+    expect(outbound.body).not.toContain("mock-issues-token");
+
+    const [receipt] = await t.run((ctx) => ctx.db.query("feedbackReceipts").take(2));
+    expect(receipt).toMatchObject({ state: "submitted", requestId: requestId(1), fingerprint: expect.stringMatching(/^[a-f0-9]{64}$/) });
+    expect(Object.keys(receipt).sort()).toEqual(["_creationTime", "_id", "expiresAt", "fingerprint", "requestId", "state"]);
+    vi.setSystemTime(new Date(receipt.expiresAt + 1));
+    await t.mutation(internal.feedbackReceipts.expire, { receiptId: receipt._id });
+    expect(await t.run((ctx) => ctx.db.get("feedbackReceipts", receipt._id))).toBeNull();
+  });
+
+  it("collapses concurrent duplicates and suppresses repeats after ambiguous delivery", async () => {
+    const t = setup();
+    const repeated = { ...validReport, description: "the controller button keeps scrolling the settings list.", diagnostics: undefined };
+    const responses = await Promise.all([submit(t, 1), submit(t, 2, repeated)]);
+    const statuses = await Promise.all(responses.map(async (response) => (await response.json()).status));
+    expect(statuses).toContain("submitted");
+    expect(statuses.some((status) => status === "duplicate" || status === "unconfirmed")).toBe(true);
+    expect(await (await submit(t, 3, repeated)).json()).toEqual({ status: "duplicate" });
+
+    github.mockRejectedValue(new Error("mock lost response"));
+    const different = { ...validReport, description: "The settings confirmation flashes twice on the console." };
+    expect(await (await submit(t, 4, different)).json()).toEqual({ status: "unconfirmed" });
+    expect(await (await submit(t, 5, different)).json()).toEqual({ status: "unconfirmed" });
+    expect(github).toHaveBeenCalledTimes(2);
+  });
+
+  it("applies a bucket and deployment cap and never forwards client-supplied destination or metadata", async () => {
+    const t = setup();
+    expect((await submit(t, 1, { ...validReport, labels: ["triage"] })).status).toBe(400);
+    expect((await submit(t, 2, { ...validReport, diagnostics: { ...validReport.diagnostics, nickname: "Private" } })).status).toBe(400);
+    expect((await submit(t, 3, { ...validReport, acknowledgePublic: false })).status).toBe(400);
+    expect(github).not.toHaveBeenCalled();
+
+    const variant = (ending: string) => ({ ...validReport, description: `The controller selection keeps scrolling in ${ending}.` });
+    expect(await (await submit(t, 4, variant("configuration"))).json()).toEqual({ status: "submitted" });
+    expect(await (await submit(t, 5, variant("settings"))).json()).toEqual({ status: "submitted" });
+    expect(await (await submit(t, 6, variant("inspect mode"))).json()).toEqual({ status: "rate_limited" });
+    expect(await (await submit(t, 7, variant("flat view"), "a1")).json()).toEqual({ status: "submitted" });
+    expect(await (await submit(t, 8, variant("the orientation picker"), "a2")).json()).toEqual({ status: "submitted" });
+    expect(await (await submit(t, 9, variant("another view"), "a3")).json()).toEqual({ status: "rate_limited" });
+    expect(github).toHaveBeenCalledTimes(4);
+  });
+});
+
+it.each([
+  "The problem happened at https://example.com/?s=PRIVATE and affected scrolling.",
+  "The invite code ABCDEF was visible near the selection.",
+  "The console screenshot contained personal-game.nds while drawing.",
+  "Please contact developer@example.com about the settings issue.",
+  "The screen froze here.\n    at boot (settings.ts:59:12)",
+])("rejects common private content in feedback prose", (description) => {
+  expect(normalizeFeedbackDescription(description)).toBeNull();
+});
+
+it("allows an ordinary issue description about a room", () => {
+  expect(normalizeFeedbackDescription("The Room A selector loses keyboard focus after entering."))
+    .toBe("The Room A selector loses keyboard focus after entering.");
+});

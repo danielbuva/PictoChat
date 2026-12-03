@@ -1,4 +1,5 @@
 import type { IncomingMessage } from "node:http";
+import { isIP } from "node:net";
 
 /**
  * Which proxy headers to believe when working out a client's IP.
@@ -47,6 +48,19 @@ export function clientIp(
     return v ? normalizeIp(v) : peer;
   }
   return peer;
+}
+
+export function networkBucket(ip: string) {
+  if (isIP(ip) === 4) return ip;
+  if (isIP(ip) !== 6) return "unknown";
+  const normalized = new URL(`http://[${ip.split("%")[0]}]`).hostname.slice(1, -1);
+  const [prefix, suffix] = normalized.split("::");
+  const groups = prefix ? prefix.split(":") : [];
+  if (suffix !== undefined) {
+    const tail = suffix ? suffix.split(":") : [];
+    groups.push(...Array<string>(8 - groups.length - tail.length).fill("0"), ...tail);
+  }
+  return groups.slice(0, 4).join(":") + "/64";
 }
 
 /** Counts open connections per IP; loopback is exempt (local dev / same-host proxy). */

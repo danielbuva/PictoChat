@@ -1,9 +1,8 @@
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import type { IncomingMessage } from "node:http";
-import { isIP } from "node:net";
 import { WebSocketServer, type WebSocket } from "ws";
 import { parseClientMsg, sanitizeNickname, validColor } from "@pictochat/shared";
-import { clientIp, type TrustProxy } from "./ip";
+import { clientIp, networkBucket, type TrustProxy } from "./ip";
 
 export const PUBLIC_WS_PATH = "/ws/public";
 const SOCKET_LIMIT = 48;
@@ -109,19 +108,6 @@ function validResponse(operation: keyof Backend, result: unknown): boolean {
         isObject(entry.drawing) && Number.isInteger(entry.drawing.w) && Number.isInteger(entry.drawing.h) &&
         typeof entry.drawing.data === "string" && entry.drawing.data.length <= 8192);
   }
-}
-
-function networkBucket(ip: string) {
-  if (isIP(ip) === 4) return ip;
-  if (isIP(ip) !== 6) return "unknown";
-  const normalized = new URL(`http://[${ip.split("%")[0]}]`).hostname.slice(1, -1);
-  const [prefix, suffix] = normalized.split("::");
-  const groups = prefix ? prefix.split(":") : [];
-  if (suffix !== undefined) {
-    const tail = suffix ? suffix.split(":") : [];
-    groups.push(...Array<string>(8 - groups.length - tail.length).fill("0"), ...tail);
-  }
-  return groups.slice(0, 4).join(":") + "/64";
 }
 
 function parseHello(input: string): Hello | null {

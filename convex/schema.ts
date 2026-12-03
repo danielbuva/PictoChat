@@ -3,6 +3,14 @@ import { v } from "convex/values";
 import { caseStatus, drawing, reason, room } from "./model/policy";
 
 export default defineSchema({
+  feedbackReceipts: defineTable({
+    requestId: v.string(),
+    fingerprint: v.string(),
+    state: v.union(v.literal("pending"), v.literal("submitted")),
+    expiresAt: v.number(),
+  })
+    .index("by_requestId_and_expiresAt", ["requestId", "expiresAt"])
+    .index("by_fingerprint_and_expiresAt", ["fingerprint", "expiresAt"]),
   publicConfig: defineTable({ key: v.literal("public"), enabled: v.boolean(), revision: v.optional(v.number()) })
     .index("by_key", ["key"]),
   guests: defineTable({

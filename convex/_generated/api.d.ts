@@ -9,6 +9,8 @@
  */
 
 import type * as crons from "../crons.js";
+import type * as feedback from "../feedback.js";
+import type * as feedbackReceipts from "../feedbackReceipts.js";
 import type * as http from "../http.js";
 import type * as model_guests from "../model/guests.js";
 import type * as model_limits from "../model/limits.js";
@@ -27,6 +29,8 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   crons: typeof crons;
+  feedback: typeof feedback;
+  feedbackReceipts: typeof feedbackReceipts;
   http: typeof http;
   "model/guests": typeof model_guests;
   "model/limits": typeof model_limits;

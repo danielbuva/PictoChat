@@ -10,6 +10,7 @@ import { IpLimiter, clientIp, parseTrustProxy } from "./ip";
 import { staticSecurityHeaders } from "./securityHeaders";
 import { parseOriginAllowlist, websocketOriginAllowed } from "./origin";
 import { configurePublicRelay, PUBLIC_WS_PATH } from "./publicRelay";
+import { feedbackHandler, FEEDBACK_PREPARE, FEEDBACK_SUBMIT } from "./feedback";
 
 const env = process.env;
 const int = (v: string | undefined, d: number) => (v && Number.isFinite(Number(v)) ? Number(v) : d);
@@ -84,6 +85,7 @@ const hub = new Hub({
 });
 const publicRelay = configurePublicRelay(env, TRUST_PROXY);
 
+const handleFeedback = feedbackHandler(env, TRUST_PROXY, ALLOWED_ORIGINS);
 const http = createServer(async (req, res) => {
   try {
     const url = new URL(req.url ?? "/", "http://x");
@@ -102,6 +104,13 @@ const http = createServer(async (req, res) => {
         "content-type": "application/json",
         "cache-control": "no-store",
       }).end(JSON.stringify(discovery ?? { rooms: [] }));
+      return;
+    }
+    if (url.pathname === FEEDBACK_PREPARE || url.pathname === FEEDBACK_SUBMIT) {
+      void handleFeedback(req, res, url.pathname).catch(() => {
+        if (!res.headersSent) res.writeHead(503);
+        res.end();
+      });
       return;
     }
     if (req.method !== "GET" && req.method !== "HEAD") {
