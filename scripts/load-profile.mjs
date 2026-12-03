@@ -1,6 +1,6 @@
 // Profiles model load: CPU self-time by function while switching to each console model.
 // node scripts/load-profile.mjs [baseUrl] [--gpu] [--each] [--inclusive] [--twice] [--all]
-// Add --benchmark for production load, model switches, and frame metrics without CPU sampling.
+// Add --benchmark for load and rendering metrics, or --perceived for the CPU/network matrix.
 import { chromium } from "@playwright/test";
 const args = process.argv.slice(2);
 const base = args.find((arg) => !arg.startsWith("--")) ?? "http://localhost:5173";
@@ -9,18 +9,25 @@ const browser = await chromium.launch({ args: gpu
   ? ["--enable-gpu", ...(process.platform === "darwin" ? ["--use-gl=angle", "--use-angle=metal"] : [])]
   : ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 try {
-  const page = await browser.newPage({ viewport: { width: 1100, height: 760 } });
-  page.on("pageerror", (e) => console.error("pageerror:", e.message));
-  await page.addInitScript(() => {
-    if (sessionStorage.getItem("seeded")) return;
-    sessionStorage.setItem("seeded", "1");
-    localStorage.setItem("pictochat:v1", JSON.stringify({ state: { profile: { nickname: "Tester", color: 4, message: "", birthMonth: 1, birthDay: 1, configured: true }, view: "3d" }, version: 4 }));
-  });
-  if (args.includes("--benchmark")) {
-    const { benchmarkScene } = await import("./scene-benchmark.mjs");
-    console.log(JSON.stringify(await benchmarkScene(page, base, () => renderBackend(browser, page, gpu)), null, 2));
+  if (args.includes("--perceived")) {
+    const { benchmarkPerceived } = await import("./scene-benchmark.mjs");
+    const repeats = Number(args.find((arg) => arg.startsWith("--repeats="))?.split("=")[1] ?? 3);
+    if (!Number.isSafeInteger(repeats) || repeats < 1) throw new Error("Expected a positive --repeats count");
+    await benchmarkPerceived(browser, base, (page) => renderBackend(browser, page, gpu), repeats);
   } else {
-    await profileScene(browser, page, base, gpu);
+    const page = await browser.newPage({ viewport: { width: 1100, height: 760 } });
+    page.on("pageerror", (e) => console.error("pageerror:", e.message));
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem("seeded")) return;
+      sessionStorage.setItem("seeded", "1");
+      localStorage.setItem("pictochat:v1", JSON.stringify({ state: { profile: { nickname: "Tester", color: 4, message: "", birthMonth: 1, birthDay: 1, configured: true }, view: "3d" }, version: 4 }));
+    });
+    if (args.includes("--benchmark")) {
+      const { benchmarkScene } = await import("./scene-benchmark.mjs");
+      console.log(JSON.stringify(await benchmarkScene(page, base, () => renderBackend(browser, page, gpu)), null, 2));
+    } else {
+      await profileScene(browser, page, base, gpu);
+    }
   }
 } finally {
   await browser.close();

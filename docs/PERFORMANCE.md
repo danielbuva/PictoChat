@@ -88,3 +88,23 @@ The touch bridge presents after applying the coalesced samples in each pointer b
 
 1. Benchmark a lower render DPR and cheaper shadows for software rendering. Profile screen uploads while drawing and test updating only the screen whose pixels changed.
 2. Compare RLE with a packed 4-bit palette representation for high-entropy drawings. The two-colour checkerboard exercises short runs, which inflate both the RLE and Base64 sizes.
+
+## 3D perceived loading baseline
+
+Measure the production build with `VITE_SCENE_HOOK=1` and `node scripts/load-profile.mjs <local-url> --gpu --perceived`. Each condition uses three independent profiles. The returning case primes the DS Lite, waits for its IndexedDB geometry, and navigates from a new tab in the same browser context. Both cases then switch to the original DS for the first time.
+
+These are desktop simulations on an Apple M2 Pro MacBook Pro using Chromium 159, ANGLE Metal, a 1100 × 760 CSS viewport at DPR 1, and CDP CPU and network throttling with 30 ms RTT. Each cell gives median milliseconds as FCP / first console / final model / first switch response. FCP uses the browser paint entry. A poster uses Element Timing, and the live canvas uses the animation frame boundary after the corresponding scene render. Switch latency starts at the model picker's `change` event and measures the first frame that shows the selected model.
+
+| CPU | Mbps | Fresh at `d877f2a` | Returning at `d877f2a` |
+| ---: | ---: | ---: | ---: |
+| 1× | 300 | 132 / 704 / 704 / 254 | 112 / 325 / 325 / 270 |
+| 1× | 25 | 164 / 972 / 972 / 721 | 104 / 323 / 323 / 721 |
+| 1× | 10 | 216 / 1211 / 1211 / 1487 | 112 / 325 / 325 / 1487 |
+| 4× | 300 | 204 / 1062 / 1062 / 550 | 188 / 725 / 725 / 550 |
+| 4× | 25 | 232 / 1557 / 1557 / 1016 | 192 / 730 / 730 / 1000 |
+| 4× | 10 | 288 / 2229 / 2229 / 1761 | 188 / 748 / 748 / 1784 |
+| 6× | 300 | 272 / 1297 / 1297 / 771 | 360 / 1412 / 1412 / 785 |
+| 6× | 25 | 300 / 1850 / 1850 / 1215 | 264 / 1410 / 1410 / 1268 |
+| 6× | 10 | 352 / 2932 / 2932 / 1987 | 264 / 1013 / 1013 / 2000 |
+
+Two independent HEAD runs of `model-views.mjs` with a frozen clock and shared camera file yielded 72 pixel-identical views across the four models. The HEAD scene fingerprint SHA-256 is `68d0eed25d4776a238b127a7c55b4d77bbb33eec8e89a42ab70baefab7299e2e` in Chromium with SwiftShader.

@@ -2,6 +2,115 @@
 const switches = ["phat", "dsi", "dsixl", "lite"];
 const timeout = 120_000;
 
+/** Measure one first navigation and one return with the same profile, per sample. */
+export async function benchmarkPerceived(browser, base, renderBackend, repeats) {
+  for (const cpu of [1, 4, 6]) for (const mbps of [300, 25, 10]) for (let run = 1; run <= repeats; run++) {
+    for (const profile of ["fresh", "returning"]) {
+      const context = await browser.newContext({ viewport: { width: 1100, height: 760 }, deviceScaleFactor: 1 });
+      try {
+        await context.addInitScript(observePerceivedPaints);
+        if (profile === "returning") {
+          const prime = await context.newPage();
+          await openConsole(prime, base);
+          await waitForSavedModels(prime, ["lite"]);
+          await prime.close();
+        }
+        const page = await context.newPage();
+        const cdp = await context.newCDPSession(page);
+        await cdp.send("Emulation.setCPUThrottlingRate", { rate: cpu });
+        await cdp.send("Network.enable");
+        await cdp.send("Network.emulateNetworkConditions", {
+          offline: false, latency: 30, downloadThroughput: mbps * 125_000, uploadThroughput: 5_000_000,
+        });
+        await openConsole(page, base);
+        const backend = await renderBackend(page);
+        await page.getByLabel("Console model").selectOption("phat");
+        await page.waitForFunction(() => window.__perceived.switchFinal > 0, null, { timeout });
+        const metrics = await page.evaluate(() => {
+          const marks = window.__perceived;
+          const duration = (name) => Math.round(name);
+          const longTasks = (start, end) => duration(marks.tasks.reduce((total, task) =>
+            total + Math.max(0, Math.min(end, task.startTime + task.duration) - Math.max(start, task.startTime)), 0));
+          const fcp = performance.getEntriesByName("first-contentful-paint")[0];
+          if (!fcp) throw new Error("No first-contentful-paint entry");
+          const poster = marks.poster && marks.poster < marks.firstLive;
+          return {
+            firstContentfulPaintMs: duration(fcp.startTime),
+            firstConsoleMs: duration(poster ? marks.poster : marks.firstLive),
+            firstConsole: poster ? marks.posterSource : marks.firstQuality,
+            finalModelMs: duration(marks.firstFinal),
+            startupLongTaskMs: longTasks(0, marks.firstFinal),
+            switchFirstVisualMs: duration(marks.switchVisual - marks.switchStart),
+            switchFinalModelMs: duration(marks.switchFinal - marks.switchStart),
+            switchLongTaskMs: longTasks(marks.switchStart, marks.switchFinal),
+          };
+        });
+        console.log(JSON.stringify({ profile, cpu, mbps, rttMs: 30, run, backend, ...metrics }));
+      } finally {
+        await context.close();
+      }
+    }
+  }
+}
+
+async function openConsole(page, base) {
+  const response = await page.goto(new URL("?s=PERF", base).href, { waitUntil: "commit" });
+  if (!response?.ok()) throw new Error(`Scene navigation returned ${response?.status()}`);
+  await page.waitForFunction(() => window.__perceived.firstFinal > 0, null, { timeout });
+}
+
+function observePerceivedPaints() {
+  const marks = window.__perceived = { tasks: [] };
+  new PerformanceObserver((list) => marks.tasks.push(...list.getEntries())).observe({ type: "longtask", buffered: true });
+  if (PerformanceObserver.supportedEntryTypes.includes("element")) {
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) if (entry.identifier === "console-poster" && entry.renderTime) {
+        if (!marks.poster) {
+          marks.poster = entry.renderTime;
+          marks.posterSource = entry.element?.getAttribute("src")?.startsWith("blob:") ? "saved-poster" : "stock-poster";
+        }
+      }
+    }).observe({ type: "element", buffered: true });
+  }
+  document.addEventListener("change", (event) => {
+    if (event.target.getAttribute?.("aria-label") === "Console model") {
+      marks.switchStart = performance.now();
+      marks.oldLid = scene?.model?.getObjectByName("Console lid");
+    }
+  }, { capture: true });
+  const wrapped = new WeakSet();
+  let scene;
+  Object.defineProperty(window, "__scene", {
+    get: () => scene,
+    set(value) {
+      scene = value;
+      if (wrapped.has(value.gl)) return;
+      wrapped.add(value.gl);
+      const render = value.gl.render;
+      value.gl.render = function (root, ...args) {
+        render.call(this, root, ...args);
+        if (root !== scene.scene) return;
+        const lid = scene.model?.getObjectByName("Console lid");
+        if (!lid) return;
+        const quality = scene.quality ?? "final";
+        // Rendering returns before presentation. Use the following frame boundary
+        // consistently for both baseline and candidate, without a readback stall.
+        requestAnimationFrame((now) => {
+          if (!marks.firstLive) {
+            marks.firstLive = now;
+            marks.firstQuality = quality;
+          }
+          if (quality === "final") marks.firstFinal ??= now;
+          if (marks.switchStart && lid !== marks.oldLid) {
+            marks.switchVisual ??= now;
+            if (quality === "final") marks.switchFinal ??= now;
+          }
+        });
+      };
+    },
+  });
+}
+
 export async function benchmarkScene(page, base, renderBackend) {
   await page.addInitScript(() => {
     window.__sceneLongTasks = [];
@@ -65,7 +174,7 @@ async function switchModels(page) {
   return results;
 }
 
-async function waitForSavedModels(page) {
+async function waitForSavedModels(page, models = switches) {
   await page.waitForFunction(async (models) => {
     if (!(await indexedDB.databases()).some(({ name }) => name === "pictochat-shapes")) return false;
     const db = await new Promise((resolve, reject) => {
@@ -83,7 +192,7 @@ async function waitForSavedModels(page) {
     } finally {
       db.close();
     }
-  }, switches, { polling: 250, timeout: 20_000 });
+  }, models, { polling: 250, timeout: 20_000 });
 }
 
 async function frameSample(page, draw) {
