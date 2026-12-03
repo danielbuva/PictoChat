@@ -1,5 +1,5 @@
-import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import { Group, type Material, type Mesh, type Object3D } from "three";
 import { system } from "../os/System";
 import type { ConsoleModel } from "../store/profile";
@@ -25,36 +25,45 @@ function compilationScene(root: Object3D) {
 }
 
 export function useSceneRenderer(model: ConsoleModel, preview: boolean, group: RefObject<Group | null>, frame: ConsoleFrameLoop, onFirstDraw: (canvas: HTMLCanvasElement) => void) {
-  const drawnModel = useRef<string | undefined>(undefined);
+  const drawnModel = useRef<ConsoleModel | undefined>(undefined);
   const drawnPreview = useRef(false);
   const firstFinal = useRef(false);
-  const compiling = useRef(new Map<string, { ready: boolean; dispose?: () => void }>());
-  const mounted = useRef(true);
+  const gl = useThree((state) => state.gl);
+  const warmed = useRef(new Set<ConsoleModel>());
+  const drawnFinalBodies = useRef(new WeakSet<Object3D>());
+  const compiling = useRef<{ root: Object3D; ready: boolean; dispose(): void }>(null);
   const changes = useMemo(trackSceneChanges, []);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      for (const [key, entry] of compiling.current) {
-        if (entry.ready) {
-          entry.dispose?.();
-          compiling.current.delete(key);
-        }
-      }
+  const discardWarmup = () => {
+    // In-flight compilation keeps its clones alive until its own promise settles.
+    if (compiling.current?.ready) compiling.current.dispose();
+    compiling.current = null;
+  };
+  useLayoutEffect(() => {
+    const lost = () => {
+      discardWarmup();
+      warmed.current.clear();
+      drawnFinalBodies.current = new WeakSet();
+      drawnModel.current = undefined;
     };
-  }, []);
+    const canvas = gl.domElement;
+    canvas.addEventListener("webglcontextlost", lost);
+    return () => {
+      canvas.removeEventListener("webglcontextlost", lost);
+      discardWarmup();
+    };
+  }, [gl]);
 
-  useFrame(({ gl, camera, scene }) => {
-    let entry = compiling.current.get(model);
-    const root = group.current?.children[0];
-    if (!root) return;
-    if (!entry) {
+  useFrame(({ camera, scene }) => {
+    const root = group.current;
+    if (!root || gl.getContext().isContextLost()) return;
+    if (compiling.current && compiling.current.root !== root) discardWarmup();
+    if (!warmed.current.has(model) && !compiling.current) {
       const warmup = compilationScene(root);
-      const pending = { ready: false, dispose: warmup.dispose };
-      compiling.current.set(model, pending);
+      const pending = { root, ready: false, dispose: warmup.dispose };
+      compiling.current = pending;
       const finish = () => {
         pending.ready = true;
-        if (mounted.current) frame.invalidate();
+        if (compiling.current === pending) frame.invalidate();
         else pending.dispose();
       };
       // The scene supplies the real lights and reflection environment to the detached model.
@@ -63,9 +72,8 @@ export function useSceneRenderer(model: ConsoleModel, preview: boolean, group: R
       } catch {
         finish();
       }
-      entry = pending;
     }
-    if (!entry.ready) return;
+    if (compiling.current && !compiling.current.ready) return;
     const moving = changes(gl, scene, camera);
     frame.moving = moving;
     if (!frame.dirty && !moving && system.activeAppId !== "game") return;
@@ -76,11 +84,17 @@ export function useSceneRenderer(model: ConsoleModel, preview: boolean, group: R
     drawnModel.current = model;
     drawnPreview.current = preview;
     if (firstDraw || (!preview && !firstFinal.current)) onFirstDraw(gl.domElement);
-    if (!preview) firstFinal.current = true;
+    if (!preview) {
+      firstFinal.current = true;
+      drawnFinalBodies.current.add(root);
+    }
     // The renderer now has live owners for the compiled programs.
-    entry.dispose?.();
-    entry.dispose = undefined;
+    if (compiling.current) {
+      warmed.current.add(model);
+      discardWarmup();
+    }
   }, 1);
 
-  return { drawnModel, drawnPreview, ready: () => compiling.current.get(model)?.ready === true };
+  return { drawnModel, drawnPreview, drawnFinalBodies, ready: () => warmed.current.has(model) ||
+    (!!group.current && compiling.current?.root === group.current && compiling.current.ready) };
 }

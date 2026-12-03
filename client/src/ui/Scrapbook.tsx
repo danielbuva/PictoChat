@@ -1,0 +1,41 @@
+import { useRef, useState } from "react";
+import { PictoChatApp, type ScrapbookSelection } from "../apps/pictochat/PictoChatApp";
+import { system } from "../os/System";
+
+interface OpenScrapbook {
+  Panel: typeof import("./ScrapbookPanel").ScrapbookPanel;
+  selection: ScrapbookSelection;
+}
+
+export function Scrapbook() {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState<OpenScrapbook>();
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const show = async () => {
+    setLoading(true);
+    setFailed(false);
+    const app = system.activeApp;
+    // Freeze the choices at the time the scrapbook opens, even if the chat
+    // transcript advances while the dialog is in front of the console.
+    const selection = system.awake && app instanceof PictoChatApp ? app.scrapbookSelection() : {};
+    try {
+      const { ScrapbookPanel: Panel } = await import("./ScrapbookPanel");
+      setOpen({ Panel, selection });
+    } catch {
+      setFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="scrapbook" onKeyDown={(event) => event.stopPropagation()}>
+      <button ref={trigger} className="scrapbook-chip" type="button" disabled={loading} aria-haspopup="dialog"
+        onClick={() => void show()}>{loading ? "Opening…" : "Scrapbook"}</button>
+      {failed && <p className="scrapbook-load-error" role="alert">Couldn’t open the scrapbook. Reload and try again.</p>}
+      {open && <open.Panel selection={open.selection} onClose={() => { setOpen(undefined); trigger.current?.focus(); }} />}
+    </div>
+  );
+}

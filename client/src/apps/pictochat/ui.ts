@@ -172,7 +172,7 @@ export function nameTagWidth(nickname: string) {
  * a frame in their colour and their name tag over the ink in the top-left.
  * Outer size is (bmp.w + 2) × (bmp.h + 2).
  */
-export function drawMessage(c: CanvasRenderingContext2D, x: number, y: number, from: Member, bmp: InkBitmap, ink = inkCanvas(bmp)) {
+export function drawMessage(c: CanvasRenderingContext2D, x: number, y: number, from: Pick<Member, "nickname" | "color">, bmp: InkBitmap, ink = inkCanvas(bmp)) {
   const col = FAVORITE_COLORS[from.color];
   const w = bmp.w + 2;
   const h = bmp.h + 2;

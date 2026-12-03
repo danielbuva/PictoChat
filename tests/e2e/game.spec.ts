@@ -97,6 +97,30 @@ async function storedSaveCounter(page: Page): Promise<number | null> {
 test.describe("native games", () => {
   test.skip(({ baseURL }) => !baseURL, "needs the app server");
 
+  test("a played game starts again offline after a full reload", async ({ context, page }) => {
+    await boot(page);
+    await importAndInsert(page);
+    await launchFromMenu(page);
+    await pressA(page, 1);
+    await expect.poll(() => storedSaveCounter(page)).toBe(1);
+    await expect.poll(() => page.evaluate(async () => {
+      const name = (await caches.keys()).find((key) => key.startsWith("pictochat:offline:"));
+      if (!name) return false;
+      const paths = (await (await caches.open(name)).keys()).map((request) => new URL(request.url).pathname);
+      return paths.some((path) => /\/cores\/melonds\/melonds(?:-simd)?\.wasm$/.test(path))
+        && paths.some((path) => /\/cores\/melonds\/melonds(?:-simd)?\.mjs$/.test(path))
+        && paths.some((path) => /\/audio\.worklet-[\w-]+\.js$/.test(path));
+    })).toBe(true);
+
+    await context.setOffline(true);
+    await boot(page);
+    await expect.poll(() => page.evaluate(() => (window as any).__pictochat.system.cartridge?.label)).toBe(LABEL);
+    await launchFromMenu(page);
+    await expect.poll(async () => (await cells(page)).saveCounter).toBe(1);
+    await pressA(page, 1);
+    await expect.poll(() => storedSaveCounter(page)).toBe(2);
+  });
+
   test("import → insert → launch → play on the console screens → save survives refresh", async ({ page }) => {
     const outbound: string[] = [];
     page.on("request", (r) => outbound.push(`${r.method()} ${new URL(r.url()).pathname} ${r.postData() ?? ""}`));

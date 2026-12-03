@@ -1,4 +1,5 @@
-import { useFrame, type ThreeEvent } from "@react-three/fiber";
+import { useModelFrame } from "./modelActivity";
+import { type ThreeEvent } from "@react-three/fiber";
 import { useRef } from "react";
 import * as THREE from "three";
 import { barrelGeometry, batchMaterialGroups, buttonGeometry, conformToFace, luminance, mergeRigidGeometry, profiledSlab, surfaceNoise, type FaceHeight } from "../geometry";
@@ -440,7 +441,7 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
     const { bottomSeat } = geo;
     const deck = useGeometryPart(deckPart);
 
-    useFrame(() => {
+    useModelFrame(() => {
       if (lid.current) lid.current.rotation.x = -maxAngle * Math.min(p.lid.current, 1);
     });
 

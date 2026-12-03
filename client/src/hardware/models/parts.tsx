@@ -1,5 +1,6 @@
-import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { ModelActive, useModelFrame } from "./modelActivity";
+import { useThree, type ThreeEvent } from "@react-three/fiber";
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Button } from "../../os/types";
 import { SCREEN_W, SCREEN_H } from "../dims";
@@ -12,10 +13,11 @@ export const NO_RAYCAST = () => null;
 
 /** Keep drags and button holds tracking off-canvas, and release them on model swap. */
 export function usePointerTracking() {
+  const shown = useContext(ModelActive);
   const active = useRef(new Map<number, () => void>());
   useLayoutEffect(() => () => {
     for (const cancel of active.current.values()) cancel();
-  }, []);
+  }, [shown]);
 
   return (pointerId: number, move: (e: PointerEvent) => void, end: (e?: PointerEvent) => void) => {
     active.current.get(pointerId)?.();
@@ -119,7 +121,7 @@ export function ScreenMesh({ texture, backlight, meshRef, width, height, angleLo
   const view = useMemo(() => new THREE.Vector3(), []);
   const normal = useMemo(() => new THREE.Vector3(), []);
   useEffect(() => () => mat.dispose(), [mat]);
-  useFrame(({ camera }) => {
+  useModelFrame(({ camera }) => {
     // Unlit LCD: a dark grey-green panel, brought up by the backlight.
     let b = backlight.current;
     const mesh = ref.current;
@@ -218,7 +220,7 @@ export function FaceButton({
 }) {
   const ref = useRef<THREE.Mesh>(null);
   const off = useRef(0);
-  useFrame((_, dt) => {
+  useModelFrame((_, dt) => {
     // Fast, eased travel down; slightly softer spring back.
     off.current = approach(off.current, held ? 1 : 0, held ? 45 : 28, Math.min(dt, 0.05));
     if (ref.current) ref.current.position.y = position[1] - off.current * travel;
@@ -261,7 +263,7 @@ export function DPad({
   const followPointer = usePointerTracking();
   const plane = useMemo(() => new THREE.Plane(), []);
 
-  useFrame((_, rawDt) => {
+  useModelFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
     const t = 0.085; // rocker tilt (rad) toward the pressed arm
     const tx = (held.has("DOWN") ? t : 0) - (held.has("UP") ? t : 0);
@@ -350,7 +352,7 @@ export function ShoulderButton({
   const mesh = useRef<THREE.Mesh>(null);
   const off = useRef(0);
   const [x, y, z] = position;
-  useFrame((_, dt) => {
+  useModelFrame((_, dt) => {
     off.current = approach(off.current, held ? 1 : 0, held ? 45 : 28, Math.min(dt, 0.05));
     // Shoulder buttons slide straight into the shell, parallel to the table when the console lies flat.
     if (mesh.current) mesh.current.position.z = z + off.current * travel;

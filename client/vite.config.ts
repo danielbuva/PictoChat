@@ -9,6 +9,7 @@ import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 import { REVISION } from "three";
 import { GEOMETRY_SERIALIZER_VERSION } from "./src/hardware/models/geometryAsset.ts";
+import { buildOfflineWorker } from "./build/offlineApp.ts";
 // Plain ESM helper shared with CI (scripts/check-dist.mjs).
 import { checkDist } from "../scripts/check-dist.mjs";
 
@@ -117,6 +118,7 @@ function bakeConsoleGeometry(): Plugin {
         }));
         const script = savedConsolePreloads(base, [...common], manifests);
         html.source = html.source.replace(/<script\b[^>]*type="module"/, (entry) => `${script}\n    ${entry}`);
+        this.emitFile({ type: "asset", fileName: "service-worker.js", source: buildOfflineWorker(here, bundle, [...common], manifests) });
       },
     },
   };

@@ -31,6 +31,7 @@ const MIME: Record<string, string> = {
   ".css": "text/css",
   ".json": "application/json",
   ".png": "image/png",
+  ".webp": "image/webp",
   ".svg": "image/svg+xml",
   ".ico": "image/x-icon",
   ".woff2": "font/woff2",
@@ -103,6 +104,11 @@ const http = createServer((req, res) => {
     }
     let file = join(STATIC_DIR, path);
     if (path.includes("\0") || !(file + sep).startsWith(STATIC_DIR + sep) || !existsSync(file) || statSync(file).isDirectory()) {
+      // During a release change, old hashed URLs must never get the new document.
+      if (/^\/(?:assets|console-posters|cores|icons)\/|^\/(?:service-worker\.js|app\.webmanifest)$/.test(path)) {
+        res.writeHead(404, { "cache-control": "no-store" }).end("asset not found");
+        return;
+      }
       file = join(STATIC_DIR, "index.html");
     }
     if (!existsSync(file)) {

@@ -129,6 +129,35 @@ fly launch --no-deploy --copy-config && fly deploy && fly scale count 1
 | `MAX_CONNECTIONS` | 5000 | Global socket cap |
 | `MAX_SESSIONS` / `MAX_SEATS` | 2000 / 4000 | Global hub caps (`busy` error + close 1013 when reached) |
 | `ALLOWED_ORIGINS` | (any) | Comma-separated page origins allowed to open `/ws` |
+| `WS_CONNECT_URL` | same page host | Include the origin of this WebSocket URL in the browser's CSP. Set it when building the client with `VITE_WS_URL` pointing to a separate relay. |
+
+### Offline builds and security headers
+
+The production build emits a same-origin service worker at `/service-worker.js`
+and a web app manifest. Installation needs HTTPS or a browser-trusted loopback
+origin. The app registers the worker once the flat view or final 3D console is
+ready. The worker installs the document, hashed shell assets, manifest and
+icons as one release. It warms the displayed model's final geometry and scene
+dependencies after rendering, and the selected melonDS build after launching
+a game. Flat view warms neither feature. Game files, saves, chat traffic and
+invite query strings do not enter Cache Storage. Internet chat needs a live relay.
+
+The worker serves the document from its own release cache. Its shell and mutable
+public assets are checked against build-time integrity hashes. The next release
+waits while tabs use the previous worker. The page shows an update notice with
+instructions to close each PictoChat tab or installed app window and reopen it.
+Activation drops the previous release's Cache Storage. Include the full client
+build in every deploy and rollback. Keep previous hashed assets available during
+rollouts where the host supports it, so old open tabs can still open newly needed
+features. The worker and HTML revalidate, while hashed assets remain immutable.
+
+The Node server derives its Content Security Policy's preload hash at startup
+from the exact built `index.html` and narrows WebSocket connections to the page
+host and any configured relay. The policy permits WebAssembly compilation and
+uses an external same-origin AudioWorklet script. Keep these headers on the
+document when moving static hosting to a different service, including the CSP
+hash for that build, the no-sniff and anti-framing headers, and the same-origin
+referrer policy.
 
 ### Cost
 

@@ -19,6 +19,7 @@ vi.mock("react", async (original) => ({
   ...await original<typeof import("react")>(),
   useReducer: () => [0, () => {}],
   useEffect: (effect: () => void) => effects.push(effect),
+  useSyncExternalStore: (_subscribe: unknown, getSnapshot: () => unknown) => getSnapshot(),
   useState: (initial: unknown) => {
     const i = index++;
     if (!(i in states)) states[i] = typeof initial === "function" ? initial() : initial;
