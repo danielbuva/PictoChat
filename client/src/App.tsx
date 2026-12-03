@@ -9,7 +9,7 @@ import { People } from "./ui/People";
 import { Games, type InsertRequest } from "./ui/Games";
 import { useLibrary } from "./library/useLibrary";
 import type { CartridgeControls } from "./hardware/cartridge/CartridgeShelf";
-import { loadedModel, loadModel } from "./hardware/loadModel";
+import { loadedModel, loadModel, type AvailableModel } from "./hardware/loadModel";
 import { readStartupPoster, saveStartupPoster, startupPosterSpec } from "./hardware/startupPoster";
 import type { Hardware } from "./store/profile";
 
@@ -20,26 +20,27 @@ async function prepareScene() {
     import("./hardware/Stage"),
     import("three"),
   ]);
-  const [[{ Canvas }, { FOV, Stage }, three], definition] = await Promise.all([
-    imports, loadModel(hardware.model, imports),
+  const [[{ Canvas }, { FOV, Stage }, three]] = await Promise.all([
+    imports, loadModel(hardware.model, imports).first,
   ]);
   type Textures = Pick<ComponentProps<typeof Stage>, "topTexture" | "bottomTexture">;
-  type SceneProps = Omit<ComponentProps<typeof Stage>, keyof Textures | "model" | "hardware">;
+  type SceneProps = Omit<ComponentProps<typeof Stage>, keyof Textures | "model" | "hardware" | "preview">;
 
   function TexturedStage(props: SceneProps) {
     const requested = useStore((s) => s.hardware);
-    const last = useRef({ hardware, definition });
+    const last = useRef<AvailableModel & { hardware: Hardware }>(null);
     const next = loadedModel(requested.model);
-    const displayed = next ? { hardware: requested, definition: next } : last.current;
+    const displayed = next ? { hardware: requested, ...next } : last.current;
     const [, update] = useState(0);
     const [failure, setFailure] = useState<{ model: typeof hardware.model; error: Error }>();
-    useLayoutEffect(() => { last.current = displayed; }, [displayed.hardware, displayed.definition]);
+    useLayoutEffect(() => { last.current = displayed; });
     useEffect(() => {
-      if (next) return;
+      if (next && !next.preview) return;
       let cancelled = false;
-      void loadModel(requested.model).then(() => {
-        if (!cancelled) update((value) => value + 1);
-      }, (error: unknown) => {
+      const task = loadModel(requested.model);
+      const refresh = () => { if (!cancelled) update((value) => value + 1); };
+      void task.first.then(refresh, () => {});
+      void task.final.then(refresh, (error: unknown) => {
         if (!cancelled && useStore.getState().hardware.model === requested.model) {
           setFailure({ model: requested.model, error: error instanceof Error ? error : new Error(String(error)) });
         }
@@ -57,7 +58,7 @@ async function prepareScene() {
       };
     }, []);
     if (failure && failure.model === requested.model) throw failure.error;
-    return textures ? <Stage {...props} {...textures} hardware={displayed.hardware} model={displayed.definition} /> : null;
+    return textures && displayed ? <Stage {...props} {...textures} hardware={displayed.hardware} model={displayed.definition} preview={displayed.preview} /> : null;
   }
 
   return {
@@ -133,11 +134,12 @@ function StartupScene({ canRender, ...props }: Omit<ComponentProps<typeof Scene>
     const timer = setTimeout(() => setKeepPoster(false), 150);
     return () => clearTimeout(timer);
   }, [live]);
-  function onFirstDraw(canvas: HTMLCanvasElement, shown: Hardware) {
-    if (liveRef.current) return;
-    liveRef.current = true;
-    setLive(true);
-    if (!canShowPoster || system.power !== "off" || system.cartridge || shown !== hardware || mode !== "play") return;
+  function onFirstDraw(canvas: HTMLCanvasElement, shown: Hardware, preview: boolean) {
+    if (!liveRef.current) {
+      liveRef.current = true;
+      setLive(true);
+    }
+    if (preview || !canShowPoster || system.power !== "off" || system.cartridge || shown !== hardware || mode !== "play") return;
     const current = startupPosterSpec(hardware, orientation, theme, lidOpen, mode);
     if (canvas.width === Math.floor(current.width * current.dpr) && canvas.height === Math.floor(current.height * current.dpr)) {
       saveStartupPoster(canvas, current.key);

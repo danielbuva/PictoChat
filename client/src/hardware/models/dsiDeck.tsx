@@ -134,9 +134,9 @@ export const DSI_SKIRT_TRAVEL = 0.022;
 export const DSI_SKIRT_ANGLE = Math.PI / 6;
 
 // The outboard end rolls farther along the pin than it does toward the pin.
-export function dsiEndKnuckle(radius: number, length: number, rings: THREE.Vector2[] = []) {
+export function dsiEndKnuckle(radius: number, length: number, rings: THREE.Vector2[] = [], preview = false) {
   const skirtRings = [0.28, 0.31, 0.34].map(x => new THREE.Vector2(radius, x - length / 2));
-  const geometry = barrelGeometry(radius, length, 0.086, 0.008, [...skirtRings, ...rings], 144, 16, 0.080);
+  const geometry = barrelGeometry(radius, length, 0.086, 0.008, [...skirtRings, ...rings], preview ? 80 : 144, preview ? 8 : 16, 0.080);
   // The circular crown continues into a rounded skirt at the exposed end.
   // Fade it into the cylindrical bearing before reaching the indicator windows.
   const { position, normal } = geometry.attributes;
@@ -160,11 +160,11 @@ export function dsiEndKnuckle(radius: number, length: number, rings: THREE.Vecto
 
 // Retain the knuckle's rolled ends. Add axial samples around each LED so its
 // rounded pocket can be cut into the barrel while leaving the back cylindrical.
-export function dsiIndicatorKnuckle(radius: number, length: number, centreX: number) {
+export function dsiIndicatorKnuckle(radius: number, length: number, centreX: number, preview = false) {
   const centres = [0, 1, 2].map(i => DSI_LED.firstX - centreX + i * DSI_LED.spacing);
   const rings = centres.flatMap(x => Array.from({ length: 19 }, (_, i) =>
     new THREE.Vector2(radius, x + (i - 9) * 0.009)));
-  const geometry = dsiEndKnuckle(radius, length, rings);
+  const geometry = dsiEndKnuckle(radius, length, rings, preview);
   const { position, normal } = geometry.attributes;
   const relief = (x: number, z: number) => {
     const dx = Math.min(...centres.map(cx => Math.abs(x - cx)));
@@ -489,10 +489,10 @@ export function dsiCameraBarrel(radius: number, length: number, angle = Math.PI 
   return barrel.rotateX(angle);
 }
 
-export function dsiInnerBarrel(radius: number, length: number) {
+export function dsiInnerBarrel(radius: number, length: number, preview = false) {
   const samples = Array.from({ length: 87 }, (_, i) => new THREE.Vector2(radius, (i - 43) * 0.0075));
   for (let i = -12; i <= 12; i++) samples.push(new THREE.Vector2(radius, DSI_MIC_X + i * 0.007));
-  const barrel = barrelGeometry(radius, length, 0.006, 0.006, samples, 384).rotateX(-DSI_CAMERA_ANGLE);
+  const barrel = barrelGeometry(radius, length, 0.006, 0.006, samples, preview ? 144 : 384).rotateX(-DSI_CAMERA_ANGLE);
   cutBarrelSocket(barrel, 0, DSI_CAMERA.lip, DSI_CAMERA.rim, DSI_CAMERA.depth, dsiLensFloor(radius), DSI_CAMERA.heightScale);
   cutBarrelSocket(barrel, DSI_MIC_X, 0.059, 0.082, micDepth, undefined, 1, 0.010);
   // Unwrap the MIC stamp in arc length so its relief follows the roll.

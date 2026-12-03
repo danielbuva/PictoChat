@@ -192,7 +192,7 @@ export function dsLidBezelGeometry() {
   return geometry.rotateY(-bezelSeatAngle).translate(offset.x, -bezelThickness / 2, offset.y);
 }
 
-export function dsInnerLidGeometry(thickness: number) {
+export function dsInnerLidGeometry(thickness: number, preview = false) {
   const window = recess(lcdWindow, DS_TOP_LCD_X, DS_TOP_LCD_Z, [...lcdLip, [0, thickness - bezelSeatDepth, shellShadow]], shellShadow);
   window.openFloor = true;
   const seatOutline = rectangle(bezelWidth + 0.15, bezelHeight + 0.15, 0.185);
@@ -218,6 +218,7 @@ export function dsInnerLidGeometry(thickness: number) {
 
   // Build the interior face upwards for the recesses, then turn it towards the deck.
   const geometry = profiledSlab({
+    preview,
     w: DS_LID_WIDTH, d: DS_LID_FRONT - DS_LID_REAR, t: thickness,
     uvScale: 0.70,
     rRear: DS_LID_FREE_CORNER, rFront: DS_LID_HINGE_CORNER,
@@ -268,7 +269,7 @@ export const dsOuterTopHeight: FaceHeight = (x) => {
   return -0.04 - wingSlope * run;
 };
 
-export function dsOuterLidGeometry(thickness: number) {
+export function dsOuterLidGeometry(thickness: number, preview = false) {
   const lidDepth = DS_LID_FRONT - DS_LID_REAR;
   // Measure between the exposed barrel and the middle of the drafted free edge.
   const badgeZ = THREE.MathUtils.lerp(-0.55, DS_LID_FRONT - 0.055, 0.84);
@@ -280,6 +281,7 @@ export function dsOuterLidGeometry(thickness: number) {
   // while the top and its bevel descend together toward the ends of the shell.
   const bevel = 0.15;
   const geometry = profiledSlab({
+    preview,
     w: DS_LID_WIDTH, d: lidDepth, t: thickness,
     rRear: DS_LID_FREE_CORNER, rFront: DS_LID_HINGE_CORNER,
     sideRelief: (_z, x) => -Math.sign(x) * sidewallOffset, // The outer molding turns about Y below.

@@ -137,7 +137,7 @@ function door(i: number) {
   return path.getPoints(10).slice(0, -1).filter((p, j, points) => j === 0 || p.distanceToSquared(points[j - 1]) > 1e-14);
 }
 
-function panGeometry() {
+function panGeometry(preview = false) {
   const pos: number[] = [], uv: number[] = [];
   const batches = Array.from({ length: Finish.Ink + 1 }, () => [] as number[]);
   function vertices(loop: Loop, height: Section[1]) {
@@ -175,8 +175,9 @@ function panGeometry() {
   const outline = [...shellRim(roll, -0.020), ...land.slice(1, -1)];
   face(outline, 0, Finish.Shell, [doorRect(0), labelRect(0), ...screws.map(([u, v]) => circle(u * W, v * D, shellBore)),
     ...plugs.map(u => circle(u * W, D * 0.050, plug)), ...dimples.map(u => circle(u * W, D * 0.965, dimpleRadius))]);
-  const rim: Section[] = Array.from({ length: 8 }, (_, i) => {
-    const a = i * Math.PI / 14;
+  const rolls = preview ? 4 : 7;
+  const rim: Section[] = Array.from({ length: rolls + 1 }, (_, i) => {
+    const a = i * Math.PI / (2 * rolls);
     return [shellRim(roll * (1 - Math.sin(a)), -0.020 * (1 - Math.sin(a))), roll * (1 - Math.cos(a))];
   });
   loft([...rim, [shellRim(0, 0), DSI_PAN_HEIGHT]], Finish.Shell, false, false);
@@ -207,8 +208,9 @@ function panGeometry() {
   // The deepest part is just beyond the tab. Keep the outer lip shallow
   // where the scoop meets the sidewall and the visible stylus shaft.
   const mouthDepth = mouth.map(p => 0.012 + 0.049 * THREE.MathUtils.smoothstep(p.x, W * 0.048, W * 0.082));
-  const scoop: Section[] = Array.from({ length: 17 }, (_, i) => {
-    const t = i / 16;
+  const scoopSteps = preview ? 8 : 16;
+  const scoop: Section[] = Array.from({ length: scoopSteps + 1 }, (_, i) => {
+    const t = i / scoopSteps;
     return [land.map((p, j) => p.clone().lerp(mouth[j], t)), j => mouthDepth[j] * THREE.MathUtils.smootherstep(t, 0, 1)];
   });
   loft(scoop, Finish.Shell, false, false);

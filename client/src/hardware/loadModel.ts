@@ -11,34 +11,62 @@ const loaders = {
   dsixl: () => import("./models/DSiXL").then(({ definition }) => definition),
 } satisfies Record<ConsoleModel, () => Promise<ConsoleModelDefinition>>;
 
-const loading = new Map<ConsoleModel, Promise<ConsoleModelDefinition>>();
-const loaded = new Map<ConsoleModel, ConsoleModelDefinition>();
+declare const __PREVIEW_GEOMETRY__: Partial<Record<ConsoleModel, string>>;
+const previewAssets = typeof __PREVIEW_GEOMETRY__ === "object" ? __PREVIEW_GEOMETRY__ : {};
+export interface AvailableModel {
+  definition: ConsoleModelDefinition;
+  preview?: Readonly<Record<string, unknown>>;
+}
+const loading = new Map<ConsoleModel, { first: Promise<void>; final: Promise<void> }>();
+const available = new Map<ConsoleModel, AvailableModel>();
 const stored = new Set<ConsoleModel>();
 
 export function loadedModel(model: ConsoleModel) {
-  return loaded.get(model);
+  return available.get(model);
 }
 
 export function loadModel(model: ConsoleModel, stageImports?: Promise<unknown>) {
-  let promise = loading.get(model);
-  if (!promise) {
-    const code = loaders[model]();
-    const importsReady = stageImports ? Promise.all([code, stageImports]).then(([definition]) => definition) : code;
-    let geometry;
-    if (!stored.has(model)) {
-      geometry = stageImports ? readStartupGeometry(model, importsReady) : readSwitchGeometry(model);
-    }
-    promise = Promise.all([importsReady, geometry, import("./models/persistentMemo")]).then(([definition, geometry, memo]) => {
-      memo.installModelGeometry(geometry);
-      loaded.set(model, definition);
-      return definition;
-    }, (error: unknown) => {
-      loading.delete(model);
-      throw error;
-    });
-    loading.set(model, promise);
-  }
-  return promise;
+  const existing = loading.get(model);
+  if (existing) return existing;
+  const code = loaders[model]();
+  const importsReady = stageImports ? Promise.all([code, stageImports]).then(([definition]) => definition) : code;
+  const memo = import("./models/persistentMemo");
+  const controller = new AbortController();
+  const digest = previewAssets[model];
+  let onCacheMiss: (() => void) | undefined;
+  const previewReady = new Promise<void>((resolve) => {
+    if (!digest) return;
+    onCacheMiss = async () => {
+      try {
+        const response = await fetch(`${import.meta.env.BASE_URL}assets/console-preview-${model}-${digest}.meshbin`, { signal: controller.signal });
+        if (!response.ok) return;
+        const bytes = await response.arrayBuffer();
+        const [definition, { decodeBodyPreview }] = await Promise.all([importsReady, memo]);
+        if (controller.signal.aborted) return;
+        available.set(model, { definition, preview: decodeBodyPreview(bytes) });
+        resolve();
+      } catch {
+        // A preview is optional. The original loading path keeps preparing the model.
+      }
+    };
+  });
+  // The fixed-camera tooling can hold this temporary view for a comparison still.
+  const holdPreview = import.meta.env.VITE_SCENE_HOOK && digest && new URLSearchParams(location.search).has("holdPreview");
+  if (holdPreview) onCacheMiss?.();
+  const geometry = holdPreview ? new Promise<undefined>(() => {}) : stored.has(model) ? undefined
+    : stageImports ? readStartupGeometry(model, importsReady, onCacheMiss) : readSwitchGeometry(model, onCacheMiss);
+  const final = Promise.all([importsReady, geometry, memo]).then(([definition, result, { installModelGeometry }]) => {
+    controller.abort();
+    installModelGeometry(result);
+    available.set(model, { definition });
+  }, (error: unknown) => {
+    controller.abort();
+    loading.delete(model);
+    throw error;
+  });
+  const task = { first: Promise.race([previewReady, final]), final };
+  loading.set(model, task);
+  return task;
 }
 
 /** Read saved shapes off the critical path. Missing models are fetched on selection. */

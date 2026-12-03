@@ -467,11 +467,18 @@ export function roundedRectContour(w: number, d: number, radius: number, frontRa
   return ringPoints(w, d, radius, frontRadius, 8, straightSegments).map(([x, z]) => new THREE.Vector2(x, z));
 }
 
+/** Keep the outermost sections while reducing subdivision of the preview body. */
+export function bodyCutSamples(sections: number[], preview = false) {
+  return preview ? sections.filter((_, i) => i % 3 === 0 || i === sections.length - 1) : sections;
+}
+
 export interface ProfiledSlabOptions {
   /** Width (X), depth (Z), thickness (Y); centred on the origin. */
   w: number;
   d: number;
   t: number;
+  /** The build-only body preview uses fewer samples of the same surface. */
+  preview?: boolean;
   /** Plan corner radii: rear (-Z) and front (+Z). */
   rRear: number;
   rFront: number;
@@ -563,10 +570,11 @@ export interface FaceRecess {
  * body with a parting line, not two pillows.
  */
 export function profiledSlab(o: ProfiledSlabOptions) {
-  const n = 10; // samples per plan corner
-  const steps = 6; // samples per edge rounding
-  const rings = 20; // concentric rings in each curved face
-  const straight = o.straightSegments ?? (o.top || o.bottom || o.offset ? 20 : 1);
+  const n = o.preview ? 5 : 10; // samples per plan corner
+  const steps = o.preview ? 3 : 6; // samples per edge rounding
+  const rings = o.preview ? 6 : 20; // concentric rings in each curved face
+  const fullStraight = o.straightSegments ?? (o.top || o.bottom || o.offset ? 20 : 1);
+  const straight = o.preview ? Math.ceil(fullStraight / 3) : fullStraight;
   const { w, d, t } = o;
   // Edge profile from bottom to top.
   type ProfilePoint = [xInset: number, rearInset: number, y: number, frontInset: number, roll: number];
@@ -591,7 +599,8 @@ export function profiledSlab(o: ProfiledSlabOptions) {
   const bottomEdge = round(o.bevelBottom, true);
   const topEdge = round(o.bevelTop, false);
   profile.push(...bottomEdge);
-  const sidewallSegments = o.frontOpening ? 1 : (o.sidewallSegments ?? 1);
+  const fullSidewall = o.sidewallSegments ?? 1;
+  const sidewallSegments = o.frontOpening ? 1 : o.preview ? Math.ceil(fullSidewall / 3) : fullSidewall;
   const lowerY = bottomEdge[bottomEdge.length - 1][2];
   const upperY = topEdge[0][2];
   for (let i = 1; i < sidewallSegments; i++) {
@@ -797,7 +806,8 @@ export function profiledSlab(o: ProfiledSlabOptions) {
   const g = new THREE.BufferGeometry();
   for (const group of groups) g.addGroup(group.start, group.count, group.materialIndex);
   if (o.depthProfile) {
-    const { sections, height, preserveNormals } = o.depthProfile;
+    const { height, preserveNormals } = o.depthProfile;
+    const sections = bodyCutSamples(o.depthProfile.sections, o.preview);
     let vertices = positions;
     let triangles: ArrayLike<number> = index;
     let normals: number[] | undefined;
@@ -882,7 +892,7 @@ export function profiledSlab(o: ProfiledSlabOptions) {
       }
       emit(polygon);
     };
-    const crossSections = o.depthProfile.crossSections;
+    const crossSections = o.depthProfile.crossSections && bodyCutSamples(o.depthProfile.crossSections, o.preview);
     const crossAxis = sectionAxis === 0 ? 2 : 0;
     const emit = crossSections
       ? (polygon: number[]) => partition(polygon, crossAxis, crossSections, triangulate)

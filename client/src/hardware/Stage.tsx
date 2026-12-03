@@ -12,7 +12,7 @@ import { consoleYaw } from "../orientation";
 import { tableOffset, type ClamshellDimensions } from "./models/dimensions";
 import { BASE_BOTTOM, DEPTH, MAX_OPEN, R, W } from "./dims";
 import { canvasTexture } from "./geometry";
-import { setPersistentScope } from "./models/persistentMemo";
+import { BodyPreview, disposeBodyPreview, setPersistentScope } from "./models/persistentMemo";
 import { prefetchStoredModels } from "./loadModel";
 import { DEFAULT_SHELL, MODEL_SHELLS } from "./palettes";
 import type { ConsoleModelDefinition, ConsoleModelProps } from "./types";
@@ -146,18 +146,19 @@ function GroundShadows({ dims, palette }: { dims?: ClamshellDimensions; palette:
 }
 
 /** The 3D scene: console, lighting, camera rig and the screen-input bridge. */
-export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTexture, cartridgeShelf, viewKey = 0, hardware: hw, model }: {
+export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTexture, cartridgeShelf, viewKey = 0, hardware: hw, model, preview }: {
   mode: CameraMode;
   /** Bumped by the Play button: drop any manual camera move and glide back to the framed view. */
   viewKey?: number;
   lidOpen: boolean;
   onLidToggle(): void;
-  onFirstDraw(canvas: HTMLCanvasElement, hardware: Hardware): void;
+  onFirstDraw(canvas: HTMLCanvasElement, hardware: Hardware, preview: boolean): void;
   topTexture: THREE.CanvasTexture;
   bottomTexture: THREE.CanvasTexture;
   cartridgeShelf?: CartridgeShelfOptions;
   hardware: Hardware;
   model: ConsoleModelDefinition;
+  preview?: Readonly<Record<string, unknown>>;
 }) {
   useSystemSnapshot();
   setPersistentScope(hw.model);
@@ -198,7 +199,8 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
   const keyLight = useRef<THREE.DirectionalLight>(null);
   useLayoutEffect(() => cacheShadows(gl, scene, () => keyLight.current), [gl, scene]);
   useLayoutEffect(() => () => disposeModelMaterials(gl), [gl]);
-  const { drawnModel, ready: shadersReady } = useSceneRenderer(hw.model, modelGroup, frame, (canvas) => onFirstDraw(canvas, hw));
+  const { drawnModel, drawnPreview, ready: shadersReady } = useSceneRenderer(hw.model, Boolean(preview), modelGroup, frame, (canvas) => onFirstDraw(canvas, hw, Boolean(preview)));
+  useEffect(() => () => disposeBodyPreview(preview), [preview]);
   // Once the console is up, read the other models' stored shapes for instant switching.
   useEffect(() => {
     const timer = setTimeout(() => void prefetchStoredModels(), 3000);
@@ -210,7 +212,9 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
     scene, camera, gl,
     get controls() { return controls.current; },
     get model() { return modelGroup.current; },
-    get rendered() { return drawnModel.current === hw.model; },
+    get rendered() { return drawnModel.current === hw.model && !preview && !drawnPreview.current; },
+    get quality() { return preview ? "preview" : "final"; },
+    get previewRendered() { return drawnModel.current === hw.model && Boolean(preview) && drawnPreview.current; },
     get posterInsets() { return hudInsets(); },
   };
   const lid = useRef(lidOpen ? (flatterLid ? 1 : normalOpening) : 0);
@@ -465,6 +469,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
       <Table palette={palette} />
       <group ref={orientationGroup} rotation-y={initialYaw}>
         <group ref={modelGroup} position={[0, atTable, 0]}>
+          <BodyPreview.Provider value={preview}>
           <View key={hw.model}
             topTexture={topTexture}
             bottomTexture={bottomTexture}
@@ -488,6 +493,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
             onVolumeStep={(delta) => onVolume(getVolume() + delta)}
             colors={shell}
           />
+          </BodyPreview.Provider>
           <ConsoleAccessories consoleRef={modelGroup} attachment={strapAttachment} hardware={hw} dims={dims} lid={lid} tableY={TABLE_Y} />
         </group>
         <GroundShadows dims={dims} palette={palette} />

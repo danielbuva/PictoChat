@@ -159,7 +159,7 @@ function liteDeckProfile(thickness: number) {
 }
 
 /** The shell turns back inside the parting lip before meeting the inset deck. */
-export function liteDeckGeometry(recesses: FaceRecess[], thickness: number) {
+export function liteDeckGeometry(recesses: FaceRecess[], thickness: number, preview = false) {
   const rings = [0.010, 0.017, 0.026, 0.040, 0.055, 0.066, 0.078, 0.115, 0.153].map(inset => {
     const outline = roundedRectShape(LITE_BASE_WIDTH - 2 * inset, DEPTH - 2 * inset,
       LITE_BASE_REAR_RADIUS - inset,
@@ -168,7 +168,7 @@ export function liteDeckGeometry(recesses: FaceRecess[], thickness: number) {
     return { outline, drop: 0 };
   });
   const geometry = profiledSlab({
-    w: LITE_BASE_WIDTH, d: DEPTH, t: thickness,
+    w: LITE_BASE_WIDTH, d: DEPTH, t: thickness, preview,
     rRear: LITE_BASE_REAR_RADIUS, rFront: LITE_BASE_FRONT_RADIUS,
     bevelBottom: 0, bevelTop: 0.017, topRoll: [0.008, 0.008],
     openBottom: true, straightSegments: 4,

@@ -128,3 +128,9 @@ The paired run repeated HEAD with the same 750 ms dwell after the returning prof
 At 4× CPU the returning final-model time rose by 196 ms at 300 Mbps and 181 ms at 25 Mbps. The poster still appeared 350 and 349 ms earlier at those two settings. See [physical-device checks](DEVICE_CHECKLIST.md) for the corresponding phone checks.
 
 To regenerate the stock assets, serve a `VITE_SCENE_HOOK=1` production build and run `node scripts/console-posters.mjs <local-url> --gpu` with Playwright Chromium and WebKit installed. The generator records the exact HUD insets with each artboard. The regular build packages these locally generated WebPs.
+
+### Lightweight body previews
+
+The build emits a separate preview geometry asset for each model. Brotli sizes range from 275 kB (DSi) to 705 kB (original DS). The previews use fewer samples along selected body surfaces and hinge curves. [Fixed-camera lightweight and final stills](media/console-preview-comparison.webp) show the DS Lite, original DS, DSi and DSi XL from top to bottom.
+
+In one sample per cell of the desktop matrix, the original DS preview appeared before the full model in 8 of 18 switches. The first live startup frame was the final model in all 18 samples. At 6× CPU and 10 Mbps, the fresh original DS switch showed its first change in 1,897 ms versus 1,991 ms in the preceding build. The final DS Lite took 3,252 ms versus 2,945 ms in that cell. Both browser engines preserved the live PictoChat room and the same two LCD textures across a held one-frame geometry swap.

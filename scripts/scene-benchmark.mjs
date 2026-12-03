@@ -41,9 +41,12 @@ export async function benchmarkPerceived(browser, base, renderBackend, repeats) 
             firstContentfulPaintMs: duration(fcp.startTime),
             firstConsoleMs: duration(poster ? marks.poster : marks.firstLive),
             firstConsole: poster ? marks.posterSource : marks.firstQuality,
+            firstLiveMs: duration(marks.firstLive),
+            firstLiveQuality: marks.firstQuality,
             finalModelMs: duration(marks.firstFinal),
             startupLongTaskMs: longTasks(0, marks.firstFinal),
             switchFirstVisualMs: duration(marks.switchVisual - marks.switchStart),
+            switchFirstQuality: marks.switchQuality,
             switchFinalModelMs: duration(marks.switchFinal - marks.switchStart),
             switchLongTaskMs: longTasks(marks.switchStart, marks.switchFinal),
           };
@@ -105,7 +108,10 @@ function observePerceivedPaints() {
           }
           if (quality === "final") marks.firstFinal ??= now;
           if (marks.switchStart && lid !== marks.oldLid) {
-            marks.switchVisual ??= now;
+            if (!marks.switchVisual) {
+              marks.switchVisual = now;
+              marks.switchQuality = quality;
+            }
             if (quality === "final") marks.switchFinal ??= now;
           }
         });

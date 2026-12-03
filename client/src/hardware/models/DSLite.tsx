@@ -170,7 +170,7 @@ const liteKnucklePart = geometryPart(shells, "knuckles", () => {
   };
 });
 
-export const liteShellPart = geometryPart(shells, "lite", () => {
+export const liteShellPart = geometryPart(shells, "lite", (preview = false) => {
   const upperThickness = TB - LITE_PAN_HEIGHT;
   const base = liteDeckGeometry([
     ...indicatorSeats(),
@@ -188,13 +188,13 @@ export const liteShellPart = geometryPart(shells, "lite", () => {
       [[0, 0], [0.004, 0.008], [0.008, 0.022, 1], [0.008, 0.060, 1]])),
     ...SMALLS.map(([, x, z]) => controlPocket(x, z, (inset) => circleOutline(SMALL_RADIUS + 0.017 - inset),
       [[0, 0], [0.003, 0.007, 2], [0.003, 0.076, 1]])),
-  ], upperThickness);
-  const barrel = liteBarrelGeometry();
+  ], upperThickness, preview);
+  const barrel = liteBarrelGeometry(preview);
   return {
     base: batchMaterialGroups(base),
-    lid: batchMaterialGroups(liteLidGeometry()),
+    lid: batchMaterialGroups(liteLidGeometry(preview)),
     barrel,
-    hingeBlend: hingeBlendGeometry(barrel),
+    hingeBlend: hingeBlendGeometry(barrel, preview),
     core: new THREE.CylinderGeometry(R - 0.12, R - 0.12, BARREL_LENGTH + 0.12, 64).rotateZ(Math.PI / 2),
     dPad: shadeCapSkirt(moldedCap(
       roundedCrossShape(
@@ -835,7 +835,7 @@ function controlPocket(
 }
 
 /** Keep the outer joint straight while allowing the liner to clear the pivot. */
-function liteLidGeometry() {
+function liteLidGeometry(preview: boolean) {
   const screenSeat = lidSeat(LITE_LCD_SEAT.x, TOP_BEZEL_Z, LITE_LCD_SEAT.width, LITE_LCD_SEAT.depth,
     LITE_LCD_SEAT.radius, 0.024, 0.092, 4, LITE_LCD_SEAT.yaw);
   const padSeats = LID_PADS.filter(pad => !pad.edge).map(({ x, z, w, d, radius }) => (
@@ -847,7 +847,7 @@ function liteLidGeometry() {
   ));
   // Build with the liner facing +Y, so its openings use the same orientation as the LCD.
   const geometry = profiledSlab({
-    w: LITE_LINER_WIDTH, d: LID_DEPTH, t: TL, rRear: LITE_LINER_CORNER, rFront: 0.135,
+    w: LITE_LINER_WIDTH, d: LID_DEPTH, t: TL, preview, rRear: LITE_LINER_CORNER, rFront: 0.135,
     // The slab is turned over: its local rear roll forms the broad front lip.
     bevelBottom: LID_OUTER_BEVEL, bottomRoll: [W * 0.02, W * 0.03, 0.012],
     bevelTop: LID_INNER_BEVEL, topRoll: [LID_RIM_WIDTH, LID_RIM_WIDTH, LID_HINGE_ROLL], ellipticalRollCorners: true,
@@ -1152,7 +1152,7 @@ function finishHingeCover<G extends THREE.BufferGeometry>(geometry: G, cap: bool
 }
 
 /** Mold the collar grooves and the shallow leading edge of the central cover. */
-function liteBarrelGeometry() {
+function liteBarrelGeometry(preview: boolean) {
   const collarEdge = BARREL_LENGTH / 2 - W * 0.027;
   const groove = [
     [-0.022, 0], [-0.013, 0.004], [-0.005, 0.014],
@@ -1161,7 +1161,7 @@ function liteBarrelGeometry() {
   const profile = [-collarEdge, collarEdge].flatMap((x) =>
     groove.map(([offset, depth]) => new THREE.Vector2(BARREL_RADIUS - depth, x + offset)),
   );
-  const barrel = barrelGeometry(BARREL_RADIUS, BARREL_LENGTH, BARREL_END_ROUND, BARREL_END_ROUND, profile, 160);
+  const barrel = barrelGeometry(BARREL_RADIUS, BARREL_LENGTH, BARREL_END_ROUND, BARREL_END_ROUND, profile, preview ? 64 : 160);
   const { position, normal } = barrel.attributes;
   const n = new THREE.Vector3();
   const radial = new THREE.Vector3();
@@ -1229,7 +1229,7 @@ function innerHingeY(x: number, z: number) {
   return -Math.max(crest, liner) - fillet * fillet / (4 * blend);
 }
 
-function hingeBlendGeometry(barrel: THREE.LatheGeometry) {
+function hingeBlendGeometry(barrel: THREE.LatheGeometry, preview: boolean) {
   const { points, segments } = barrel.parameters;
   const span = points.findIndex(({ x }) => x === BARREL_RADIUS);
   const first = 0;
@@ -1254,7 +1254,7 @@ function hingeBlendGeometry(barrel: THREE.LatheGeometry) {
   }, [[0, 0], [0.009, 0.005], [0.016, 0.013, 1], [0.016, MIC_DEPTH, 1]], 0, 2);
   // Build with the microphone side up, then turn the blend into the lid frame.
   const geometry = profiledSlab({
-    w: points[end].y - points[span].y, d: length, t: thickness,
+    w: points[end].y - points[span].y, d: length, t: thickness, preview,
     rRear: 0, rFront: 0, bevelBottom: 0, bevelTop: 0,
     topRecesses: [mic],
     depthProfile: {

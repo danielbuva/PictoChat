@@ -26,11 +26,11 @@ const VIEWS = Object.fromEntries([
 const MODELS = ["lite", "phat", "dsi", "dsixl"];
 const { values, positionals } = parseArgs({
   args: process.argv.slice(2),
-  options: { models: { type: "string" }, views: { type: "string" }, browser: { type: "string", default: "chromium" }, gpu: { type: "boolean" }, "freeze-clock": { type: "boolean" }, "camera-file": { type: "string" }, help: { type: "boolean", short: "h" } },
+  options: { models: { type: "string" }, views: { type: "string" }, browser: { type: "string", default: "chromium" }, gpu: { type: "boolean" }, "freeze-clock": { type: "boolean" }, "camera-file": { type: "string" }, preview: { type: "boolean" }, help: { type: "boolean", short: "h" } },
   allowPositionals: true,
 });
 if (values.help) {
-  console.log("node scripts/model-views.mjs [baseUrl] [outDir] [models] [--models list] [--views list|all] [--browser chromium|webkit] [--gpu] [--freeze-clock] [--camera-file path]");
+  console.log("node scripts/model-views.mjs [baseUrl] [outDir] [models] [--models list] [--views list|all] [--browser chromium|webkit] [--gpu] [--freeze-clock] [--camera-file path] [--preview]");
   console.log("--camera-file records the cameras on the first run and reuses them on subsequent runs.");
   console.log("Models:", MODELS.join(","));
   console.log("Views:", Object.keys(VIEWS).join(","));
@@ -69,7 +69,7 @@ try {
     sessionStorage.setItem("seeded", "1");
     localStorage.setItem("pictochat:v1", JSON.stringify({ state: { profile: { nickname: "Tester", color: 4, message: "", birthMonth: 1, birthDay: 1, configured: true }, view: "3d" }, version: 4 }));
   });
-  await page.goto(new URL("?s=VIEWS", base).href);
+  await page.goto(new URL(values.preview ? "?s=VIEWS&holdPreview" : "?s=VIEWS", base).href);
   await page.waitForFunction(() => window.__scene?.model?.getObjectByName("Console lid") && window.__pictochat, null, { timeout: 120_000 });
   await page.evaluate(({ freezeClock, gpu }) => {
     if (gpu) {
@@ -97,11 +97,11 @@ try {
     const switching = await selector.inputValue() !== model;
     if (switching) await page.evaluate(() => { window.__previousViewLid = window.__scene.model.getObjectByName("Console lid"); });
     await selector.selectOption(model);
-    await page.waitForFunction((switching) => {
+    await page.waitForFunction(({ switching, preview }) => {
       const scene = window.__scene;
       const lid = scene?.model?.getObjectByName("Console lid");
-      return lid && scene.rendered !== false && (!switching || lid !== window.__previousViewLid);
-    }, switching, { timeout: 120_000 });
+      return lid && (preview ? scene.previewRendered : scene.rendered !== false) && (!switching || lid !== window.__previousViewLid);
+    }, { switching, preview: values.preview }, { timeout: 120_000 });
     if (values["freeze-clock"]) {
       await page.evaluate(() => {
         const { system } = window.__pictochat;

@@ -1,5 +1,6 @@
-import { useMemo } from "react";
+import { createContext, useContext, useMemo } from "react";
 import * as THREE from "three";
+import { expandPreviewPart } from "./previewGeometry";
 import { unpackGeometryAsset } from "./geometryAsset";
 import {
   bakedCacheKey, HAS_STORAGE, isCurrentGeometryKey, noteStoredModels, openDb,
@@ -32,20 +33,36 @@ const depsSignature = (deps: readonly unknown[]) =>
 const partId = (cache: PersistentCache, key: string, deps: readonly unknown[]) => `${cache.name}|${key}|${depsSignature(deps)}`;
 
 /** A procedural shape shared by the runtime and the production asset build. */
-export function geometryPart<T>(cache: PersistentCache, key: string, create: () => T, deps: readonly unknown[] = []) {
+export function geometryPart<T>(cache: PersistentCache, key: string, create: (preview?: boolean) => T, deps: readonly unknown[] = []) {
   return { id: partId(cache, key, deps), cache, key, create, deps };
 }
 
+export const BodyPreview = createContext<Readonly<Record<string, unknown>> | undefined>(undefined);
+
 export function useGeometryPart<T>(part: ReturnType<typeof geometryPart<T>>) {
-  return usePersistentMemo(part.cache, part.key, part.create, part.deps);
+  const preview = useContext(BodyPreview)?.[part.id] as T | undefined;
+  return usePersistentMemo(part.cache, part.key, part.create, part.deps, preview);
+}
+
+export function decodeBodyPreview(bytes: ArrayBuffer) {
+  return Object.fromEntries(Object.entries(unpackGeometryAsset(bytes)).map(([id, value]) => {
+    expandPreviewPart(value);
+    return [id, decode(value)];
+  }));
+}
+
+export function disposeBodyPreview(value: unknown) {
+  if (value instanceof THREE.BufferGeometry) value.dispose();
+  else if (value && typeof value === "object") Object.values(value).forEach(disposeBodyPreview);
 }
 
 /**
  * `useMemo` whose result outlives the component. Callers must not dispose or mutate what
  * this returns: the same objects are handed to the next mount.
  */
-export function usePersistentMemo<T>(cache: PersistentCache, key: string, factory: () => T, deps: readonly unknown[]): T {
+export function usePersistentMemo<T>(cache: PersistentCache, key: string, factory: () => T, deps: readonly unknown[], preview?: T): T {
   return useMemo(() => {
+    if (preview !== undefined) return preview;
     const hit = cache.entries.get(key);
     if (hit && sameDeps(hit.deps, deps)) return hit.value as T;
     const id = partId(cache, key, deps);
@@ -63,7 +80,7 @@ export function usePersistentMemo<T>(cache: PersistentCache, key: string, factor
     cache.entries.set(key, { deps, value });
     return value;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+  }, [preview, ...deps]);
 }
 
 // ---- across page loads ------------------------------------------------------

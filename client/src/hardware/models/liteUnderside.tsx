@@ -1,3 +1,4 @@
+import { bodyCutSamples } from "../geometry";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -263,7 +264,9 @@ const depthSections = [-0.47, -0.44, -0.40, -0.34, -0.27, -0.19, -0.10, 0,
   0.24, 0.29, 0.33, 0.36, 0.39, 0.42, 0.46, 0.50, 0.78, 4.96, 5.00, 5.05, 5.63, 5.67, 5.72,
   6.27, 6.34, 6.35, 6.42, 6.43, 6.48, 6.51, 6.59, 6.65, 6.71, 6.76, 6.80, 6.82, 6.84, 6.855, 6.87];
 
-function formPan(geometry: THREE.BufferGeometry) {
+function formPan(geometry: THREE.BufferGeometry, preview: boolean) {
+  const across = bodyCutSamples(widthSections, preview);
+  const along = bodyCutSamples(depthSections, preview);
   const position = Array.from(geometry.attributes.position.array);
   const normal = Array.from(geometry.attributes.normal.array);
   const color = geometry.attributes.color && Array.from(geometry.attributes.color.array);
@@ -307,8 +310,8 @@ function formPan(geometry: THREE.BufferGeometry) {
   };
   const source = geometry.getIndex()!;
   for (let i = 0; i < source.count; i += 3) {
-    section([source.getX(i), source.getX(i + 1), source.getX(i + 2)], widthSections, 0,
-      poly => section(poly, depthSections, 2, triangulate));
+    section([source.getX(i), source.getX(i + 1), source.getX(i + 2)], across, 0,
+      poly => section(poly, along, 2, triangulate));
   }
   const n = new THREE.Vector3();
   for (let i = 0; i < position.length; i += 3) {
@@ -335,10 +338,10 @@ function formPan(geometry: THREE.BufferGeometry) {
   geometry.setIndex(indices);
 }
 
-function mergeParts(parts: THREE.BufferGeometry[], rigid = false) {
+function mergeParts(parts: THREE.BufferGeometry[], rigid = false, preview = false) {
   const merged = mergeGeometries(parts)!;
   parts.forEach(g => g.dispose());
-  if (!rigid) formPan(merged);
+  if (!rigid) formPan(merged, preview);
   // Same texture density as the upper molding along the joint.
   const positions = merged.attributes.position;
   const uv = new THREE.Float32BufferAttribute(new Float32Array(positions.count * 2), 2);
@@ -370,7 +373,7 @@ export function liteStylusGrip() {
     .translate(-LITE_BASE_WIDTH / 2, -LITE_STYLUS_Y, -LITE_STYLUS_Z);
 }
   
-function makeUnderside() {
+function makeUnderside(preview = false) {
   let rigid = false;
   const pieces: { rigid: boolean; geometry: THREE.BufferGeometry; finish: "shell" | "bore" | "panRoll" | "joint" | "shade" | "foot" | "steel" | "nickel" | "black" }[] = [];
   type Finish = typeof pieces[number]["finish"];
@@ -550,7 +553,7 @@ function makeUnderside() {
       // Form the flexible pan sections before combining them with the rigid pieces.
       const sections = [false, true].flatMap(fixed => {
         const group = pieces.filter(p => p.finish === finish && p.rigid === fixed);
-        return group.length ? [mergeParts(group.map(p => p.geometry), fixed)] : [];
+        return group.length ? [mergeParts(group.map(p => p.geometry), fixed, preview)] : [];
       });
       const geometry = sections.length === 1 ? sections[0] : mergeRigidGeometry(sections);
       return { finish, geometry };

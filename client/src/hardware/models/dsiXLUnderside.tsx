@@ -77,7 +77,7 @@ const corner = (cx: number, cz: number, r: number, start: number) =>
     const a = (start + i / cornerSegments) * Math.PI / 2;
     return pt(cx + r * Math.cos(a), cz + r * Math.sin(a));
   });
-function makePan() {
+function makePan(preview = false) {
   const positions: number[] = [], uv: number[] = [], colors: number[] = [];
   const batches: number[][] = Array.from({ length: Finish.Sticker + 1 }, () => []);
   const capVertices: number[] = [];
@@ -92,7 +92,8 @@ function makePan() {
   // Split faces along the narrow perimeter roll before lifting their vertices.
   // This also bends the inserts and their seams around the same tangent.
   const cuts = (span: number, radius: number) => {
-    const stops = [0.002, 0.008, 0.02, 0.039, ...Array.from({ length: 12 }, (_, i) => radius * (i + 1) / 12)];
+    const steps = preview ? 4 : 12;
+    const stops = [0.002, 0.008, 0.02, 0.039, ...Array.from({ length: steps }, (_, i) => radius * (i + 1) / steps)];
     return [...new Set(stops.flatMap(s => [s, span - s]))].sort((a, b) => a - b);
   };
   const cutsX = cuts(W, frontRadius).concat(socketCutsX.map(x => W / 2 - x)).sort((a, b) => a - b);

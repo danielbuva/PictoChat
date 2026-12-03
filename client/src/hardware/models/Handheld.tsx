@@ -173,7 +173,7 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
     return { w: width, d: depth, rRear: original ? 0.42 : dsi ? DSI_BASE_REAR_RADIUS : 0.36, rFront: original ? 0.68 : xl ? XL_BASE_FRONT_RADIUS : DSI_BASE_FRONT_RADIUS };
   }
 
-  function buildHandheldDeck(layout: ReturnType<typeof handheldLayout>) {
+  function buildHandheldDeck(layout: ReturnType<typeof handheldLayout>, preview: boolean) {
     const { original, xl, dsi, width, depth, baseCentre, baseThickness, lower, screenWidth, innerBottom,
       bottomSupportZ, faceSide, faceSpacing, actionZ, dpadSize, dpadX, dpadZ, smallX, smallZ, smallSpacing, powerX, powerZ } = layout;
     const base = handheldBase(layout);
@@ -192,7 +192,8 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
       ...[0, 1].map(i => dsiRoundPocket(smallX, smallZ + i * smallSpacing - baseCentre, XL_SMALL_RADIUS, 0.014)),
       xlPowerPocket(powerX, powerZ - baseCentre),
     ] : undefined;
-    return batchMaterialGroups(original ? dsDeckGeometry(baseThickness - lower) : buildFace({
+    return batchMaterialGroups(original ? dsDeckGeometry(baseThickness - lower, preview) : buildFace({
+      preview,
       ...base, t: baseThickness - lower, bevelBottom: parting, bevelTop: xl ? 0.085 : 0.044,
       wallDraft: xl ? [0.012, 0.065, 0.012] : undefined,
       topRoll: xl ? [0.086, 0.060, 0.090] : [0.052, 0.046, 0.052],
@@ -204,7 +205,7 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
     }));
   }
 
-  function buildHandheldShell(layout: ReturnType<typeof handheldLayout>) {
+  function buildHandheldShell(layout: ReturnType<typeof handheldLayout>, preview: boolean) {
     const { width, depth, baseThickness, lidThickness, r, screenWidth, dsi, original, xl, halfLid, axleZ, lidDepth, lidCentre,
       baseWallHeight, socketX, socketHeight, lip, innerBottom, outerTop, lidFace, knobLength, knobX,
       dsiSupportX, dsiFootX, xlLedSpacing, xlFirstLedX, barrelRadius, barrelFace, hingeJoint, barrelLength, dpadSize,
@@ -217,14 +218,14 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
     if (bottomSeat) batchMaterialGroups(bottomSeat.geometry);
     return {
       bottomSeat,
-      base: original ? null : profiledSlab({ ...base, t: baseWallHeight, bevelTop: xl ? 0.006 : parting, bevelBottom: 0, openBottom: true,
+      base: original ? null : profiledSlab({ ...base, preview, t: baseWallHeight, bevelTop: xl ? 0.006 : parting, bevelBottom: 0, openBottom: true,
         ...(dsi ? { sidewallSegments: 4 } : {}),
         ...(xl ? { frontOpening: socket ?? undefined, d: depth - XL_PAN_REAR_INSET, rRear: XL_PAN_REAR_RADIUS,
           topRoll: [0.008, parting, 0.008] as [number, number, number], depthProfile: xlLowerWallProfile(baseWallHeight) } : {}) }),
       audioSocket: xl ? new THREE.ExtrudeGeometry(xlAudioOpening(0, 0), { depth: 0.18, bevelEnabled: false, curveSegments: 10 }) : null,
-      outer: batchMaterialGroups(xl ? xlOuterLid(lidThickness - lip, outerTop) : original ? dsOuterLidGeometry(lidThickness - lip) : dsiOuterLid(lidThickness - lip, lidCentre, outerTop)),
+      outer: batchMaterialGroups(xl ? xlOuterLid(lidThickness - lip, outerTop) : original ? dsOuterLidGeometry(lidThickness - lip, preview) : dsiOuterLid(lidThickness - lip, lidCentre, outerTop)),
       outerCollar: dsi ? dsiOuterCollar() : null,
-      inner: batchMaterialGroups(original ? dsInnerLidGeometry(lip) : xl ? xlInsidePlate(lip) : dsiInnerLidGeometry(lip, lidCentre, lidDepth)),
+      inner: batchMaterialGroups(original ? dsInnerLidGeometry(lip, preview) : xl ? xlInsidePlate(lip) : dsiInnerLidGeometry(lip, lidCentre, lidDepth)),
       xlEdgeInserts: xl ? mergeRigidGeometry([-1, 1].map(side => xlEdgeInsert(side, lidFace))) : null,
       lidBezel: original ? dsLidBezelGeometry() : null,
       lidBumpers: original ? DS_LID_BUMPERS.map(({ x, z }) =>
@@ -233,11 +234,11 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
       xlCoverGlass: xl ? xlCoverGlass() : null,
       xlCameraSeat: xl ? xlCameraSeat(barrelRadius) : null,
       xlMic: xl ? conformToFace(new THREE.RingGeometry(0, 0.073, 32, 4).rotateX(-Math.PI / 2), barrelFace) : null,
-      barrel: dsi ? dsiSweepBarrelEnds(dsiInnerBarrel(barrelRadius, barrelLength)) : xl ? xlHingeBarrel(barrelRadius, barrelLength, width * 0.046) : barrelGeometry(barrelRadius, barrelLength, 0.016, 0.016),
+      barrel: dsi ? dsiSweepBarrelEnds(dsiInnerBarrel(barrelRadius, barrelLength, preview)) : xl ? xlHingeBarrel(barrelRadius, barrelLength, width * 0.046, preview) : barrelGeometry(barrelRadius, barrelLength, 0.016, 0.016),
       ledFlange: dsi ? dsiLedFlange(dsiLedSurface) : null,
-      ledKnuckle: xl ? xlHingeEnd(r, knobLength, [0, 1, 2].map(i => xlFirstLedX + knobX + i * xlLedSpacing))
-        : dsi ? dsiKnuckleSkirt(dsiIndicatorKnuckle(r, knobLength, -knobX), -knobX) : null,
-      knuckle: xl ? xlHingeEnd(r, knobLength) : dsi ? dsiKnuckleSkirt(dsiEndKnuckle(r, knobLength).rotateY(Math.PI), knobX) : barrelGeometry(r, knobLength, 0.032, 0.032),
+      ledKnuckle: xl ? xlHingeEnd(r, knobLength, [0, 1, 2].map(i => xlFirstLedX + knobX + i * xlLedSpacing), preview)
+        : dsi ? dsiKnuckleSkirt(dsiIndicatorKnuckle(r, knobLength, -knobX, preview), -knobX) : null,
+      knuckle: xl ? xlHingeEnd(r, knobLength, [], preview) : dsi ? dsiKnuckleSkirt(dsiEndKnuckle(r, knobLength, [], preview).rotateY(Math.PI), knobX) : barrelGeometry(r, knobLength, 0.032, 0.032),
       pin: dsi ? dsiSweepBarrelEnds(dsiHingePin(r, barrelLength, hingeJoint)) : xl ? xlHingePin(r * 0.82, width - 0.32)
         : new THREE.CylinderGeometry(r * 0.61, r * 0.61, width - 0.32, 22).rotateZ(Math.PI / 2),
       dsShoulders: original ? [-1, 1].map(dsShoulderGeometry) : [],
@@ -279,9 +280,9 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
 
   const dims = definitions[variant].dims;
   const layout = handheldLayout(dims, variant === "ds", variant === "dsixl");
-  const shellPart = geometryPart(shells, variant, () => buildHandheldShell(layout));
+  const shellPart = geometryPart(shells, variant, (preview = false) => buildHandheldShell(layout, preview));
   // The XL deck stays browser-side because its analytic normals vary between engines.
-  const deckPart = geometryPart(shells, `${variant}:deck`, () => buildHandheldDeck(layout));
+  const deckPart = geometryPart(shells, `${variant}:deck`, (preview = false) => buildHandheldDeck(layout, preview));
 
   function View(p: ConsoleModelProps) {
     const {

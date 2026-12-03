@@ -366,7 +366,7 @@ function cableSlot(inset: number) {
   return outline(path);
 }
 
-export function dsDeckGeometry(thickness: number) {
+export function dsDeckGeometry(thickness: number, preview = false) {
   const { side, powerX, dpadX, dpadZ, dpadSize, actionZ, actionSpacing, actionRadius, smallZ, smallSpacing, powerZ, micX, ledX, ledSpacing, frontZ } = DS_CONTROLS;
   const darkFloor = 1;
   const silverFloor = 2;
@@ -403,7 +403,7 @@ export function dsDeckGeometry(thickness: number) {
   const uvScale = 0.70;
   const cable = recess(cableSlot, 0, 0, [[0, 0], [0.007, 0.012], [0.009, thickness, seam]]);
   const geometry = profiledSlab({
-    w: width, d: depth, t: thickness, rRear: 0.331, rearCornerDepth: 1.40,
+    w: width, d: depth, t: thickness, preview, rRear: 0.331, rearCornerDepth: 1.40,
     sideRelief: (localZ, x) => {
       const z = localZ + baseCentre;
       const shoulder = 0.068 * ramp(z, -0.37, -0.05) * (1 - ramp(z, 0.09, 0.45));

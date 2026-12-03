@@ -62,7 +62,7 @@ function geometrySourceVersion() {
 const geometrySource = geometrySourceVersion();
 
 function bakeConsoleGeometry(): Plugin {
-  let assets: { model: string; bytes: Uint8Array; parts: string[]; digest: string }[];
+  let assets: { model: string; bytes: Uint8Array; parts: string[]; digest: string; preview: boolean }[];
   return {
     name: "bake-console-geometry",
     apply: "build",
@@ -70,18 +70,19 @@ function bakeConsoleGeometry(): Plugin {
       const { module: { modelGeometryAssets } } = await runnerImport<typeof import("./build/modelGeometry")>(
         join(here, "build/modelGeometry.ts"), { root: here },
       );
-      assets = [...modelGeometryAssets()].map((asset) => ({
-        ...asset,
+      assets = [false, true].flatMap((preview) => [...modelGeometryAssets(preview)].map((asset) => ({
+        ...asset, preview,
         digest: createHash("sha256").update(asset.bytes).digest("hex"),
-      }));
+      })));
       // Fetch decodes Brotli or gzip before yielding chunks, so use the raw byte counts.
-      const metadata = Object.fromEntries(assets.map(({ model, bytes, parts, digest }) =>
+      const metadata = Object.fromEntries(assets.filter((asset) => !asset.preview).map(({ model, bytes, parts, digest }) =>
         [model, { size: bytes.byteLength, parts, digest }]));
-      return { define: { __BAKED_GEOMETRY__: JSON.stringify(metadata) } };
+      const previews = Object.fromEntries(assets.filter((asset) => asset.preview).map(({ model, digest }) => [model, digest]));
+      return { define: { __BAKED_GEOMETRY__: JSON.stringify(metadata), __PREVIEW_GEOMETRY__: JSON.stringify(previews) } };
     },
     buildStart() {
-      for (const { model, bytes, digest } of assets) {
-        this.emitFile({ type: "asset", fileName: `assets/console-${model}-${digest}.meshbin`, source: bytes });
+      for (const { model, bytes, digest, preview } of assets) {
+        this.emitFile({ type: "asset", fileName: `assets/console-${preview ? "preview-" : ""}${model}-${digest}.meshbin`, source: bytes });
       }
     },
   };

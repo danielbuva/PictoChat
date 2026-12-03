@@ -24,8 +24,10 @@ function compilationScene(root: Object3D) {
   return { group, dispose: () => materials.forEach((material) => material.dispose()) };
 }
 
-export function useSceneRenderer(model: ConsoleModel, group: RefObject<Group | null>, frame: ConsoleFrameLoop, onFirstDraw: (canvas: HTMLCanvasElement) => void) {
+export function useSceneRenderer(model: ConsoleModel, preview: boolean, group: RefObject<Group | null>, frame: ConsoleFrameLoop, onFirstDraw: (canvas: HTMLCanvasElement) => void) {
   const drawnModel = useRef<string | undefined>(undefined);
+  const drawnPreview = useRef(false);
+  const firstFinal = useRef(false);
   const compiling = useRef(new Map<string, { ready: boolean; dispose?: () => void }>());
   const mounted = useRef(true);
   const changes = useMemo(trackSceneChanges, []);
@@ -72,11 +74,13 @@ export function useSceneRenderer(model: ConsoleModel, group: RefObject<Group | n
     gl.render(scene, camera);
     const firstDraw = drawnModel.current === undefined;
     drawnModel.current = model;
-    if (firstDraw) onFirstDraw(gl.domElement);
+    drawnPreview.current = preview;
+    if (firstDraw || (!preview && !firstFinal.current)) onFirstDraw(gl.domElement);
+    if (!preview) firstFinal.current = true;
     // The renderer now has live owners for the compiled programs.
     entry.dispose?.();
     entry.dispose = undefined;
   }, 1);
 
-  return { drawnModel, ready: () => compiling.current.get(model)?.ready === true };
+  return { drawnModel, drawnPreview, ready: () => compiling.current.get(model)?.ready === true };
 }

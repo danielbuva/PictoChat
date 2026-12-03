@@ -169,10 +169,11 @@ async function readProgressiveAsset(response: Response, size: number, progress: 
   }
 }
 
-export const readStartupGeometry = (model: string, importsReady: Promise<unknown>) => readGeometry(model, importsReady);
-export const readSwitchGeometry = (model: string) => readGeometry(model);
+export const readStartupGeometry = (model: string, importsReady: Promise<unknown>, onCacheMiss?: () => void) =>
+  readGeometry(model, importsReady, onCacheMiss);
+export const readSwitchGeometry = (model: string, onCacheMiss?: () => void) => readGeometry(model, undefined, onCacheMiss);
 
-async function readGeometry(model: string, importsReady?: Promise<unknown>): Promise<StartupGeometry> {
+async function readGeometry(model: string, importsReady?: Promise<unknown>, onCacheMiss?: () => void): Promise<StartupGeometry> {
   const assetInfo = bakedAssets[model];
   if (!assetInfo) return;
   const { digest, size } = assetInfo;
@@ -246,7 +247,8 @@ async function readGeometry(model: string, importsReady?: Promise<unknown>): Pro
   } else {
     armDeadline(startedAt + SWITCH_DOWNLOAD_LIMIT_MS, startedAt);
   }
-  const earlyDownload = storedDigests().has(digest) ? undefined : download();
+  const likelyStored = storedDigests().has(digest);
+  const earlyDownload = likelyStored ? undefined : download();
   try {
     const cache = await Promise.race([
       readCachedGeometry(model, signal),
@@ -257,6 +259,7 @@ async function readGeometry(model: string, importsReady?: Promise<unknown>): Pro
       return { cache };
     }
     cacheChecked = true;
+    if (!likelyStored) onCacheMiss?.();
     updateStartupDeadline();
     const bytes = await (earlyDownload ?? download());
     if (bytes) {

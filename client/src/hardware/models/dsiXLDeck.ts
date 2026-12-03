@@ -240,7 +240,7 @@ export function xlHingeSaddle(length: number, radius: number, surface: FaceHeigh
 
 // The inner skin runs uninterrupted between the end caps. Two tooling
 // lines on the exterior arc end before wrapping onto the camera face.
-export function xlHingeBarrel(radius: number, length: number, micX: number) {
+export function xlHingeBarrel(radius: number, length: number, micX: number, preview = false) {
   const half = length / 2;
   const joint = half - collarLength;
   // Resolve the narrow countersink both along and around the barrel.
@@ -251,7 +251,7 @@ export function xlHingeBarrel(radius: number, length: number, micX: number) {
     for (const dx of [-0.022, -0.008, 0, 0.008, 0.022]) samples.push(new THREE.Vector2(radius, side * (joint + dx)));
   }
   samples.sort((a, b) => a.y - b.y);
-  const barrel = barrelGeometry(radius, length, 0.005, 0.005, samples, 320).rotateX(-XL_CAMERA_ANGLE);
+  const barrel = barrelGeometry(radius, length, 0.005, 0.005, samples, preview ? 128 : 320).rotateX(-XL_CAMERA_ANGLE);
   // Clear the triangulated barrel beneath the seat's circular chamfer.
   cutBarrelSocket(barrel, 0, cameraMouthRadius, cameraMouthRadius + 0.012, XL_CAMERA_DEPTH, xlCameraFloor(radius));
   cutBarrelSocket(barrel, micX, 0.074, 0.092, 0.019);
@@ -293,7 +293,7 @@ export function xlHingeBarrel(radius: number, length: number, micX: number) {
   return barrel;
 }
 
-export function xlHingeEnd(radius: number, length: number, windowCentres: number[] = []) {
+export function xlHingeEnd(radius: number, length: number, windowCentres: number[] = [], preview = false) {
   const windowRadius = 0.048 * XL_LED.scale * XL_LED.widthScale;
   const straightHalf = 0.15 * XL_LED.scale - windowRadius;
   const samples = Array.from({ length: 9 }, (_, i) => (i - 4) * length / 10);
@@ -302,7 +302,8 @@ export function xlHingeEnd(radius: number, length: number, windowCentres: number
   }
   const tipRound = 0.265;
   const rings = samples.filter(x => x > -length / 2 + tipRound).sort((a, b) => a - b).map(x => new THREE.Vector2(radius, x));
-  const part = barrelGeometry(radius, length, tipRound, 0.006, rings, windowCentres.length ? 320 : 80, 12, XL_HINGE_END_ROUND);
+  const radial = windowCentres.length ? (preview ? 144 : 320) : (preview ? 48 : 80);
+  const part = barrelGeometry(radius, length, tipRound, 0.006, rings, radial, preview ? 8 : 12, XL_HINGE_END_ROUND);
   const pos = part.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     // The broad crown turns into a circular 1 mm fillet on the exposed

@@ -63,7 +63,7 @@ async function capture(page, model, shell) {
         const render = value.gl.render;
         value.gl.render = function (root, ...args) {
           render.call(this, root, ...args);
-          if (root !== scene.scene || !scene.model?.getObjectByName("Console lid") || window.posterCapture) return;
+          if (root !== scene.scene || scene.quality === "preview" || !scene.model?.getObjectByName("Console lid") || window.posterCapture) return;
           if (window.__pictochat.system.power !== "off") throw new Error("The console must be powered off");
           const insets = scene.posterInsets;
           if (!insets) throw new Error("The build is missing the poster layout hook");
