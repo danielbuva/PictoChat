@@ -42,10 +42,6 @@
       "br": 1889,
       "gzip": 2067
     },
-    "lazy/src/feedback/FeedbackPanel.tsx": {
-      "br": 3492,
-      "gzip": 4069
-    },
     "lazy/src/configurations/ConfigurationPanel.tsx": {
       "br": 3044,
       "gzip": 3500
@@ -57,6 +53,10 @@
     "lazy/src/emu/melonds/index.ts": {
       "br": 5354,
       "gzip": 5854
+    },
+    "lazy/src/feedback/FeedbackPanel.tsx": {
+      "br": 3492,
+      "gzip": 4069
     },
     "lazy/src/graphics/gpu.ts": {
       "br": 60204,
@@ -101,6 +101,10 @@
     "lazy/src/ui/Controls.tsx": {
       "br": 1352,
       "gzip": 1594
+    },
+    "lazy/src/ui/FlatSystemControls.tsx": {
+      "br": 1182,
+      "gzip": 1432
     },
     "lazy/src/ui/GraphicsSettings.tsx": {
       "br": 1234,
@@ -318,8 +322,8 @@
   "exceptions": {
     "first-view/flat": {
       "br": 121400,
-      "gzip": 141500,
-      "reason": "The Flat View system controls are bundled so volume, brightness, lid and power work on first use after an offline launch. Paired builds against d621fc4 showed about 1% flat startup growth."
+      "gzip": 142200,
+      "reason": "Keep the Flat View keyboard, pointer, focus and screen controls available in the initial interface. Loading the dialog on demand from the versioned offline shell cut 549 gzip bytes from the combined build. The measured default Flat view is 120,969 B Brotli and 141,585 B gzip. The opt-in public build is 142,073 B gzip."
     },
     "lazy/src/hardware/models/geometryAsset.ts": {
       "br": 764,

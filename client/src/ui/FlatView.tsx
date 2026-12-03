@@ -7,10 +7,10 @@ import { preventNativeTouchPan } from "../input/nativeTouchPan";
 import { consoleYaw, mapFlatTouch } from "../orientation";
 import type { Button } from "../os/types";
 import { useStore } from "../store/profile";
-import { FlatSystemControls, subscribeToConsole } from "./FlatSystemControls";
 import "./flat-controls.css";
 
 type PadInput = number | `key:${string}` | `click:${Button}`;
+const subscribeToConsole = (listener: () => void) => system.subscribe(listener);
 const activatesButton = (key: string) => key === "Enter" || key === " ";
 
 /**
@@ -21,7 +21,8 @@ export function FlatView() {
   const orientation = useStore((s) => s.orientation);
   const model = useStore((s) => s.hardware.model);
   const backlight = useSyncExternalStore(subscribeToConsole, () => system.power === "off" ? 1 : system.backlight);
-  const [systemControls, setSystemControls] = useState(false);
+  const [SystemControls, setSystemControls] = useState<typeof import("./FlatSystemControls").FlatSystemControls>();
+  const [systemControlsError, setSystemControlsError] = useState(false);
   const book = orientation !== "normal";
   const width = book ? SCREEN_H : SCREEN_W;
   const height = book ? SCREEN_W : SCREEN_H;
@@ -30,6 +31,16 @@ export function FlatView() {
   const botRef = useRef<HTMLCanvasElement>(null);
   const systemTrigger = useRef<HTMLButtonElement>(null);
   const held = useRef(new Map<PadInput, { button: Button; source: symbol; timer?: number }>());
+
+  async function openSystemControls() {
+    setSystemControlsError(false);
+    try {
+      const { FlatSystemControls } = await import("./FlatSystemControls");
+      setSystemControls(() => FlatSystemControls);
+    } catch {
+      setSystemControlsError(true);
+    }
+  }
 
   const release = useCallback((input: PadInput) => {
     const active = held.current.get(input);
@@ -220,7 +231,7 @@ export function FlatView() {
           {btn("SELECT", "select")}
           {btn("START", "start")}
           <button type="button" className="pad" ref={systemTrigger} aria-haspopup="dialog" aria-label="System controls"
-            onClick={() => setSystemControls(true)}>System</button>
+            onClick={() => void openSystemControls()}>System</button>
         </div>
         <div className="pad-bank">
           {btn("R", "R", "R shoulder")}
@@ -232,8 +243,9 @@ export function FlatView() {
           </div>
         </div>
       </div>
-      {systemControls && <FlatSystemControls model={model} close={() => {
-        setSystemControls(false);
+      {systemControlsError && <p role="alert">System controls could not load. Reconnect and try again.</p>}
+      {SystemControls && <SystemControls model={model} close={() => {
+        setSystemControls(undefined);
         systemTrigger.current?.focus();
       }} />}
     </div>

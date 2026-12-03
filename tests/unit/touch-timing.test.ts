@@ -5,7 +5,7 @@ import type { Orientation } from "../../client/src/orientation";
 import { system } from "../../client/src/os/System";
 import { FlatView } from "../../client/src/ui/FlatView";
 
-vi.mock("../../client/src/os/System", () => ({ system: { touch: vi.fn(), flushTouch: vi.fn(), setDisplayedModel: vi.fn(), screens: {} } }));
+vi.mock("../../client/src/os/System", () => ({ system: { touch: vi.fn(), flushTouch: vi.fn(), power: "off", setDisplayedModel: vi.fn(), screens: {} } }));
 vi.mock("../../client/src/store/profile", () => ({ useStore: (select: (state: { orientation: Orientation; hardware: { model: "lite" } }) => unknown) =>
   select({ orientation: "normal", hardware: { model: "lite" } }),
 }));
@@ -21,7 +21,10 @@ let canvas: TouchSurface;
 let effects: (() => (() => void) | undefined)[];
 vi.mock("react", async (original) => ({
   ...await original<typeof import("react")>(),
-  useRef: () => ({ current: canvas }),
+  useRef: (initial: unknown) => ({ current: initial instanceof Map ? initial : canvas }),
+  useCallback: (callback: unknown) => callback,
+  useState: (initial: unknown) => [initial, vi.fn()],
+  useSyncExternalStore: (_subscribe: unknown, read: () => unknown) => read(),
   useEffect: (effect: () => (() => void)) => effects.push(effect),
   useLayoutEffect: (effect: () => (() => void) | undefined) => effects.push(effect),
 }));
@@ -39,6 +42,7 @@ it.each([
   let detach: () => void;
   if (view === "flat") {
     vi.stubGlobal("document", { querySelector: () => null });
+    vi.stubGlobal("window", new EventTarget());
     vi.stubGlobal("requestAnimationFrame", () => 1);
     vi.stubGlobal("cancelAnimationFrame", () => {});
     effects = [];

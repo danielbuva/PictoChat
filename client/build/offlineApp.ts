@@ -35,7 +35,7 @@ export function buildOfflineWorker(root: string, bundle: OutputBundle, stage: st
     return output.fileName;
   };
   const manifest = ["app.webmanifest", "icons/app-192.png", "icons/app-512.png"];
-  const shell = ["index.html", ...chunks([entry.fileName]), ...manifest];
+  const shell = ["index.html", ...chunks([entry.fileName, chunk("ui/FlatSystemControls.tsx")]), ...manifest];
   const geometryWorker = Object.keys(bundle).find((name) => /^assets\/geometry\.worker-[\w-]+\.js$/.test(name));
   if (!geometryWorker) throw new Error("Missing the console geometry worker");
   const scene = [...stage, geometryWorker, chunk("react-three-fiber.esm.js")];

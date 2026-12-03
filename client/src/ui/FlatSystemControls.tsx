@@ -4,7 +4,9 @@ import { getVolume, onVolume, setVolume } from "../os/sound";
 import { isDSiModel } from "../os/types";
 import { useStore, type ConsoleModel } from "../store/profile";
 
-export const subscribeToConsole = (listener: () => void) => system.subscribe(listener);
+import "./flat-system-controls.css";
+
+const subscribeToConsole = (listener: () => void) => system.subscribe(listener);
 
 export function FlatSystemControls({ close, model }: { close(): void; model: ConsoleModel }) {
   const dialog = useRef<HTMLDialogElement>(null);

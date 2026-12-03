@@ -272,7 +272,7 @@ export default function App() {
     [cartridges, insertedId, seat, unseat],
   );
 
-  // Flat view has no lid: keep the system awake.
+  // Entering Flat View opens the lid.
   useEffect(() => {
     if (flat) {
       system.setLid(true);
