@@ -17,6 +17,7 @@ These are the account, third-party and physical access steps for PictoChat. Reco
 
 ## Hosting and public moderation
 
+- [ ] Confirm the production operator’s public name and a private contact method for privacy and safety requests. Confirm the selected host’s access-log retention and where production report data is kept. Record the non-secret contact and retention details here so the privacy notice can describe the deployed service. [Privacy draft](../client/public/legal/privacy.html).
 - [ ] After the transport comparison, grant project-scoped access to the selected preview/production host if the existing connected account lacks access. Link only danielbuva/PictoChat, configure preview for feature branches and production for main after the gates pass, and record the host project identifier and HTTPS URLs. The tracked Fly configuration is a relay candidate. A custom domain is optional. [Hosting baseline](ARCHITECTURE.md#deployment).
 - [ ] Before public rooms are enabled, designate the person or team who will review reports, record their response expectations and grant the scoped moderation role in the applicable deployment. Verify that the real operator can read the queue and act. This applies to opt-in public rooms. [Public room requirements](V1_GOAL.md#communication), [networking safeguards](NETWORKING.md#private-vs-public-sessions).
 
