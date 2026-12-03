@@ -50,18 +50,27 @@ export function Games({ physical }: { physical: React.RefObject<InsertRequest | 
     setNotice(failed.length ? `Imported ${imported}. Couldn't import: ${failed.join("; ")}` : `Imported ${imported} game${imported === 1 ? "" : "s"}.`);
   };
 
+  // With the 3D shelf up, it owns the slot: it ejects any seated card (reporting the
+  // eject) and seats the new one when its animation completes. Changing the slot here as
+  // well would let the menu run a card the console isn't showing.
+  const BUSY = "Wait for the card that's moving to settle.";
   const insert = (id: string) => {
     if (lib.insertedId === id) return;
-    const go = () => {
-      if (physical.current?.insert(id)) return; // 3D animation; seats on completion
-      lib.seat(id);
-    };
-    if (lib.insertedId) void lib.unseat().then(go);
-    else go();
+    const shelf = physical.current;
+    if (shelf) {
+      if (!shelf.insert(id)) setNotice(BUSY);
+      return;
+    }
+    if (lib.insertedId) void lib.unseat().then(() => lib.seat(id));
+    else lib.seat(id);
   };
 
   const eject = () => {
-    if (physical.current?.eject()) return;
+    const shelf = physical.current;
+    if (shelf) {
+      if (!shelf.eject()) setNotice(BUSY);
+      return;
+    }
     void lib.unseat();
   };
 

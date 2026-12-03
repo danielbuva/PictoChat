@@ -2,12 +2,12 @@ import { expect, test, type Page } from "@playwright/test";
 import { syntheticNds } from "./fixtures";
 
 /** Boot to the system menu in flat view (deterministic, no WebGL needed). */
-async function bootToMenu(page: Page) {
-  await page.addInitScript(() => {
+async function bootToMenu(page: Page, view: "flat" | "3d" = "flat") {
+  await page.addInitScript((view) => {
     if (sessionStorage.getItem("seeded")) return;
     sessionStorage.setItem("seeded", "1");
-    localStorage.setItem("pictochat:v1", JSON.stringify({ state: { profile: { nickname: "Tester", color: 4, message: "", birthMonth: 1, birthDay: 1, configured: true }, view: "flat" }, version: 4 }));
-  });
+    localStorage.setItem("pictochat:v1", JSON.stringify({ state: { profile: { nickname: "Tester", color: 4, message: "", birthMonth: 1, birthDay: 1, configured: true }, view }, version: 4 }));
+  }, view);
   await page.goto("/?s=LIBTEST");
   await page.waitForFunction(() => (window as any).__pictochat);
   await page.evaluate(() => { const s = (window as any).__pictochat.system; if (s.power === "off") s.powerOn(); s.launch("menu"); });
@@ -79,4 +79,26 @@ test("importing the same file twice shares one game and its save", async ({ page
   const ids: string[] = await page.evaluate(() => (window as any).__pictochat.library.getState().cartridges.map((c: any) => c.gameId));
   expect(ids).toHaveLength(2);
   expect(new Set(ids).size).toBe(1);
+});
+
+test("in 3D, a second insert while a card is still moving doesn't take the slot from it", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "The Chromium project enables software WebGL in CI");
+  test.setTimeout(120_000); // software GL in CI
+  await bootToMenu(page, "3d");
+  await expect(page.locator(".stage canvas")).toBeVisible({ timeout: 60_000 });
+  await page.getByTestId("games-chip").click();
+  await page.getByTestId("games-file").setInputFiles([
+    { name: "a.nds", mimeType: "application/octet-stream", buffer: syntheticNds("FIRSTCARD", "ZFC1", 256 * 1024, 1) },
+    { name: "b.nds", mimeType: "application/octet-stream", buffer: syntheticNds("SECONDCARD", "ZSC1", 256 * 1024, 2) },
+  ]);
+  await expect(page.getByTestId("games-card")).toHaveCount(2, { timeout: 60_000 });
+  const cards: { id: string; label: string }[] = await page.evaluate(() =>
+    (window as any).__pictochat.library.getState().cartridges.map((c: any) => ({ id: c.id, label: c.label })));
+  const inserts = page.getByTestId("games-insert");
+  await inserts.nth(0).click();
+  await inserts.nth(1).click(); // while the first is still aligning or sliding in
+  await expect(page.locator(".games-notice")).toContainText("Wait for the card", { timeout: 15_000 });
+  // The slot ends up with the card the console shows: the first one.
+  await expect.poll(() => page.evaluate(() => (window as any).__pictochat.library.getState().insertedId), { timeout: 60_000 }).toBe(cards[0].id);
+  await expect.poll(() => page.evaluate(() => (window as any).__pictochat.system.cartridge?.cartridgeId)).toBe(cards[0].id);
 });
