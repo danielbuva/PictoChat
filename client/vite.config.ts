@@ -124,15 +124,18 @@ function bakeConsoleGeometry(): Plugin {
 function savedConsolePreloads(base: string, stage: string[], models: Record<string, { imports: string[]; digest: string; geometry: string }>) {
   const data = JSON.stringify({ base, stage, models }).replaceAll("<", "\\u003c");
   return `<script data-console-preload>(()=>{try{
-    const state=JSON.parse(localStorage.getItem("pictochat:v1")||"null")?.state;
-    if(state?.view!=="3d")return;
+    const read=(key)=>{try{return localStorage.getItem(key)}catch{return null}};
+    let state;
+    try{state=JSON.parse(read("pictochat:v1"))?.state}catch{}
+    if(state?.view==="flat")return;
     const {base,stage,models}=${data};
-    const model=Object.hasOwn(models,state.hardware?.model)?models[state.hardware.model]:models.lite;
+    const id=state?.hardware?.model;
+    const model=Object.hasOwn(models,id)?models[id]:models.lite;
     for(const file of [...stage,...model.imports]){
       const link=document.createElement("link");
       link.rel="modulepreload";link.href=base+file;link.crossOrigin="anonymous";link.dataset.consoleChunk="";document.head.append(link);
     }
-    if((localStorage.getItem("pictochat:stored-shapes")||"").split("|").includes(model.digest))return;
+    if((read("pictochat:stored-shapes")||"").split("|").includes(model.digest))return;
     const url=new URL(base+model.geometry,document.baseURI).href;
     const controller=new AbortController();
     const response=fetch(url,{credentials:"same-origin",priority:"low",signal:controller.signal}).catch(()=>undefined);
