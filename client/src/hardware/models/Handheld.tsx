@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { barrelGeometry, buttonGeometry, conformToFace, luminance, profiledSlab, surfaceNoise, type FaceHeight } from "../geometry";
 import type { CartridgeSlotGeometry, CartridgeSlots, ConsoleModelProps, StrapAttachment } from "../types";
 import { FacePrint, Indicators } from "./details";
+import { persistentCache, usePersistentMemo } from "./persistentMemo";
 import { DS_DIMENSIONS, DSI_DIMENSIONS, DSI_XL_DIMENSIONS, type ClamshellDimensions } from "./dimensions";
 import { DSI_CAMERA, DSI_CAMERA_ANGLE, DSI_TOUCH_OFFSET, DSI_TOUCH_VERTICAL_BORDER, DSI_LED, DSI_MIC_X, dsiLedFlange, dsiLensFloor, dsiMicFloor, dsiMicStamp, dsiHingePin, dsiInnerBarrel, dsiDeckGeometry, dsiRoundPocket, dsiEndKnuckle, dsiIndicatorKnuckle, DsiHingeCamera, DsiIndicatorSymbols, dsiActionPrint, dsiHingeFoot, dsiPadGeometry, dsiPadPocket, dsiPadPrint, dsiPowerPrint, dsiTouchSeat } from "./dsiDeck";
 import { XL_CAMERA_ANGLE, XL_CAMERA_LENS, XL_DIGITIZER_MARGIN, XL_LED, XL_SMALL_RADIUS, XL_POWER_RADIUS, xlPowerPocket, xlPadPocket, xlAudioOpening, xlCameraFloor, xlCameraSeat, xlHingeBarrel, xlHingeEnd, xlHingePin, xlHingeSaddle, xlMicStamp, xlPadCap, xlPowerPrint, xlDeckGeometry, XL_TOUCH_Y } from "./dsiXLDeck";
@@ -97,10 +98,13 @@ const dsLandRight = DS_KNUCKLES[1][1];
 const dsHingeLeft = DS_KNUCKLES[0][0];
 const dsHingeRight = DS_KNUCKLES[DS_KNUCKLES.length - 1][1];
 
+const shells = persistentCache("Handheld");
+
 function Handheld(p: ConsoleModelProps & { dims: ClamshellDimensions; original?: boolean; xl?: boolean }) {
   const { dims, original = false, xl = false } = p;
   const { width, depth, baseThickness, lidThickness, hingeRadius: r, screenWidth, bottomScreenZ } = dims;
   const dsi = !original && !xl;
+  const variant = original ? "ds" : xl ? "dsixl" : "dsi";
   const halfLid = lidThickness / 2;
   const front = depth - r;
   const baseTop = -halfLid;
@@ -123,7 +127,8 @@ function Handheld(p: ConsoleModelProps & { dims: ClamshellDimensions; original?:
   const outerTop = original ? dsOuterTopHeight : xl ? dsiXLOuterTopHeight : dsiOuterTopHeight;
   // The lid's inside-facing feature group turns 180° about X at the screen centre.
   const lidScreenZ = original ? DS_TOP_LCD_Z : xl ? XL_LCD_Z : DSI_LCD_Z;
-  const lidFace = useMemo<FaceHeight>(() => (x, z) => innerTop(x, lidScreenZ - z), [innerTop, lidScreenZ]);
+  // Persistent like the shell geometry below, which keys on these functions.
+  const lidFace = usePersistentMemo<FaceHeight>(shells, `${variant}:lidFace`, () => (x, z) => innerTop(x, lidScreenZ - z), [innerTop, lidScreenZ]);
   const tipInset = dsi ? 0.008 : xl ? 0.025 : 0.08;
   const knobLength = original ? 1.85 : xl ? width / 2 - tipInset - XL_HINGE_SEAM_X : DSI_KNUCKLE_LENGTH - tipInset;
   const knobX = width / 2 - knobLength / 2 - tipInset;
@@ -132,7 +137,7 @@ function Handheld(p: ConsoleModelProps & { dims: ClamshellDimensions; original?:
   const xlLedSpacing = 0.36;
   const xlFirstLedX = -width / 2 + 0.59;
   const barrelRadius = original ? r - 0.004 : r;
-  const barrelFace = useMemo<FaceHeight>(() => (_x, z) => Math.sqrt(Math.max(0, barrelRadius ** 2 - z ** 2)), [barrelRadius]);
+  const barrelFace = usePersistentMemo<FaceHeight>(shells, `${variant}:barrelFace`, () => (_x, z) => Math.sqrt(Math.max(0, barrelRadius ** 2 - z ** 2)), [barrelRadius]);
   const hingeJoint = original ? 0.055 : 0.014;
   const barrelLength = (knobX - knobLength / 2 - hingeJoint) * 2;
   const root = useRef<THREE.Group>(null);
@@ -296,7 +301,7 @@ function Handheld(p: ConsoleModelProps & { dims: ClamshellDimensions; original?:
   const powerX = original ? DS_CONTROLS.powerX : dsi ? -4.34 : -width * 0.334;
   const bottomSupportZ = original ? DS_CONTROLS.screenZ : bottomScreenZ + (xl ? 0.070 : -0.075);
 
-  const geo = useMemo(() => {
+  const geo = usePersistentMemo(shells, variant, () => {
     const base = { w: width, d: depth, rRear: original ? 0.42 : dsi ? DSI_BASE_REAR_RADIUS : 0.36, rFront: original ? 0.68 : xl ? XL_BASE_FRONT_RADIUS : DSI_BASE_FRONT_RADIUS };
     const baseShape = (height: FaceHeight) => (u: number, v: number) => height(u * width / 2, baseCentre + v * depth / 2);
     const faceRadius = original ? DS_CONTROLS.actionRadius : xl ? width * 0.0232 : 0.384;
@@ -388,7 +393,6 @@ function Handheld(p: ConsoleModelProps & { dims: ClamshellDimensions; original?:
 
   const bottomSeat = useMemo(() => dsi ? dsiTouchSeat(innerBottom, screenWidth, bottomSupportZ) : null, [innerBottom, screenWidth, dsi, bottomSupportZ]);
 
-  useEffect(() => () => Object.values(geo).flat().forEach((g) => g?.dispose()), [geo]);
   useEffect(() => () => bottomSeat?.geometry.dispose(), [bottomSeat]);
 
   useFrame(() => {

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { mergeVertices as threeMergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 /** All geometry here is procedural (original), built from simple profiles. */
 
@@ -20,6 +20,87 @@ export function roundedRectShape(w: number, h: number, rRear: number, rFront = r
   s.lineTo(x0, y0 + rRear);
   s.absarc(x0 + rRear, y0 + rRear, rRear, Math.PI, Math.PI * 1.5, false);
   return s;
+}
+
+/**
+ * Drop-in replacement for three's `mergeVertices`, producing byte-identical output
+ * (same vertex order, values, index and groups) several times faster: vertices are
+ * keyed on the same truncated integers, but hashed numerically instead of as strings.
+ */
+export function mergeVertices(geometry: THREE.BufferGeometry, tolerance = 1e-4): THREE.BufferGeometry {
+  const names = Object.keys(geometry.attributes);
+  const attrs = names.map((name) => geometry.attributes[name]);
+  if (Object.keys(geometry.morphAttributes).length
+    || attrs.some((a) => (a as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute || a.normalized)) {
+    return threeMergeVertices(geometry, tolerance);
+  }
+  // Same arithmetic as three, so the truncated keys match exactly.
+  tolerance = Math.max(tolerance, Number.EPSILON);
+  const halfTolerance = tolerance * 0.5;
+  const exponent = Math.log10(1 / tolerance);
+  const hashMultiplier = Math.pow(10, exponent);
+  const hashAdditive = halfTolerance * hashMultiplier;
+  const sources = attrs.map((a) => (a as THREE.BufferAttribute).array);
+  const sizes = attrs.map((a) => a.itemSize);
+  const width = sizes.reduce((sum, n) => sum + n, 0);
+  const indices = geometry.getIndex();
+  const vertexCount = indices ? indices.count : attrs[0].count;
+  const outputs = attrs.map((a, j) => new (sources[j].constructor as new (n: number) => THREE.TypedArray)(a.count * a.itemSize));
+  const keys = new Int32Array(Math.max(1, attrs[0].count) * width);
+  const key = new Int32Array(width);
+  const buckets = new Map<number, number | number[]>();
+  const newIndices: number[] = new Array(vertexCount);
+  let next = 0;
+  for (let i = 0; i < vertexCount; i++) {
+    const index = indices ? indices.getX(i) : i;
+    let hash = 0;
+    let w = 0;
+    for (let j = 0; j < sources.length; j++) {
+      const src = sources[j];
+      const size = sizes[j];
+      for (let k = 0; k < size; k++) {
+        const v = ~~(src[index * size + k] * hashMultiplier + hashAdditive);
+        key[w++] = v;
+        hash = Math.imul(hash ^ v, 0x9e3779b1) + 0x7f4a7c15 | 0;
+      }
+    }
+    const bucket = buckets.get(hash);
+    let found = -1;
+    if (bucket !== undefined) {
+      const list = typeof bucket === "number" ? [bucket] : bucket;
+      for (const candidate of list) {
+        let same = true;
+        for (let k = 0, base = candidate * width; k < width; k++) if (keys[base + k] !== key[k]) { same = false; break; }
+        if (same) { found = candidate; break; }
+      }
+    }
+    if (found >= 0) { newIndices[i] = found; continue; }
+    keys.set(key, next * width);
+    for (let j = 0; j < sources.length; j++) {
+      const size = sizes[j];
+      for (let k = 0; k < size; k++) outputs[j][next * size + k] = sources[j][index * size + k];
+    }
+    if (bucket === undefined) buckets.set(hash, next);
+    else if (typeof bucket === "number") buckets.set(hash, [bucket, next]);
+    else bucket.push(next);
+    newIndices[i] = next++;
+  }
+  // Same result fields as geometry.clone(), without cloning the unmerged attributes first.
+  const result = new THREE.BufferGeometry();
+  result.name = geometry.name;
+  for (const group of geometry.groups) result.addGroup(group.start, group.count, group.materialIndex);
+  result.morphTargetsRelative = geometry.morphTargetsRelative;
+  if (geometry.boundingBox) result.boundingBox = geometry.boundingBox.clone();
+  if (geometry.boundingSphere) result.boundingSphere = geometry.boundingSphere.clone();
+  result.drawRange.start = geometry.drawRange.start;
+  result.drawRange.count = geometry.drawRange.count;
+  result.userData = JSON.parse(JSON.stringify(geometry.userData));
+  names.forEach((name, j) => {
+    const a = attrs[j];
+    result.setAttribute(name, new (a.constructor as typeof THREE.BufferAttribute)(outputs[j].slice(0, next * a.itemSize), a.itemSize, a.normalized));
+  });
+  result.setIndex(newIndices);
+  return result;
 }
 
 /** Smooth an extrusion (merge seams, recompute normals) and give it planar XZ UVs in `uvScale` per cm. */
@@ -735,9 +816,15 @@ export function profiledSlab(o: ProfiledSlabOptions) {
     // Cut the other axis as well for moldings with compound curvature.
     const partition = (polygon: number[], axis: number, cuts: number[], emit: (piece: number[]) => void) => {
       for (const section of cuts) {
-        const depths = polygon.map(vertex => vertices[vertex * 3 + axis]);
-        if (depths.every(depth => depth >= section)) continue;
-        if (depths.every(depth => depth <= section)) break;
+        let min = Infinity;
+        let max = -Infinity;
+        for (const vertex of polygon) {
+          const depth = vertices[vertex * 3 + axis];
+          if (depth < min) min = depth;
+          if (depth > max) max = depth;
+        }
+        if (min >= section) continue;
+        if (max <= section) break;
         const near: number[] = [];
         const far: number[] = [];
         slice(polygon, axis, section, near, far);

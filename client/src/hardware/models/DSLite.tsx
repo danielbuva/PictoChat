@@ -36,6 +36,7 @@ import { liteInnerBottomHeight, liteInnerTopHeight, liteOuterTopHeight } from ".
 import { LITE_BASE_WIDTH, LITE_TOUCH_SEAT, liteBaseFrontSetback, liteDeckGeometry } from "./liteDeck";
 import { LITE_LCD_SEAT, LITE_LINER_WIDTH, LITE_LINER_FRONT, LITE_LINER_CORNER, liteLinerInset } from "./liteLidSurface";
 import { LiteUnderside, LITE_PAN_HEIGHT, LITE_STYLUS_Y, LITE_STYLUS_Z, liteStylusGrip } from "./liteUnderside";
+import { persistentCache, usePersistentMemo } from "./persistentMemo";
 
 const STYLUS_TRAVEL = 5.2;
 const POWER_TRAVEL = 0.2;
@@ -150,6 +151,8 @@ export const LITE_CARTRIDGE_SLOTS: CartridgeSlots = {
 };
 
 // The console ---------------------------------------------------------------
+
+const shells = persistentCache("DSLite");
 
 export function DSLite(p: ConsoleModelProps) {
   const held = p.held;
@@ -322,7 +325,7 @@ export function DSLite(p: ConsoleModelProps) {
   }, [gl, p.topTexture, p.bottomTexture]);
 
   // ---- geometry -----------------------------------------------------------
-  const geo = useMemo(() => {
+  const geo = usePersistentMemo(shells, "lite", () => {
     const upperThickness = TB - LITE_PAN_HEIGHT;
     const base = liteDeckGeometry([
       ...indicatorSeats(),
@@ -393,11 +396,6 @@ export function DSLite(p: ConsoleModelProps) {
     [shellMat, seamMat, holeMat, lidRimMat, linerMat, recessMat, lidPadMat],
   );
   const touchBezelY = liteInnerBottomHeight(LITE_TOUCH_SEAT.x, TOUCH_BEZEL_Z);
-  useEffect(() => () => {
-    for (const geometry of Object.values(geo).flat()) {
-      if (geometry instanceof THREE.BufferGeometry) geometry.dispose();
-    }
-  }, [geo]);
 
   // ---- layout (base top-face frame: y=0 is the base's top surface, z from the hinge) ----
   const BTN_Y = -0.185;

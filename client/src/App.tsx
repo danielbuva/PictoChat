@@ -15,6 +15,8 @@ const Scene = lazy(async () => {
     import("@react-three/fiber"),
     import("./hardware/Stage"),
     import("three"),
+    // Shapes kept from the last visit, so the console needn't be rebuilt (production only).
+    import("./hardware/models/persistentMemo").then(({ preloadPersistent }) => preloadPersistent(useStore.getState().hardware.model)),
   ]);
   type Textures = Pick<ComponentProps<typeof Stage>, "topTexture" | "bottomTexture">;
   type SceneProps = Omit<ComponentProps<typeof Stage>, keyof Textures>;

@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from "react";
+import { persistentCache, usePersistentMemo } from "./persistentMemo";
 import * as THREE from "three";
 import { canvasTexture, roundedRectShape } from "../geometry";
 import { DSI_XL_DIMENSIONS } from "./dimensions";
@@ -466,8 +467,10 @@ export function xlPanColor(shell: string, inner: string) {
   return inner;
 }
 
+
+const built = persistentCache("dsiXLUnderside");
 export function DsiXLUnderside({ shell, inner, y }: { shell: string; inner: string; y: number }) {
-  const geometry = useMemo(makePan, []);
+  const geometry = usePersistentMemo(built, "pan", makePan, []);
   const materials = useMemo(() => {
     const color = new THREE.Color(xlPanColor(shell, inner));
     const wall = new THREE.Color(inner);
@@ -480,7 +483,6 @@ export function DsiXLUnderside({ shell, inner, y }: { shell: string; inner: stri
       matte(color.clone().multiplyScalar(1.06), 0.32), matte("#57565a", 0.39, 0.18), matte(color, 0.35),
       new THREE.MeshStandardMaterial({ map: serial, emissiveMap: serial, emissive: "#999999", roughness: 0.83 })];
   }, [shell, inner]);
-  useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => { materials.forEach(m => { m.map?.dispose(); m.dispose(); }); }, [materials]);
   return <mesh name="XL lower shell" geometry={geometry} material={materials} position-y={y} castShadow receiveShadow />;
 }

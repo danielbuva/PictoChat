@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from "react";
+import { persistentCache, usePersistentMemo } from "./persistentMemo";
 import * as THREE from "three";
 import { canvasTexture, roundedRectShape } from "../geometry";
 import { DSI_DIMENSIONS } from "./dimensions";
@@ -370,8 +371,10 @@ function serialPaper() {
   return texture;
 }
 
+
+const built = persistentCache("dsiUnderside");
 export function DsiUnderside({ base, y }: { base: THREE.MeshStandardMaterial; y: number }) {
-  const geometry = useMemo(panGeometry, []);
+  const geometry = usePersistentMemo(built, "pan", panGeometry, []);
   const materials = useMemo(() => {
     const grain = canvasTexture(192, 192, g => {
       const pixels = g.createImageData(192, 192);
@@ -401,7 +404,6 @@ export function DsiUnderside({ base, y }: { base: THREE.MeshStandardMaterial; y:
       new THREE.MeshStandardMaterial({ map: legends(base.color.getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace).l > 0.56),
         transparent: true, depthWrite: false, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -1 })];
   }, [base]);
-  useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => {
     materials[Finish.Paper].map?.dispose();
     materials[Finish.Ink].map?.dispose();

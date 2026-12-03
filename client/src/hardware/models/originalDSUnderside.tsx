@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from "react";
+import { persistentCache, usePersistentMemo } from "./persistentMemo";
 import * as THREE from "three";
 import { canvasTexture, profiledSlab, surfaceNoise, type FaceHeight } from "../geometry";
 import { DS_DIMENSIONS } from "./dimensions";
@@ -765,10 +766,12 @@ export function dsShoulderGeometry(side: number) {
   });
 }
 
+const built = persistentCache("originalDSUnderside");
+
 export function OriginalDSUnderside({ thickness, color, position }: {
   thickness: number; color: THREE.Color; position: [number, number, number];
 }) {
-  const geometry = useMemo(() => trayGeometry(thickness), [thickness]);
+  const geometry = usePersistentMemo(built, "tray", () => trayGeometry(thickness), [thickness]);
   const label = useMemo(inventoryLabel, []);
   const materials = useMemo(() => {
     const plastic = (c: THREE.ColorRepresentation, roughness: number, metalness = 0) =>
@@ -790,9 +793,7 @@ export function OriginalDSUnderside({ thickness, color, position }: {
     materials[Finish.Film].color.set(0xffffff);
     return materials;
   }, [color, label]);
-  const legends = useMemo(moldedLegends, []);
-  useEffect(() => () => { legends.map.dispose(); legends.geometry.dispose(); }, [legends]);
-  useEffect(() => () => geometry.dispose(), [geometry]);
+  const legends = usePersistentMemo(built, "legends", moldedLegends, []);
   useEffect(() => () => materials.forEach(m => m.dispose()), [materials]);
   useEffect(() => () => label.dispose(), [label]);
   return <group position={position} rotation={[Math.PI, 0, 0]}>

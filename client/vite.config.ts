@@ -97,4 +97,6 @@ export default defineConfig({
     proxy: { "/ws": { target: "ws://localhost:8787", ws: true }, "/health": "http://localhost:8787" },
   },
   build: { target: "es2022", chunkSizeWarningLimit: 1500 },
+  // Versions the console shapes the client keeps in IndexedDB (models/persistentMemo.ts).
+  define: { __GEOMETRY_BUILD__: JSON.stringify(Date.now().toString(36)) },
 });

@@ -19,6 +19,7 @@ import {
 import { DS_DIMENSIONS, DSI_DIMENSIONS, DSI_XL_DIMENSIONS, tableOffset, type ClamshellDimensions } from "./models/dimensions";
 import { BASE_BOTTOM, DEPTH, MAX_OPEN, R, W } from "./dims";
 import { canvasTexture } from "./geometry";
+import { prefetchPersistent, setPersistentScope } from "./models/persistentMemo";
 import { DEFAULT_SHELL, MODEL_SHELLS } from "./palettes";
 import type { ConsoleModelDefinition, ConsoleModelProps } from "./types";
 import { ConsoleAccessories } from "./accessories/ConsoleAccessories";
@@ -62,6 +63,29 @@ function hudInsets() {
   return { top: top + 10, bottom: bottom + 8, side: 14 };
 }
 
+const pinnedPrograms = new WeakSet<object>();
+
+/**
+ * Keeps every compiled shader program for the rest of the page's life. three frees a
+ * program once no material uses it, so switching console models threw away and then
+ * recompiled the same physical/standard shaders each time. A few dozen programs is
+ * a small price for instant switches; nothing about how they render changes.
+ */
+function useKeepShaderPrograms() {
+  const gl = useThree((s) => s.gl);
+  const seen = useRef(0);
+  useFrame(() => {
+    const programs = gl.info.programs as unknown as { usedTimes: number }[] | null;
+    if (!programs || programs.length === seen.current) return;
+    seen.current = programs.length;
+    for (const program of programs) {
+      if (pinnedPrograms.has(program)) continue;
+      pinnedPrograms.add(program);
+      program.usedTimes++;
+    }
+  });
+}
+
 /** Soft radial "table" that fades into the page background. */
 function Table({ palette }: { palette: ScenePalette }) {
   const tex = useMemo(
@@ -76,13 +100,14 @@ function Table({ palette }: { palette: ScenePalette }) {
         if (!palette.grain) return;
         // A whisper of grain so the surface reads as a material, not a void.
         const img = g.getImageData(0, 0, 512, 512);
+        const data = img.data;
         let s = 7;
-        for (let i = 0; i < img.data.length; i += 4) {
+        for (let i = 0; i < data.length; i += 4) {
           s = (s * 16807) % 2147483647;
           const n = ((s / 2147483647) - 0.5) * palette.grain;
-          img.data[i] += n;
-          img.data[i + 1] += n;
-          img.data[i + 2] += n;
+          data[i] += n;
+          data[i + 1] += n;
+          data[i + 2] += n;
         }
         g.putImageData(img, 0, 0);
       }),
@@ -153,6 +178,7 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
 }) {
   useSystemSnapshot();
   const hw = useStore((s) => s.hardware);
+  setPersistentScope(hw.model);
   const orientation = useStore((s) => s.orientation);
   const yaw = consoleYaw(orientation);
   const [initialYaw] = useState(yaw);
@@ -181,9 +207,16 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
   const controls = useRef<any>(null);
   const cartridgeGrab = useRef(false);
   const { gl, camera, scene, size } = useThree();
+  useKeepShaderPrograms();
+  // Once the console is up, read the other models' stored shapes for instant switching.
+  useEffect(() => {
+    const timer = setTimeout(() => void prefetchPersistent(Object.keys(DEFAULT_SHELL)), 3000);
+    return () => clearTimeout(timer);
+  }, []);
   const setDpr = useThree((s) => s.setDpr);
-  // DEV ONLY: lets scripts/model-views.mjs frame the console from fixed angles.
-  if (import.meta.env.DEV) (window as any).__scene = { scene, camera, gl, get controls() { return controls.current; }, get model() { return modelGroup.current; } };
+  // Dev (or a build with VITE_SCENE_HOOK=1): lets scripts/model-views.mjs, load-profile.mjs
+  // and scene-fingerprint.mjs frame and inspect the console.
+  if (import.meta.env.DEV || import.meta.env.VITE_SCENE_HOOK) (window as any).__scene = { scene, camera, gl, get controls() { return controls.current; }, get model() { return modelGroup.current; } };
   const lid = useRef(lidOpen ? (flatterLid ? 1 : normalOpening) : 0);
   const lidVel = useRef(0);
   const drag = useRef<{ active: boolean; value: number }>({ active: false, value: 0 });
