@@ -56,7 +56,7 @@ function measureDownloads(dist) {
     return total;
   }
 
-  const flat = ["index.html", ...staticFiles("index.html")];
+  const flat = ["index.html", ...staticFiles("index.html"), "app.webmanifest", "icons/app-192.png"];
   const scene = staticFiles(
     "index.html",
     entry("src/hardware/Stage.tsx"),
@@ -99,7 +99,9 @@ function measureDownloads(dist) {
     groups[group] = size(filesForChunk(chunk));
   }
 
-  const emulator = staticFiles("src/emu/GameHost.ts", "src/emu/melonds/index.ts", entry("src/emu/worker.ts", true));
+  groups["feature/offline-shell"] = size([...flat, "service-worker.js", "icons/app-512.png"]);
+  const emulator = staticFiles("src/emu/GameHost.ts", "src/emu/melonds/index.ts", entry("src/emu/worker.ts", true),
+    entry("src/emu/audio.worklet.ts", true)).filter((file) => !flat.includes(file));
   for (const variant of ["melonds", "melonds-simd"]) {
     const core = `cores/melonds/${variant}`;
     groups[`feature/${variant}`] = size([...emulator, `${core}.mjs`, `${core}.wasm`]);

@@ -12,16 +12,20 @@ npm run build -w client -- --manifest
 node scripts/check-downloads.mjs
 ```
 
-The flat view includes HTML, CSS and the entry's static imports. Each 3D
+The flat view includes HTML, CSS, the entry's static imports and the install
+metadata linked from the page. Each 3D
 view adds the Stage and the selected model dependency graph, the geometry
 worker, both mesh downloads and the largest matching stock poster. Shared
 files count once per view. The 3D totals budget a cold load that downloads
 both meshes. The runtime may skip the poster, cancel the preview or use
-cached geometry. The baseline for DS Lite is 2,928,478 B Brotli and
-3,099,108 B gzip. Flat is 114,678 B Brotli and 134,064 B gzip.
+cached geometry. The updated DS Lite baseline is 2,106,792 B Brotli and
+2,441,154 B gzip, down from 2,928,478 B and 3,099,108 B. The flat reference
+remains 114,678 B Brotli and 134,064 B gzip. The latest flat build with
+install metadata measures 118,828 B and 139,207 B.
 
 Each model's code and meshes, every stock poster, lazy chunk and worker
-entry, and both melonDS variants also have separate limits. Dynamic chunks
+entry, the installable shell and both melonDS variants have separate limits.
+The core budget counts the bytes loaded in addition to the entry. Dynamic chunks
 use their manifest source or logical names, so ordinary content hash changes
 do not require baseline edits. `node scripts/check-downloads.mjs --measure`
 prints the current measurements. New groups need measured entries. A
@@ -31,6 +35,26 @@ the baseline after a verified size improvement to protect it from regressions.
 
 The gate also runs the distribution asset check after the build. CI uses the
 checked build for Chromium and WebKit tests.
+
+## Retained console models
+
+`node scripts/retained-model-benchmark.mjs` compares a profile that permits one
+parked model with a profile that remounts after switching. These are headless
+Chromium 159 desktop simulations on an Apple M2 Pro with ANGLE Metal, a
+1100 × 760 viewport and DPR 1. Each rate has three alternating revisits.
+Times run from selection to the return of `gl.render` for the final model.
+
+| CPU | Remount median | Retained median | Retained next-frame revisits |
+| --- | ---: | ---: | ---: |
+| 1× | 45.8 ms | 9.9 ms | 3/3 |
+| 4× | 72.6 ms | 15.5 ms | 3/3 |
+
+With the DS Lite parked behind the original DS at 4×, the incremental heap
+after five seconds and forced GC was 330,188 B, typed-array backing storage
+12,437 B, and tracked WebGL vertex and index buffers 12,416 B. These buffer
+counts exclude textures, programs and driver overhead. Eight fixed-camera High
+views matched the baseline. Low-memory browsers and browsers without a memory
+hint use the remount path. [Physical test checklist](DEVICE_CHECKLIST.md).
 
 ## Runtime benchmarks
 
