@@ -1,7 +1,7 @@
 // Renders fixed views using the dev-only scene hook in the running Vite server.
 // node scripts/model-views.mjs http://localhost:5199 out/dir [models] [--views innerTop,outerBottom]
 import { chromium, webkit } from "@playwright/test";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -26,11 +26,12 @@ const VIEWS = Object.fromEntries([
 const MODELS = ["lite", "phat", "dsi", "dsixl"];
 const { values, positionals } = parseArgs({
   args: process.argv.slice(2),
-  options: { models: { type: "string" }, views: { type: "string" }, browser: { type: "string", default: "chromium" }, "freeze-clock": { type: "boolean" }, help: { type: "boolean", short: "h" } },
+  options: { models: { type: "string" }, views: { type: "string" }, browser: { type: "string", default: "chromium" }, gpu: { type: "boolean" }, "freeze-clock": { type: "boolean" }, "camera-file": { type: "string" }, help: { type: "boolean", short: "h" } },
   allowPositionals: true,
 });
 if (values.help) {
-  console.log("node scripts/model-views.mjs [baseUrl] [outDir] [models] [--models list] [--views list|all] [--browser chromium|webkit] [--freeze-clock]");
+  console.log("node scripts/model-views.mjs [baseUrl] [outDir] [models] [--models list] [--views list|all] [--browser chromium|webkit] [--gpu] [--freeze-clock] [--camera-file path]");
+  console.log("--camera-file records the cameras on the first run and reuses them on subsequent runs.");
   console.log("Models:", MODELS.join(","));
   console.log("Views:", Object.keys(VIEWS).join(","));
   process.exit(0);
@@ -49,11 +50,17 @@ const models = modelList === undefined ? MODELS : select(modelList, MODELS, "mod
 const names = values.views === "all" ? Object.keys(VIEWS)
   : values.views !== undefined ? select(values.views, Object.keys(VIEWS), "view")
   : [...Object.keys(OPEN), ...Object.keys(CLOSED)];
+const cameraPath = values["camera-file"];
+const replay = cameraPath && existsSync(cameraPath) ? JSON.parse(readFileSync(cameraPath, "utf8")) : null;
+const cameras = {};
 
 mkdirSync(outDir, { recursive: true });
 if (!["chromium", "webkit"].includes(values.browser)) throw new Error("Choose chromium or webkit for --browser.");
+if (values.gpu && values.browser !== "chromium") throw new Error("--gpu selects hardware WebGL for Chromium.");
 const browser = values.browser === "webkit" ? await webkit.launch()
-  : await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  : await chromium.launch({ args: values.gpu
+    ? ["--enable-gpu", ...(process.platform === "darwin" ? ["--use-gl=angle", "--use-angle=metal"] : [])]
+    : ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 try {
   const page = await browser.newPage({ viewport: { width: 1100, height: 760 }, deviceScaleFactor: 1, reducedMotion: "reduce" });
   page.on("pageerror", (error) => console.error("pageerror:", error.message));
@@ -64,16 +71,48 @@ try {
   });
   await page.goto(new URL("?s=VIEWS", base).href);
   await page.waitForFunction(() => window.__scene?.model?.getObjectByName("Console lid") && window.__pictochat, null, { timeout: 120_000 });
-  await page.evaluate((freezeClock) => {
+  await page.evaluate(({ freezeClock, gpu }) => {
+    if (gpu) {
+      const context = window.__scene.gl.getContext();
+      const debug = context.getExtension("WEBGL_debug_renderer_info");
+      const renderer = debug && context.getParameter(debug.UNMASKED_RENDERER_WEBGL);
+      if (!renderer || /SwiftShader|llvmpipe|softpipe|software|lavapipe|WARP/i.test(renderer)) {
+        throw new Error(`--gpu requested hardware WebGL, got ${renderer ?? "no unmasked renderer"}`);
+      }
+    }
     const { system } = window.__pictochat;
-    if (freezeClock) system.now = () => new Date(2026, 0, 15, 12, 34, 0);
+    if (freezeClock) {
+      system.now = () => new Date(2026, 0, 15, 12, 34, 0);
+      // Keep one lighting state while posing the lid, including a steady power LED.
+      system.setLid(true);
+      system.setLid = () => {};
+    }
     if (system.power === "off") system.powerOn();
     system.launch("menu");
-  }, values["freeze-clock"] ?? false);
+  }, { freezeClock: values["freeze-clock"], gpu: values.gpu });
   await page.getByRole("button", { name: "Inspect" }).click();
 
   for (const model of models) {
-    await page.getByLabel("Console model").selectOption(model);
+    const selector = page.getByLabel("Console model");
+    const switching = await selector.inputValue() !== model;
+    if (switching) await page.evaluate(() => { window.__previousViewLid = window.__scene.model.getObjectByName("Console lid"); });
+    await selector.selectOption(model);
+    await page.waitForFunction((switching) => {
+      const scene = window.__scene;
+      const lid = scene?.model?.getObjectByName("Console lid");
+      return lid && scene.rendered !== false && (!switching || lid !== window.__previousViewLid);
+    }, switching, { timeout: 120_000 });
+    if (values["freeze-clock"]) {
+      await page.evaluate(() => {
+        const { system } = window.__pictochat;
+        // Paint the menu after its opening transition and hold the LCD pixels,
+        // including the Lite menu's pulsing selection highlight.
+        system.launch("menu");
+        system.frame(1, 0);
+        system.activeApp.frame = () => false;
+      });
+      if (model === models[0]) await page.waitForTimeout(4200);
+    }
     const lidButton = page.getByRole("button", { name: /^(Open|Close) lid$/ });
     for (const open of [true, false]) {
       const poses = names.filter((name) => !VIEWS[name].book && Boolean(VIEWS[name].open) === open);
@@ -89,9 +128,13 @@ try {
           continue;
         }
         // The original handheld's underside reference is oriented with Slot-2 at the top.
-        const png = await capture(page, model === "phat" && view.underside ? { ...view, up: [0, 0, 1] } : view);
-        writeFileSync(join(outDir, model + "-" + name + ".png"), Buffer.from(png, "base64"));
-        console.log(model + "-" + name);
+        const key = model + "-" + name;
+        if (replay && !replay[key]) throw new Error("Camera file has no pose for " + key);
+        const { png, pose } = await capture(page,
+          model === "phat" && view.underside ? { ...view, up: [0, 0, 1] } : view, replay?.[key]);
+        cameras[key] = pose;
+        writeFileSync(join(outDir, key + ".png"), Buffer.from(png, "base64"));
+        console.log(key);
       }
     }
     if (names.includes("book")) {
@@ -116,6 +159,7 @@ try {
       await page.getByRole("button", { name: "Inspect" }).click();
     }
   }
+  if (cameraPath && !replay) writeFileSync(cameraPath, JSON.stringify(cameras, null, 2) + "\n");
 } finally {
   await browser.close();
 }
@@ -250,8 +294,8 @@ async function exportGlb(page, modelId) {
   writeFileSync(join(outDir, `${modelId}-parts.json`), JSON.stringify(result.parts, null, 2) + "\n");
 }
 
-async function capture(page, view) {
-  return page.evaluate((view) => {
+async function capture(page, view, fixed) {
+  return page.evaluate(({ view, fixed }) => {
     const { model, camera, gl, scene } = window.__scene;
     const lid = model.getObjectByName("Console lid");
     const body = lid.parent;
@@ -311,7 +355,16 @@ async function capture(page, view) {
     shot.position.copy(centre).addScaledVector(direction, distance);
     shot.far = Math.max(shot.far, distance + 40);
     shot.lookAt(centre);
+    if (fixed) {
+      shot.position.fromArray(fixed.position);
+      shot.quaternion.fromArray(fixed.quaternion);
+      for (const key of ["fov", "near", "far", "aspect"]) shot[key] = fixed[key];
+    }
     shot.updateProjectionMatrix();
+    const pose = {
+      position: shot.position.toArray(), quaternion: shot.quaternion.toArray(),
+      fov: shot.fov, near: shot.near, far: shot.far, aspect: shot.aspect,
+    };
 
     const ground = view.underside ? ["Console table", "Console ground contact", "Console ground shadow"]
       .map((name) => scene.getObjectByName(name)).filter(Boolean) : [];
@@ -329,24 +382,24 @@ async function capture(page, view) {
       // Read the canvas directly so the HTML HUD never enters the PNG. Trim
       // surplus background in views with an especially wide or tall silhouette.
       const canvas = gl.domElement;
-      if (view.legacy) return canvas.toDataURL("image/png").split(",")[1];
+      if (view.legacy) return { png: canvas.toDataURL("image/png").split(",")[1], pose };
       const projected = points.map((p) => p.project(shot));
       const xs = projected.map((p) => (p.x + 1) * canvas.width / 2);
       const ys = projected.map((p) => (1 - p.y) * canvas.height / 2);
       const padding = Math.round(canvas.width * 0.036);
-      const left = Math.max(0, Math.floor(Math.min(...xs)) - padding);
-      const top = Math.max(0, Math.floor(Math.min(...ys)) - padding);
-      const width = Math.min(canvas.width, Math.ceil(Math.max(...xs)) + padding) - left;
-      const height = Math.min(canvas.height, Math.ceil(Math.max(...ys)) + padding) - top;
+      const left = fixed?.crop[0] ?? Math.max(0, Math.floor(Math.min(...xs)) - padding);
+      const top = fixed?.crop[1] ?? Math.max(0, Math.floor(Math.min(...ys)) - padding);
+      const width = fixed?.crop[2] ?? Math.min(canvas.width, Math.ceil(Math.max(...xs)) + padding) - left;
+      const height = fixed?.crop[3] ?? Math.min(canvas.height, Math.ceil(Math.max(...ys)) + padding) - top;
       const cropped = document.createElement("canvas");
       cropped.width = width;
       cropped.height = height;
       cropped.getContext("2d").drawImage(canvas, left, top, width, height, 0, 0, width, height);
-      return cropped.toDataURL("image/png").split(",")[1];
+      return { png: cropped.toDataURL("image/png").split(",")[1], pose: { ...pose, crop: [left, top, width, height] } };
     } finally {
       fill?.removeFromParent();
       lid.rotation.x = angle;
       ground.forEach((object, i) => { object.visible = visibility[i]; });
     }
-  }, view);
+  }, { view, fixed });
 }

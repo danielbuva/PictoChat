@@ -18,6 +18,7 @@ import {
 } from "../dims";
 import {
   barrelGeometry,
+  batchMaterialGroups,
   buttonGeometry,
   canvasTexture,
   faceDecal,
@@ -190,8 +191,8 @@ export const liteShellPart = geometryPart(shells, "lite", () => {
   ], upperThickness);
   const barrel = liteBarrelGeometry();
   return {
-    base,
-    lid: liteLidGeometry(),
+    base: batchMaterialGroups(base),
+    lid: batchMaterialGroups(liteLidGeometry()),
     barrel,
     hingeBlend: hingeBlendGeometry(barrel),
     core: new THREE.CylinderGeometry(R - 0.12, R - 0.12, BARREL_LENGTH + 0.12, 64).rotateZ(Math.PI / 2),

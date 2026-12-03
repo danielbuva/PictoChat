@@ -1,7 +1,7 @@
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useRef } from "react";
 import * as THREE from "three";
-import { barrelGeometry, buttonGeometry, conformToFace, luminance, profiledSlab, surfaceNoise, type FaceHeight } from "../geometry";
+import { barrelGeometry, batchMaterialGroups, buttonGeometry, conformToFace, luminance, mergeRigidGeometry, profiledSlab, surfaceNoise, type FaceHeight } from "../geometry";
 import { staticTransform } from "../sceneMotion";
 import type { CartridgeSlotGeometry, CartridgeSlots, ConsoleModelDefinition, ConsoleModelProps, StrapAttachment } from "../types";
 import { FacePrint, Indicators } from "./details";
@@ -192,7 +192,7 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
       ...[0, 1].map(i => dsiRoundPocket(smallX, smallZ + i * smallSpacing - baseCentre, XL_SMALL_RADIUS, 0.014)),
       xlPowerPocket(powerX, powerZ - baseCentre),
     ] : undefined;
-    return original ? dsDeckGeometry(baseThickness - lower) : buildFace({
+    return batchMaterialGroups(original ? dsDeckGeometry(baseThickness - lower) : buildFace({
       ...base, t: baseThickness - lower, bevelBottom: parting, bevelTop: xl ? 0.085 : 0.044,
       wallDraft: xl ? [0.012, 0.065, 0.012] : undefined,
       topRoll: xl ? [0.086, 0.060, 0.090] : [0.052, 0.046, 0.052],
@@ -201,7 +201,7 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
       topRollMaterialIndex: xl ? 1 : undefined,
       topRecesses: deckPockets,
       sidewallSegments: 6, top: baseShape(innerBottom),
-    });
+    }));
   }
 
   function buildHandheldShell(layout: ReturnType<typeof handheldLayout>) {
@@ -213,17 +213,19 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
     const faceRadius = original ? DS_CONTROLS.actionRadius : xl ? width * 0.0232 : 0.384;
     const parting = original ? 0.02 : xl ? 0.004 : 0.010;
     const socket = xl ? xlAudioOpening(socketX, socketHeight - XL_PAN_HEIGHT - baseWallHeight / 2) : null;
+    const bottomSeat = dsi ? dsiTouchSeat(innerBottom, screenWidth, bottomSupportZ) : null;
+    if (bottomSeat) batchMaterialGroups(bottomSeat.geometry);
     return {
-      bottomSeat: dsi ? dsiTouchSeat(innerBottom, screenWidth, bottomSupportZ) : null,
+      bottomSeat,
       base: original ? null : profiledSlab({ ...base, t: baseWallHeight, bevelTop: xl ? 0.006 : parting, bevelBottom: 0, openBottom: true,
         ...(dsi ? { sidewallSegments: 4 } : {}),
         ...(xl ? { frontOpening: socket ?? undefined, d: depth - XL_PAN_REAR_INSET, rRear: XL_PAN_REAR_RADIUS,
           topRoll: [0.008, parting, 0.008] as [number, number, number], depthProfile: xlLowerWallProfile(baseWallHeight) } : {}) }),
       audioSocket: xl ? new THREE.ExtrudeGeometry(xlAudioOpening(0, 0), { depth: 0.18, bevelEnabled: false, curveSegments: 10 }) : null,
-      outer: xl ? xlOuterLid(lidThickness - lip, outerTop) : original ? dsOuterLidGeometry(lidThickness - lip) : dsiOuterLid(lidThickness - lip, lidCentre, outerTop),
+      outer: batchMaterialGroups(xl ? xlOuterLid(lidThickness - lip, outerTop) : original ? dsOuterLidGeometry(lidThickness - lip) : dsiOuterLid(lidThickness - lip, lidCentre, outerTop)),
       outerCollar: dsi ? dsiOuterCollar() : null,
-      inner: original ? dsInnerLidGeometry(lip) : xl ? xlInsidePlate(lip) : dsiInnerLidGeometry(lip, lidCentre, lidDepth),
-      xlEdgeInserts: xl ? [-1, 1].map(side => xlEdgeInsert(side, lidFace)) : [],
+      inner: batchMaterialGroups(original ? dsInnerLidGeometry(lip) : xl ? xlInsidePlate(lip) : dsiInnerLidGeometry(lip, lidCentre, lidDepth)),
+      xlEdgeInserts: xl ? mergeRigidGeometry([-1, 1].map(side => xlEdgeInsert(side, lidFace))) : null,
       lidBezel: original ? dsLidBezelGeometry() : null,
       lidBumpers: original ? DS_LID_BUMPERS.map(({ x, z }) =>
         conformToFace(dsLidBumperGeometry(), lidFace, x, DS_TOP_LCD_Z - z)) : [],
@@ -669,8 +671,7 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
                   <ScreenMesh texture={p.topTexture} {...screen} />
                   <mesh geometry={geo.xlCoverGlass!} material={mats.touchGlass!} position-y={0.006} raycast={NO_RAYCAST} renderOrder={2} />
                 </group>
-                {geo.xlEdgeInserts.map((geometry, i) => <mesh key={i} geometry={geometry}
-                  material={[mats.face, mats.xlDeckEdge!]} raycast={NO_RAYCAST} />)}
+                <mesh geometry={geo.xlEdgeInserts!} material={[mats.face, mats.xlDeckEdge!]} raycast={NO_RAYCAST} />
                 <DsiIndicatorSymbols position={[-width / 2 + 0.915, 0.006, lidScreenZ - 0.940]}
                   width={1.14} height={0.405} symbolScale={1.19} xlPlug surface={lidFace} color={legend} />
               </>

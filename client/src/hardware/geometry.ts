@@ -1,7 +1,56 @@
 import * as THREE from "three";
-import { mergeVertices as threeMergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { mergeGeometries, mergeVertices as threeMergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 /** All geometry here is procedural (original), built from simple profiles. */
+
+/** Consolidate the opaque material ranges of one rigid, indexed part. */
+export function batchMaterialGroups(geometry: THREE.BufferGeometry) {
+  const index = geometry.getIndex();
+  if (!index || geometry.groups.length < 2 || geometry.drawRange.start !== 0 || geometry.drawRange.count !== Infinity) return geometry;
+
+  const batches = new Map<number, typeof geometry.groups>();
+  let covered = 0;
+  for (const group of geometry.groups) {
+    // A partial or overlapping range is not an ordinary material partition.
+    if (group.start !== covered) return geometry;
+    covered += group.count;
+    if (group.count === 0) continue;
+    const material = group.materialIndex ?? 0;
+    const batch = batches.get(material);
+    if (batch) batch.push(group);
+    else batches.set(material, [group]);
+  }
+  if (covered !== index.count || batches.size === geometry.groups.length) return geometry;
+
+  const sorted = index.clone();
+  let next = 0;
+  geometry.clearGroups();
+  for (const [material, batch] of batches) {
+    const start = next;
+    for (const group of batch) {
+      sorted.array.set(index.array.subarray(group.start, group.start + group.count), next);
+      next += group.count;
+    }
+    geometry.addGroup(start, next - start, material);
+  }
+  geometry.setIndex(sorted);
+  return geometry;
+}
+
+/** Join opaque meshes already expressed in the same local coordinate system. */
+export function mergeRigidGeometry(parts: THREE.BufferGeometry[]) {
+  const merged = mergeGeometries(parts);
+  if (!merged) throw new Error("Rigid geometry parts have incompatible attributes");
+  let offset = 0;
+  for (const geometry of parts) {
+    for (const { start, count, materialIndex } of geometry.groups) {
+      merged.addGroup(offset + start, count, materialIndex);
+    }
+    offset += geometry.getIndex()?.count ?? geometry.attributes.position.count;
+    geometry.dispose();
+  }
+  return batchMaterialGroups(merged);
+}
 
 /** Rounded rectangle centred at 0 with separate radii for the -Y ("rear") and +Y ("front") corners. */
 export function roundedRectShape(w: number, h: number, rRear: number, rFront = rRear, [centreX, centreY]: [number, number] = [0, 0]) {

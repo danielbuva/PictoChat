@@ -2,7 +2,7 @@ import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { BASE_BOTTOM, DEPTH, R, W } from "../dims";
-import { canvasTexture, faceDecal, mergeVertices } from "../geometry";
+import { canvasTexture, faceDecal, mergeRigidGeometry, mergeVertices } from "../geometry";
 import { geometryPart, persistentCache, useGeometryPart } from "./persistentMemo";
 import { NO_RAYCAST, ShoulderButton, type Press } from "./parts";
 import { LITE_BASE_FRONT_RADIUS, LITE_BASE_REAR_RADIUS, LITE_BASE_WIDTH, liteBaseFrontSetback } from "./liteDeck";
@@ -546,10 +546,15 @@ function makeUnderside() {
   });
   const finishes = [...new Set(pieces.map(p => p.finish))];
   return {
-    pieces: finishes.flatMap(finish => [false, true].flatMap(fixed => {
-      const group = pieces.filter(p => p.finish === finish && p.rigid === fixed);
-      return group.length ? [{ finish, rigid: fixed, geometry: mergeParts(group.map(p => p.geometry), fixed) }] : [];
-    })),
+    pieces: finishes.map(finish => {
+      // Form the flexible pan sections before combining them with the rigid pieces.
+      const sections = [false, true].flatMap(fixed => {
+        const group = pieces.filter(p => p.finish === finish && p.rigid === fixed);
+        return group.length ? [mergeParts(group.map(p => p.geometry), fixed)] : [];
+      });
+      const geometry = sections.length === 1 ? sections[0] : mergeRigidGeometry(sections);
+      return { finish, geometry };
+    }),
     shoulders,
   };
 }
@@ -638,7 +643,7 @@ export function LiteUnderside({ shell, joint, shade, foot, steel, black, dark, h
   useEffect(() => () => print.dispose(), [print]);
   const finishes = { shell, bore, panRoll, joint, shade, foot: rubber, steel, nickel, black };
   return <group>
-    {model.pieces.map(({ geometry, finish, rigid }) => <mesh key={finish + rigid} geometry={geometry} material={finishes[finish]} castShadow receiveShadow raycast={NO_RAYCAST} />)}
+    {model.pieces.map(({ geometry, finish }) => <mesh key={finish} geometry={geometry} material={finishes[finish]} castShadow receiveShadow raycast={NO_RAYCAST} />)}
     {(["R", "L"] as const).map((id, i) => <ShoulderButton key={id} id={id} geometry={model.shoulders[i]} material={shell} position={[0, 0, 0]} held={held.has(id)} press={press} />)}
     <mesh geometry={decal} rotation-z={Math.PI} position={[0, BASE_BOTTOM - 0.003, DEPTH / 2 - R]} raycast={NO_RAYCAST}>
       <meshStandardMaterial map={print} transparent depthWrite={false} roughness={0.9} />
