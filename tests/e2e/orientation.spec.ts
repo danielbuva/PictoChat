@@ -123,11 +123,14 @@ function projectScreens(page: Page, point?: { x: number; y: number }): Promise<P
 
 test("3D Play frames both book orientations and its touch bridge follows the LCD plane", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "The Chromium project enables software WebGL in CI");
+  // CI draws the detailed console shells on a software GPU (SwiftShader), where the first
+  // frames take tens of seconds; on real GPUs this is well under a second.
+  test.setTimeout(120_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1080, height: 720 });
   await openConsole(page, "3d");
   await expect(page.locator(".stage canvas")).toBeVisible();
-  await expect.poll(() => projectScreens(page), { timeout: 15_000 }).not.toBeNull();
+  await expect.poll(() => projectScreens(page), { timeout: 60_000 }).not.toBeNull();
   await startTouchProbe(page);
   const pixel = { x: 100.5, y: 66.5 };
 
@@ -146,7 +149,7 @@ test("3D Play frames both book orientations and its touch bridge follows the LCD
       return [...first, ...second].every(inside)
         && Math.max(...first.map(({ x }) => x)) < Math.min(...second.map(({ x }) => x))
         && Math.abs(tl.x - tr.x) < 4 && (right ? tl.y - tr.y : tr.y - tl.y) > 50;
-    }, { timeout: 10_000 }).toBe(true);
+    }, { timeout: 30_000 }).toBe(true);
 
     const { touchPoint } = (await projectScreens(page, pixel))!;
     const outside = { x: 268, y: 84 };

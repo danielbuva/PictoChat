@@ -7,7 +7,8 @@
 
 // The worklet runs in the audio rendering thread; shipped as a Blob so it
 // needs no extra build step or served file.
-const WORKLET = /* js */ `
+/** Exported for tests, which run it outside an AudioWorklet. */
+export const WORKLET = /* js */ `
 class PcEmuOut extends AudioWorkletProcessor {
   constructor() {
     super();
@@ -57,7 +58,8 @@ class PcEmuOut extends AudioWorkletProcessor {
       L[i] = (this.buf[a * 2] * (1 - t) + this.buf[b * 2] * t) * this.volume;
       R[i] = (this.buf[a * 2 + 1] * (1 - t) + this.buf[b * 2 + 1] * t) * this.volume;
       this.pos += step;
-      while (this.pos >= 1) { this.pos -= 1; this.r = b; this.n--; }
+      // Downsampling can consume two source frames per output frame: advance once for each.
+      while (this.pos >= 1) { this.pos -= 1; this.r = (this.r + 1) % this.cap; this.n--; }
     }
     if (starved) { this.underruns++; this.primed = false; }
     return true;
