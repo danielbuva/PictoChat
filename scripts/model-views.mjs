@@ -26,11 +26,11 @@ const VIEWS = Object.fromEntries([
 const MODELS = ["lite", "phat", "dsi", "dsixl"];
 const { values, positionals } = parseArgs({
   args: process.argv.slice(2),
-  options: { models: { type: "string" }, views: { type: "string" }, browser: { type: "string", default: "chromium" }, gpu: { type: "boolean" }, "freeze-clock": { type: "boolean" }, "camera-file": { type: "string" }, preview: { type: "boolean" }, help: { type: "boolean", short: "h" } },
+  options: { preset: { type: "string", default: "high" }, models: { type: "string" }, views: { type: "string" }, browser: { type: "string", default: "chromium" }, gpu: { type: "boolean" }, "freeze-clock": { type: "boolean" }, "camera-file": { type: "string" }, preview: { type: "boolean" }, help: { type: "boolean", short: "h" } },
   allowPositionals: true,
 });
 if (values.help) {
-  console.log("node scripts/model-views.mjs [baseUrl] [outDir] [models] [--models list] [--views list|all] [--browser chromium|webkit] [--gpu] [--freeze-clock] [--camera-file path] [--preview]");
+  console.log("node scripts/model-views.mjs [baseUrl] [outDir] [models] [--models list] [--views list|all] [--browser chromium|webkit] [--gpu] [--preset high|medium|low|auto] [--freeze-clock] [--camera-file path] [--preview]");
   console.log("--camera-file records the cameras on the first run and reuses them on subsequent runs.");
   console.log("Models:", MODELS.join(","));
   console.log("Views:", Object.keys(VIEWS).join(","));
@@ -64,11 +64,13 @@ const browser = values.browser === "webkit" ? await webkit.launch()
 try {
   const page = await browser.newPage({ viewport: { width: 1100, height: 760 }, deviceScaleFactor: 1, reducedMotion: "reduce" });
   page.on("pageerror", (error) => console.error("pageerror:", error.message));
-  await page.addInitScript(() => {
+  if (!["high", "medium", "low", "auto"].includes(values.preset)) throw new Error("Unknown graphics preset");
+  await page.addInitScript((preset) => {
+    localStorage.setItem("pictochat:graphics", JSON.stringify({ preset, overrides: {} }));
     if (sessionStorage.getItem("seeded")) return;
     sessionStorage.setItem("seeded", "1");
     localStorage.setItem("pictochat:v1", JSON.stringify({ state: { profile: { nickname: "Tester", color: 4, message: "", birthMonth: 1, birthDay: 1, configured: true }, view: "3d" }, version: 4 }));
-  });
+  }, values.preset);
   await page.goto(new URL(values.preview ? "?s=VIEWS&holdPreview" : "?s=VIEWS", base).href);
   await page.waitForFunction(() => window.__scene?.model?.getObjectByName("Console lid") && window.__pictochat, null, { timeout: 120_000 });
   await page.evaluate(({ freezeClock, gpu }) => {

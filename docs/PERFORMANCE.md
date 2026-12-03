@@ -277,3 +277,22 @@ To rerun the returning-visit slice, serve a production build made with
 ```sh
 node scripts/load-profile.mjs http://localhost:8798/ --gpu --perceived --cpu=4 --profile=returning
 ```
+
+## Graphics presets
+
+The Graphics button opens the local preset and Advanced controls. High uses the original final meshes, cached 2048-pixel key-light shadow, 256-pixel reflection environment and authored texture filtering. Medium uses final meshes, contact shadows, a 128-pixel reflection environment and a 1.5× pixel ratio limit. Low uses the simplified bodies, a 64-pixel reflection environment, no shadows, a 1× pixel ratio limit and a 30 fps draw cap. The cord solver uses nine, six or three constraint passes respectively. All modes continue polling input and advancing the virtual console at the display cadence.
+
+Auto initially chooses Low for data saver or at most 2 GiB of reported device memory and Medium for at most 4 GiB. It looks up the GPU locally using the matching bundled detect-gpu vendor table. A recognized tier can lower the ceiling. Masked or unknown devices retain the initial ceiling. Six consecutive slow seconds of active frames can drop one level. Twenty consecutive fast seconds can raise one level within the ceiling. Changes are spaced at least 30 seconds apart. Advanced overrides survive adaptive changes. Selecting another preset resets its overrides. Antialiasing is a WebGL context attribute and takes effect on the next entry into 3D view.
+
+### Throttled desktop comparison, 2026-12-03
+
+Three cold, isolated Chromium contexts per preset ran on an Apple M2 Pro using ANGLE Metal. Each used a 1100 × 760 CSS viewport at device scale factor 2, 4× CPU slowdown, 20 Mbps down, 5 Mbps up and 30 ms latency. The order rotated each round. Service workers were disabled for these cold samples. Each context opened the DS Lite, entered PictoChat and drew for four seconds after a settling and idle period. Values are medians. The usable time is measured at the first poll after the selected persistent detail renders. RAF p95 measures browser animation callbacks. Draws/s measures actual WebGL scene draws. Heap is Chromium’s coarse post-drawing JS estimate.
+
+| Preset | Usable, ms | Actual DPR | Idle draws/s | Drawing draws/s | Drawing RAF p95, ms | Triangles/draw | JS heap, MB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Auto (High on this machine) | 1,292 | 2 | 1.99 | 60.0 | 16.8 | 323,184 | 23.1 |
+| High | 1,344 | 2 | 1.99 | 60.0 | 16.7 | 323,184 | 23.1 |
+| Medium | 1,411 | 1.5 | 1.99 | 60.0 | 16.7 | 323,182 | 24.5 |
+| Low | 1,154 | 1 | 1.99 | 30.1 | 16.7 | 70,508 | 21.7 |
+
+Reproduce with a production build using `VITE_SCENE_HOOK=1`, then run `node scripts/graphics-benchmark.mjs http://localhost:9000 3`. High matched every RGB pixel in the frozen-clock Metal front and underside views of all four models from the retained-model baseline. The same fixed cameras rendered each persistent Low front view. Use `scripts/model-views.mjs --preset high|medium|low|auto` with `--freeze-clock --camera-file` to repeat. The headless Chromium and WebKit checks cover Low cold startup, offline reload with its saved override, and preset switching on a powered console. Physical iOS Safari and Android Chrome performance remains unverified.

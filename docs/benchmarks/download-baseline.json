@@ -46,6 +46,10 @@
       "br": 5354,
       "gzip": 5854
     },
+    "lazy/src/graphics/gpu.ts": {
+      "br": 60204,
+      "gzip": 70396
+    },
     "lazy/src/hardware/Stage.tsx": {
       "br": 39120,
       "gzip": 44007
@@ -69,6 +73,10 @@
     "lazy/src/hardware/models/geometryAsset.ts": {
       "br": 481,
       "gzip": 545
+    },
+    "lazy/src/ui/GraphicsSettings.tsx": {
+      "br": 1234,
+      "gzip": 1465
     },
     "lazy/three.module": {
       "br": 71140,

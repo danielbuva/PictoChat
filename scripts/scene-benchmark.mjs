@@ -216,7 +216,7 @@ async function waitForSavedModels(page, models = switches) {
   }, models, { polling: 250, timeout: 20_000 });
 }
 
-async function frameSample(page, draw) {
+export async function frameSample(page, draw) {
   return page.evaluate((draw) => new Promise((resolve) => {
     const { gl, scene, model } = window.__scene;
     const { system } = window.__pictochat;
