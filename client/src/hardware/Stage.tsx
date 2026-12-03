@@ -11,7 +11,7 @@ import { attachTouchBridge } from "../input/touchBridge";
 import { getNet } from "../apps/pictochat/session";
 import { useStore, type Hardware } from "../store/profile";
 import { consoleYaw } from "../orientation";
-import { tableOffset, type ClamshellDimensions } from "./models/dimensions";
+import { releasedLidAngle, tableOffset, type ClamshellDimensions } from "./models/dimensions";
 import { BASE_BOTTOM, DEPTH, MAX_OPEN, R, W } from "./dims";
 import { canvasTexture } from "./geometry";
 import { disposeBodyPreview, setPersistentScope } from "./models/persistentMemo";
@@ -191,9 +191,12 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
   const lastModel = useRef({ model: hw.model, maxOpening });
   const swapTime = useRef(1);
   const atTable = dims ? tableOffset(dims) : 0;
-  const [flatLid, setFlatLid] = useState(false);
-  const flatterLid = flatLid || orientation !== "normal";
-  const normalOpening = dims ? dims.playAngle / dims.maxAngle : 1;
+  const [releasedPose, setReleasedPose] = useState<{ model: Hardware["model"]; angle: number }>();
+  const manualAngle = releasedPose?.model === hw.model ? releasedPose.angle : undefined;
+  const poseDims = useMemo(() => dims && manualAngle !== undefined
+    ? { ...dims, playAngle: manualAngle } : dims, [dims, manualAngle]);
+  const flatterLid = orientation !== "normal";
+  const normalOpening = poseDims ? poseDims.playAngle / poseDims.maxAngle : 1;
   const bottomRef = useRef<THREE.Mesh>(null);
   const controls = useRef<any>(null);
   const cartridgeGrab = useRef(false);
@@ -240,7 +243,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
   latest.current = { lidOpen, mode, onLidToggle };
 
   // ---- framing ----------------------------------------------------------
-  const [initialPose] = useState(() => computePlayPose(size.width, size.height, hudInsets(), dims, flatterLid, lidOpen, orientation));
+  const [initialPose] = useState(() => computePlayPose(size.width, size.height, hudInsets(), poseDims, flatterLid, lidOpen, orientation));
   const pose = useRef(initialPose);
   const [insetsKey, setInsetsKey] = useState(0);
   useEffect(() => {
@@ -253,12 +256,12 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
     return () => ro.disconnect();
   }, []);
   useLayoutEffect(() => {
-    const next = computePlayPose(size.width, size.height, hudInsets(), dims, flatterLid, lidOpen, orientation);
+    const next = computePlayPose(size.width, size.height, hudInsets(), poseDims, flatterLid, lidOpen, orientation);
     pose.current = next;
     if (controls.current) controls.current.maxDistance = Math.max(60, next.distance * 1.4);
-  }, [size.width, size.height, insetsKey, dims, flatterLid, lidOpen, orientation]);
+  }, [size.width, size.height, insetsKey, poseDims, flatterLid, lidOpen, orientation]);
   useEffect(() => {
-    if (!lidOpen) setFlatLid(false);
+    if (!lidOpen) setReleasedPose(undefined);
   }, [lidOpen]);
   useLayoutEffect(() => {
     if (lastModel.current.model === hw.model) return;
@@ -453,7 +456,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
     if (phase === "cancel") return;
     // Fling-aware decision: where would the lid be in ~0.15 s?
     const open = value + lidVel.current * 0.15 > 0.5;
-    if (dims) setFlatLid(open && value > (normalOpening + 1) / 2);
+    if (open && dims) setReleasedPose({ model: hw.model, angle: releasedLidAngle(dims, value) });
     if (open !== latest.current.lidOpen) latest.current.onLidToggle();
   };
 
