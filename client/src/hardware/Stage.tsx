@@ -8,15 +8,9 @@ import { getVolume, setVolume } from "../os/sound";
 import { attachTouchBridge } from "../input/touchBridge";
 import { pollGamepads } from "../input/keyboard";
 import { getNet } from "../apps/pictochat/session";
-import { useStore, type ConsoleModel } from "../store/profile";
+import { useStore, type Hardware } from "../store/profile";
 import { consoleYaw } from "../orientation";
-import { DSLite, LITE_CARTRIDGE_SLOTS, LITE_STRAP_ATTACHMENT } from "./models/DSLite";
-import {
-  DSi, DSiXL, OriginalDS,
-  DS_CARTRIDGE_SLOTS, DSI_CARTRIDGE_SLOTS, DSI_XL_CARTRIDGE_SLOTS,
-  DS_STRAP_ATTACHMENT, DSI_STRAP_ATTACHMENT, DSI_XL_STRAP_ATTACHMENT,
-} from "./models/Handheld";
-import { DS_DIMENSIONS, DSI_DIMENSIONS, DSI_XL_DIMENSIONS, tableOffset, type ClamshellDimensions } from "./models/dimensions";
+import { tableOffset, type ClamshellDimensions } from "./models/dimensions";
 import { BASE_BOTTOM, DEPTH, MAX_OPEN, R, W } from "./dims";
 import { canvasTexture } from "./geometry";
 import { prefetchPersistent, setPersistentScope } from "./models/persistentMemo";
@@ -28,18 +22,14 @@ import { computePlayPose } from "./playPose";
 import { CartridgeShelf, type CartridgeShelfOptions } from "./cartridge/CartridgeShelf";
 import { SCENE_PALETTES, useThemeMode, type ScenePalette } from "../ui/theme";
 import { cacheShadows, MOTION_EPSILON, staticTransform } from "./sceneMotion";
+import { useSceneRenderer } from "./useSceneRenderer";
+import { disposeModelMaterials } from "./models/modelMaterials";
 
 export { FOV } from "./playPose";
 
 export type CameraMode = "play" | "inspect";
 
 const TABLE_Y = BASE_BOTTOM;
-const MODELS: Record<ConsoleModel, ConsoleModelDefinition> = {
-  lite: { View: DSLite, strapAttachment: LITE_STRAP_ATTACHMENT, cartridgeSlots: LITE_CARTRIDGE_SLOTS },
-  phat: { View: OriginalDS, dims: DS_DIMENSIONS, strapAttachment: DS_STRAP_ATTACHMENT, cartridgeSlots: DS_CARTRIDGE_SLOTS },
-  dsi: { View: DSi, dims: DSI_DIMENSIONS, strapAttachment: DSI_STRAP_ATTACHMENT, cartridgeSlots: DSI_CARTRIDGE_SLOTS },
-  dsixl: { View: DSiXL, dims: DSI_XL_DIMENSIONS, strapAttachment: DSI_XL_STRAP_ATTACHMENT, cartridgeSlots: DSI_XL_CARTRIDGE_SLOTS },
-};
 
 export function useSystemSnapshot() {
   return useSyncExternalStore(
@@ -62,29 +52,6 @@ function hudInsets() {
     else bottom = Math.max(bottom, h - r.top);
   }
   return { top: top + 10, bottom: bottom + 8, side: 14 };
-}
-
-const pinnedPrograms = new WeakSet<object>();
-
-/**
- * Keeps every compiled shader program for the rest of the page's life. three frees a
- * program once no material uses it, so switching console models threw away and then
- * recompiled the same physical/standard shaders each time. A few dozen programs is
- * a small price for instant switches; nothing about how they render changes.
- */
-function useKeepShaderPrograms() {
-  const gl = useThree((s) => s.gl);
-  const seen = useRef(0);
-  useFrame(() => {
-    const programs = gl.info.programs as unknown as { usedTimes: number }[] | null;
-    if (!programs || programs.length === seen.current) return;
-    seen.current = programs.length;
-    for (const program of programs) {
-      if (pinnedPrograms.has(program)) continue;
-      pinnedPrograms.add(program);
-      program.usedTimes++;
-    }
-  });
 }
 
 /** Soft radial "table" that fades into the page background. */
@@ -167,7 +134,7 @@ function GroundShadows({ dims, palette }: { dims?: ClamshellDimensions; palette:
 }
 
 /** The 3D scene: console, lighting, camera rig and the screen-input bridge. */
-export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, cartridgeShelf, viewKey = 0 }: {
+export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, cartridgeShelf, viewKey = 0, hardware: hw, model }: {
   mode: CameraMode;
   /** Bumped by the Play button: drop any manual camera move and glide back to the framed view. */
   viewKey?: number;
@@ -176,16 +143,17 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
   topTexture: THREE.CanvasTexture;
   bottomTexture: THREE.CanvasTexture;
   cartridgeShelf?: CartridgeShelfOptions;
+  hardware: Hardware;
+  model: ConsoleModelDefinition;
 }) {
   useSystemSnapshot();
-  const hw = useStore((s) => s.hardware);
   setPersistentScope(hw.model);
   const orientation = useStore((s) => s.orientation);
   const yaw = consoleYaw(orientation);
   const [initialYaw] = useState(yaw);
   const [motionPreference] = useState(() => matchMedia("(prefers-reduced-motion: reduce)"));
   const palette = SCENE_PALETTES[useThemeMode()];
-  const { View, dims, strapAttachment, cartridgeSlots } = MODELS[hw.model];
+  const { View, dims, strapAttachment, cartridgeSlots } = model;
   const palettes = MODEL_SHELLS[hw.model];
   const shell = palettes[hw.shell] ?? palettes[DEFAULT_SHELL[hw.model]];
   const hasReset = hw.model === "dsi" || hw.model === "dsixl";
@@ -210,7 +178,8 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
   const { gl, camera, scene, size } = useThree();
   const keyLight = useRef<THREE.DirectionalLight>(null);
   useLayoutEffect(() => cacheShadows(gl, scene, () => keyLight.current), [gl, scene]);
-  useKeepShaderPrograms();
+  useLayoutEffect(() => () => disposeModelMaterials(gl), [gl]);
+  const { drawnModel, ready: shadersReady } = useSceneRenderer(hw.model, modelGroup);
   // Once the console is up, read the other models' stored shapes for instant switching.
   useEffect(() => {
     const timer = setTimeout(() => void prefetchPersistent(Object.keys(DEFAULT_SHELL)), 3000);
@@ -219,7 +188,12 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
   const setDpr = useThree((s) => s.setDpr);
   // Dev (or a build with VITE_SCENE_HOOK=1): lets scripts/model-views.mjs, load-profile.mjs
   // and scene-fingerprint.mjs frame and inspect the console.
-  if (import.meta.env.DEV || import.meta.env.VITE_SCENE_HOOK) (window as any).__scene = { scene, camera, gl, get controls() { return controls.current; }, get model() { return modelGroup.current; } };
+  if (import.meta.env.DEV || import.meta.env.VITE_SCENE_HOOK) (window as any).__scene = {
+    scene, camera, gl,
+    get controls() { return controls.current; },
+    get model() { return modelGroup.current; },
+    get rendered() { return drawnModel.current === hw.model; },
+  };
   const lid = useRef(lidOpen ? (flatterLid ? 1 : normalOpening) : 0);
   const lidVel = useRef(0);
   const drag = useRef<{ active: boolean; value: number }>({ active: false, value: 0 });
@@ -357,7 +331,7 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
     system.frame(dt, state.clock.elapsedTime * 1000);
 
     // The model can change while the same scene, touch bridge and system keep running.
-    if (swapTime.current < 1) swapTime.current = Math.min(1, swapTime.current + dt / 0.27);
+    if (swapTime.current < 1 && shadersReady()) swapTime.current = Math.min(1, swapTime.current + dt / 0.27);
     const interacting = canvasPointers.current.size > 0 || cartridgeGrab.current;
     const oriented = orientationGroup.current;
     if (oriented && !interacting && oriented.rotation.y !== yaw) {

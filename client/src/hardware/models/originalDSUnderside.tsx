@@ -5,7 +5,7 @@ import { canvasTexture, profiledSlab, surfaceNoise, type FaceHeight } from "../g
 import { DS_DIMENSIONS } from "./dimensions";
 import { DS_FRONT_CORNER, DS_FRONT_CORNER_DEPTH, dsDeckJointDrop } from "./originalDSDeck";
 import { NO_RAYCAST } from "./parts";
-import { dsOuterBottomHeight } from "./surfaces";
+import { dsOuterBottomHeight } from "./originalDSSurfaces";
 
 const { width: W, depth: D, hingeRadius } = DS_DIMENSIONS;
 const sliderCentreX = -W / 2 + 2.10;

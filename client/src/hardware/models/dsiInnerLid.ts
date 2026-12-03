@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { profiledSlab, roundedRectContour, type FaceRecess } from "../geometry";
 import { DSI_DIMENSIONS } from "./dimensions";
 import { dsiHingeClearance } from "./dsiDeck";
-import { dsiInnerTopHeight } from "./surfaces";
+import { dsiInnerTopHeight } from "./dsiSurfaces";
 
 const { width, topScreenZ, screenWidth, lidThickness } = DSI_DIMENSIONS;
 // The dark window includes the inactive border around the fixed 4:3 LCD.

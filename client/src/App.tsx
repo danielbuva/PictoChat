@@ -9,20 +9,42 @@ import { People } from "./ui/People";
 import { Games, type InsertRequest } from "./ui/Games";
 import { useLibrary } from "./library/useLibrary";
 import type { CartridgeControls } from "./hardware/cartridge/CartridgeShelf";
+import { readStartupGeometry } from "./hardware/models/geometryStorage";
+import { loadedModel, loadModel } from "./hardware/loadModel";
 
-const Scene = lazy(async () => {
+async function prepareScene() {
+  const hardware = useStore.getState().hardware;
   const imports = Promise.all([
     import("@react-three/fiber"),
     import("./hardware/Stage"),
     import("three"),
+    loadModel(hardware.model),
   ]);
-  const geometry = import("./hardware/models/persistentMemo")
-    .then(({ preloadPersistent }) => preloadPersistent(useStore.getState().hardware.model, imports));
-  const [[{ Canvas }, { FOV, Stage }, three]] = await Promise.all([imports, geometry]);
+  const [[{ Canvas }, { FOV, Stage }, three, definition], geometry, { installStartupGeometry }] = await Promise.all([
+    imports, readStartupGeometry(hardware.model, imports), import("./hardware/models/persistentMemo"),
+  ]);
+  installStartupGeometry(geometry);
   type Textures = Pick<ComponentProps<typeof Stage>, "topTexture" | "bottomTexture">;
-  type SceneProps = Omit<ComponentProps<typeof Stage>, keyof Textures>;
+  type SceneProps = Omit<ComponentProps<typeof Stage>, keyof Textures | "model" | "hardware">;
 
   function TexturedStage(props: SceneProps) {
+    const requested = useStore((s) => s.hardware);
+    const last = useRef({ hardware, definition });
+    const next = loadedModel(requested.model);
+    const displayed = next ? { hardware: requested, definition: next } : last.current;
+    const [, update] = useState(0);
+    const [failure, setFailure] = useState<Error>();
+    useLayoutEffect(() => { last.current = displayed; }, [displayed.hardware, displayed.definition]);
+    useEffect(() => {
+      if (next) return;
+      let cancelled = false;
+      void loadModel(requested.model).then(() => {
+        if (!cancelled) update((value) => value + 1);
+      }, (error: unknown) => {
+        if (!cancelled) setFailure(error instanceof Error ? error : new Error(String(error)));
+      });
+      return () => { cancelled = true; };
+    }, [requested.model, next]);
     const [textures, setTextures] = useState<Textures>();
     useLayoutEffect(() => {
       const top = system.screens.top.enableTexture(three);
@@ -33,7 +55,8 @@ const Scene = lazy(async () => {
         bottom.dispose();
       };
     }, []);
-    return textures ? <Stage {...props} {...textures} /> : null;
+    if (failure) throw failure;
+    return textures ? <Stage {...props} {...textures} hardware={displayed.hardware} model={displayed.definition} /> : null;
   }
 
   return {
@@ -53,7 +76,16 @@ const Scene = lazy(async () => {
       );
     },
   };
-});
+}
+
+let scenePreparation: ReturnType<typeof prepareScene> | undefined;
+const loadScene = () => scenePreparation ??= prepareScene();
+const Scene = lazy(loadScene);
+
+export function preloadSavedScene() {
+  // Zustand's local-storage settings have hydrated before React or WebGL mounts.
+  if (useStore.getState().view === "3d") void loadScene().catch(() => {});
+}
 
 class SceneBoundary extends Component<{ children: ReactNode; onError(): void }> {
   state = { failed: false };

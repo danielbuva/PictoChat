@@ -3,7 +3,7 @@ import { geometryPart, persistentCache, useGeometryPart } from "./persistentMemo
 import * as THREE from "three";
 import { canvasTexture, roundedRectShape } from "../geometry";
 import { DSI_XL_DIMENSIONS } from "./dimensions";
-import { dsiXLOuterBottomHeight } from "./surfaces";
+import { dsiXLOuterBottomHeight } from "./dsiXLSurfaces";
 
 const { width: W, depth, hingeRadius } = DSI_XL_DIMENSIONS;
 export const XL_PAN_REAR_RADIUS = 0.43;

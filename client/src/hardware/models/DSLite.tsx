@@ -31,9 +31,10 @@ import {
   surfaceNoise,
   type FaceRecess,
 } from "../geometry";
+import { useModelMaterials } from "./modelMaterials";
 import { staticTransform } from "../sceneMotion";
 import { approach, DPad, FaceButton, NO_RAYCAST, ScreenAssembly, solveParam, usePointerTools, usePointerTracking, type Press } from "./parts";
-import { liteInnerBottomHeight, liteInnerTopHeight, liteOuterTopHeight } from "./surfaces";
+import { liteInnerBottomHeight, liteInnerTopHeight, liteOuterTopHeight } from "./liteSurfaces";
 import { LITE_BASE_WIDTH, LITE_TOUCH_SEAT, liteBaseFrontSetback, liteDeckGeometry } from "./liteDeck";
 import { LITE_LCD_SEAT, LITE_LINER_WIDTH, LITE_LINER_FRONT, LITE_LINER_CORNER, liteLinerInset } from "./liteLidSurface";
 import { LiteUnderside, LITE_PAN_HEIGHT, LITE_STYLUS_Y, LITE_STYLUS_Z, liteStylusGrip } from "./liteUnderside";
@@ -224,6 +225,88 @@ export const liteShellPart = geometryPart(shells, "lite", () => {
   };
 });
 
+function createLiteMaterials(colors: ConsoleModelProps["colors"]) {
+  const noise = surfaceNoise();
+  const shellMat = new THREE.MeshPhysicalMaterial({
+    color: colors.shell, roughness: 0.34, roughnessMap: noise, metalness: colors.metalness ?? 0,
+    clearcoat: 1, clearcoatRoughness: 0.045, clearcoatRoughnessMap: noise, envMapIntensity: 0.9,
+  });
+  const baseMat = colors.inner ? shellMat.clone() : shellMat;
+  if (colors.inner) baseMat.color.set(colors.inner);
+  const seamMat = baseMat.clone();
+  seamMat.color.multiplyScalar(0.66);
+  seamMat.roughness = 0.55;
+  const touchBezelMat = baseMat.clone();
+  touchBezelMat.color.multiply(new THREE.Color(0.9, 0.93, 0.96));
+  touchBezelMat.roughness = 0.44;
+  touchBezelMat.clearcoat = 0.5;
+  const lidBezelMat = touchBezelMat.clone();
+  lidBezelMat.color.multiply(new THREE.Color(0.64, 0.71, 0.78));
+  touchBezelMat.color.multiply(new THREE.Color(0.87, 0.93, 0.98));
+  touchBezelMat.clearcoat = 0.32;
+  const linerMat = baseMat.clone();
+  linerMat.clearcoat = 0.18;
+  linerMat.roughness = 0.48;
+  const lidRimMat = linerMat.clone();
+  lidRimMat.vertexColors = true;
+  const knuckleMat = baseMat.clone();
+  knuckleMat.roughness = 0.4;
+  knuckleMat.clearcoat = 0.5;
+  knuckleMat.clearcoatRoughness = 0.22;
+  const dark = luminance(colors.inner ?? colors.shell) < 0.12;
+  const lidPadMat = new THREE.MeshStandardMaterial({
+    color: baseMat.color.clone().multiplyScalar(dark ? 1.4 : 0.89), roughness: 0.83,
+  });
+  const trimMat = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(colors.shell).multiplyScalar(dark ? 1.35 : 0.9), roughness: 0.3,
+    metalness: colors.metalness ?? 0, clearcoat: 0.7, clearcoatRoughness: 0.12, roughnessMap: noise,
+  });
+  const grooves = canvasTexture(128, 128, (g) => {
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, 128, 128);
+    g.fillStyle = "#bcbcbc";
+    for (let arm = 0; arm < 4; arm++) {
+      g.save();
+      g.translate(64, 64);
+      g.rotate(arm * Math.PI / 2);
+      g.filter = "blur(0.65px)";
+      g.beginPath();
+      g.roundRect(-2.3, -50.6, 4.6, 23.2, 1.3);
+      g.fill();
+      g.restore();
+    }
+  });
+  const buttonMat = new THREE.MeshPhysicalMaterial({
+    color: colors.buttons, vertexColors: true, map: grooves, bumpMap: grooves,
+    bumpScale: 0.009, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.3,
+  });
+  const letterMats = {} as Record<"A" | "B" | "X" | "Y", THREE.MeshPhysicalMaterial>;
+  for (const letter of ["A", "B", "X", "Y"] as const) {
+    const legend = letterTexture(letter, colors.buttons, true, 0.7);
+    letterMats[letter] = new THREE.MeshPhysicalMaterial({
+      vertexColors: true, map: legend, bumpMap: legend, bumpScale: luminance(colors.buttons) > 0.35 ? 0.009 : -0.009,
+      roughness: 0.36, clearcoat: 0.5, clearcoatRoughness: 0.2,
+    });
+  }
+  const smallBtnMat = new THREE.MeshPhysicalMaterial({ color: dark ? "#3a3a3d" : "#c9c9c6", roughness: 0.3, metalness: 0.15, clearcoat: 0.6 });
+  const recessMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(colors.inner ?? colors.shell).multiplyScalar(0.27), roughness: 0.86 });
+  const frameMat = new THREE.MeshBasicMaterial({ color: "#0a0a0b" });
+  const holeMat = new THREE.MeshBasicMaterial({ color: "#060606" });
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: "#000000", roughness: 0.06, metalness: 0, transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false, envMapIntensity: 0.4,
+  });
+  const metalMat = new THREE.MeshStandardMaterial({ color: "#b9bcc0", roughness: 0.28, metalness: 0.85 });
+  return { shellMat, baseMat, seamMat, touchBezelMat, lidBezelMat, linerMat, lidRimMat, knuckleMat, lidPadMat, trimMat, buttonMat,
+    letterMats, smallBtnMat, recessMat, frameMat, holeMat, glassMat, metalMat, dark };
+}
+
+function disposeLiteMaterials({ dark: _dark, letterMats, ...materials }: ReturnType<typeof createLiteMaterials>) {
+  materials.buttonMat.map?.dispose();
+  for (const material of Object.values(letterMats)) material.map?.dispose();
+  for (const material of new Set([...Object.values(materials), ...Object.values(letterMats)])) material.dispose();
+}
+
 export function DSLite(p: ConsoleModelProps) {
   const held = p.held;
   const tools = usePointerTools();
@@ -235,153 +318,8 @@ export function DSLite(p: ConsoleModelProps) {
   const latest = useRef(p);
   latest.current = p;
 
-  // ---- materials ----------------------------------------------------------
-  const noise = surfaceNoise();
-  const shellMat = useMemo(() => {
-    const m = new THREE.MeshPhysicalMaterial({
-      color: p.colors.shell,
-      roughness: 0.34,
-      roughnessMap: noise,
-      metalness: p.colors.metalness ?? 0,
-      clearcoat: 1,
-      clearcoatRoughness: 0.045,
-      clearcoatRoughnessMap: noise,
-      envMapIntensity: 0.9,
-    });
-    return m;
-  }, [p.colors.shell, p.colors.metalness, noise]);
-  // Two-tone Lites (navy, crimson) pair a coloured lid with a black base.
-  const baseMat = useMemo(() => {
-    if (!p.colors.inner) return shellMat;
-    const m = shellMat.clone();
-    m.color.set(p.colors.inner);
-    return m;
-  }, [shellMat, p.colors.inner]);
-  useEffect(() => () => { if (baseMat !== shellMat) baseMat.dispose(); }, [baseMat, shellMat]);
-  const seamMat = useMemo(() => {
-    const m = baseMat.clone();
-    m.color.multiplyScalar(0.66);
-    m.roughness = 0.55;
-    return m;
-  }, [baseMat]);
-  useEffect(() => () => seamMat.dispose(), [seamMat]);
-  const [touchBezelMat, lidBezelMat] = useMemo(() => {
-    const touch = baseMat.clone();
-    touch.color.multiply(new THREE.Color(0.9, 0.93, 0.96));
-    touch.roughness = 0.44;
-    touch.clearcoat = 0.5;
-    const lid = touch.clone();
-    lid.color.multiply(new THREE.Color(0.64, 0.71, 0.78));
-    touch.color.multiply(new THREE.Color(0.87, 0.93, 0.98));
-    touch.clearcoat = 0.32;
-    return [touch, lid] as const;
-  }, [baseMat]);
-  useEffect(() => () => { touchBezelMat.dispose(); lidBezelMat.dispose(); }, [touchBezelMat, lidBezelMat]);
-  const linerMat = useMemo(() => {
-    const material = baseMat.clone();
-    material.clearcoat = 0.18;
-    material.roughness = 0.48;
-    return material;
-  }, [baseMat]);
-  useEffect(() => () => linerMat.dispose(), [linerMat]);
-  const lidRimMat = useMemo(() => {
-    const material = linerMat.clone();
-    material.vertexColors = true;
-    return material;
-  }, [linerMat]);
-  useEffect(() => () => lidRimMat.dispose(), [lidRimMat]);
-  const knuckleMat = useMemo(() => {
-    const material = baseMat.clone();
-    material.roughness = 0.4;
-    material.clearcoat = 0.5;
-    material.clearcoatRoughness = 0.22;
-    return material;
-  }, [baseMat]);
-  useEffect(() => () => knuckleMat.dispose(), [knuckleMat]);
-  const dark = luminance(p.colors.inner ?? p.colors.shell) < 0.12;
-  const lidPadMat = useMemo(() => new THREE.MeshStandardMaterial({
-    color: baseMat.color.clone().multiplyScalar(dark ? 1.4 : 0.89), roughness: 0.83,
-  }), [baseMat, dark]);
-  useEffect(() => () => lidPadMat.dispose(), [lidPadMat]);
-  const trimMat = useMemo(() => {
-    // Hinge barrel / shoulders: same plastic, a touch deeper (moulded separately).
-    const c = new THREE.Color(p.colors.shell).multiplyScalar(dark ? 1.35 : 0.9);
-    return new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.3, metalness: p.colors.metalness ?? 0, clearcoat: 0.7, clearcoatRoughness: 0.12, roughnessMap: noise });
-  }, [p.colors.shell, p.colors.metalness, dark, noise]);
-  const buttonMat = useMemo(
-    () => {
-      const grooves = canvasTexture(128, 128, (g) => {
-        g.fillStyle = "#fff";
-        g.fillRect(0, 0, 128, 128);
-        g.fillStyle = "#bcbcbc";
-        for (let arm = 0; arm < 4; arm++) {
-          g.save();
-          g.translate(64, 64);
-          g.rotate(arm * Math.PI / 2);
-          g.filter = "blur(0.65px)";
-          g.beginPath();
-          g.roundRect(-2.3, -50.6, 4.6, 23.2, 1.3);
-          g.fill();
-          g.restore();
-        }
-      });
-      return new THREE.MeshPhysicalMaterial({ color: p.colors.buttons, vertexColors: true, map: grooves, bumpMap: grooves, bumpScale: 0.009, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.3 });
-    },
-    [p.colors.buttons],
-  );
-  const letterMats = useMemo(() => {
-    const out = {} as Record<"A" | "B" | "X" | "Y", THREE.MeshPhysicalMaterial>;
-    for (const l of ["A", "B", "X", "Y"] as const) {
-      const legend = letterTexture(l, p.colors.buttons, true, 0.7);
-      out[l] = new THREE.MeshPhysicalMaterial({
-        vertexColors: true, map: legend, bumpMap: legend, bumpScale: luminance(p.colors.buttons) > 0.35 ? 0.009 : -0.009,
-        roughness: 0.36, clearcoat: 0.5, clearcoatRoughness: 0.2,
-      });
-    }
-    return out;
-  }, [p.colors.buttons]);
-  const smallBtnMat = useMemo(() => new THREE.MeshPhysicalMaterial({ color: dark ? "#3a3a3d" : "#c9c9c6", roughness: 0.3, metalness: 0.15, clearcoat: 0.6 }), [dark]);
-  const recessMat = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: new THREE.Color(p.colors.inner ?? p.colors.shell).multiplyScalar(0.27), roughness: 0.86 }),
-    [p.colors.inner, p.colors.shell],
-  );
-  const frameMat = useMemo(() => new THREE.MeshBasicMaterial({ color: "#0a0a0b" }), []);
-  const holeMat = useMemo(() => new THREE.MeshBasicMaterial({ color: "#060606" }), []);
-  const glassMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: "#000000",
-        roughness: 0.06,
-        metalness: 0,
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        envMapIntensity: 0.4,
-      }),
-    [],
-  );
-  const metalMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#b9bcc0", roughness: 0.28, metalness: 0.85 }), []);
-  useEffect(
-    () => () => {
-      shellMat.dispose();
-      trimMat.dispose();
-      buttonMat.map?.dispose();
-      buttonMat.dispose();
-      smallBtnMat.dispose();
-      recessMat.dispose();
-      Object.values(letterMats).forEach((m) => {
-        m.map?.dispose();
-        m.dispose();
-      });
-    },
-    [shellMat, trimMat, buttonMat, smallBtnMat, recessMat, letterMats],
-  );
-  useEffect(() => () => {
-    frameMat.dispose();
-    holeMat.dispose();
-    glassMat.dispose();
-    metalMat.dispose();
-  }, [frameMat, holeMat, glassMat, metalMat]);
+  const { shellMat, baseMat, seamMat, touchBezelMat, lidBezelMat, linerMat, lidRimMat, knuckleMat, lidPadMat, trimMat, buttonMat,
+    letterMats, smallBtnMat, recessMat, frameMat, holeMat, glassMat, metalMat, dark } = useModelMaterials("lite", p.colors, () => createLiteMaterials(p.colors), disposeLiteMaterials);
 
   // Pixel-crisp screens: nearest magnification (set by Screen), plus anisotropy for oblique views.
   useLayoutEffect(() => {

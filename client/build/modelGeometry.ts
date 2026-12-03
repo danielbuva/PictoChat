@@ -1,5 +1,7 @@
 import { liteShellPart } from "../src/hardware/models/DSLite";
-import { handheldDeckParts, handheldShellParts } from "../src/hardware/models/Handheld";
+import { deckPart as originalDeck, shellPart as originalShell } from "../src/hardware/models/OriginalDS";
+import { deckPart as dsiDeck, shellPart as dsiShell } from "../src/hardware/models/DSi";
+import { shellPart as dsiXLShell } from "../src/hardware/models/DSiXL";
 import { dsiPanPart } from "../src/hardware/models/dsiUnderside";
 import { dsiXLPanPart } from "../src/hardware/models/dsiXLUnderside";
 import { litePanPart, litePanDecalPart } from "../src/hardware/models/liteUnderside";
@@ -10,9 +12,9 @@ import { packGeometryAsset } from "../src/hardware/models/geometryAsset";
 const partsByModel = {
   lite: [liteShellPart, litePanPart, litePanDecalPart],
   // The original DS tray's analytic curves also vary at the last bit across JS engines.
-  phat: [handheldShellParts.ds, handheldDeckParts.ds, originalLegendsPart],
-  dsi: [handheldShellParts.dsi, handheldDeckParts.dsi, dsiPanPart],
-  dsixl: [handheldShellParts.dsixl, dsiXLPanPart],
+  phat: [originalShell, originalDeck, originalLegendsPart],
+  dsi: [dsiShell, dsiDeck, dsiPanPart],
+  dsixl: [dsiXLShell, dsiXLPanPart],
 };
 
 export function* modelGeometryAssets() {

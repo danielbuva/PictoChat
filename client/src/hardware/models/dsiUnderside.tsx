@@ -3,7 +3,7 @@ import { geometryPart, persistentCache, useGeometryPart } from "./persistentMemo
 import * as THREE from "three";
 import { canvasTexture, roundedRectShape } from "../geometry";
 import { DSI_DIMENSIONS } from "./dimensions";
-import { dsiOuterBottomHeight } from "./surfaces";
+import { dsiOuterBottomHeight } from "./dsiSurfaces";
 
 const { width: W, depth: D, hingeRadius } = DSI_DIMENSIONS;
 export const DSI_BASE_FRONT_RADIUS = W * 0.0315;

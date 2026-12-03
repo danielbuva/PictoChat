@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import { unpackGeometryAsset } from "./geometryAsset";
+import { BUILD, HAS_STORAGE, openDb, readCachedGeometry, result, STORE, type StartupGeometry } from "./geometryStorage";
 
 /**
  * Console shells are built procedurally and take a few hundred milliseconds of main-thread
@@ -9,9 +10,6 @@ import { unpackGeometryAsset } from "./geometryAsset";
  *  - in production, as a build artifact and in IndexedDB for the next visit.
  * Values come back bit-for-bit identical, so nothing about how the console looks changes.
  */
-
-/** Set by Vite. Versions only change when the shape sources or format change. */
-declare const __GEOMETRY_BUILD__: string | undefined;
 
 /** One per module, so a hot reload of the module (or of what it imports) rebuilds from fresh code. */
 export interface PersistentCache {
@@ -67,11 +65,6 @@ export function usePersistentMemo<T>(cache: PersistentCache, key: string, factor
 
 // ---- across page loads ------------------------------------------------------
 
-const BUILD = typeof __GEOMETRY_BUILD__ === "string" && !import.meta.env.DEV ? __GEOMETRY_BUILD__ : null;
-const HAS_STORAGE = BUILD !== null && typeof indexedDB !== "undefined";
-const DB = "pictochat-shapes";
-const STORE = "shapes";
-
 /** Shapes read back for the console being shown, by id; each is used once. */
 const preloaded = new Map<string, { value: unknown; baked: boolean }>();
 /** Which ids each console model uses, so a reload reads only what it needs. */
@@ -109,26 +102,10 @@ function scheduleSave() {
   else setTimeout(run, 1500);
 }
 
-let dbPromise: Promise<IDBDatabase> | null = null;
-function openDb() {
-  dbPromise ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open(DB, 1);
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE);
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-  return dbPromise;
-}
-
 const done = (tx: IDBTransaction) => new Promise<void>((resolve, reject) => {
   tx.oncomplete = () => resolve();
   tx.onerror = tx.onabort = () => reject(tx.error);
 });
-const result = <R>(request: IDBRequest<R>) => new Promise<R>((resolve, reject) => {
-  request.onsuccess = () => resolve(request.result);
-  request.onerror = () => reject(request.error);
-});
-
 let cleaned = false;
 async function save() {
   if (!BUILD) return;
@@ -155,77 +132,40 @@ async function save() {
   }
 }
 
-/** Prefer local cached shapes. A cold download can overlap the other startup work. */
-export async function preloadPersistent(model: string, importsReady: Promise<unknown>): Promise<void> {
-  if (!BUILD) return;
-  const controller = new AbortController();
-  const signal = controller.signal;
-  let storageWait: ReturnType<typeof setTimeout> | undefined;
-  let downloadWait: ReturnType<typeof setTimeout> | undefined;
-  try {
-    const cached = await Promise.race([
-      readStorage(model, signal),
-      new Promise<false>((resolve) => { storageWait = setTimeout(() => resolve(false), 150); }),
-    ]);
-    if (cached || manifests.has(model)) return;
-    // A slow connection should still render procedurally. Give an in-flight
-    // asset a short grace period once the renderer and model code are ready.
-    void importsReady.then(() => {
-      if (!signal.aborted) downloadWait = setTimeout(() => controller.abort(), 48);
-    }, () => controller.abort());
-    await Promise.race([
-      readBakedModel(model, signal),
-      new Promise<void>((resolve) => signal.addEventListener("abort", () => resolve(), { once: true })),
-    ]);
-  } finally {
-    clearTimeout(storageWait);
-    clearTimeout(downloadWait);
-    controller.abort();
+/** Install the startup bytes before the selected model mounts. */
+export function installStartupGeometry(geometry: StartupGeometry) {
+  if (!geometry) return;
+  if ("cache" in geometry) {
+    installCache(geometry.cache);
+    return;
   }
-}
-
-/** In the background, reads the other models' stored shapes so switching to them is instant too. */
-export async function prefetchPersistent(models: string[]) {
-  if (!HAS_STORAGE) return;
-  for (const model of models) {
-    if (model === scope || manifests.has(model)) continue;
-    await new Promise((resolve) => (typeof requestIdleCallback === "function" ? requestIdleCallback(resolve, { timeout: 3000 }) : setTimeout(resolve, 200)));
-    await readStorage(model, AbortSignal.timeout(1500));
-  }
-}
-
-async function readBakedModel(model: string, signal: AbortSignal) {
   try {
-    const response = await fetch(`${import.meta.env.BASE_URL}assets/console-${model}-${BUILD}.meshbin`, { signal, priority: "low" });
-    if (!response.ok) return;
-    const bytes = await response.arrayBuffer();
-    if (signal.aborted || manifests.has(model)) return;
-    const asset = unpackGeometryAsset(bytes);
+    const asset = unpackGeometryAsset(geometry.asset);
     for (const [id, stored] of Object.entries(asset)) {
       const value = decode(stored);
       if (value !== undefined && !preloaded.has(id)) preloaded.set(id, { value, baked: true });
     }
   } catch {
-    // Missing assets, storage errors and timeouts leave procedural geometry available.
+    // An unreadable asset leaves the procedural generators available.
   }
 }
 
-function readStorage(model: string, signal: AbortSignal) {
-  return (async () => {
-    if (!HAS_STORAGE) return false;
-    const db = await openDb();
-    const store = db.transaction(STORE, "readonly").objectStore(STORE);
-    const ids = await result(store.get(`${BUILD}|manifest|${model}`)) as string[] | undefined;
-    if (!ids?.length || signal.aborted) return false;
-    const values = await Promise.all(ids.map((id) => result(store.get(`${BUILD}|${id}`))));
-    if (signal.aborted || manifests.has(model)) return false;
-    ids.forEach((id, i) => {
-      if (values[i] === undefined) return;
-      const value = decode(values[i]);
-      if (value !== undefined && !preloaded.has(id)) preloaded.set(id, { value, baked: false });
-    });
-    return values.every((value) => value !== undefined);
-  })().catch(() => false);
+function installCache(cache: NonNullable<Awaited<ReturnType<typeof readCachedGeometry>>>) {
+  cache.ids.forEach((id, i) => {
+    const value = decode(cache.values[i]);
+    if (value !== undefined && !preloaded.has(id)) preloaded.set(id, { value, baked: false });
+  });
+}
+
+/** Read the other models' stored shapes after the selected one is visible. */
+export async function prefetchPersistent(models: string[]) {
+  if (!HAS_STORAGE) return;
+  for (const model of models) {
+    if (model === scope || manifests.has(model)) continue;
+    await new Promise((resolve) => (typeof requestIdleCallback === "function" ? requestIdleCallback(resolve, { timeout: 3000 }) : setTimeout(resolve, 200)));
+    const cache = await readCachedGeometry(model, AbortSignal.timeout(1500));
+    if (cache && !manifests.has(model)) installCache(cache);
+  }
 }
 
 // ---- encoding: plain data and BufferGeometry, nothing else ------------------

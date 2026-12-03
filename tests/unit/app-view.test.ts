@@ -10,7 +10,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@react-three/fiber", () => { throw new Error("Failed to fetch dynamically imported module"); });
 vi.mock("../../client/src/hardware/Stage", () => ({ Stage: () => null, FOV: 30 }));
 vi.mock("../../client/src/os/System", () => ({ system: { setLid: mocks.setLid } }));
-vi.mock("../../client/src/store/profile", () => ({ useStore: (select: (state: unknown) => unknown) => select({ view: "3d", setView: mocks.setView }) }));
+vi.mock("../../client/src/store/profile", () => {
+  const state = { view: "3d", hardware: { model: "lite" }, setView: mocks.setView };
+  return { useStore: Object.assign((select: (value: typeof state) => unknown) => select(state), { getState: () => state }) };
+});
 vi.mock("../../client/src/ui/FlatView", () => ({ FlatView: () => null }));
 vi.mock("../../client/src/ui/Hud", () => ({ Hud: () => null }));
 vi.mock("../../client/src/ui/theme", () => ({ useThemeMode: () => "light", useThemeDocument: () => {} }));

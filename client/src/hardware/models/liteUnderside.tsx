@@ -6,7 +6,7 @@ import { canvasTexture, faceDecal, mergeVertices } from "../geometry";
 import { geometryPart, persistentCache, useGeometryPart } from "./persistentMemo";
 import { NO_RAYCAST, ShoulderButton, type Press } from "./parts";
 import { LITE_BASE_FRONT_RADIUS, LITE_BASE_REAR_RADIUS, LITE_BASE_WIDTH, liteBaseFrontSetback } from "./liteDeck";
-import { liteOuterBottomHeight } from "./surfaces";
+import { liteOuterBottomHeight } from "./liteSurfaces";
 import type { Button } from "../../os/types";
 
 // The upper shell meets these moldings on the straight portion of the sidewall.

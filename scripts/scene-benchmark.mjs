@@ -36,7 +36,7 @@ export async function benchmarkScene(page, base, renderBackend) {
 }
 
 async function loadResult(page) {
-  await page.waitForFunction(() => window.__scene?.model?.getObjectByName("Console lid"), null, { timeout });
+  await page.waitForFunction(() => window.__scene?.model?.getObjectByName("Console lid") && window.__scene.rendered !== false, null, { timeout });
   return page.evaluate(() => new Promise((resolve) => {
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const toRenderedModel = performance.now();
@@ -55,7 +55,7 @@ async function switchModels(page) {
     await page.getByLabel("Console model").selectOption(model);
     await page.waitForFunction(() => {
       const lid = window.__scene?.model?.getObjectByName("Console lid");
-      return lid && lid !== window.__sceneSwitch.lid;
+      return lid && lid !== window.__sceneSwitch.lid && window.__scene.rendered !== false;
     }, null, { timeout });
     results[model] = await page.evaluate(() => new Promise((resolve) => {
       requestAnimationFrame(() => requestAnimationFrame(() => resolve(performance.now() - window.__sceneSwitch.start)));

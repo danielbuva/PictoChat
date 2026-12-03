@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import App from "./App";
+import App, { preloadSavedScene } from "./App";
 import { system } from "./os/System";
 import { BootApp } from "./os/apps/BootApp";
 import { createSystemMenu } from "./os/apps/MenuApp";
@@ -14,6 +14,8 @@ import { useLibrary } from "./library/useLibrary";
 import { createGameApp } from "./apps/game";
 import { getLibrary } from "./library";
 import "./styles.css";
+
+preloadSavedScene();
 
 system.register("boot", () => new BootApp());
 system.register("menu", createSystemMenu);
