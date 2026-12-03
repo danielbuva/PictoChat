@@ -42,6 +42,10 @@ A **seat** is one member: server-assigned `id`, nickname, colour, a secret
 - **Backoff**: exponential from 400 ms to 10 s with 50–100 % jitter, reset
   only after a successful `welcome`. A server that accepts and immediately
   closes (limits) doesn't cause a tight loop.
+- **Handshake deadline**: if `welcome` hasn't arrived after five seconds, the
+  client replaces the stalled socket. Tapping a room during connection keeps
+  the most recent choice until the handshake succeeds. Leaving the picker
+  clears that choice.
 - **Keepalive**: the client pings every 15 s; if *nothing* arrives within 6 s
   the socket is presumed dead and replaced. Browsers can keep a dead TCP
   connection "open" for minutes after mobile backgrounding or a Wi-Fi switch.
