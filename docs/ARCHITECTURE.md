@@ -128,8 +128,17 @@ fly launch --no-deploy --copy-config && fly deploy && fly scale count 1
 | `MAX_CONN_PER_IP` | 12 | Concurrent sockets per client IP (loopback exempt) |
 | `MAX_CONNECTIONS` | 5000 | Global socket cap |
 | `MAX_SESSIONS` / `MAX_SEATS` | 2000 / 4000 | Global hub caps (`busy` error + close 1013 when reached) |
-| `ALLOWED_ORIGINS` | (any) | Comma-separated page origins allowed to open `/ws` |
+| `ALLOWED_ORIGINS` | same origin | Comma-separated HTTP(S) page origins allowed to open `/ws` when serving a separate frontend |
 | `WS_CONNECT_URL` | same page host | Include the origin of this WebSocket URL in the browser's CSP. Set it when building the client with `VITE_WS_URL` pointing to a separate relay. |
+
+The relay checks browser origins against the request host and HTTP scheme. Keep
+the public `Host` when proxying `/ws`. With `TRUST_PROXY=fly`, the relay reads
+`Fly-Forwarded-Proto`. For other trusted proxies, use numeric `TRUST_PROXY` and
+replace `X-Forwarded-Proto` with a single `http` or `https` value at the proxy.
+The local Vite HTTP proxy preserves the host and works with the default policy.
+Native clients without an Origin header can run local benchmarks under the
+default policy. With an explicit allowlist, including for a dedicated relay,
+each client must supply an allowed origin. [Fly Proxy request headers](https://docs.fly.io/networking/request-headers) · [Fly proxy header guidance](https://community.fly.io/t/are-both-sides-of-reverse-proxy-configured-to-handle-x-forwarded-headers/18314/3)
 
 ### Offline builds and security headers
 

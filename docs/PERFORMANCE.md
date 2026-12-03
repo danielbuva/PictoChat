@@ -12,16 +12,20 @@ npm run build -w client -- --manifest
 node scripts/check-downloads.mjs
 ```
 
-The flat view includes HTML, CSS and the entry's static imports. Each 3D
+The flat view includes HTML, CSS, the entry's static imports and the install
+metadata linked from the page. Each 3D
 view adds the Stage and the selected model dependency graph, the geometry
 worker, both mesh downloads and the largest matching stock poster. Shared
 files count once per view. The 3D totals budget a cold load that downloads
 both meshes. The runtime may skip the poster, cancel the preview or use
-cached geometry. The baseline for DS Lite is 2,928,478 B Brotli and
-3,099,108 B gzip. Flat is 114,678 B Brotli and 134,064 B gzip.
+cached geometry. The updated DS Lite baseline is 2,106,792 B Brotli and
+2,441,154 B gzip, down from 2,928,478 B and 3,099,108 B. The flat reference
+remains 114,678 B Brotli and 134,064 B gzip. The latest flat build with
+install metadata measures 118,828 B and 139,207 B.
 
 Each model's code and meshes, every stock poster, lazy chunk and worker
-entry, and both melonDS variants also have separate limits. Dynamic chunks
+entry, the installable shell and both melonDS variants have separate limits.
+The core budget counts the bytes loaded in addition to the entry. Dynamic chunks
 use their manifest source or logical names, so ordinary content hash changes
 do not require baseline edits. `node scripts/check-downloads.mjs --measure`
 prints the current measurements. New groups need measured entries. A
@@ -31,6 +35,30 @@ the baseline after a verified size improvement to protect it from regressions.
 
 The gate also runs the distribution asset check after the build. CI uses the
 checked build for Chromium and WebKit tests.
+
+## Retained console models
+
+`node scripts/retained-model-benchmark.mjs` compares a profile that permits one
+parked model with a profile that remounts after switching. These are headless
+Chromium 159 desktop simulations on an Apple M2 Pro with ANGLE Metal, a
+1100 × 760 viewport and DPR 1. Each rate has three alternating revisits.
+Times run from selection to the return of `gl.render` for the final model.
+
+| CPU | Remount median | Retained median | Retained next-frame revisits |
+| --- | ---: | ---: | ---: |
+| 1× | 45.8 ms | 9.9 ms | 3/3 |
+| 4× | 72.6 ms | 15.5 ms | 3/3 |
+
+With the DS Lite parked behind the original DS at 4×, the incremental heap
+after five seconds and forced GC was 330,188 B, typed-array backing storage
+12,437 B, and tracked WebGL vertex and index buffers 12,416 B. These buffer
+counts exclude textures, programs and driver overhead. Eight fixed-camera High
+views matched the baseline. Low-memory browsers and browsers without a memory
+hint use the remount path. [Physical test checklist](DEVICE_CHECKLIST.md).
+
+Serve a `VITE_SCENE_HOOK=1` production build on port 8997 and run
+`node scripts/retained-model-benchmark.mjs http://localhost:8997 3 4` to
+repeat the 4× run.
 
 ## Runtime benchmarks
 
@@ -296,3 +324,29 @@ Three cold, isolated Chromium contexts per preset ran on an Apple M2 Pro using A
 | Low | 1,154 | 1 | 1.99 | 30.1 | 16.7 | 70,508 | 21.7 |
 
 Reproduce with a production build using `VITE_SCENE_HOOK=1`, then run `node scripts/graphics-benchmark.mjs http://localhost:9000 3`. High matched every RGB pixel in the frozen-clock Metal front and underside views of all four models from the retained-model baseline. The same fixed cameras rendered each persistent Low front view. Use `scripts/model-views.mjs --preset high|medium|low|auto` with `--freeze-clock --camera-file` to repeat. The headless Chromium and WebKit checks cover Low cold startup, offline reload with its saved override, and preset switching on a powered console. Physical iOS Safari and Android Chrome performance remains unverified.
+
+### Service worker repeat visits
+
+Build with `VITE_SCENE_HOOK=1 npm run build`, start with `npm start`, and run
+`node scripts/pwa-benchmark.mjs http://localhost:8787/`. The harness primes
+three independent profiles per arm and alternates worker-enabled and
+worker-blocked runs on the same build. Both arms keep their HTTP cache and saved
+DS Lite geometry. The worker-enabled arm also waits for the selected geometry
+in Cache Storage. The second tab uses 4× CPU throttling, 25 Mbps and 30 ms RTT.
+
+Desktop simulation on Chromium 159 and Apple M2 Pro Metal, 1100 × 760 CSS pixels
+at DPR 1. Times are medians with the observed ranges in parentheses.
+
+| Measure | Worker blocked | Worker enabled |
+| --- | ---: | ---: |
+| First contentful paint | 272 ms (224–284) | 192 ms (188–260) |
+| First final DS Lite frame | 1215 ms (780–1232) | 1175 ms (1142–1208) |
+| HTML transfer on repeat navigation | 1586 B | 0 B |
+
+The worker served all three enabled navigations. The wide final-frame range
+shows how much shader and rendering time still varies on this sample. The
+normal build's worker measured 3776 B Brotli, and the manifest and icons
+totaled 9456 B raw. Registration starts after the first usable console view.
+Chromium and WebKit offline reloads are covered by `tests/e2e/offline.spec.ts`
+and `tests/e2e/game.spec.ts`. Physical installation and offline checks are
+pending in [the device checklist](DEVICE_CHECKLIST.md).

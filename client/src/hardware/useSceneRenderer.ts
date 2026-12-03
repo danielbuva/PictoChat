@@ -25,9 +25,17 @@ function compilationScene(root: Object3D) {
   return { group, dispose: () => materials.forEach((material) => material.dispose()) };
 }
 
-export function useSceneRenderer(model: ConsoleModel, quality: "final" | "low" | "preview", group: RefObject<Group | null>, frame: ConsoleFrameLoop, onFirstDraw: (canvas: HTMLCanvasElement) => void) {
+export function useSceneRenderer(
+  model: ConsoleModel,
+  quality: "final" | "low" | "preview",
+  group: RefObject<Group | null>,
+  frame: ConsoleFrameLoop,
+  onFirstDraw: (canvas: HTMLCanvasElement) => void,
+  onSelectedDraw: (detail: "low" | "final") => void,
+) {
   const drawnModel = useRef<ConsoleModel | undefined>(undefined);
   const drawnPreview = useRef(false);
+  const firstPersistent = useRef(false);
   const lastQuality = useRef<typeof quality | undefined>(undefined);
   const gl = useThree((state) => state.gl);
   const warmed = useRef(new Set<ConsoleModel>());
@@ -78,16 +86,20 @@ export function useSceneRenderer(model: ConsoleModel, quality: "final" | "low" |
     const moving = changes(gl, scene, camera, useGraphics.getState().effective.anisotropy);
     frame.moving = moving;
     if (!frame.dirty && !moving && system.activeAppId !== "game") return;
-    if (drawnModel.current !== model) system.setDisplayedModel(model);
+    const modelChanged = drawnModel.current !== model;
+    const geometryChanged = modelChanged || lastQuality.current !== quality;
+    if (modelChanged) system.setDisplayedModel(model);
     frame.dirty = false;
     gl.render(scene, camera);
-    const firstDraw = drawnModel.current !== model || lastQuality.current !== quality;
+    const firstDraw = drawnModel.current === undefined;
     drawnModel.current = model;
     drawnPreview.current = quality === "preview";
     lastQuality.current = quality;
-    if (firstDraw) onFirstDraw(gl.domElement);
-    if (quality === "final") {
-      drawnFinalBodies.current.add(root);
+    if (firstDraw || (!firstPersistent.current && quality !== "preview")) onFirstDraw(gl.domElement);
+    if (quality !== "preview") {
+      firstPersistent.current = true;
+      if (geometryChanged) onSelectedDraw(quality);
+      if (quality === "final") drawnFinalBodies.current.add(root);
     }
     // The renderer now has live owners for the compiled programs.
     if (compiling.current) {

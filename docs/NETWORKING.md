@@ -18,6 +18,17 @@ A **seat** is one member: server-assigned `id`, nickname, colour, a secret
 `resume` token, and the room it is in. A seat outlives its socket for
 `RESUME_GRACE_MS` (15 s).
 
+## Private invitations
+
+The invite panel shares a selected room by link, QR code or typed code. For a
+session `ABC234`, a Room B link ends in `?s=ABC234&r=B` and its typed code is
+`ABC234:B`. The QR code is generated in the browser from that same link.
+Opening the link shows an explicit Join button before PictoChat connects.
+A joining guest can cancel while the console waits for its connection, and a
+full room leaves the guest in the lobby with an explanation. A legacy link
+with only `?s=ABC234` still opens the handheld in that private session. A
+typed bare session code opens its room picker. Neither path requires an account.
+
 ## Connection lifecycle
 
 1. Socket opens → client sends `hello {v, session, nickname, color, resume?}`.
@@ -121,10 +132,8 @@ exempt so local development and same-host reverse proxies are not capped
 
 ## Private vs public sessions
 
-**Today every session is private**: a random 6-character code in the URL is
-the invite, there is no directory, and codes are not guessable at scale
-(32⁶ ≈ 10⁹). Moderation risk is that of a group chat among people who shared a
-link with each other; mute and report cover it.
+A random six-character code identifies each private session. Anyone with its
+link or code can open it. Mute and report are available during a chat.
 
 **Public sessions (a lobby anyone can join, like walking into range of a
 stranger's DS) are NOT enabled.** Before enabling them we need at least:

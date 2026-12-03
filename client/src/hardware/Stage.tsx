@@ -26,6 +26,7 @@ import { SCENE_PALETTES, useThemeMode, type ScenePalette } from "../ui/theme";
 import { cacheShadows, MOTION_EPSILON, staticTransform } from "./sceneMotion";
 import { ModelBodies } from "./ModelBodies";
 import { useSceneRenderer } from "./useSceneRenderer";
+import { prepareOfflineConsole } from "../offline";
 import { useConsoleFrameLoop } from "./useConsoleFrameLoop";
 import { disposeModelMaterials } from "./models/modelMaterials";
 import { hudInsets } from "./posterLayout";
@@ -211,7 +212,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
     onFirstDraw(canvas, hw, quality);
     clearTimeout(codePrefetch.current);
     if (quality === "final") codePrefetch.current = setTimeout(() => prefetchModelCode(useStore.getState().hardware.model), 3000);
-  });
+  }, (detail) => prepareOfflineConsole(hw.model, detail));
   useEffect(() => () => clearTimeout(codePrefetch.current), []);
   useEffect(() => () => disposeBodyPreview(preview), [preview]);
   // Once the console is up, read the other models' stored shapes for instant switching.

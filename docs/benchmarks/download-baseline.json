@@ -10,21 +10,25 @@
       "br": 340432,
       "gzip": 446954
     },
+    "feature/offline-shell": {
+      "br": 129378,
+      "gzip": 150234
+    },
     "first-view/3d/dsi": {
-      "br": 1225177,
-      "gzip": 1397783
+      "br": 878529,
+      "gzip": 1050089
     },
     "first-view/3d/dsixl": {
-      "br": 1776214,
-      "gzip": 1944949
+      "br": 1182207,
+      "gzip": 1415613
     },
     "first-view/3d/lite": {
-      "br": 2928478,
-      "gzip": 3099108
+      "br": 2106792,
+      "gzip": 2441154
     },
     "first-view/3d/phat": {
-      "br": 2676182,
-      "gzip": 3099670
+      "br": 1761345,
+      "gzip": 2055303
     },
     "first-view/flat": {
       "br": 114678,
@@ -78,6 +82,10 @@
       "br": 1234,
       "gzip": 1465
     },
+    "lazy/src/ui/ScrapbookPanel.tsx": {
+      "br": 2139,
+      "gzip": 2462
+    },
     "lazy/three.module": {
       "br": 71140,
       "gzip": 86771
@@ -87,48 +95,48 @@
       "gzip": 27136
     },
     "model/dsi/final": {
-      "br": 541256,
-      "gzip": 626480
+      "br": 418057,
+      "gzip": 517498
     },
     "model/dsi/preview": {
-      "br": 274711,
-      "gzip": 292143
+      "br": 45788,
+      "gzip": 46799
     },
     "model/dsixl/code": {
       "br": 26692,
       "gzip": 29831
     },
     "model/dsixl/final": {
-      "br": 1071879,
-      "gzip": 1147738
+      "br": 711172,
+      "gzip": 872025
     },
     "model/dsixl/preview": {
-      "br": 289901,
-      "gzip": 312450
+      "br": 51072,
+      "gzip": 52196
     },
     "model/lite/code": {
       "br": 19282,
       "gzip": 21695
     },
     "model/lite/final": {
-      "br": 2032796,
-      "gzip": 2099404
+      "br": 1627796,
+      "gzip": 1890355
     },
     "model/lite/preview": {
-      "br": 485778,
-      "gzip": 520199
+      "br": 63546,
+      "gzip": 64608
     },
     "model/phat/code": {
       "br": 26409,
       "gzip": 29624
     },
     "model/phat/final": {
-      "br": 1552487,
-      "gzip": 1732421
+      "br": 1275031,
+      "gzip": 1495772
     },
     "model/phat/preview": {
-      "br": 704592,
-      "gzip": 877743
+      "br": 61702,
+      "gzip": 63344
     },
     "poster/dsi-1100x760-wk.webp": {
       "br": 14664,
@@ -230,6 +238,10 @@
       "br": 7784,
       "gzip": 8720
     },
+    "worker/src/emu/audio.worklet.ts": {
+      "br": 722,
+      "gzip": 798
+    },
     "worker/src/emu/worker.ts": {
       "br": 2561,
       "gzip": 2748
@@ -269,11 +281,18 @@
     "worker/src/hardware/models/originalDSUnderside.tsx": {
       "br": 13284,
       "gzip": 14996
-    },
-    "worker/src/hardware/posterEncode.worker.ts": {
-      "br": 288316,
-      "gzip": 289088
     }
   },
-  "exceptions": {}
+  "exceptions": {
+    "lazy/src/hardware/models/geometryAsset.ts": {
+      "br": 764,
+      "gzip": 851,
+      "reason": "6266a54 adds the lossless decoder for exact float components. The extra decoder bytes reduce final model Brotli downloads by 18\u201334% while reproducing all previous geometry bytes."
+    },
+    "worker/src/hardware/models/geometry.worker.ts": {
+      "br": 1287,
+      "gzip": 1426,
+      "reason": "6266a54 adds the lossless decoder for exact float components. The extra decoder bytes reduce final model Brotli downloads by 18\u201334% while reproducing all previous geometry bytes."
+    }
+  }
 }

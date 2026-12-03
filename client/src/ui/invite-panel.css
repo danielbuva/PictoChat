@@ -1,0 +1,31 @@
+.invite-panel {
+  box-sizing: border-box;
+  width: min(410px, calc(100% - 24px));
+  max-height: calc(100dvh - max(24px, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
+  padding: 16px;
+  border: 1px solid var(--chip-border);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 8px 24px var(--shadow);
+}
+.invite-panel::backdrop { background: rgb(0 0 0 / 40%); }
+.invite-panel header, .invite-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.invite-panel header { justify-content: space-between; }
+.invite-panel h2 { margin: 0; font-size: 17px; }
+.invite-panel label { display: grid; gap: 4px; margin: 12px 0 8px; font-size: 14px; }
+.invite-panel :is(input, select, button) {
+  min-height: 36px;
+  border: 1px solid var(--chip-border);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: var(--panel-button);
+  color: var(--ink);
+  font: inherit;
+}
+.invite-panel :is(input, select) { min-width: 0; font-size: 16px; }
+.invite-panel button { cursor: pointer; font-size: 14px; }
+.invite-panel .invite-primary { background: var(--chip-on); color: var(--chip-on-ink); }
+.invite-join { margin-top: 14px; border-top: 1px solid var(--chip-border); }
+.invite-panel p { font-size: 14px; }
+.invite-qr { display: block; width: min(100%, 208px); height: auto; margin: 12px auto; }

@@ -1,0 +1,178 @@
+import { expect, test, type Page } from "@playwright/test";
+import { RawClient } from "./helpers";
+
+const newSession = () => "INV" + Math.random().toString(36).slice(2, 8).toUpperCase();
+
+async function useFlatConsole(page: Page) {
+  // A first-time profile with only the rendering preference preselected.
+  await page.addInitScript(() => {
+    localStorage.setItem("pictochat:v1", JSON.stringify({ state: { view: "flat" }, version: 4 }));
+  });
+}
+
+function connection(page: Page) {
+  return page.evaluate(() => {
+    const debug = (window as any).__pictochat;
+    const net = debug.currentNet();
+    return net && { session: net.session, room: net.room, status: net.status, wantsText: debug.system.wantsText };
+  });
+}
+
+test("shares a private room by link, QR, and code, and a fresh guest joins it directly", async ({ browser, page, baseURL }) => {
+  const context = await browser.newContext({ baseURL });
+  const guest = await context.newPage();
+  const session = newSession();
+  const requested: URL[] = [];
+  page.on("request", (request) => requested.push(new URL(request.url())));
+  try {
+    await useFlatConsole(page);
+    await page.goto(`/?s=${session}`);
+    const trigger = page.getByRole("button", { name: "Invite a friend" });
+    await expect(trigger).toBeVisible();
+    expect(await connection(page)).toBeNull();
+    expect(requested.some((url) => /\/Invite(?:Panel|Qr)-/.test(url.pathname))).toBe(false);
+
+    await trigger.click();
+    const panel = page.getByRole("dialog", { name: "Private room invitations" });
+    await panel.getByLabel("Room to share").selectOption({ label: "Room C" });
+    await expect(panel.getByRole("textbox", { name: "Room code", exact: true })).toHaveValue(`${session}:C`);
+    const link = await panel.getByLabel("Invitation link").inputValue();
+    expect(link).toBe(new URL(`/?s=${session}&r=C`, baseURL).href);
+    expect(requested.some((url) => /\/InviteQr-/.test(url.pathname))).toBe(false);
+    await panel.getByRole("button", { name: "Show QR code" }).click();
+    await expect(panel.getByRole("img", { name: "QR code for this invitation link" })).toBeVisible();
+    expect(requested.some((url) => /\/InviteQr-/.test(url.pathname))).toBe(true);
+    expect(requested.every((url) => url.origin === new URL(baseURL!).origin)).toBe(true);
+    expect(await connection(page)).toBeNull();
+
+    const entry = panel.getByLabel("Enter a room code");
+    await entry.fill(`${session}:C`);
+    await entry.press("Enter");
+    await expect(page.getByTestId("people-chip")).toHaveText("Room C · 1/16");
+
+    await useFlatConsole(guest);
+    await guest.goto(link);
+    const invitation = guest.getByRole("dialog", { name: "PictoChat invitation" });
+    await expect(invitation.getByRole("button", { name: "Join Room C" })).toBeVisible();
+    expect(await connection(guest)).toBeNull();
+    await invitation.getByRole("button", { name: "Join Room C" }).click();
+    await expect.poll(() => connection(guest)).toMatchObject({ session, room: 2, status: "online", wantsText: true });
+    await expect(invitation).toHaveCount(0);
+    await expect(guest.getByTestId("people-chip")).toHaveText("Room C · 2/16");
+    await expect(guest).toHaveURL(new URL(`/?s=${session}`, baseURL).href);
+  } finally {
+    await context.close();
+  }
+});
+
+test("opens a legacy session without auto-joining, then accepts a room code from the keyboard", async ({ page }) => {
+  const legacy = newSession();
+  const target = newSession();
+  await useFlatConsole(page);
+  await page.goto(`/?s=${legacy}`);
+  await expect(page.getByTestId("session-code")).toHaveText(legacy);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(await connection(page)).toBeNull();
+
+  await page.getByRole("button", { name: "Invite a friend" }).click();
+  const field = page.getByLabel("Enter a room code");
+  await field.fill(`${target}:E`);
+  await field.press("Enter");
+  await expect(page.getByRole("alert")).toHaveText("Enter a room code like ABC234:B, or a private session code.");
+  expect(await connection(page)).toBeNull();
+  await field.fill(` ${target.toLowerCase()}:d `);
+  await field.press("Enter");
+  await expect.poll(() => connection(page)).toMatchObject({ session: target, room: 3, wantsText: true });
+  await expect(page.getByTestId("session-code")).toHaveText(target);
+});
+
+test("dismissing an invitation does not open chat", async ({ page }) => {
+  const session = newSession();
+  await useFlatConsole(page);
+  await page.goto(`/?s=${session}&r=B`);
+  const panel = page.getByRole("dialog", { name: "PictoChat invitation" });
+  await panel.getByRole("button", { name: "Cancel" }).click();
+  await expect(panel).toHaveCount(0);
+  expect(await connection(page)).toBeNull();
+  await expect(page).toHaveURL(new RegExp(`[?]s=${session}$`));
+  await page.reload();
+  await expect(page.getByTestId("session-code")).toHaveText(session);
+  await expect(panel).toHaveCount(0);
+});
+
+test("a URL missing a valid session never prompts to join a generated room", async ({ page }) => {
+  await useFlatConsole(page);
+  await page.goto("/?s=!&r=B");
+  await expect(page.getByTestId("session-code")).toHaveText(/^[A-Z2-9]{6}$/);
+  await expect(page).toHaveURL(/\?s=[A-Z2-9]{6}$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(await connection(page)).toBeNull();
+});
+
+test("cancels a room join queued behind the handshake", async ({ page }) => {
+  let releaseWelcome: (() => void) | undefined;
+  const joinedRooms: number[] = [];
+  await page.routeWebSocket("**/ws", (socket) => {
+    const server = socket.connectToServer();
+    socket.onMessage((data) => {
+      const frame = JSON.parse(String(data));
+      if (frame.t === "join") joinedRooms.push(frame.room);
+      server.send(data);
+    });
+    server.onMessage((data) => {
+      if (JSON.parse(String(data)).t === "welcome") releaseWelcome = () => socket.send(data);
+      else socket.send(data);
+    });
+  });
+  const session = newSession();
+  await useFlatConsole(page);
+  await page.goto(`/?s=${session}&r=D`);
+  const panel = page.getByRole("dialog", { name: "PictoChat invitation" });
+  await panel.getByRole("button", { name: "Join Room D" }).click();
+  await expect(panel.getByRole("status")).toHaveText("Joining Room D…");
+  await expect.poll(() => Boolean(releaseWelcome)).toBe(true);
+  await panel.getByRole("button", { name: "Cancel" }).click();
+  await expect(panel).toHaveCount(0);
+  releaseWelcome!();
+  await expect.poll(() => connection(page)).toMatchObject({ session, room: null, status: "online", wantsText: false });
+  expect(joinedRooms).toEqual([]);
+});
+
+test("keeps the intended room when the relay reconnects", async ({ page }) => {
+  let available = false;
+  await page.routeWebSocket("**/ws", (socket) => {
+    if (available) socket.connectToServer();
+    else socket.close({ code: 1013, reason: "Simulated connection failure" });
+  });
+  const session = newSession();
+  await useFlatConsole(page);
+  await page.goto(`/?s=${session}&r=B`);
+  const panel = page.getByRole("dialog", { name: "PictoChat invitation" });
+  await panel.getByRole("button", { name: "Join Room B" }).click();
+  await expect(panel.getByRole("status")).toHaveText("Offline. Waiting to join Room B…");
+  available = true;
+  await expect.poll(() => connection(page)).toMatchObject({ session, room: 1, status: "online", wantsText: true });
+  await expect(panel).toHaveCount(0);
+});
+
+test("shows a full-room message and can retry when a seat opens", async ({ page, baseURL }) => {
+  const session = newSession();
+  const members = await Promise.all(Array.from({ length: 16 }, (_, i) => RawClient.connect(baseURL!, session, `Guest${i}`)));
+  try {
+    for (const member of members) expect((await member.join(1)).t).toBe("joined");
+    await useFlatConsole(page);
+    await page.goto(`/?s=${session}&r=B`);
+    const panel = page.getByRole("dialog", { name: "PictoChat invitation" });
+    const join = panel.getByRole("button", { name: "Join Room B" });
+    await join.click();
+    await expect(panel.getByRole("alert")).toHaveText("Room B is full.");
+    expect(await connection(page)).toMatchObject({ session, room: null });
+    members[0].send({ t: "leave" });
+    await members[1].next((message) => message.t === "member_leave" && message.member.id === members[0].me.id);
+    await join.click();
+    await expect.poll(() => connection(page)).toMatchObject({ session, room: 1 });
+    await expect(panel).toHaveCount(0);
+  } finally {
+    members.forEach((member) => member.close());
+  }
+});

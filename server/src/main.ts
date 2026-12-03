@@ -1,5 +1,5 @@
 import { createReadStream, existsSync, statSync } from "node:fs";
-import { createServer } from "node:http";
+import { createServer, type IncomingMessage } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { pipeline } from "node:stream";
 import { fileURLToPath } from "node:url";
@@ -8,6 +8,7 @@ import { MAX_FRAME_BYTES } from "@pictochat/shared";
 import { CLOSE, Hub, MAX_REPLAY_BYTES } from "./hub";
 import { IpLimiter, clientIp, parseTrustProxy } from "./ip";
 import { staticSecurityHeaders } from "./securityHeaders";
+import { parseOriginAllowlist, websocketOriginAllowed } from "./origin";
 
 const env = process.env;
 const int = (v: string | undefined, d: number) => (v && Number.isFinite(Number(v)) ? Number(v) : d);
@@ -16,8 +17,7 @@ const PORT = int(env.PORT, 8787);
 const MAX_CONN_PER_IP = int(env.MAX_CONN_PER_IP, 12);
 const MAX_CONNECTIONS = int(env.MAX_CONNECTIONS, 5000);
 const TRUST_PROXY = parseTrustProxy(env.TRUST_PROXY);
-/** Comma-separated list of allowed page origins for /ws. Empty = allow any. */
-const ALLOWED_ORIGINS = (env.ALLOWED_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+const ALLOWED_ORIGINS = parseOriginAllowlist(env.ALLOWED_ORIGINS);
 /** Drop clients that stop reading (backpressure) once this much is queued. */
 const MAX_BUFFERED = 1 << 20;
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -146,8 +146,8 @@ const wss = new WebSocketServer({
   path: "/ws",
   maxPayload: MAX_FRAME_BYTES,
   perMessageDeflate: false,
-  verifyClient: ({ origin }: { origin?: string }) =>
-    ALLOWED_ORIGINS.length === 0 || (origin !== undefined && ALLOWED_ORIGINS.includes(origin)),
+  verifyClient: ({ origin, req }: { origin?: string; req: IncomingMessage }) =>
+    websocketOriginAllowed(origin, req, ALLOWED_ORIGINS, TRUST_PROXY),
 });
 const perIp = new IpLimiter(MAX_CONN_PER_IP);
 const alive = new WeakMap<WebSocket, boolean>();

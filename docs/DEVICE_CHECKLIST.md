@@ -5,6 +5,8 @@ These checks need physical hardware. Use physical-device runs to measure phone p
 Record results inline: date, device, OS, browser, pass/fail, notes.
 
 ## Phones and tablets
+
+- [ ] On physical iPhone Safari and Android Chrome, compare Auto, High, Medium and Low in the same room, cartridge and orientation. Record device, GPU if known, OS, thermal state, first model time, drawing frame pacing and battery use. Check that changing detail during a stroke keeps the room and that antialiasing changes after leaving and reopening 3D view.
 - [ ] Fresh 3D visit on iPhone Safari and Android Chrome over Wi-Fi and cellular. Record whether a stock poster appears, the visible wait for the live console, and any jump when it appears.
 - [ ] Return at the same viewport and appearance after a powered-off loading frame. Check that the saved frame appears and aligns with the live console. Rotate the phone and change the shell or theme to check that an out-of-date image is skipped.
 - [ ] Repeat with Low Power Mode, a warm device, and private browsing. Note poster storage, visible pauses, and any browser memory reloads.
