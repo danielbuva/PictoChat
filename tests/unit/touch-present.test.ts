@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import * as three from "three";
 import type { System as ConsoleSystem } from "../../client/src/os/System";
-import type { App } from "../../client/src/os/types";
+import { ScreenChange, type App } from "../../client/src/os/types";
 
 let System: typeof ConsoleSystem;
 
@@ -38,4 +39,34 @@ it("presents a whole pointer batch immediately and carries the skipped tick's ti
   expect(presents).toHaveBeenCalledTimes(1);
   system.frame(0.01, 120);
   expect(frame).toHaveBeenLastCalledWith(0.02, 120);
+});
+
+it("presents the dirty LCD immediately and coalesces updates until the texture uploads", () => {
+  const system = new System();
+  system.register("test", () => ({
+    id: "test", start() {}, stop() {}, frame: () => ScreenChange.Bottom, touch() {}, button() {},
+  }));
+  system.powerOn("test");
+
+  const topPresented = vi.fn();
+  const bottomPresented = vi.fn();
+  system.screens.top.onPresent(topPresented);
+  system.screens.bottom.onPresent(bottomPresented);
+  const top = system.screens.top.enableTexture(three);
+  const bottom = system.screens.bottom.enableTexture(three);
+  const topVersion = top.texture.version;
+  const bottomVersion = bottom.texture.version;
+
+  system.flushTouch();
+  system.flushTouch();
+  expect(topPresented).not.toHaveBeenCalled();
+  expect(bottomPresented).toHaveBeenCalledTimes(2);
+  expect(top.texture.version).toBe(topVersion);
+  expect(bottom.texture.version).toBe(bottomVersion + 1);
+
+  bottom.texture.onUpdate?.(bottom.texture);
+  system.flushTouch();
+  expect(bottom.texture.version).toBe(bottomVersion + 2);
+  top.dispose();
+  bottom.dispose();
 });

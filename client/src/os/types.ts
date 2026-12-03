@@ -30,6 +30,15 @@ export interface Screens {
   bottom: Screen;
 }
 
+export enum ScreenChange {
+  None = 0,
+  Top = 1,
+  Bottom = 2,
+  Both = Top | Bottom,
+}
+
+export type FrameChanges = boolean | ScreenChange;
+
 /**
  * The contract every piece of virtual software implements (system menu,
  * PictoChat, settings). Deliberately small: the OS owns screens and input
@@ -39,8 +48,8 @@ export interface App {
   readonly id: string;
   start(ctx: AppContext): void;
   stop(): void;
-  /** Called every animation frame while active; return true if screens changed. */
-  frame(dt: number, now: number): boolean;
+  /** Return the dirty screens, or true when both screens should be presented. */
+  frame(dt: number, now: number): FrameChanges;
   touch(e: TouchEvent): void;
   /** End the active gesture without applying release coordinates or actions. */
   cancelTouch?(): void;

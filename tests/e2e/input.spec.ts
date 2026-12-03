@@ -92,6 +92,8 @@ test("cursor repaints reuse the composer canvas and refresh it after ink changes
     const originalPut = CanvasRenderingContext2D.prototype.putImageData;
     let allocations = 0;
     let uploads = 0;
+    let topPresents = 0;
+    const unsubscribe = system.screens.top.onPresent(() => topPresents++);
     CanvasRenderingContext2D.prototype.createImageData = function (...args: [number, number]) {
       if (args[0] === 228 && args[1] === 80) allocations++;
       return originalCreate.apply(this, args);
@@ -106,11 +108,12 @@ test("cursor repaints reuse the composer canvas and refresh it after ink changes
       system.touch({ phase: "up", x, y });
       system.frame(0, 30_000);
       const pixel = Array.from(system.screens.bottom.ctx.getImageData(x, y, 1, 1).data);
-      return { allocations, uploads, pixel };
+      return { allocations, uploads, topPresents, pixel };
     } finally {
+      unsubscribe();
       CanvasRenderingContext2D.prototype.createImageData = originalCreate;
       CanvasRenderingContext2D.prototype.putImageData = originalPut;
     }
   }, STROKE_START);
-  expect(updates).toEqual({ allocations: 0, uploads: 1, pixel: [0, 0, 0, 255] });
+  expect(updates).toEqual({ allocations: 0, uploads: 1, topPresents: 0, pixel: [0, 0, 0, 255] });
 });

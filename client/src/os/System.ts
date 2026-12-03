@@ -1,5 +1,5 @@
 import { Screen } from "../screens/Screen";
-import type { App, AppContext, Button, CartridgeAwareApp, InsertedCartridge, Screens, SoundName, TouchEvent, TransitionOptions } from "./types";
+import { ScreenChange, type App, type AppContext, type Button, type CartridgeAwareApp, type FrameChanges, type InsertedCartridge, type Screens, type SoundName, type TouchEvent, type TransitionOptions } from "./types";
 import { sfx } from "./sound";
 import { useStore } from "../store/profile";
 import { virtualNow } from "./time";
@@ -341,7 +341,7 @@ export class System {
     if (f) this.restoreSnapshot();
     const changed = app.frame(dt, now);
     if (!f) {
-      if (changed) this.presentScreens();
+      this.presentScreens(changed);
       return;
     }
     if (changed) this.snapshot();
@@ -399,14 +399,17 @@ export class System {
     // Stay on the view's frame clock and catch up any tick skipped after a present.
     const dt = this.deferredDt;
     this.deferredDt = 0;
-    if (!this.app.frame(dt, this.frameTime)) return;
+    const changed = this.app.frame(dt, this.frameTime);
+    if (!changed) return;
     this.flushedTouch = true;
-    this.presentScreens();
+    this.presentScreens(changed);
   }
 
-  private presentScreens() {
-    this.screens.top.present();
-    this.screens.bottom.present();
+  private presentScreens(changed: FrameChanges) {
+    if (!changed) return;
+    const screens = changed === true ? ScreenChange.Both : changed;
+    if (screens & ScreenChange.Top) this.screens.top.present();
+    if (screens & ScreenChange.Bottom) this.screens.bottom.present();
   }
 
   private cancelTouch() {

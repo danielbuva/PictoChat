@@ -13,7 +13,7 @@ import {
   type InkBitmap,
   type Member,
 } from "@pictochat/shared";
-import type { App, AppContext, Button, TouchEvent } from "../../os/types";
+import { ScreenChange, type App, type AppContext, type Button, type TouchEvent } from "../../os/types";
 import { FONT_HEIGHT, drawText, glyph, measure } from "../../screens/font";
 import { useStore } from "../../store/profile";
 import { Composer } from "./composer";
@@ -128,7 +128,7 @@ export class PictoChatApp implements App {
   /** +Control Pad key cursor (index into current page keys), null until the pad is used. */
   private kbCursor: number | null = null;
   private roomCursor = 0;
-  private dirty = true;
+  private dirty: ScreenChange = ScreenChange.Both;
   private off: (() => void) | null = null;
   private notice: { text: string; until: number } | null = null;
   private now = 0;
@@ -142,7 +142,7 @@ export class PictoChatApp implements App {
     this.mode = "rooms";
     if (net.room !== null) this.enterChat(net.room);
     this.composer.rainbow = false;
-    this.dirty = true;
+    this.dirty = ScreenChange.Both;
   }
 
   stop() {
@@ -172,7 +172,7 @@ export class PictoChatApp implements App {
   private closeProfile() {
     this.profileId = null;
     this.ctx.sound("back");
-    this.dirty = true;
+    this.dirty = ScreenChange.Both;
   }
 
   private memberBar() {
@@ -219,7 +219,7 @@ export class PictoChatApp implements App {
     if (birthday) this.push({ kind: "notice", verb: "birthday", room, who: this.me() });
     this.composer.setNameTag(nameTagWidth(this.me().nickname) + 1);
     this.composer.clear();
-    this.dirty = true;
+    this.dirty = ScreenChange.Both;
   }
 
   private push(e: LogEntry) {
@@ -281,12 +281,13 @@ export class PictoChatApp implements App {
         if (e.code === "rate_limited") this.flash("Please wait a moment.");
         break;
     }
-    this.dirty = true;
+    // The log and signal live on top; member chips and connection status can change below.
+    this.dirty = ScreenChange.Both;
   }
 
   private flash(text: string) {
     this.notice = { text, until: this.now + 2200 };
-    this.dirty = true;
+    this.dirty |= ScreenChange.Bottom;
   }
 
   // ---- input ---------------------------------------------------------------
@@ -296,7 +297,7 @@ export class PictoChatApp implements App {
     this.drawing = false;
     this.drag = null;
     this.pressed = null;
-    this.dirty = true;
+    this.dirty |= ScreenChange.Bottom;
   }
 
   touch(e: TouchEvent) {
@@ -310,7 +311,7 @@ export class PictoChatApp implements App {
         if (overClose && this.pressed === "profile:close") this.closeProfile();
         this.pressed = null;
       }
-      this.dirty = true;
+      this.dirty |= ScreenChange.Bottom;
       return;
     }
 
@@ -339,7 +340,7 @@ export class PictoChatApp implements App {
         this.drag = null;
         this.pressed = null;
       }
-      this.dirty = true;
+      this.dirty |= ScreenChange.Bottom;
       return;
     }
 
@@ -351,7 +352,7 @@ export class PictoChatApp implements App {
       this.scratch = { t: performance.now(), x, y };
       this.ctx.sound(this.composer.tool === "eraser" ? "erase" : "pen");
       this.composer.strokeStart(bx, by);
-      this.dirty = true;
+      this.dirty |= ScreenChange.Bottom;
       return;
     }
     if (this.drawing) {
@@ -361,7 +362,7 @@ export class PictoChatApp implements App {
         this.composer.strokeEnd();
         this.drawing = false;
       }
-      this.dirty = true;
+      this.dirty |= ScreenChange.Bottom;
       return;
     }
 
@@ -371,17 +372,17 @@ export class PictoChatApp implements App {
         this.drag = { key: k, x, y, out: false };
         this.pressed = "key:" + k.key;
         this.kbCursor = null;
-        this.dirty = true;
+        this.dirty |= ScreenChange.Bottom;
         return;
       }
       this.pressed = this.hit(x, y);
-      if (this.pressed) this.dirty = true;
+      if (this.pressed) this.dirty |= ScreenChange.Bottom;
       return;
     }
     if (e.phase === "up") {
       const target = this.pressed;
       this.pressed = null;
-      this.dirty = true;
+      this.dirty |= ScreenChange.Bottom;
       if (target && this.hit(x, y) === target) this.activate(target);
     }
   }
@@ -394,11 +395,11 @@ export class PictoChatApp implements App {
     if (e.phase === "down") {
       this.pressed = hitId();
       if (this.pressed?.startsWith("room:")) this.roomCursor = +this.pressed.slice(5);
-      this.dirty = true;
+      this.dirty |= ScreenChange.Bottom;
     } else if (e.phase === "up") {
       const t = this.pressed;
       this.pressed = null;
-      this.dirty = true;
+      this.dirty |= ScreenChange.Bottom;
       if (!t || hitId() !== t) return;
       if (t === "exit") this.quit();
       else this.joinRoom(+t.slice(5));
@@ -461,6 +462,7 @@ export class PictoChatApp implements App {
     if (id.startsWith("member:")) {
       this.profileId = id.slice(7);
       this.ctx.sound("select");
+      this.dirty = ScreenChange.Both;
       return;
     }
     if (id.startsWith("kb:")) {
@@ -496,7 +498,7 @@ export class PictoChatApp implements App {
       this.afterChar();
     }
     this.ctx.sound(ok ? "key" : "error");
-    this.dirty = true;
+    this.dirty |= ScreenChange.Bottom;
   }
 
   private scrollBy(d: number) {
@@ -513,7 +515,7 @@ export class PictoChatApp implements App {
     }
     this.ctx.sound("scroll");
     this.scroll = next;
-    this.dirty = true;
+    this.dirty |= ScreenChange.Top;
   }
 
   private send() {
@@ -528,9 +530,10 @@ export class PictoChatApp implements App {
       return;
     }
     this.ctx.sound("send");
+    if (this.scroll !== 0) this.dirty |= ScreenChange.Top;
     this.scroll = 0;
     c.clear();
-    this.dirty = true;
+    this.dirty |= ScreenChange.Bottom;
   }
 
   /** The message COPY would take: the highlighted one when scrolled back, else the newest. */
@@ -577,6 +580,7 @@ export class PictoChatApp implements App {
       this.mode = "rooms";
       this.chatRoom = null;
       this.cancelTouch();
+      this.dirty = ScreenChange.Both;
     } else {
       this.ctx.launch("menu");
     }
@@ -584,7 +588,7 @@ export class PictoChatApp implements App {
 
   button(b: Button, down: boolean) {
     if (!down) return;
-    this.dirty = true;
+    this.dirty |= ScreenChange.Bottom;
     if (this.mode === "rooms") {
       if (b === "UP") this.roomCursor = (this.roomCursor + 3) % 4;
       else if (b === "DOWN") this.roomCursor = (this.roomCursor + 1) % 4;
@@ -631,7 +635,7 @@ export class PictoChatApp implements App {
       if (!this.composer.type(ch)) this.ctx.sound("error");
       else this.ctx.sound("key");
     }
-    this.dirty = true;
+    this.dirty |= ScreenChange.Bottom;
   }
 
   // ---- rendering ------------------------------------------------------------
@@ -640,43 +644,44 @@ export class PictoChatApp implements App {
     this.now = now;
     if (this.notice && now > this.notice.until) {
       this.notice = null;
-      this.dirty = true;
+      this.dirty |= ScreenChange.Bottom;
     }
     if (this.composer.dirty) {
       this.composer.dirty = false;
-      this.dirty = true;
+      this.dirty |= ScreenChange.Bottom;
     }
     const blink = Math.floor(now / 500) % 2 === 0;
     if (blink !== this.blink && this.mode === "chat") {
       this.blink = blink;
-      this.dirty = true;
+      this.dirty |= ScreenChange.Bottom;
     }
     const dots = Math.floor(now / 400) % 4;
     if (dots !== this.dots && this.mode === "rooms" && this.net.status !== "online") {
       this.dots = dots;
-      this.dirty = true;
+      this.dirty = ScreenChange.Both;
     }
     if (this.animY !== 0) {
       const step = Math.max(1, dt * SCROLL_SPEED);
       this.animY = Math.abs(this.animY) <= step ? 0 : this.animY - Math.sign(this.animY) * step;
-      this.dirty = true;
+      this.dirty |= ScreenChange.Top;
     }
-    if (!this.dirty) return false;
-    this.dirty = false;
-    if (this.mode === "rooms") this.renderRooms();
-    else {
-      this.renderLog();
-      this.renderComposer();
+    const dirty = this.dirty;
+    this.dirty = ScreenChange.None;
+    if (this.mode === "rooms") {
+      if (dirty & ScreenChange.Top) this.renderRoomsTop();
+      if (dirty & ScreenChange.Bottom) this.renderRoomsBottom();
+    } else {
+      if (dirty & ScreenChange.Top) this.renderLog();
+      if (dirty & ScreenChange.Bottom) this.renderComposer();
     }
-    return true;
+    return dirty;
   }
 
   // ---- room select -----------------------------------------------------------
 
-  private renderRooms() {
-    const { top, bottom } = this.ctx.screens;
+  private renderRoomsTop() {
+    const { top } = this.ctx.screens;
     const net = this.net;
-    const online = net.status === "online";
 
     // Top: title card + instructions.
     const t = top.ctx;
@@ -686,12 +691,17 @@ export class PictoChatApp implements App {
     t.fillRect(49, 41, 158, 1);
     drawTitle(t, 128, 52);
     drawText(t, "Choose a Chat Room to join.", Math.floor((SCREEN_W - measure("Choose a Chat Room to join.")) / 2), 112, PAL.text);
-    if (!online) {
+    if (net.status !== "online") {
       const s = "Searching for Chat Rooms" + ".".repeat(this.dots);
       drawText(t, s, Math.floor((SCREEN_W - measure("Searching for Chat Rooms...")) / 2), 132, PAL.textSoft);
     }
     drawText(t, `Session ${net.session}`, 4, SCREEN_H - 14, PAL.textSoft);
+  }
 
+  private renderRoomsBottom() {
+    const { bottom } = this.ctx.screens;
+    const net = this.net;
+    const online = net.status === "online";
     // Bottom: four room panels with member count and signal icon.
     const b = bottom.ctx;
     paperBg(b);

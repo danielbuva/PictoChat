@@ -33,7 +33,14 @@ export class Screen {
     texture.generateMipmaps = true;
     texture.anisotropy = 4;
     texture.colorSpace = three.SRGBColorSpace;
-    const unsubscribe = this.onPresent(() => { texture.needsUpdate = true; });
+    // The same canvas can receive several pointer batches before WebGL samples it.
+    let pendingUpload = false;
+    texture.onUpdate = () => { pendingUpload = false; };
+    const unsubscribe = this.onPresent(() => {
+      if (pendingUpload) return;
+      pendingUpload = true;
+      texture.needsUpdate = true;
+    });
     return {
       texture,
       dispose() {
