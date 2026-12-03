@@ -1,0 +1,60 @@
+import { ConvexError, v, type Infer } from "convex/values";
+import type { QueryCtx } from "../_generated/server";
+
+export const MINUTE = 60_000;
+export const HOUR = 60 * MINUTE;
+export const DAY = 24 * HOUR;
+
+export const RULES_VERSION = 1;
+export const ROOM_CAPACITY = 16;
+export const DRAWINGS_PER_ROOM = 64;
+export const MAX_DRAWING_CHARS = 8192;
+export const PREFERENCE_LIMIT = 100;
+export const LEASE_DURATION = 2 * MINUTE;
+export const GUEST_RETENTION = 90 * DAY;
+export const DRAWING_RETENTION = 5 * MINUTE;
+export const CASE_RETENTION = 30 * DAY;
+export const REPORT_WINDOW = 15 * MINUTE;
+export const REPORT_THRESHOLD = 3;
+export const REPORTS_PER_CASE = 16;
+
+export const room = v.union(v.literal("public:lobby"), v.literal("public:sketch"));
+export const rooms: ReadonlyArray<{ id: Infer<typeof room>; name: string }> = [
+  { id: "public:lobby", name: "Lobby" },
+  { id: "public:sketch", name: "Sketch room" },
+];
+
+export const drawing = v.object({ w: v.number(), h: v.number(), data: v.string() });
+export const reason = v.union(
+  v.literal("harassment"),
+  v.literal("unsafe_content"),
+  v.literal("personal_information"),
+  v.literal("spam"),
+  v.literal("other"),
+);
+export const caseStatus = v.union(v.literal("open"), v.literal("restored"), v.literal("suspended"));
+
+export function fail(code: string): never {
+  throw new ConvexError({ code });
+}
+
+export async function publicConfig(ctx: QueryCtx) {
+  return ctx.db.query("publicConfig").withIndex("by_key", (q) => q.eq("key", "public")).unique();
+}
+
+export async function publicEnabled(ctx: QueryCtx) {
+  if (process.env.PICTOCHAT_PUBLIC_ROOMS !== "true") return false;
+  return (await publicConfig(ctx))?.enabled === true;
+}
+
+export async function requirePublicEnabled(ctx: QueryCtx) {
+  if (!(await publicEnabled(ctx))) fail("disabled");
+}
+
+export function leaseIsValid(value: string) {
+  return value.length === 36 && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value);
+}
+
+export function digestIsValid(value: string) {
+  return value.length === 64 && /^[0-9a-f]{64}$/.test(value);
+}

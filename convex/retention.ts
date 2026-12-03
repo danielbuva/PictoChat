@@ -1,0 +1,49 @@
+import { internal } from "./_generated/api";
+import { internalMutation } from "./_generated/server";
+import { findMember } from "./model/guests";
+import { limits } from "./model/limits";
+import { PREFERENCE_LIMIT, REPORTS_PER_CASE } from "./model/policy";
+import { v } from "convex/values";
+
+const BATCH_SIZE = 8;
+
+export const expire = internalMutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const now = Date.now();
+    const [guests, members, drawings, cases] = await Promise.all([
+      ctx.db.query("guests").withIndex("by_expiresAt", (q) => q.lte("expiresAt", now)).take(BATCH_SIZE),
+      ctx.db.query("members").withIndex("by_expiresAt", (q) => q.lte("expiresAt", now)).take(BATCH_SIZE),
+      ctx.db.query("drawings").withIndex("by_expiresAt", (q) => q.lte("expiresAt", now)).take(BATCH_SIZE),
+      ctx.db.query("moderationCases").withIndex("by_expiresAt", (q) => q.lte("expiresAt", now)).take(BATCH_SIZE),
+    ]);
+
+    for (const member of members) await ctx.db.delete("members", member._id);
+    for (const drawing of drawings) await ctx.db.delete("drawings", drawing._id);
+    for (const guest of guests) {
+      const preferences = await ctx.db.query("preferences")
+        .withIndex("by_guestId_and_targetGuestId", (q) => q.eq("guestId", guest._id))
+        .take(PREFERENCE_LIMIT);
+      for (const entry of preferences) await ctx.db.delete("preferences", entry._id);
+      const member = await findMember(ctx, guest._id);
+      if (member) await ctx.db.delete("members", member._id);
+      await limits.reset(ctx, "join", { key: guest._id });
+      await limits.reset(ctx, "send", { key: guest._id });
+      await limits.reset(ctx, "report", { key: guest._id });
+      await limits.reset(ctx, "preference", { key: guest._id });
+      await ctx.db.delete("guests", guest._id);
+    }
+    for (const record of cases) {
+      const reports = await ctx.db.query("reports")
+        .withIndex("by_caseId", (q) => q.eq("caseId", record._id))
+        .take(REPORTS_PER_CASE);
+      for (const report of reports) await ctx.db.delete("reports", report._id);
+      await ctx.db.delete("moderationCases", record._id);
+    }
+    if ([guests, members, drawings, cases].some((rows) => rows.length === BATCH_SIZE)) {
+      await ctx.scheduler.runAfter(0, internal.retention.expire, {});
+    }
+    return null;
+  },
+});

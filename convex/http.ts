@@ -1,0 +1,115 @@
+import { isRateLimitError } from "@convex-dev/rate-limiter";
+import { httpRouter, type FunctionArgs } from "convex/server";
+import { ConvexError } from "convex/values";
+import { internal } from "./_generated/api";
+import { httpAction } from "./_generated/server";
+import { digestIsValid } from "./model/policy";
+
+const MAX_REQUEST_BYTES = 16_384;
+
+function respond(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+  });
+}
+
+function authenticated(request: Request) {
+  const configured = process.env.PICTOCHAT_RELAY_SECRET;
+  const header = request.headers.get("Authorization");
+  if (!configured || !digestIsValid(configured) || !header?.startsWith("Bearer ")) return false;
+  const supplied = header.slice(7);
+  if (!digestIsValid(supplied)) return false;
+  let difference = 0;
+  for (let index = 0; index < configured.length; index++) {
+    difference |= configured.charCodeAt(index) ^ supplied.charCodeAt(index);
+  }
+  return difference === 0;
+}
+
+async function readBody(request: Request): Promise<unknown> {
+  if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get("Content-Type") ?? "")) {
+    throw new ConvexError({ code: "bad_request" });
+  }
+  const reader = request.body?.getReader();
+  if (!reader) throw new ConvexError({ code: "bad_request" });
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let bytes = 0;
+  let json = "";
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > MAX_REQUEST_BYTES) {
+        await reader.cancel();
+        throw new ConvexError({ code: "too_large" });
+      }
+      json += decoder.decode(value, { stream: true });
+    }
+    return JSON.parse(json + decoder.decode());
+  } catch (error) {
+    if (error instanceof ConvexError) throw error;
+    throw new ConvexError({ code: "bad_request" });
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+const statuses: Readonly<Record<string, number>> = {
+  bad_drawing: 400,
+  bad_request: 400,
+  invalid_credential: 401,
+  disabled: 503,
+  held: 403,
+  suspended: 403,
+  not_in_room: 409,
+  rules_required: 409,
+  conflict: 409,
+  expired: 409,
+  full: 409,
+  too_large: 413,
+};
+
+const relay = httpAction(async (ctx, request) => {
+  if (!authenticated(request)) return respond({ error: "unauthorized" }, 401);
+  try {
+    const body = await readBody(request);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return respond({ error: "bad_request" }, 400);
+    }
+    switch (new URL(request.url).pathname) {
+      case "/public-relay/enroll":
+        return respond({ guestId: await ctx.runMutation(internal.relay.enroll, body as FunctionArgs<typeof internal.relay.enroll>) });
+      case "/public-relay/join":
+        return respond(await ctx.runMutation(internal.relay.join, body as FunctionArgs<typeof internal.relay.join>));
+      case "/public-relay/heartbeat":
+        return respond(await ctx.runMutation(internal.relay.heartbeat, body as FunctionArgs<typeof internal.relay.heartbeat>));
+      case "/public-relay/leave":
+        return respond(await ctx.runMutation(internal.relay.leave, body as FunctionArgs<typeof internal.relay.leave>));
+      case "/public-relay/drawing":
+        return respond(await ctx.runMutation(internal.relay.recordDrawing, body as FunctionArgs<typeof internal.relay.recordDrawing>));
+      case "/public-relay/replay":
+        return respond(await ctx.runQuery(internal.relay.replay, {
+          ...(body as FunctionArgs<typeof internal.relay.replay>),
+          now: Date.now(),
+        }));
+      default:
+        return respond({ error: "not_found" }, 404);
+    }
+  } catch (error) {
+    if (isRateLimitError(error)) return respond({ error: "rate_limited", retryAfter: error.data.retryAfter }, 429);
+    if (error instanceof ConvexError && typeof error.data === "object" && error.data !== null && "code" in error.data) {
+      const code = error.data.code;
+      if (typeof code === "string" && Object.hasOwn(statuses, code)) return respond({ error: code }, statuses[code]);
+    }
+    if (error instanceof Error && error.message.includes("ArgumentValidationError")) {
+      return respond({ error: "bad_request" }, 400);
+    }
+    return respond({ error: "unavailable" }, 500);
+  }
+});
+
+const http = httpRouter();
+http.route({ pathPrefix: "/public-relay/", method: "POST", handler: relay });
+export default http;

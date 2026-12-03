@@ -1,0 +1,74 @@
+import { defineSchema, defineTable } from "convex/server";
+import { v } from "convex/values";
+import { caseStatus, drawing, reason, room } from "./model/policy";
+
+export default defineSchema({
+  publicConfig: defineTable({ key: v.literal("public"), enabled: v.boolean() }).index("by_key", ["key"]),
+  guests: defineTable({
+    credentialHash: v.string(),
+    expiresAt: v.number(),
+    suspendedUntil: v.optional(v.number()),
+  })
+    .index("by_credentialHash", ["credentialHash"])
+    .index("by_expiresAt", ["expiresAt"]),
+  members: defineTable({
+    guestId: v.id("guests"),
+    room,
+    lease: v.string(),
+    cohort: v.string(),
+    nickname: v.string(),
+    color: v.number(),
+    expiresAt: v.number(),
+  })
+    .index("by_guestId", ["guestId"])
+    .index("by_room_and_expiresAt", ["room", "expiresAt"])
+    .index("by_expiresAt", ["expiresAt"]),
+  preferences: defineTable({
+    guestId: v.id("guests"),
+    targetGuestId: v.id("guests"),
+    muted: v.boolean(),
+    blocked: v.boolean(),
+  }).index("by_guestId_and_targetGuestId", ["guestId", "targetGuestId"]),
+  drawingRings: defineTable({
+    room,
+    drawingIds: v.array(v.id("drawings")),
+  }).index("by_room", ["room"]),
+  drawings: defineTable({
+    room,
+    authorId: v.id("guests"),
+    eventId: v.string(),
+    nickname: v.string(),
+    color: v.number(),
+    audience: v.array(v.id("guests")),
+    drawing,
+    expiresAt: v.number(),
+  })
+    .index("by_room_and_authorId_and_eventId", ["room", "authorId", "eventId"])
+    .index("by_expiresAt", ["expiresAt"]),
+  moderationCases: defineTable({
+    room,
+    targetGuestId: v.id("guests"),
+    status: caseStatus,
+    held: v.boolean(),
+    reportCount: v.number(),
+    updatedAt: v.number(),
+    expiresAt: v.number(),
+    reviewedAt: v.optional(v.number()),
+    suspendedUntil: v.optional(v.number()),
+  })
+    .index("by_room_and_targetGuestId_and_status", ["room", "targetGuestId", "status"])
+    .index("by_status_and_updatedAt", ["status", "updatedAt"])
+    .index("by_expiresAt", ["expiresAt"]),
+  reports: defineTable({
+    caseId: v.id("moderationCases"),
+    reporterId: v.id("guests"),
+    cohort: v.string(),
+    reason,
+    nickname: v.string(),
+    color: v.number(),
+    drawing: v.optional(drawing),
+    drawingId: v.optional(v.id("drawings")),
+  })
+    .index("by_caseId", ["caseId"])
+    .index("by_caseId_and_reporterId", ["caseId", "reporterId"]),
+});

@@ -8,14 +8,22 @@
     "dev": "concurrently -k -n server,client -c blue,magenta \"npm:dev -w server\" \"npm:dev -w client\"",
     "build": "npm run build -w client && npm run build -w server",
     "start": "npm start -w server",
-    "typecheck": "tsc -p shared && tsc -p server --noEmit && tsc -p client --noEmit",
+    "typecheck": "tsc -p shared && tsc -p server --noEmit && tsc -p client --noEmit && tsc -p convex --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@convex-dev/rate-limiter": "0.4.3",
     "@playwright/test": "^1.57.0",
     "concurrently": "^9.1.0",
+    "convex": "1.51.1",
+    "convex-test": "0.0.76",
     "typescript": "^5.9.3",
     "vitest": "^4.0.0"
+  },
+  "overrides": {
+    "convex": {
+      "ws": "8.23.1"
+    }
   }
 }
