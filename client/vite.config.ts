@@ -70,10 +70,7 @@ function bakeConsoleGeometry(): Plugin {
       const { module: { modelGeometryAssets } } = await runnerImport<typeof import("./build/modelGeometry")>(
         join(here, "build/modelGeometry.ts"), { root: here },
       );
-      assets = [false, true].flatMap((preview) => [...modelGeometryAssets(preview)].map((asset) => ({
-        ...asset, preview,
-        digest: createHash("sha256").update(asset.bytes).digest("hex"),
-      })));
+      assets = modelGeometryAssets.map((asset) => ({ ...asset, digest: createHash("sha256").update(asset.bytes).digest("hex") }));
       // Fetch decodes Brotli or gzip before yielding chunks, so use the raw byte counts.
       const metadata = Object.fromEntries(assets.filter((asset) => !asset.preview).map(({ model, bytes, parts, digest }) =>
         [model, { size: bytes.byteLength, parts, digest }]));
@@ -142,6 +139,7 @@ export default defineConfig({
     port: 5173,
     proxy: { "/ws": { target: "ws://localhost:8787", ws: true }, "/health": "http://localhost:8787" },
   },
+  worker: { format: "es" },
   build: { target: "es2022", chunkSizeWarningLimit: 1500 },
   // Versions procedural shapes in IndexedDB. Baked shapes use their asset digest.
   define: { __GEOMETRY_SOURCE__: JSON.stringify(geometrySource) },

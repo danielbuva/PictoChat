@@ -9,6 +9,7 @@ declare const __GEOMETRY_SOURCE__: string | undefined;
 declare const __BAKED_GEOMETRY__: Readonly<Partial<Record<string, BakedGeometry>>>;
 export const SOURCE_BUILD = typeof __GEOMETRY_SOURCE__ === "string" && !import.meta.env.DEV ? __GEOMETRY_SOURCE__ : null;
 const bakedAssets = typeof __BAKED_GEOMETRY__ === "object" ? __BAKED_GEOMETRY__ : {};
+export const bakedGeometry = (model: string) => bakedAssets[model];
 const assetDigests = new Set(Object.values(bakedAssets).flatMap((asset) => asset ? [asset.digest] : []));
 export const HAS_STORAGE = SOURCE_BUILD !== null && typeof indexedDB !== "undefined";
 const DB = "pictochat-shapes";
@@ -105,7 +106,8 @@ export async function readCachedGeometry(model: string, signal: AbortSignal) {
 
 export type StartupGeometry = {
   cache?: CachedGeometry;
-  asset?: { bytes: ArrayBuffer; digest: string };
+  asset?: { shapes: Record<string, unknown>; digest: string };
+  procedural?: Record<string, unknown>;
 } | undefined;
 
 const GEOMETRY_STORAGE_WAIT_MS = 150;
@@ -169,11 +171,22 @@ async function readProgressiveAsset(response: Response, size: number, progress: 
   }
 }
 
-export const readStartupGeometry = (model: string, importsReady: Promise<unknown>, onCacheMiss?: () => void) =>
-  readGeometry(model, importsReady, onCacheMiss);
-export const readSwitchGeometry = (model: string, onCacheMiss?: () => void) => readGeometry(model, undefined, onCacheMiss);
+export type DownloadGeometry = (url: string, size: number, signal: AbortSignal, progress: (received: number) => void) =>
+  Promise<Record<string, unknown> | undefined>;
 
-async function readGeometry(model: string, importsReady?: Promise<unknown>, onCacheMiss?: () => void): Promise<StartupGeometry> {
+async function downloadWithoutWorker(url: string, size: number, signal: AbortSignal, progress: (received: number) => void) {
+  const response = await fetch(url, { signal, priority: "low" });
+  if (!response.ok) return;
+  const bytes = await readProgressiveAsset(response, size, progress);
+  if (bytes) return (await import("./geometryAsset")).unpackGeometryAsset(bytes);
+}
+
+export const readStartupGeometry = (model: string, importsReady: Promise<unknown>, onCacheMiss?: () => void, download?: DownloadGeometry) =>
+  readGeometry(model, importsReady, onCacheMiss, download);
+export const readSwitchGeometry = (model: string, onCacheMiss?: () => void, download?: DownloadGeometry) =>
+  readGeometry(model, undefined, onCacheMiss, download);
+
+async function readGeometry(model: string, importsReady?: Promise<unknown>, onCacheMiss?: () => void, downloadAsset = downloadWithoutWorker): Promise<StartupGeometry> {
   const assetInfo = bakedAssets[model];
   if (!assetInfo) return;
   const { digest, size } = assetInfo;
@@ -230,8 +243,8 @@ async function readGeometry(model: string, importsReady?: Promise<unknown>, onCa
 
   async function download() {
     try {
-      const response = await fetch(`${import.meta.env.BASE_URL}assets/console-${model}-${digest}.meshbin`, { signal, priority: "low" });
-      if (response.ok) return await readProgressiveAsset(response, size, onProgress);
+      const url = new URL(`${import.meta.env.BASE_URL}assets/console-${model}-${digest}.meshbin`, document.baseURI).href;
+      return await downloadAsset(url, size, signal, onProgress);
     } catch {
       // Slow connections and missing assets fall back to the procedural shapes.
     }
@@ -261,10 +274,10 @@ async function readGeometry(model: string, importsReady?: Promise<unknown>, onCa
     cacheChecked = true;
     if (!likelyStored) onCacheMiss?.();
     updateStartupDeadline();
-    const bytes = await (earlyDownload ?? download());
-    if (bytes) {
+    const shapes = await (earlyDownload ?? download());
+    if (shapes) {
       source = "baked";
-      return { cache, asset: { bytes, digest } };
+      return { cache, asset: { shapes, digest } };
     }
     if (cache) return { cache };
   } finally {

@@ -134,3 +134,9 @@ To regenerate the stock assets, serve a `VITE_SCENE_HOOK=1` production build and
 The build emits a separate preview geometry asset for each model. Brotli sizes range from 275 kB (DSi) to 705 kB (original DS). The previews use fewer samples along selected body surfaces and hinge curves. [Fixed-camera lightweight and final stills](media/console-preview-comparison.webp) show the DS Lite, original DS, DSi and DSi XL from top to bottom.
 
 In one sample per cell of the desktop matrix, the original DS preview appeared before the full model in 8 of 18 switches. The first live startup frame was the final model in all 18 samples. At 6× CPU and 10 Mbps, the fresh original DS switch showed its first change in 1,897 ms versus 1,991 ms in the preceding build. The final DS Lite took 3,252 ms versus 2,945 ms in that cell. Both browser engines preserved the live PictoChat room and the same two LCD textures across a held one-frame geometry swap.
+
+### Geometry worker
+
+The fetch, binary unpacking and heavy procedural fallback run in a dedicated worker. The renderer assembles the returned attributes into Three.js buffers. The procedural and baked worker output matched the main-thread bytes for all four models in Chromium 159 and Playwright WebKit 27.2. The isolated preparation check measured zero Chromium long tasks. WebKit exposes frame timestamps for this check, and its longest sampled interval was 19 ms.
+
+In the 6× CPU / 10 Mbps single desktop sample, fresh DS Lite final-model latency went from 3,252 to 2,098 ms. Overlapping main-thread long tasks fell from 2,238 to 875 ms. The remaining app and rendering work still contributes to that number.

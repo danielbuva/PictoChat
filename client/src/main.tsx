@@ -30,6 +30,10 @@ attachKeyboard(system);
 
 // Test/debug hook (used by Playwright e2e). Exposes the virtual console only.
 (window as any).__pictochat = { system, getNet, currentNet, library: useLibrary, getLibrary, get app() { return system.activeApp; } };
+if (import.meta.env.VITE_SCENE_HOOK) (window as any).__checkGeometryWorker = async (model: unknown, source: unknown) => {
+  const { checkGeometryWorker } = await import("./hardware/models/checkGeometryWorker");
+  return checkGeometryWorker(model as Parameters<typeof checkGeometryWorker>[0], source as Parameters<typeof checkGeometryWorker>[1]);
+};
 // Dev-only emulator hook for the benchmark harness (scripts/emu-bench); not in production builds.
 if (import.meta.env.DEV) void import("./emu/dev").then((m) => m.installEmuDev(system));
 

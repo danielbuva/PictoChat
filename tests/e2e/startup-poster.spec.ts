@@ -3,6 +3,8 @@ import { expect, test } from "@playwright/test";
 test.use({ viewport: { width: 1100, height: 760 }, colorScheme: "light" });
 
 test("shows a stock poster, then reuses the dark frame only for the same layout", async ({ page }) => {
+  // Two cold WebGL contexts can take tens of seconds in the SwiftShader project.
+  test.setTimeout(120_000);
   let releaseStage: () => void;
   let stage = new Promise<void>((resolve) => { releaseStage = resolve; });
   await page.route("**/assets/Stage-*.js", async (route) => {
@@ -13,7 +15,7 @@ test("shows a stock poster, then reuses the dark frame only for the same layout"
   await page.goto("/?s=POSTER01", { waitUntil: "domcontentloaded" });
   await expect(poster).toHaveAttribute("src", /\/console-posters\/lite-1100x760(-wk)?\.webp$/);
   releaseStage!();
-  await expect(page.locator(".startup-scene.live")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".startup-scene.live")).toBeVisible({ timeout: 55_000 });
   await expect(poster).toHaveCount(0);
   await expect.poll(() => page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -40,5 +42,5 @@ test("shows a stock poster, then reuses the dark frame only for the same layout"
   await page.setViewportSize({ width: 1101, height: 760 });
   await expect(poster).toHaveCount(0);
   releaseStage!();
-  await expect(page.locator(".startup-scene.live")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".startup-scene.live")).toBeVisible({ timeout: 55_000 });
 });

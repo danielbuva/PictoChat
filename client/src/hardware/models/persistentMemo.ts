@@ -1,7 +1,6 @@
 import { createContext, useContext, useMemo } from "react";
 import * as THREE from "three";
 import { expandPreviewPart } from "./previewGeometry";
-import { unpackGeometryAsset } from "./geometryAsset";
 import {
   bakedCacheKey, HAS_STORAGE, isCurrentGeometryKey, noteStoredModels, openDb,
   proceduralCacheKey, result, SOURCE_BUILD, STORE, type StartupGeometry,
@@ -44,8 +43,8 @@ export function useGeometryPart<T>(part: ReturnType<typeof geometryPart<T>>) {
   return usePersistentMemo(part.cache, part.key, part.create, part.deps, preview);
 }
 
-export function decodeBodyPreview(bytes: ArrayBuffer) {
-  return Object.fromEntries(Object.entries(unpackGeometryAsset(bytes)).map(([id, value]) => {
+export function decodeBodyPreview(shapes: Record<string, unknown>) {
+  return Object.fromEntries(Object.entries(shapes).map(([id, value]) => {
     expandPreviewPart(value);
     return [id, decode(value)];
   }));
@@ -72,6 +71,7 @@ export function usePersistentMemo<T>(cache: PersistentCache, key: string, factor
       value = loaded.value as T;
       preloaded.delete(id);
       if (loaded.digest) queueSave(bakedCacheKey(loaded.digest, id), value);
+      else if (loaded.save) queueSave(proceduralCacheKey(id), value);
     } else {
       value = factory();
       queueSave(proceduralCacheKey(id), value);
@@ -86,7 +86,7 @@ export function usePersistentMemo<T>(cache: PersistentCache, key: string, factor
 // ---- across page loads ------------------------------------------------------
 
 /** Shapes read back for the console being shown, by id; each is used once. */
-const preloaded = new Map<string, { value: unknown; procedural: boolean; digest?: string }>();
+const preloaded = new Map<string, { value: unknown; procedural: boolean; digest?: string; save?: boolean }>();
 /** Which ids each console model uses, so a reload reads only what it needs. */
 let scope = "";
 const manifests = new Map<string, Set<string>>();
@@ -171,18 +171,20 @@ export function installModelGeometry(geometry: StartupGeometry) {
   } catch {
     // Unreadable IndexedDB entries leave the procedural generators available.
   }
-  if (!geometry.asset) return installed;
+  const shapes = geometry.asset?.shapes ?? geometry.procedural;
+  if (!shapes) return installed;
   try {
-    const { bytes, digest } = geometry.asset;
-    const shapes = unpackGeometryAsset(bytes);
+    const digest = geometry.asset?.digest;
     for (const [id, stored] of Object.entries(shapes)) {
       const value = decode(stored);
       const previous = preloaded.get(id);
-      if (value !== undefined && (!previous || previous.procedural)) preloaded.set(id, { value, procedural: false, digest });
+      if (value !== undefined && (!previous || (digest && previous.procedural))) {
+        preloaded.set(id, { value, procedural: !digest, digest, save: true });
+      }
     }
     return true;
   } catch {
-    // An unreadable asset leaves the procedural generators available.
+    // An unreadable asset leaves the local procedural generators available.
     return installed;
   }
 }

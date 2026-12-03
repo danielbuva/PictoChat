@@ -1,3 +1,4 @@
+import { prepareGeometry, downloadGeometryInWorker } from "./models/geometryWorkerClient";
 import type { ConsoleModel } from "../store/profile";
 import type { ConsoleModelDefinition } from "./types";
 import { HAS_STORAGE, readCachedGeometry, readStartupGeometry, readSwitchGeometry } from "./models/geometryStorage";
@@ -38,12 +39,12 @@ export function loadModel(model: ConsoleModel, stageImports?: Promise<unknown>) 
     if (!digest) return;
     onCacheMiss = async () => {
       try {
-        const response = await fetch(`${import.meta.env.BASE_URL}assets/console-preview-${model}-${digest}.meshbin`, { signal: controller.signal });
-        if (!response.ok) return;
-        const bytes = await response.arrayBuffer();
+        const url = new URL(`${import.meta.env.BASE_URL}assets/console-preview-${model}-${digest}.meshbin`, document.baseURI).href;
+        const result = await prepareGeometry({ kind: "baked", url, size: 0 }, controller.signal);
+        if (!result) return;
         const [definition, { decodeBodyPreview }] = await Promise.all([importsReady, memo]);
         if (controller.signal.aborted) return;
-        available.set(model, { definition, preview: decodeBodyPreview(bytes) });
+        available.set(model, { definition, preview: decodeBodyPreview(result.shapes) });
         resolve();
       } catch {
         // A preview is optional. The original loading path keeps preparing the model.
@@ -54,12 +55,15 @@ export function loadModel(model: ConsoleModel, stageImports?: Promise<unknown>) 
   const holdPreview = import.meta.env.VITE_SCENE_HOOK && digest && new URLSearchParams(location.search).has("holdPreview");
   if (holdPreview) onCacheMiss?.();
   const geometry = holdPreview ? new Promise<undefined>(() => {}) : stored.has(model) ? undefined
-    : stageImports ? readStartupGeometry(model, importsReady, onCacheMiss) : readSwitchGeometry(model, onCacheMiss);
-  const final = Promise.all([importsReady, geometry, memo]).then(([definition, result, { installModelGeometry }]) => {
+    : stageImports ? readStartupGeometry(model, importsReady, onCacheMiss, downloadGeometryInWorker)
+      : readSwitchGeometry(model, onCacheMiss, downloadGeometryInWorker);
+  const final = Promise.all([importsReady, geometry, memo]).then(async ([definition, result, { installModelGeometry }]) => {
+    const fallback = !stored.has(model) && !result?.asset && !result?.cache?.hasModelGeometry;
+    const procedural = fallback ? await prepareGeometry({ kind: "procedural", model }, AbortSignal.timeout(8000)) : undefined;
     controller.abort();
-    installModelGeometry(result);
+    installModelGeometry(procedural ? { ...result, procedural: procedural.shapes } : result);
     available.set(model, { definition });
-  }, (error: unknown) => {
+  }).catch((error: unknown) => {
     controller.abort();
     loading.delete(model);
     throw error;
