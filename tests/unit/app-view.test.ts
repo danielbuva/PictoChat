@@ -37,6 +37,7 @@ vi.mock("react", async (original) => {
     useRef: (initial: unknown) => ({ current: initial }),
     useMemo: (factory: () => unknown) => factory(),
     useState: (initial?: unknown) => initial === undefined ? [webgl, setWebGL] : [initial, () => {}],
+    useSyncExternalStore: (_subscribe: unknown, snapshot: () => unknown) => snapshot(),
   };
 });
 

@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import type { CameraMode } from "./hardware/Stage";
 import { system } from "./os/System";
 import { useStore } from "./store/profile";
@@ -12,6 +12,7 @@ import type { CartridgeControls } from "./hardware/cartridge/CartridgeShelf";
 import { loadedModel, loadModel, type AvailableModel } from "./hardware/loadModel";
 import { readStartupPoster, saveStartupPoster, startupPosterSpec } from "./hardware/startupPoster";
 import type { Hardware } from "./store/profile";
+import { hasOfflineUpdate, prepareOfflineConsole, subscribeOfflineUpdate } from "./offline";
 
 async function prepareScene() {
   const hardware = useStore.getState().hardware;
@@ -142,6 +143,7 @@ function StartupScene({ canRender, ...props }: Omit<ComponentProps<typeof Scene>
       liveRef.current = true;
       setLive(true);
     }
+    if (!preview) prepareOfflineConsole(shown.model);
     if (preview || !canShowPoster || system.power !== "off" || system.cartridge || shown !== hardware || mode !== "play") return;
     // Capture is opportunistic. Skip it if IndexedDB has not confirmed a miss yet.
     if (storedPosterKey.current === undefined) return;
@@ -207,6 +209,7 @@ export default function App() {
   const [lidOpen, setLidOpen] = useState(true);
   const [webgl, setWebGL] = useState<boolean>();
   const flat = view === "flat" || webgl === false;
+  const waitingUpdate = useSyncExternalStore(subscribeOfflineUpdate, hasOfflineUpdate);
   // Probe after mounting so creating a GL context does not block flat view's first render.
   useEffect(() => { setWebGL(hasWebGL()); }, []);
 
@@ -236,7 +239,10 @@ export default function App() {
 
   // Flat view has no lid: keep the system awake.
   useEffect(() => {
-    if (flat) system.setLid(true);
+    if (flat) {
+      system.setLid(true);
+      prepareOfflineConsole(null);
+    }
   }, [flat]);
 
   return (
@@ -252,6 +258,7 @@ export default function App() {
       <People />
       <Games physical={{ get current() { return flat ? null : shelfControls.current; } } as React.RefObject<InsertRequest | null>} />
       <Hud mode={mode} setMode={(m) => { setMode(m); if (m === "play") setViewKey((k) => k + 1); }} lidOpen={lidOpen} setLidOpen={setLidOpen} webgl={webgl === true} />
+      {waitingUpdate && <p className="offline-update" role="status">Update ready. Close each PictoChat tab or app window, then reopen.</p>}
     </div>
   );
 }
