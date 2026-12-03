@@ -7,7 +7,7 @@ const sample = () => ({
   warm: { fcpMs: 150, firstConsoleMs: 300, finalModelMs: 700 },
   modelSwitch: { firstVisualMs: 400, finalMs: 600 },
   memory: { jsHeapBytes: 6400000, backingStorageBytes: 3200000, geometryBytes: 4000000 },
-  frames: { idleP95Ms: 17, drawingP95Ms: 34, gameplayP95Ms: 50 },
+  frames: { idleP50Ms: 17, drawingP50Ms: 34, gameplayP50Ms: 50 },
   core: { unthrottledFps: 100 },
 });
 
@@ -16,7 +16,7 @@ describe("paired runtime budget", () => {
     const reference = sample();
     const candidate = sample();
     candidate.cold.finalModelMs = 2101;
-    candidate.frames.gameplayP95Ms = 51;
+    candidate.frames.gameplayP50Ms = 51;
     candidate.core.unthrottledFps = 94;
     const exceeded = compareRuntime([{ reference, candidate }], policy).filter((metric) => metric.exceeded);
     expect(exceeded.map(({ name }) => name)).toEqual(["cold.finalModelMs", "core.unthrottledFps"]);
@@ -34,9 +34,9 @@ describe("paired runtime budget", () => {
   it("reports mixed measurements separately from consistent paired regressions", () => {
     const pairs = [7, 8, 7, 10, 4, 0].map((percent) => ({
       reference: sample(),
-      candidate: { ...sample(), frames: { ...sample().frames, gameplayP95Ms: 50 * (1 + percent / 100) } },
+      candidate: { ...sample(), frames: { ...sample().frames, gameplayP50Ms: 50 * (1 + percent / 100) } },
     }));
-    const metric = (observations: typeof pairs) => compareRuntime(observations, policy).find(({ name }) => name === "frames.gameplayP95Ms");
+    const metric = (observations: typeof pairs) => compareRuntime(observations, policy).find(({ name }) => name === "frames.gameplayP50Ms");
     expect(metric(pairs)).toMatchObject({ result: "inconclusive", exceeded: true, pairsOverLimit: 4 });
     expect(metric(pairs.map(() => pairs[0]))).toMatchObject({ result: "regression", exceeded: true, probability: 1 / 64 });
   });

@@ -143,6 +143,8 @@ async function sceneMetrics(page, cdp, durationMs) {
   const memory = await readMemory(page, cdp);
   const idle = await frameSample(page, false, durationMs);
   await openChat(page);
+  // Let the room's initial screen presentation settle before timing drawing.
+  await page.waitForTimeout(1500);
   const drawing = await frameSample(page, true, durationMs, 20);
   if (drawing.renders < 20 || drawing.uploads.bottom === 0) {
     throw new Error(`Insufficient drawing workload: ${drawing.renders} renders, ${drawing.uploads.bottom} touch-screen uploads`);
@@ -152,8 +154,14 @@ async function sceneMetrics(page, cdp, durationMs) {
   if (gameplay.renders < 20 || gameplay.uploads.top === 0 || gameplay.uploads.bottom === 0) {
     throw new Error(`Insufficient gameplay workload: ${gameplay.renders} renders, ${JSON.stringify(gameplay.uploads)} screen uploads`);
   }
-  return { renderer, memory, frames: { idleP95Ms: idle.p95Ms, drawingP95Ms: drawing.p95Ms, gameplayP95Ms: gameplay.p95Ms },
-    core: { unthrottledFps: await coreThroughput(page, durationMs) } };
+  return {
+    renderer, memory,
+    frames: {
+      idleP50Ms: idle.p50Ms, drawingP50Ms: drawing.p50Ms, gameplayP50Ms: gameplay.p50Ms,
+      idleP95Ms: idle.p95Ms, drawingP95Ms: drawing.p95Ms, gameplayP95Ms: gameplay.p95Ms,
+    },
+    core: { unthrottledFps: await coreThroughput(page, durationMs) },
+  };
 }
 
 /** One fresh default and one returning profile, followed by fixed-High scene workloads. */

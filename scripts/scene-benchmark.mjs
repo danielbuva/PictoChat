@@ -279,7 +279,8 @@ export async function frameSample(page, draw, durationMs = 4000, minRenders = 0)
         gl.info.autoReset = originalAutoReset;
         for (const [texture, onUpdate] of textures) texture.onUpdate = onUpdate;
         frames.sort((a, b) => a - b);
-        resolve({ fps: renders * 1000 / (now - start), p95Ms: frames[Math.ceil(frames.length * 0.95) - 1],
+        resolve({ fps: renders * 1000 / (now - start),
+          p50Ms: frames[Math.ceil(frames.length * 0.5) - 1], p95Ms: frames[Math.ceil(frames.length * 0.95) - 1],
           drawsPerFrame: calls / renders, trianglesPerFrame: triangles / renders, renders, uploads });
       };
       requestAnimationFrame(tick);

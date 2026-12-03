@@ -10,9 +10,9 @@ export const thresholds = {
   "memory.jsHeapBytes": "upper",
   "memory.backingStorageBytes": "upper",
   "memory.geometryBytes": "upper",
-  "frames.idleP95Ms": "upper",
-  "frames.drawingP95Ms": "upper",
-  "frames.gameplayP95Ms": "upper",
+  "frames.idleP50Ms": "upper",
+  "frames.drawingP50Ms": "upper",
+  "frames.gameplayP50Ms": "upper",
   "core.unthrottledFps": "lower",
 };
 

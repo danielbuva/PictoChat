@@ -91,12 +91,14 @@ The [physical-device checklist](DEVICE_CHECKLIST.md) remains separate.
   heap and backing storage through CDP after garbage collection. It counts WebGL
   vertex and index allocations across the active scene and retained geometry.
   Textures, framebuffers, driver memory, worker heaps and process RSS need other probes.
-- Frame timing is the 95th percentile of animation-frame gaps with the
-  powered-off console at rest, while drawing on its virtual touch screen,
-  and while playing the repository's own
-  `stress-3d.nds` homebrew in the 3D scene. Drawing and gameplay must produce
-  real screen-texture uploads. Emulator throughput uses that same game and the
-  production melonDS worker in unthrottled mode after the normal paced sample.
+- Frame timing budgets use the median animation-frame gap with the powered-off
+  console at rest, while drawing on its virtual touch screen and while playing
+  the repository's own `stress-3d.nds` homebrew in the 3D scene. The report
+  includes the 95th percentile for tail diagnosis. In a clean, byte-identical
+  Desktop SwiftShader A/A pair, drawing p95 differed by 37% even after fixing
+  the viewport and origin. Drawing and gameplay must produce real screen-texture
+  uploads. Emulator throughput uses that same game and the production melonDS
+  worker in unthrottled mode after the normal paced sample.
 
 The gate fails when the median per-pair regression exceeds 5%. For emulator
 throughput a decrease is a regression. A failing first batch adds four more
