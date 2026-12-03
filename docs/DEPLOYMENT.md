@@ -1,0 +1,148 @@
+# Deployment and rollback
+
+The tracked [Fly configuration](../fly.toml) is a candidate for serving the
+production client and the WebSocket relay on one origin. The hosting decision
+awaits the measured transport comparison, including internet latency and cost.
+Production deploys from `main` after the [v1.0 gates](V1_GOAL.md#release-gates)
+pass. Branch builds use a separate preview app and backend deployment.
+
+## Fly cost and capacity
+
+As of 2026-12-03, Fly's Free plan applies to the owner's one-member personal
+organization. Adding a card includes $5 of usage each month. Exhausting the
+allowance automatically moves the organization to Pay As You Go, removes that
+month's credit, and bills the entire month at standard rates. The plan allows
+three Machines across all apps. Preview and production both count toward the allowance.
+[Fly Free plan](https://docs.fly.io/about/free-plan)
+
+The tracked candidate uses a single always-on `shared-cpu-1x` Machine with
+256 MB in `ams` per environment. The published 30-day price for that size
+starts at $2.19 in Fly's lowest-priced regions. Use the calculator for `ams`
+and add expected outbound traffic at the Europe rate of $0.02/GB. Review the
+personal organization's existing usage and the combined preview and production
+estimate in Billing before provisioning. [Resource pricing](https://docs.fly.io/about/pricing) · [Pricing calculator](https://fly.io/calculator/)
+
+The relay holds sessions in one process. Use `--ha=false` to avoid creating a
+second Machine on the first deploy, and check the Machine count on every release.
+The existing Node server speaks HTTP/1.1 behind the Fly TLS edge. The public
+release check verifies HTTP/2 at the edge and a separate secure WebSocket upgrade.
+The server supplies its own precompressed files and security and cache headers.
+[Deploy CLI](https://docs.fly.io/flyctl/cmd/fly_deploy) · [Fly edge HTTP/2](https://community.fly.io/t/http-2-from-fly-proxy-to-an-app-is-now-supported-with-http-handler/16344) · [Compression at the edge](https://docs.fly.io/reference/content-encoding)
+
+## Owner setup after Fly is selected
+
+The owner confirms the personal organization plan, the payment method and
+acceptance of Fly's automatic billing behavior. Record the organization's slug,
+the app names and the HTTPS origins in [owner actions](OWNER_ACTIONS.md). Run the
+following in the owner's Fly CLI session once access and provisioning are approved.
+
+```sh
+fly apps create "$FLY_PREVIEW_APP" --org "$FLY_ORG"
+fly apps create "$FLY_PRODUCTION_APP" --org "$FLY_ORG"
+fly tokens create deploy --app "$FLY_PREVIEW_APP" --name pictochat-preview --expiry 48h
+fly tokens create deploy --app "$FLY_PRODUCTION_APP" --name pictochat-production --expiry 48h
+```
+
+Reuse the owner's existing apps where available. The token commands print a
+secret including the `FlyV1` prefix. Put the complete preview value in the
+`preview` environment's `FLY_API_TOKEN` secret and the production value in the
+`production` environment's separate secret if the owner later enables trusted
+GitHub deployment jobs. In the repository's Settings → Environments, restrict
+production deployments to `main` and previews to reviewed branch refs. For
+manual deployment, supply the app-scoped token to the release operator through
+the owner's secret manager. Use a duration that covers the authorized release
+window and rotate it before expiry. The origin smoke needs no Fly credential.
+Keep these credentials out of untrusted pull-request jobs, build output and
+repository files. [Create apps](https://docs.fly.io/flyctl/cmd/fly_apps_create) · [Fly token scopes](https://docs.fly.io/security/tokens) · [Deploy token CLI](https://docs.fly.io/flyctl/cmd/fly_tokens_create_deploy) · [GitHub environment credentials](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
+
+Keep preview and production Convex settings and secrets separate as listed in
+[owner actions](OWNER_ACTIONS.md#convex-deployment). The repository's relay
+candidate uses a same-origin socket. Set the selected frontend's exact origin
+in `ALLOWED_ORIGINS` and configure its `VITE_WS_URL` and `WS_CONNECT_URL` only
+if the transport decision moves the relay to a separate origin.
+
+## Preflight and deploy
+
+Run the release gates on the exact commit being tested. A local smoke check
+uses the normal production build and explicitly labels HTTP/1.1 loopback.
+
+```sh
+npm ci
+npm run build
+PORT=9006 npm start
+```
+
+In another terminal from the same checkout, run the smoke check.
+
+```sh
+node scripts/check-release.mjs --loopback http://127.0.0.1:9006
+```
+
+The check verifies `/health`, the literal inline preload CSP hash, the worker's
+scope and revalidation headers, and that the worker's manifest matches the
+served document and entry script. It compares Brotli and gzip entry bytes
+against the identity response and checks the same encoding and immutable cache
+policy for the default model's mesh using HEAD. Two synthetic peers join a
+fresh private session, exchange one drawing, verify the sender's acknowledgement,
+and leave. The check prints the cache release ID and content sizes for the
+release record. It uses only the target app's origin.
+
+For an authorized Fly preview, select the preview app and run the following
+from the verified branch checkout. For production, use the verified `main`
+checkout and set `FLY_APP` and `FLY_ORIGIN` to the production values. Record the
+commit, configuration, selected origin and previous good image digest before
+issuing the deploy command. Confirm exactly one Machine is running after deploy.
+
+```sh
+fly releases --app "$FLY_APP" --image
+fly deploy --app "$FLY_APP" --config fly.toml --ha=false --strategy rolling
+fly machine list --app "$FLY_APP"
+node scripts/check-release.mjs "$FLY_ORIGIN"
+```
+
+The hosted smoke verifies a valid TLS certificate and actual HTTP/2 negotiation.
+After preview smoke passes, use the [device checklist](DEVICE_CHECKLIST.md) and
+record the deployment URL, commit and checks. A failed smoke or unexpected
+Machine count leaves that release unverified. [Fly deploy](https://docs.fly.io/launch/deploy) · [List releases](https://docs.fly.io/flyctl/cmd/fly_releases) · [List Machines](https://docs.fly.io/flyctl/cmd/fly_machine_list)
+
+## Rollback drill
+
+On preview, deploy two verified commits. Record the working release's client
+cache ID, the digest-qualified image from `fly releases --image`, and the exact
+`fly.toml` from that verified checkout. Verify the newer release, then redeploy
+the recorded working image with its corresponding configuration file.
+
+```sh
+fly deploy --app "$FLY_APP" --config "$FLY_GOOD_CONFIG" --image "$FLY_GOOD_IMAGE" --ha=false --strategy rolling
+fly machine list --app "$FLY_APP"
+node scripts/check-release.mjs "$FLY_ORIGIN"
+```
+
+Confirm the smoke prints the previous cache ID, inspect a fresh browser load and
+repeat the offline update check in an existing browser profile. Close all old
+PictoChat tabs and installed app windows if an update is waiting. A single
+Machine restart disconnects users and clears the relay's in-memory chat state.
+Existing app credentials and live Convex data have their own recovery steps.
+Validate those separately when a release changes them. [Restoring an earlier Fly image](https://docs.fly.io/blueprints/using-the-fly-docker-registry/) · [Offline versioning](ARCHITECTURE.md#offline-builds-and-security-headers)
+
+Before production releases that change Convex state, record a manual backup and
+verify restoring into a disposable deployment on the same team. Check expected
+tables and moderation actions with synthetic data. Record backup time, the code
+revision and environment variable names separately. The Convex Free and Starter
+plans keep up to two manual backups per deployment for up to seven days.
+Periodic backups require Pro. Production data restoration replaces existing
+data. It calls for the operator's explicit approval, a fresh checkpoint, and
+reapplying the verified deployment code and environment settings as needed.
+[Convex backup and restore](https://docs.convex.dev/database/backup-restore)
+
+## Verification status
+
+The HTTP/1.1 loopback smoke passed on port 9006 against the built Node server.
+The HTTPS path passed through a local TLS proxy with a temporary trusted
+certificate, negotiated HTTP/2, and opened secure WebSockets to the same build.
+The local rollback rehearsal replaced build `b9d24f9` (cache ID
+`7ead8a466417554701b2b4a2`) with `8639e41` (`3af1ec33d4be3ea423ff8e51`), then
+restored `b9d24f9`. The expected cache ID and private chat passed at each step.
+Public TLS, edge headers and ALPN, the hosted rollback drill and Convex recovery
+await the selected host and owner access. The local Docker daemon was unavailable
+for a container run.

@@ -1,0 +1,66 @@
+import { createHash } from "node:crypto";
+import { brotliCompressSync, gzipSync } from "node:zlib";
+import { expect, it } from "vitest";
+import { checkStaticRelease, releaseOrigin } from "../../scripts/check-release.mjs";
+
+const entry = "/assets/index-fixture.js";
+const geometry = `/assets/console-lite-${"a".repeat(64)}.meshbin`;
+const preload = `  const geometry = "${geometry.slice(1)}";\n`;
+const html = `<script data-console-preload>${preload}</script><script type="module" src="${entry}"></script>`;
+const entryBody = Buffer.from("export const release = 'fixture';\n");
+const hash = (value: string | Buffer) => `sha256-${createHash("sha256").update(value).digest("base64")}`;
+const version = "b".repeat(24);
+const worker = (index: string) => `const VERSION = "${version}";\nconst RELEASE = ${JSON.stringify({
+  shell: ["index.html", entry.slice(1)], files: { "index.html": hash(index), [entry.slice(1)]: hash(entryBody) },
+})};\n`;
+
+function fixture(overrides: { csp?: string; worker?: string; workerCache?: string; wrongGzip?: boolean; meshImmutable?: boolean; healthy?: boolean } = {}) {
+  return async (path: string, method = "GET", encoding = "identity") => {
+    const respond = (body: string | Buffer, contentType: string, headers: Record<string, string> = {}) => ({
+      status: 200, body: Buffer.from(body), headers: { "content-type": contentType, ...headers },
+    });
+    if (path === "/health") return respond(JSON.stringify({ ok: overrides.healthy ?? true }), "application/json", { "cache-control": "no-store" });
+    if (path === "/") return respond(html, "text/html", {
+      "cache-control": "no-cache", "content-security-policy": overrides.csp ?? `script-src 'self' '${hash(preload)}'`,
+    });
+    if (path === "/service-worker.js") return respond(overrides.worker ?? worker(html), "text/javascript", {
+      "cache-control": overrides.workerCache ?? "no-cache", "x-content-type-options": "nosniff",
+    });
+    const headers = {
+      "cache-control": path === geometry && overrides.meshImmutable === false ? "no-cache" : "public, max-age=31536000, immutable",
+      vary: "Accept-Encoding",
+      ...(encoding !== "identity" && { "content-encoding": encoding }),
+    };
+    if (path === geometry && method === "HEAD") return respond("", "application/octet-stream", headers);
+    if (path === entry) {
+      const body = encoding === "br" ? brotliCompressSync(entryBody)
+        : encoding === "gzip" ? gzipSync(overrides.wrongGzip ? "wrong release" : entryBody) : entryBody;
+      return respond(body, "text/javascript", headers);
+    }
+    throw new Error(`Unexpected release smoke request ${path}`);
+  };
+}
+
+it("requires HTTPS by default and restricts loopback mode to a local HTTP origin", () => {
+  expect(releaseOrigin("https://preview.example", false).origin).toBe("https://preview.example");
+  expect(releaseOrigin("http://127.0.0.1:9006", true).origin).toBe("http://127.0.0.1:9006");
+  expect(() => releaseOrigin("http://127.0.0.1:9006", false)).toThrow("HTTPS");
+  expect(() => releaseOrigin("http://preview.example", true)).toThrow("local HTTP origin");
+  expect(() => releaseOrigin("https://preview.example/somewhere", false)).toThrow("app origin");
+});
+
+it("accepts one consistent release with literal CSP and both compressed variants", async () => {
+  await expect(checkStaticRelease(fixture())).resolves.toMatchObject({ release: version, preloadHash: hash(preload), workerCacheControl: "no-cache" });
+});
+
+it.each([
+  [{ healthy: false }, "/health must report ok"],
+  [{ csp: `script-src 'self' '${hash(preload.trim())}'` }, "literal inline preload hash"],
+  [{ csp: `script-src 'self' '${hash(preload)}'; script-src-elem 'self'` }, "literal inline preload hash"],
+  [{ worker: worker(html + "\n") }, "different releases"],
+  [{ workerCache: "public, max-age=31536000, immutable" }, "must revalidate"],
+  [{ wrongGzip: true }, "gzip content must decode"],
+  [{ meshImmutable: false }, "publicly cacheable and immutable"],
+] as const)("rejects incompatible release metadata %j", async (overrides, error) => {
+  await expect(checkStaticRelease(fixture(overrides))).rejects.toThrow(error);
+});
