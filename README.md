@@ -10,9 +10,10 @@ Open the lid, slide the power switch, pick your favourite colour, and draw to yo
 
 - **A physical object, not a web page.** Four procedurally modelled consoles — original DS, DS Lite, DSi, DSi XL — with a hinge you drag open, buttons that travel, a D-pad that rocks, power and volume sliders, indicator LEDs that pulse in sleep, a stylus, and charms that swing on their cords.
 - **The system software you remember.** Warning screen, first-boot setup, the DS Lite menu with its analog clock and calendar, settings for nickname, message, favourite colour, birthday, date/time, alarm and brightness; closing the lid puts the console to sleep.
-- **PictoChat, faithfully.** Rooms A–D, 16 people each, the ruled message box with your name tag, thin/thick pen and eraser, four keyboard pages with drag-and-drop characters, scrolling history, COPY to remix anyone's drawing, join/leave banners, and the DSi rainbow pen on DSi models. See the [parity matrix](docs/PARITY.md).
+- **PictoChat, faithfully.** Rooms A–D, 16 people each, the ruled message box with your name tag, thin/thick pen and eraser, five keyboard pages with drag-and-drop characters, scrolling history, COPY to remix anyone's drawing, join/leave banners, and the DSi rainbow pen on DSi models. See the [parity matrix](docs/PARITY.md).
 - **A local scrapbook.** Open Scrapbook to keep a draft or the selected chat message and download it as a PNG.
-- **Real multiplayer.** Share the invite link; anyone with it lands in the same four rooms. Messages are ink bitmaps, so a drawing is byte-identical on every device.
+- **Real multiplayer.** Invite friends to a room by link, QR code or typed room code. Messages are ink bitmaps, so a drawing is byte-identical on every device.
+- **Your own game cards.** Import a Nintendo DS game file you have the right to use, insert its card and launch it from the system menu. The library and saves stay in your browser. A previously loaded core can play offline.
 
 | | |
 | --- | --- |
@@ -23,7 +24,7 @@ Open the lid, slide the power switch, pick your favourite colour, and draw to yo
 
 ## Run it locally
 
-Requires Node 20+.
+Use Node 22, the version used in CI.
 
 ```bash
 npm install
@@ -76,23 +77,21 @@ client/
 - [Networking](docs/NETWORKING.md) — ordering, de-duplication, resume, limits, safety, public-session plan
 - [Performance](docs/PERFORMANCE.md) — measured load size, frame time, pen-to-ink and message latency
 - [Case study](docs/CASE_STUDY.md) — the most interesting engineering problems
-- [Parity matrix](docs/PARITY.md) · [Backlog](docs/BACKLOG.md)
+- [Parity matrix](docs/PARITY.md) · [Release status](docs/STATUS.md) · [Device checks](docs/DEVICE_CHECKLIST.md)
 
 ## Privacy and safety
 
 - No accounts, no analytics. Your profile and console customisation live in your browser's local storage.
-- Sessions are private: only people with the invite link can join. There are no public rooms (see the [public-session plan](docs/NETWORKING.md) for what would be required first).
+- Sessions are private. Anyone with the link or room code can try to join.
 - The server keeps a short in-memory replay buffer so a dropped connection can catch up, then forgets. Drawings you explicitly save to Scrapbook stay in this browser and are never uploaded by the scrapbook.
 - **Not end-to-end encrypted.** Traffic is protected by TLS when served over HTTPS, but the server can see messages.
 - Mute and Report live in a small panel outside the console (the original had neither). Reports are logged on the server without IP addresses.
 
 ## Known limitations
 
-- Software rendering (no GPU) makes the 3D view slow; flat view is the fallback.
-- No Japanese kana keyboard page; tapping a member doesn't show their personal message yet.
-- DSi-only PictoChat details beyond the rainbow pen (e.g. DSi-specific sounds) aren't implemented.
-- Some physical-button mappings inside PictoChat are best guesses, marked as such in the parity matrix.
-- Not deployed publicly yet; a Dockerfile and `fly.toml` are included.
+- Software WebGL can be slow. Low reduces 3D rendering work, and Flat view offers larger screens without WebGL.
+- Some PictoChat shortcuts and model-specific sounds are approximations. See the [parity matrix](docs/PARITY.md).
+- Physical-device testing and production deployment remain open. See the [release status](docs/STATUS.md).
 
 ## Credits
 
