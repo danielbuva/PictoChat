@@ -1,10 +1,10 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import type { CameraMode } from "../hardware/Stage";
 import { clearPickerIntent, warmModelPicker } from "../hardware/loadModel";
 import { MODEL_NAMES, MODEL_SHELLS } from "../hardware/palettes";
 import { system } from "../os/System";
 import { useStore, type ConsoleModel } from "../store/profile";
-import { currentSessionCode, inviteUrl } from "../apps/pictochat/session";
+import { InviteControls } from "./InviteControls";
 import { AccessoryPicker } from "../hardware/accessories/AccessoryPicker";
 import type { Orientation } from "../orientation";
 import { useThemeMode, type Appearance } from "./theme";
@@ -47,25 +47,6 @@ export function Hud({
   const oled = useStore((s) => s.oled);
   const setOled = useStore((s) => s.setOled);
   const themeMode = useThemeMode();
-  const [copied, setCopied] = useState(false);
-  const code = currentSessionCode();
-
-  useEffect(() => {
-    if (!copied) return;
-    const t = setTimeout(() => setCopied(false), 1800);
-    return () => clearTimeout(t);
-  }, [copied]);
-
-  const invite = async () => {
-    const url = inviteUrl(code);
-    try {
-      if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ title: "Join my PictoChat", url });
-      else if (navigator.clipboard) await navigator.clipboard.writeText(url);
-      // Plain http on the local network has neither share nor the clipboard API.
-      else if (!legacyCopy(url)) window.prompt("Copy this link", url);
-      setCopied(true);
-    } catch {}
-  };
 
   return (
     <>
@@ -154,12 +135,7 @@ export function Hud({
           OLED
         </button>
       </div>
-      <div className="session">
-        <span title="Private session — only people with the link can join">
-          🔒 <span className="session-label">Private session </span><b data-testid="session-code">{code}</b>
-        </span>
-        <button onClick={invite}>{copied ? "Link copied" : "Invite a friend"}</button>
-      </div>
+      <InviteControls openLid={() => setLidOpen(true)} />
       <footer className="disclaimer">
         <a href="/licenses/index.html" title="Licences and attribution" aria-label="Unofficial fan recreation, licences and attribution">
           Unofficial fan recreation.
@@ -167,18 +143,4 @@ export function Hud({
       </footer>
     </>
   );
-}
-
-function legacyCopy(text: string) {
-  const area = document.createElement("textarea");
-  area.value = text;
-  area.setAttribute("readonly", "");
-  area.style.cssText = "position:fixed;opacity:0;top:0;left:0";
-  document.body.appendChild(area);
-  area.select();
-  area.setSelectionRange(0, text.length);
-  let ok = false;
-  try { ok = document.execCommand("copy"); } catch {}
-  area.remove();
-  return ok;
 }

@@ -1,31 +1,62 @@
+import { ROOM_NAMES } from "@pictochat/shared";
 import { useStore } from "../../store/profile";
 import { virtualNow } from "../../os/time";
 import { ChatNet } from "./net";
 
-/**
- * Invite sessions: the URL carries the session code (`/#/s/CODE` or `?s=CODE`).
- * A visitor without one gets a fresh private code, so sharing the URL is the invite.
- */
+/** A private session can hold four rooms. A missing room points to the lobby. */
+export interface Invitation {
+  code: string;
+  room: number | null;
+}
+
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const SESSION_CODE = /^[A-Za-z0-9_-]{3,32}$/;
 
 export function newSessionCode() {
   const bytes = crypto.getRandomValues(new Uint8Array(6));
   return Array.from(bytes, (b) => ALPHABET[b % ALPHABET.length]).join("");
 }
 
-export function currentSessionCode(): string {
-  const q = new URLSearchParams(location.search).get("s");
-  if (q && /^[A-Za-z0-9_-]{3,32}$/.test(q)) return q.toUpperCase();
-  const code = newSessionCode();
+function roomIndex(value: string) {
+  return ROOM_NAMES.findIndex((name) => name === value.toUpperCase());
+}
+
+export function parseInvitationCode(value: string): Invitation | null {
+  const [code, name, ...extra] = value.trim().split(":");
+  if (extra.length || !SESSION_CODE.test(code)) return null;
+  const room = name === undefined ? null : roomIndex(name);
+  return room === -1 ? null : { code: code.toUpperCase(), room };
+}
+
+export function readRoomInvitation(): (Invitation & { room: number }) | null {
+  const params = new URLSearchParams(location.search);
+  const code = params.get("s");
+  const names = params.getAll("r");
+  if (!code || !SESSION_CODE.test(code) || names.length !== 1) return null;
+  const room = roomIndex(names[0]);
+  return room < 0 ? null : { code: code.toUpperCase(), room };
+}
+
+/** Set a session explicitly and consume any room invitation in this tab. */
+export function setSessionCode(code: string) {
   const url = new URL(location.href);
   url.searchParams.set("s", code);
-  history.replaceState(null, "", url);
+  url.searchParams.delete("r");
+  history.replaceState(history.state, "", url);
+}
+
+export function currentSessionCode(): string {
+  const q = new URLSearchParams(location.search).get("s");
+  if (q && SESSION_CODE.test(q)) return q.toUpperCase();
+  const code = newSessionCode();
+  setSessionCode(code);
   return code;
 }
 
-export function inviteUrl(code = currentSessionCode()) {
+export function inviteUrl(code = currentSessionCode(), room: number | null = null) {
   const url = new URL(location.origin + location.pathname);
   url.searchParams.set("s", code);
+  if (room !== null) url.searchParams.set("r", ROOM_NAMES[room]);
   return url.toString();
 }
 
