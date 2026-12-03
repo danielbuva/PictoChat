@@ -62,14 +62,21 @@ function geometryVersion() {
 const geometryBuild = geometryVersion();
 
 function bakeConsoleGeometry(): Plugin {
+  let assets: { model: string; bytes: Uint8Array }[];
   return {
     name: "bake-console-geometry",
     apply: "build",
-    async buildStart() {
+    async config() {
       const { module: { modelGeometryAssets } } = await runnerImport<typeof import("./build/modelGeometry")>(
         join(here, "build/modelGeometry.ts"), { root: here },
       );
-      for (const { model, bytes } of modelGeometryAssets()) {
+      assets = [...modelGeometryAssets()];
+      // Fetch decodes Brotli or gzip before yielding chunks, so use the raw byte counts.
+      const sizes = Object.fromEntries(assets.map(({ model, bytes }) => [model, bytes.byteLength]));
+      return { define: { __GEOMETRY_ASSET_SIZES__: JSON.stringify(sizes) } };
+    },
+    buildStart() {
+      for (const { model, bytes } of assets) {
         this.emitFile({ type: "asset", fileName: `assets/console-${model}-${geometryBuild}.meshbin`, source: bytes });
       }
     },

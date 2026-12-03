@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import { unpackGeometryAsset } from "./geometryAsset";
-import { BUILD, HAS_STORAGE, openDb, readCachedGeometry, result, STORE, type StartupGeometry } from "./geometryStorage";
+import { BUILD, HAS_STORAGE, noteStoredModels, openDb, readCachedGeometry, result, STORE, type StartupGeometry } from "./geometryStorage";
 
 /**
  * Console shells are built procedurally and take a few hundred milliseconds of main-thread
@@ -127,6 +127,7 @@ async function save() {
       }
     }
     await done(tx);
+    noteStoredModels(manifests.keys());
   } catch {
     // Storage is an optimisation only (private mode, quota, blocked): build next time instead.
   }
