@@ -15,6 +15,9 @@ export function attachKeyboard(system: System) {
 
   const down = (e: KeyboardEvent) => {
     if (e.defaultPrevented || isFormField(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+    // Leave native activation keys with the focused web control.
+    if ((e.key === "Enter" || e.key === " ") && e.target instanceof HTMLElement
+      && e.target.closest("button, a[href], summary")) return;
     const wantsText = system.wantsText;
     const keyboard = useControls.getState().keyboard;
     const slot = wantsText ? undefined : KEYBOARD_SLOTS.find((slot) => keyboard[slot] === e.code);

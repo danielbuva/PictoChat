@@ -1,0 +1,177 @@
+import { expect, test, type Page } from "@playwright/test";
+import type { System } from "../../client/src/os/System";
+import type { Button, TouchEvent } from "../../client/src/os/types";
+import type { ConsoleModel } from "../../client/src/store/profile";
+
+async function openFlat(page: Page, model: ConsoleModel = "lite") {
+  await page.addInitScript((model) => {
+    if (localStorage.getItem("pictochat:v1")) return;
+    localStorage.setItem("pictochat:v1", JSON.stringify({ state: {
+      view: "flat", hardware: { model },
+      profile: { nickname: "Tester", color: 4, message: "", birthMonth: 1, birthDay: 1, configured: true },
+    }, version: 4 }));
+  }, model);
+  await page.goto("/?s=FLATTEST");
+  await expect(page.getByRole("region", { name: "Flat console" })).toBeVisible();
+}
+
+async function startProbe(page: Page) {
+  await page.evaluate(() => {
+    const { system }: { system: System } = (window as any).__pictochat;
+    const buttons: [Button, boolean][] = [];
+    const touches: TouchEvent[] = [];
+    system.register("input-probe", () => ({
+      id: "input-probe", buttons, touches,
+      start() {}, stop() {}, frame: () => false,
+      button(button, down) { buttons.push([button, down]); },
+      touch(event) { touches.push(event); },
+    }));
+    system.launch("input-probe");
+  });
+}
+
+const readButtons = (page: Page) => page.evaluate(() => (window as any).__pictochat.app.buttons);
+const readConsole = (page: Page) => page.evaluate(() => {
+  const { system }: { system: System } = (window as any).__pictochat;
+  return { power: system.power, lid: system.lidOpen, app: system.activeAppId, brightness: system.brightness };
+});
+const trigger = (page: Page) => page.getByRole("button", { name: "System controls", exact: true });
+const dialog = (page: Page) => page.getByRole("dialog", { name: "System controls" });
+
+test("named Flat buttons work with keyboard holds and focus loss", async ({ page }) => {
+  await openFlat(page);
+  await page.getByTestId("power-on").press("Enter");
+  await expect(page.getByTestId("power-on")).toHaveCount(0);
+  await startProbe(page);
+
+  const screens = page.getByRole("group", { name: "Console screens" });
+  await expect(screens.getByRole("img", { name: "Top screen" })).toBeVisible();
+  await expect(screens.getByRole("img", { name: "Bottom touch screen" })).toBeVisible();
+  const pad = page.getByRole("group", { name: "Console buttons" });
+  const a = pad.getByRole("button", { name: "A", exact: true });
+  await a.focus();
+  await page.keyboard.down("Enter");
+  await expect(a).toHaveCSS("outline-width", "2px");
+  expect(await readButtons(page)).toEqual([["A", true]]);
+  await page.keyboard.up("Enter");
+
+  const left = pad.getByRole("group", { name: "Directional pad" }).getByRole("button", { name: "Left" });
+  await left.focus();
+  await page.keyboard.down("Space");
+  await page.keyboard.press("Tab");
+  await expect(left).not.toBeFocused();
+  await page.keyboard.up("Space");
+  expect(await readButtons(page)).toEqual([["A", true], ["A", false], ["LEFT", true], ["LEFT", false]]);
+
+  await pad.getByRole("button", { name: "L shoulder" }).press("Space");
+  // A screen reader may issue a synthetic click without a key or pointer press.
+  await pad.getByRole("button", { name: "R shoulder" }).dispatchEvent("click", { detail: 0 });
+  await expect.poll(() => readButtons(page)).toEqual([
+    ["A", true], ["A", false], ["LEFT", true], ["LEFT", false], ["L", true], ["L", false], ["R", true], ["R", false],
+  ]);
+});
+
+test("keyboard system controls adjust audio and both LCDs, sleep, reset and power off", async ({ page }) => {
+  await openFlat(page, "dsi");
+  await page.getByTestId("power-on").press("Space");
+  await startProbe(page);
+  await trigger(page).press("Enter");
+  const panel = dialog(page);
+  await expect(panel).toBeVisible();
+
+  const volume = panel.getByRole("slider", { name: "Volume" });
+  await volume.press("ArrowRight");
+  await expect(volume).toHaveValue("51");
+  await expect(volume).toHaveAttribute("aria-valuetext", "51%");
+  const brightness = panel.getByRole("slider", { name: "Screen brightness" });
+  await brightness.press("ArrowLeft");
+  await expect(brightness).toHaveAttribute("aria-valuetext", "Level 3 of 4");
+  expect(await readConsole(page)).toMatchObject({ brightness: 2 });
+  for (const lcd of ["flat-top", "flat-bottom"]) {
+    await expect(page.getByTestId(lcd)).toHaveCSS("filter", "brightness(0.8)");
+  }
+
+  await panel.getByRole("button", { name: "Close lid" }).press("Enter");
+  expect(await readConsole(page)).toMatchObject({ power: "sleep", lid: false, app: "input-probe" });
+  await expect(page.getByTestId("flat-bottom")).toHaveCSS("filter", "brightness(0)");
+  await panel.getByRole("button", { name: "Open lid" }).press("Space");
+  expect(await readConsole(page)).toMatchObject({ power: "on", lid: true, app: "input-probe" });
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(trigger(page)).toBeFocused();
+
+  await trigger(page).press("Enter");
+  await expect(panel.getByRole("slider", { name: "Volume" })).toHaveValue("51");
+  await panel.getByRole("button", { name: "Return to system menu" }).press("Enter");
+  await expect.poll(() => readConsole(page)).toMatchObject({ power: "on", app: "menu" });
+  await trigger(page).press("Enter");
+  await panel.getByRole("button", { name: "Power off" }).press("Enter");
+  await expect(page.getByTestId("power-on")).toBeVisible();
+  await expect(trigger(page)).toBeFocused();
+});
+
+test("joining a private invitation wakes a sleeping Flat console", async ({ page }) => {
+  await openFlat(page);
+  await page.getByTestId("power-on").press("Enter");
+  await trigger(page).press("Enter");
+  await dialog(page).getByRole("button", { name: "Close lid" }).press("Enter");
+  expect(await readConsole(page)).toMatchObject({ power: "sleep", lid: false });
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "Invite a friend" }).press("Enter");
+  const code = "JOIN" + Math.random().toString(36).slice(2, 8).toUpperCase();
+  const field = page.getByLabel("Enter a room code");
+  await field.fill(`${code}:B`);
+  await field.press("Enter");
+  await expect(page.getByTestId("people-chip")).toHaveText("Room B · 1/16");
+  expect(await readConsole(page)).toMatchObject({ power: "on", lid: true, app: "pictochat" });
+});
+
+test.describe("small Flat viewport with touch", () => {
+  test.use({ hasTouch: true });
+
+  test("buttons, touch screen and the dark system dialog fit on a narrow phone", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await openFlat(page);
+    const power = page.getByTestId("power-on");
+    await expect(power).toHaveCSS("animation-name", "none");
+    await power.tap();
+    await startProbe(page);
+
+    const pad = page.getByRole("group", { name: "Console buttons" });
+    const right = pad.getByRole("button", { name: "R shoulder" });
+    const buttons = await pad.getByRole("button").all();
+    for (const button of buttons) {
+      await expect(button).toBeInViewport({ ratio: 1 });
+      const { width, height } = (await button.boundingBox())!;
+      expect(Math.min(width, height)).toBeGreaterThanOrEqual(24);
+    }
+    await expect(right).toHaveCSS("border-top-color", "rgb(133, 129, 122)");
+    await right.tap();
+    expect(await readButtons(page)).toEqual([["R", true], ["R", false]]);
+
+    const lcd = page.getByTestId("flat-bottom");
+    const box = (await lcd.boundingBox())!;
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    const touches: TouchEvent[] = await page.evaluate(() => (window as any).__pictochat.app.touches);
+    expect(touches.map(({ phase }) => phase)).toEqual(["down", "up"]);
+    expect(touches[0].x).toBeCloseTo(128, -1);
+    expect(touches[0].y).toBeCloseTo(96, -1);
+
+    await trigger(page).tap();
+    await expect(dialog(page)).toBeInViewport({ ratio: 1 });
+    await expect(dialog(page)).toHaveCSS("background-color", "rgb(36, 36, 40)");
+    await dialog(page).getByRole("button", { name: "Close system controls" }).tap();
+    await expect(trigger(page)).toBeFocused();
+  });
+});
+
+test("system controls can be opened for the first time during offline use", async ({ page, context }) => {
+  await openFlat(page);
+  await expect.poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.active))).toBe(true);
+  await context.setOffline(true);
+  await page.reload();
+  await trigger(page).press("Enter");
+  await expect(dialog(page).getByRole("slider", { name: "Volume" })).toBeVisible();
+});

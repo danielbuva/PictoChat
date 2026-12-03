@@ -1,11 +1,17 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
 import { system } from "../os/System";
+import { BUTTON_LABELS } from "../input/bindings";
 import { pollGamepads } from "../input/keyboard";
 import { preventNativeTouchPan } from "../input/nativeTouchPan";
 import { consoleYaw, mapFlatTouch } from "../orientation";
 import type { Button } from "../os/types";
 import { useStore } from "../store/profile";
+import { FlatSystemControls, subscribeToConsole } from "./FlatSystemControls";
+import "./flat-controls.css";
+
+type PadInput = number | `key:${string}` | `click:${Button}`;
+const activatesButton = (key: string) => key === "Enter" || key === " ";
 
 /**
  * Accessibility / small-device view: both screens drawn flat at the largest
@@ -14,12 +20,41 @@ import { useStore } from "../store/profile";
 export function FlatView() {
   const orientation = useStore((s) => s.orientation);
   const model = useStore((s) => s.hardware.model);
+  const backlight = useSyncExternalStore(subscribeToConsole, () => system.power === "off" ? 1 : system.backlight);
+  const [systemControls, setSystemControls] = useState(false);
   const book = orientation !== "normal";
   const width = book ? SCREEN_H : SCREEN_W;
   const height = book ? SCREEN_W : SCREEN_H;
   const flatRef = useRef<HTMLDivElement>(null);
   const topRef = useRef<HTMLCanvasElement>(null);
   const botRef = useRef<HTMLCanvasElement>(null);
+  const systemTrigger = useRef<HTMLButtonElement>(null);
+  const held = useRef(new Map<PadInput, { button: Button; source: symbol; timer?: number }>());
+
+  const release = useCallback((input: PadInput) => {
+    const active = held.current.get(input);
+    if (!active) return;
+    held.current.delete(input);
+    clearTimeout(active.timer);
+    system.button(active.button, false, active.source);
+  }, []);
+
+  const press = (input: PadInput, button: Button, pulse?: boolean) => {
+    if (held.current.has(input)) return;
+    const source = Symbol(button);
+    const timer = pulse ? window.setTimeout(() => release(input), 80) : undefined;
+    held.current.set(input, { button, source, timer });
+    system.button(button, true, source);
+  };
+
+  useEffect(() => {
+    const releaseAll = () => { for (const input of held.current.keys()) release(input); };
+    window.addEventListener("blur", releaseAll);
+    return () => {
+      window.removeEventListener("blur", releaseAll);
+      releaseAll();
+    };
+  }, [release]);
 
   useLayoutEffect(() => {
     const view = flatRef.current;
@@ -121,47 +156,86 @@ export function FlatView() {
     };
   }, [orientation]);
 
-  const btn = (b: Button, label: string = b) => (
+  const btn = (b: Button, label: string = b, name: string = BUTTON_LABELS[b]) => (
     <button
+      type="button"
       className={`pad pad-${b.toLowerCase()}`}
       onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
         e.currentTarget.setPointerCapture(e.pointerId);
-        system.button(b, true);
+        press(e.pointerId, b);
       }}
-      onPointerUp={() => system.button(b, false)}
-      onPointerCancel={() => system.button(b, false)}
-      aria-label={b}
+      onPointerUp={(e) => release(e.pointerId)}
+      onPointerCancel={(e) => release(e.pointerId)}
+      onLostPointerCapture={(e) => release(e.pointerId)}
+      onKeyDown={(e) => {
+        if (!activatesButton(e.key) || e.altKey || e.ctrlKey || e.metaKey) return;
+        e.preventDefault();
+        if (!e.repeat) press(`key:${e.code}`, b);
+      }}
+      onKeyUp={(e) => {
+        if (!activatesButton(e.key)) return;
+        e.preventDefault();
+        release(`key:${e.code}`);
+      }}
+      onBlur={() => {
+        for (const [input, active] of held.current) {
+          if (active.button === b && typeof input === "string" && input.startsWith("key:")) release(input);
+        }
+      }}
+      onClick={(e) => {
+        // Assistive activation can send only a click. Hold it long enough for an emulated frame.
+        if (e.detail !== 0) return;
+        const input = `click:${b}` as const;
+        release(input);
+        press(input, b, true);
+      }}
+      aria-label={name}
     >
       {label}
     </button>
   );
 
   return (
-    <div ref={flatRef} className={book ? `flat flat-book flat-${orientation}` : "flat"}>
+    <div ref={flatRef} className={book ? `flat flat-book flat-${orientation}` : "flat"} role="region" aria-label="Flat console">
       <div className="flat-screen-area">
-        <div className="flat-screens">
-          <canvas ref={topRef} width={width} height={height} className="flat-screen" data-testid="flat-top" />
-          <canvas ref={botRef} width={width} height={height} className="flat-screen touch" data-testid="flat-bottom" />
+        <div className="flat-screens" role="group" aria-label="Console screens"
+          style={backlight === 1 ? undefined : { "--flat-screen-filter": `brightness(${backlight})` } as CSSProperties}>
+          <canvas ref={topRef} width={width} height={height} className="flat-screen" role="img" aria-label="Top screen" data-testid="flat-top" />
+          <canvas ref={botRef} width={width} height={height} className="flat-screen touch" role="img" aria-label="Bottom touch screen" data-testid="flat-bottom" />
         </div>
       </div>
-      <div className="flat-controls">
-        <div className="dpad">
-          {btn("UP", "▲")}
-          {btn("LEFT", "◀")}
-          {btn("RIGHT", "▶")}
-          {btn("DOWN", "▼")}
+      <div className="flat-controls" role="group" aria-label="Console buttons">
+        <div className="pad-bank">
+          {btn("L", "L", "L shoulder")}
+          <div className="dpad" role="group" aria-label="Directional pad">
+            {btn("UP", "▲")}
+            {btn("LEFT", "◀")}
+            {btn("RIGHT", "▶")}
+            {btn("DOWN", "▼")}
+          </div>
         </div>
-        <div className="sys">
+        <div className="sys" role="group" aria-label="System buttons">
           {btn("SELECT", "select")}
           {btn("START", "start")}
+          <button type="button" className="pad" ref={systemTrigger} aria-haspopup="dialog" aria-label="System controls"
+            onClick={() => setSystemControls(true)}>System</button>
         </div>
-        <div className="face">
-          {btn("X")}
-          {btn("Y")}
-          {btn("A")}
-          {btn("B")}
+        <div className="pad-bank">
+          {btn("R", "R", "R shoulder")}
+          <div className="face" role="group" aria-label="Face buttons">
+            {btn("X")}
+            {btn("Y")}
+            {btn("A")}
+            {btn("B")}
+          </div>
         </div>
       </div>
+      {systemControls && <FlatSystemControls model={model} close={() => {
+        setSystemControls(false);
+        systemTrigger.current?.focus();
+      }} />}
     </div>
   );
 }

@@ -316,6 +316,11 @@
     }
   },
   "exceptions": {
+    "first-view/flat": {
+      "br": 121400,
+      "gzip": 141500,
+      "reason": "The Flat View system controls are bundled so volume, brightness, lid and power work on first use after an offline launch. Paired builds against d621fc4 showed about 1% flat startup growth."
+    },
     "lazy/src/hardware/models/geometryAsset.ts": {
       "br": 764,
       "gzip": 851,
