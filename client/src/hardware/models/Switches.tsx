@@ -1,4 +1,5 @@
-import { useFrame, type ThreeEvent } from "@react-three/fiber";
+import { useModelFrame } from "./modelActivity";
+import { type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { canvasTexture, profiledSlab } from "../geometry";
@@ -49,7 +50,7 @@ export function FacePower({ position, kind, material, controls, engravedCap }: {
   }), [engravedCap, slide]);
   useEffect(() => () => legend?.dispose(), [legend]);
 
-  useFrame((_, dt) => {
+  useModelFrame((_, dt) => {
     travel.current = approach(travel.current, down.current ? 1 : 0, 35, dt);
     if (cap.current) {
       cap.current.position.y = travel.current * -0.06;
@@ -114,7 +115,7 @@ export function FrontVolumeSlider({ position, material, controls }: {
   const follow = usePointerTracking();
   const travel = 0.8;
 
-  useFrame((_, dt) => {
+  useModelFrame((_, dt) => {
     if (knob.current) {
       knob.current.position.x = approach(knob.current.position.x, ((controls.volume ?? 0.5) - 0.5) * travel, 32, dt);
     }
@@ -188,7 +189,7 @@ function VolumeButton({ direction, material, controls, lowProfile = false, proje
   useEffect(() => () => capGeometry?.dispose(), [capGeometry]);
   const x = lowProfile ? -0.015 - projection / 2 : -0.06;
   const markX = lowProfile ? -0.033 - projection / 2 : -0.067;
-  useFrame((_, dt) => {
+  useModelFrame((_, dt) => {
     if (button.current) button.current.position.x = approach(button.current.position.x, down.current ? x + (lowProfile ? 0.025 : 0.05) : x, 36, dt);
   });
 

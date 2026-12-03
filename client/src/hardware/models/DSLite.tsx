@@ -1,4 +1,5 @@
-import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { useModelFrame } from "./modelActivity";
+import { useThree, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { TessellateModifier } from "three/addons/modifiers/TessellateModifier.js";
@@ -426,7 +427,7 @@ export function DSLite(p: ConsoleModelProps) {
     );
   };
 
-  useFrame(() => {
+  useModelFrame(() => {
     if (lidGroup.current) lidGroup.current.rotation.x = -p.lid.current * MAX_OPEN;
   });
 
@@ -500,7 +501,7 @@ export function DSLite(p: ConsoleModelProps) {
     });
   };
 
-  useFrame((state, rawDt) => {
+  useModelFrame((state, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
     const t = state.clock.elapsedTime;
     // Power switch: follows the finger while held, springs back on release.

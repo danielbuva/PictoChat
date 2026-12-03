@@ -12,7 +12,7 @@ import { consoleYaw } from "../orientation";
 import { tableOffset, type ClamshellDimensions } from "./models/dimensions";
 import { BASE_BOTTOM, DEPTH, MAX_OPEN, R, W } from "./dims";
 import { canvasTexture } from "./geometry";
-import { BodyPreview, disposeBodyPreview, setPersistentScope } from "./models/persistentMemo";
+import { disposeBodyPreview, setPersistentScope } from "./models/persistentMemo";
 import { prefetchModelCode, prefetchStoredModels } from "./loadModel";
 import { DEFAULT_SHELL, MODEL_SHELLS } from "./palettes";
 import type { ConsoleModelDefinition, ConsoleModelProps } from "./types";
@@ -22,6 +22,7 @@ import { computePlayPose } from "./playPose";
 import { CartridgeShelf, type CartridgeShelfOptions } from "./cartridge/CartridgeShelf";
 import { SCENE_PALETTES, useThemeMode, type ScenePalette } from "../ui/theme";
 import { cacheShadows, MOTION_EPSILON, staticTransform } from "./sceneMotion";
+import { ModelBodies } from "./ModelBodies";
 import { useSceneRenderer } from "./useSceneRenderer";
 import { useConsoleFrameLoop } from "./useConsoleFrameLoop";
 import { disposeModelMaterials } from "./models/modelMaterials";
@@ -176,6 +177,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
     (cb) => net?.on((event) => { if (event.t === "status") cb(); }) ?? (() => {}),
     () => net?.status === "online",
   );
+  const activeBody = useRef<THREE.Group>(null);
   const modelGroup = useRef<THREE.Group>(null);
   const orientationGroup = useRef<THREE.Group>(null);
   const moveConsole = useConsoleSway();
@@ -200,7 +202,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
   useLayoutEffect(() => cacheShadows(gl, scene, () => keyLight.current), [gl, scene]);
   useLayoutEffect(() => () => disposeModelMaterials(gl), [gl]);
   const codePrefetch = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const { drawnModel, drawnPreview, ready: shadersReady } = useSceneRenderer(hw.model, Boolean(preview), modelGroup, frame, (canvas) => {
+  const { drawnModel, drawnPreview, drawnFinalBodies, ready: shadersReady } = useSceneRenderer(hw.model, Boolean(preview), activeBody, frame, (canvas) => {
     onFirstDraw(canvas, hw, Boolean(preview));
     if (!preview) codePrefetch.current = setTimeout(() => prefetchModelCode(useStore.getState().hardware.model), 3000);
   });
@@ -474,31 +476,17 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
       <Table palette={palette} />
       <group ref={orientationGroup} rotation-y={initialYaw}>
         <group ref={modelGroup} position={[0, atTable, 0]}>
-          <BodyPreview.Provider value={preview}>
-          <View key={hw.model}
-            topTexture={topTexture}
-            bottomTexture={bottomTexture}
-            lid={lid}
-            powered={system.power !== "off"}
-            asleep={system.power === "sleep"}
-            backlight={backlight}
-            bottomScreenRef={bottomRef}
-            held={system.heldButtons}
-            onButton={(b, d) => system.button(b, d)}
-            onPower={() => system.togglePower()}
-            onReset={() => {
-              if (system.awake && !system.shuttingDownNow) system.transition("menu");
-            }}
-            onLidToggle={onLidToggle}
-            onLidDrag={onLidDrag}
-            onGrab={onGrab}
-            volume={volume}
-            wireless={wireless}
-            onVolume={onVolume}
-            onVolumeStep={(delta) => onVolume(getVolume() + delta)}
-            colors={shell}
-          />
-          </BodyPreview.Provider>
+          <ModelBodies activeRoot={activeBody} id={hw.model} View={View} preview={preview}
+            drawnFinalBodies={drawnFinalBodies}
+            controls={{
+              topTexture, bottomTexture, lid, backlight, bottomScreenRef: bottomRef,
+              powered: system.power !== "off", asleep: system.power === "sleep",
+              held: system.heldButtons, onButton: (b, d) => system.button(b, d),
+              onPower: () => system.togglePower(),
+              onReset: () => { if (system.awake && !system.shuttingDownNow) system.transition("menu"); },
+              onLidToggle, onLidDrag, onGrab, volume, wireless, onVolume,
+              onVolumeStep: (delta) => onVolume(getVolume() + delta), colors: shell,
+            }} />
           <ConsoleAccessories consoleRef={modelGroup} attachment={strapAttachment} hardware={hw} dims={dims} lid={lid} tableY={TABLE_Y} />
         </group>
         <GroundShadows dims={dims} palette={palette} />

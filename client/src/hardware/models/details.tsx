@@ -1,4 +1,4 @@
-import { useFrame } from "@react-three/fiber";
+import { useModelFrame } from "./modelActivity";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { canvasTexture, conformToFace, faceDecal, roundedRectShape, type FaceHeight } from "../geometry";
@@ -145,7 +145,7 @@ export function Indicators({ position, original, powered, asleep, wireless, surf
   const powerLens = useRef<THREE.MeshStandardMaterial>(null);
   const live = useMemo(() => new THREE.Color(original ? "#75ef63" : "#5eabff"), [original]);
   const dark = useMemo(() => new THREE.Color(original ? "#344333" : "#23344b"), [original]);
-  useFrame(({ clock }) => {
+  useModelFrame(({ clock }) => {
     const strength = powered ? (asleep ? 0.5 - 0.5 * Math.cos(clock.elapsedTime * Math.PI) : 1) : 0;
     led.current?.color.copy(dark).lerp(live, strength);
     if (powerLens.current) powerLens.current.emissiveIntensity = 0.86 * strength;
