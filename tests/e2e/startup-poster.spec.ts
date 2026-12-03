@@ -1,10 +1,36 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
-test.use({ viewport: { width: 1100, height: 760 }, colorScheme: "light" });
+const manifest = JSON.parse(readFileSync(new URL("../../client/src/hardware/consolePosters.json", import.meta.url), "utf8")) as {
+  file: string;
+  width: number;
+  height: number;
+  insets: { top: number; bottom: number };
+}[];
+const stock = manifest.find(({ file }) => file === "lite-1100x760.webp");
+if (!stock) throw new Error("The desktop DS Lite stock poster is missing");
+const { width, height } = stock;
+
+test.use({ viewport: { width, height }, deviceScaleFactor: 1, colorScheme: "light", serviceWorkers: "block" });
 
 test("reuses a saved JPEG for the same layout without encoding it again", async ({ page }) => {
   // Two cold WebGL contexts can take tens of seconds in the SwiftShader project.
   test.setTimeout(120_000);
+  // The stock artwork matches measured HUD edges exactly. OS fonts can wrap
+  // and size the chips differently, so match the artboard independently of
+  // the test machine's installed fonts.
+  await page.route("**/assets/index-*.css", async (route) => {
+    const stylesheet = await route.fetch();
+    await route.fulfill({
+      status: stylesheet.status(),
+      contentType: "text/css",
+      body: await stylesheet.text() + `
+        .hud { top: 0; height: ${stock.insets.top - 10}px; }
+        .session { top: 0; height: 24px; }
+        .disclaimer { bottom: 0; height: ${stock.insets.bottom - 8}px; }
+      `,
+    });
+  });
   await page.addInitScript(() => {
     const originalDataUrl = HTMLCanvasElement.prototype.toDataURL;
     HTMLCanvasElement.prototype.toDataURL = function (...args) {
@@ -29,7 +55,7 @@ test("reuses a saved JPEG for the same layout without encoding it again", async 
   });
   const poster = page.locator(".scene-poster");
   await page.goto("/?s=POSTER01", { waitUntil: "domcontentloaded" });
-  await expect(poster).toHaveAttribute("src", /\/console-posters\/lite-1100x760(-wk)?\.webp$/);
+  await expect(poster).toHaveAttribute("src", `/console-posters/${stock.file}`);
   releaseStage!();
   await expect(page.locator(".startup-scene.live")).toBeVisible({ timeout: 55_000 });
   await expect(poster).toHaveCount(0);
@@ -58,9 +84,10 @@ test("reuses a saved JPEG for the same layout without encoding it again", async 
   stage = new Promise<void>((resolve) => { releaseStage = resolve; });
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(poster).toHaveAttribute("src", /^blob:/);
-  await page.setViewportSize({ width: 1101, height: 760 });
+  await expect.poll(() => poster.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(width);
+  await page.setViewportSize({ width: width + 1, height });
   await expect(poster).toHaveCount(0);
-  await page.setViewportSize({ width: 1100, height: 760 });
+  await page.setViewportSize({ width, height });
   await expect(poster).toHaveAttribute("src", /^blob:/);
   releaseStage!();
   await expect(page.locator(".startup-scene.live")).toBeVisible({ timeout: 55_000 });
