@@ -91,6 +91,12 @@ function measureDownloads(dist) {
     groups[`first-view/3d/${model}`] = bytes;
   }
 
+  const roomUI = entry("src/environments/EnvironmentControls.tsx");
+  for (const room of ["Desk", "Bedroom"]) {
+    const selected = staticFiles(roomUI, entry(`src/environments/${room}.tsx`));
+    groups[`feature/environment-${room.toLowerCase()}`] = size(selected.filter(file => !scene.includes(file)));
+  }
+
   const dynamic = new Set(entries.flatMap(([, chunk]) => chunk.dynamicImports ?? []));
   for (const [key, chunk] of entries) {
     if (!dynamic.has(key) && !chunk.isDynamicEntry && !chunk.isWorkerEntry) continue;

@@ -1,3 +1,4 @@
+import { useRoom, type Room } from "../environments/preference";
 import { registerPhotoSource } from "../photography/source";
 import { useGraphics } from "../graphics/store";
 import type { Graphics } from "../graphics/policy";
@@ -51,8 +52,9 @@ const studioLights = (
   </>
 );
 
-const StudioEnvironment = memo(function StudioEnvironment({ invalidate, resolution }: { invalidate: () => void; resolution: number }) {
+const StudioEnvironment = memo(function StudioEnvironment({ invalidate, resolution, intensity = 0.75 }: { invalidate: () => void; resolution: number; intensity?: number }) {
   const canvas = useThree((state) => state.gl.domElement);
+  const scene = useThree((state) => state.scene);
   const [capture, setCapture] = useState(0);
   useLayoutEffect(() => {
     // The existing cube render target loses its pixels with the WebGL context.
@@ -60,8 +62,12 @@ const StudioEnvironment = memo(function StudioEnvironment({ invalidate, resoluti
     canvas.addEventListener("webglcontextrestored", restore);
     return () => canvas.removeEventListener("webglcontextrestored", restore);
   }, [canvas]);
-  useLayoutEffect(() => { invalidate(); }, [capture, resolution, invalidate]);
-  return <Environment key={`${capture}-${resolution}`} resolution={resolution} environmentIntensity={0.75}>{studioLights}</Environment>;
+  useLayoutEffect(() => {
+    // Drei captures this probe once. Adjust the existing scene uniform as the light changes.
+    scene.environmentIntensity = intensity;
+    invalidate();
+  }, [scene, capture, resolution, intensity, invalidate]);
+  return <Environment key={`${capture}-${resolution}`} resolution={resolution} environmentIntensity={intensity}>{studioLights}</Environment>;
 });
 
 export function useSystemSnapshot() {
@@ -175,6 +181,22 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
   const [initialYaw] = useState(yaw);
   const [motionPreference] = useState(() => matchMedia("(prefers-reduced-motion: reduce)"));
   const palette = SCENE_PALETTES[useThemeMode()];
+  const room = useRoom(s => s.room);
+  const daylight = useRoom(s => s.daylight);
+  const attempt = useRoom(s => s.attempt);
+  const [loadedRoom, setLoadedRoom] = useState<{ room: Room; module: typeof import("../environments/Desk") }>();
+  useEffect(() => {
+    if (room === "minimal") return;
+    let active = true;
+    const load = room === "desk" ? import("../environments/Desk") : import("../environments/Bedroom");
+    void load.then(module => {
+      if (active) setLoadedRoom({ room, module });
+    }, () => { if (active) useRoom.setState({ failed: true }); });
+    return () => { active = false; };
+  }, [room, attempt]);
+  const interior = loadedRoom?.room === room ? loadedRoom.module : undefined;
+  const RoomView = interior?.default;
+  const light = interior?.lighting[daylight];
   const { View, dims, strapAttachment, cartridgeSlots } = model;
   const palettes = MODEL_SHELLS[hw.model];
   const shell = palettes[hw.shell] ?? palettes[DEFAULT_SHELL[hw.model]];
@@ -468,13 +490,13 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
 
   return (
     <>
-      <color attach="background" args={[palette.background]} />
-      <hemisphereLight args={[palette.sky, palette.ground, 0.55]} />
+      <color attach="background" args={[light?.background ?? palette.background]} />
+      <hemisphereLight args={[light?.sky ?? palette.sky, light?.bounce ?? palette.ground, light?.ambient ?? 0.55]} />
       <directionalLight
         ref={keyLight}
         position={[5, 16, 9]}
-        intensity={1.9}
-        color="#fff6ec"
+        intensity={light?.intensity ?? 1.9}
+        color={light?.key ?? "#fff6ec"}
         castShadow={graphics.shadows === "dynamic"}
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0004}
@@ -486,10 +508,10 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
         shadow-camera-near={2}
         shadow-camera-far={45}
       />
-      <directionalLight position={[-9, 7, 3]} intensity={0.45} color="#e8efff" />
-      <directionalLight position={[0, 6, -12]} intensity={0.5} />
-      <StudioEnvironment invalidate={frame.invalidate} resolution={graphics.reflections} />
-      <Table palette={palette} />
+      <directionalLight position={[-9, 7, 3]} intensity={light?.fillIntensity ?? 0.45} color={light?.fill ?? "#e8efff"} />
+      <directionalLight position={[0, 6, -12]} intensity={light?.rim ?? 0.5} />
+      <StudioEnvironment invalidate={frame.invalidate} resolution={graphics.reflections} intensity={light?.reflections} />
+      {RoomView ? <RoomView low={graphics.detail === "low"} anisotropy={graphics.anisotropy} floor={TABLE_Y - 0.002} /> : <Table palette={palette} />}
       <group ref={orientationGroup} rotation-y={initialYaw}>
         <group ref={modelGroup} position={[0, atTable, 0]}>
           <ModelBodies retain={detail === "final"} activeRoot={activeBody} id={hw.model} View={View} preview={preview}

@@ -1,3 +1,4 @@
+import { useRoom } from "./environments/preference";
 import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import type { CameraMode } from "./hardware/Stage";
 import { noteFeedbackError } from "./feedback/recentErrors";
@@ -98,7 +99,9 @@ function StartupScene({ canRender, ...props }: Omit<ComponentProps<PreparedScene
   const hardware = useStore((s) => s.hardware);
   const orientation = useStore((s) => s.orientation);
   const theme = useThemeMode();
-  const canShowPoster = useLibrary((s) => s.loaded && !s.error && s.cartridges.length === 0 && !s.insertedId);
+  const room = useRoom(s => s.room);
+  const eligibleLibrary = useLibrary((s) => s.loaded && !s.error && s.cartridges.length === 0 && !s.insertedId);
+  const canShowPoster = eligibleLibrary && room === "minimal";
   const [live, setLive] = useState(false);
   const [keepPoster, setKeepPoster] = useState(true);
   const [spec, setSpec] = useState<ReturnType<typeof startupPosterSpec>>();

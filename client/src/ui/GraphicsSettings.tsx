@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { OPTIONS, PRESETS, PROFILES, type Graphics, type Preset } from "../graphics/policy";
 import { saveGraphics, useGraphics } from "../graphics/store";
 import "./graphics.css";
@@ -18,6 +18,15 @@ function optionLabel(key: keyof Graphics, value: Graphics[keyof Graphics]) {
 }
 
 export default function GraphicsSettings({ close }: { close(): void }) {
+  const [Controls, setControls] = useState<typeof import("../environments/EnvironmentControls").default>();
+  const [roomError, setRoomError] = useState(false);
+  async function openEnvironments() {
+    try {
+      const { default: Panel } = await import("../environments/EnvironmentControls");
+      setControls(() => Panel);
+      setRoomError(false);
+    } catch { setRoomError(true); }
+  }
   const ref = useRef<HTMLDialogElement>(null);
   const { prefs, automatic } = useGraphics();
   const profile = PROFILES[prefs.preset === "auto" ? automatic : prefs.preset];
@@ -33,6 +42,10 @@ export default function GraphicsSettings({ close }: { close(): void }) {
       {PRESETS.map((preset) => <option key={preset} value={preset}>{title(preset)}</option>)}
     </select></label>
     {prefs.preset === "auto" && <p role="status">Auto is using {title(automatic)}.</p>}
+    <details onToggle={e => { if (e.currentTarget.open && !Controls) void openEnvironments(); }}>
+      <summary>Environments</summary>
+      {Controls ? <Controls /> : roomError ? <p role="alert">Environment settings could not load. <button onClick={() => void openEnvironments()}>Retry</button></p> : <p role="status">Loading…</p>}
+    </details>
     <details><summary>Advanced</summary>
       {(Object.keys(OPTIONS) as (keyof Graphics)[]).map((key) => {
         const values: readonly Graphics[keyof Graphics][] = OPTIONS[key];

@@ -2,6 +2,14 @@
   "revision": "963aff79f71ad611be444bd35c34dbce4311f346",
   "node": "v22.23.5",
   "bytes": {
+    "feature/environment-bedroom": {
+      "br": 3013,
+      "gzip": 3384
+    },
+    "feature/environment-desk": {
+      "br": 3162,
+      "gzip": 3540
+    },
     "feature/melonds": {
       "br": 338117,
       "gzip": 444803
@@ -53,6 +61,18 @@
     "lazy/src/emu/melonds/index.ts": {
       "br": 5354,
       "gzip": 5854
+    },
+    "lazy/src/environments/Bedroom.tsx": {
+      "br": 841,
+      "gzip": 919
+    },
+    "lazy/src/environments/Desk.tsx": {
+      "br": 990,
+      "gzip": 1075
+    },
+    "lazy/src/environments/EnvironmentControls.tsx": {
+      "br": 357,
+      "gzip": 413
     },
     "lazy/src/feedback/FeedbackPanel.tsx": {
       "br": 3492,
@@ -334,6 +354,11 @@
       "br": 1287,
       "gzip": 1426,
       "reason": "6266a54 adds the lossless decoder for exact float components. The extra decoder bytes reduce final model Brotli downloads by 18–34% while reproducing all previous geometry bytes."
+    },
+    "lazy/src/ui/GraphicsSettings.tsx": {
+      "br": 1515,
+      "gzip": 1779,
+      "reason": "The Environments disclosure in the existing on-demand Graphics dialog loads a separate picker on expansion, handles a failed request and lets the user retry. This adds 281 B Brotli and 314 B gzip to opening Graphics. Room geometry and textures stay out of the first view."
     }
   }
 }
