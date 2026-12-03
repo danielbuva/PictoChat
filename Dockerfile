@@ -12,6 +12,7 @@ RUN npm ci --no-audit --no-fund
 COPY shared shared
 COPY server server
 COPY client client
+COPY scripts/check-dist.mjs scripts/
 RUN npm run build
 
 # ---- runtime deps: only the server's production dependencies (just `ws`) ----

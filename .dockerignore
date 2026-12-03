@@ -7,4 +7,5 @@ playwright-report
 *.log
 docs
 tests
-scripts
+scripts/*
+!scripts/check-dist.mjs
