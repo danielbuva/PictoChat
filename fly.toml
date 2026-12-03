@@ -14,7 +14,7 @@ primary_region = "ams"
   # Fly's edge sets Fly-Client-IP; trust it for per-IP connection limits.
   TRUST_PROXY = "fly"
   MAX_CONN_PER_IP = "12"
-  # Optional: lock /ws to your page origin(s), comma-separated.
+  # Same-origin by default. Set the frontend origin(s) for a separate relay.
   # ALLOWED_ORIGINS = "https://pictochat.fly.dev"
 
 [http_service]

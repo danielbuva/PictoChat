@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { isHttpHost } from "./origin";
 
 export function staticSecurityHeaders(directory: string, socketUrl?: string) {
   const index = join(directory, "index.html");
@@ -14,8 +15,7 @@ export function staticSecurityHeaders(directory: string, socketUrl?: string) {
 
   return (host: string | undefined) => {
     // Older Safari does not always treat WebSockets on the page's host as 'self'.
-    const sockets = host && /^(?:[\da-z.-]+|\[[\da-f:.]+\])(?::\d{1,5})?$/i.test(host)
-      ? ` ws://${host} wss://${host}` : "";
+    const sockets = isHttpHost(host) ? ` ws://${host} wss://${host}` : "";
     const external = externalSocket ? ` ${externalSocket.origin}` : "";
     return {
       "content-security-policy": [
