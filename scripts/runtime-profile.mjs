@@ -141,8 +141,8 @@ async function sceneMetrics(page, cdp, durationMs) {
   });
   if (!renderer) throw new Error("No WebGL renderer identifier");
   const memory = await readMemory(page, cdp);
-  await openChat(page);
   const idle = await frameSample(page, false, durationMs);
+  await openChat(page);
   const drawing = await frameSample(page, true, durationMs, 20);
   if (drawing.renders < 20 || drawing.uploads.bottom === 0) {
     throw new Error(`Insufficient drawing workload: ${drawing.renders} renders, ${drawing.uploads.bottom} touch-screen uploads`);

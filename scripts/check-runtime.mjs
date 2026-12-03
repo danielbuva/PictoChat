@@ -30,7 +30,7 @@ const cpu = Number(values.cpu);
 const port = Number(values.port);
 if (positionals.length !== 2 || !Number.isSafeInteger(samples) || samples < 1 ||
     !Number.isSafeInteger(confirm) || confirm < 0 || !Number.isSafeInteger(durationMs) || durationMs < 1000 ||
-    !Number.isFinite(cpu) || cpu < 1 || !Number.isSafeInteger(port) || port < 1024 || port >= 65535) {
+    !Number.isFinite(cpu) || cpu < 1 || !Number.isSafeInteger(port) || port < 1024 || port > 65535) {
   throw new Error("Usage: node scripts/check-runtime.mjs <reference worktree> <candidate worktree> [--samples 6] [--confirm 4] [--duration-ms 3000] [--cpu 1] [--port 9075] [--out report.json]");
 }
 
@@ -41,8 +41,8 @@ const candidateRevision = execFileSync("git", ["-C", resolve(positionals[1]), "r
 const [referenceIndexSha256, candidateIndexSha256] = await Promise.all(positionals.map(async (root) => {
   return createHash("sha256").update(await readFile(resolve(root, "client/dist/index.html"))).digest("hex");
 }));
-const running = [];
-async function start(root, port) {
+const running = new Set();
+async function start(root) {
   const cwd = resolve(root);
   const url = `http://localhost:${port}`;
   const probe = createServer().listen(port);
@@ -53,21 +53,26 @@ async function start(root, port) {
     env: { ...process.env, PORT: String(port), STATIC_DIR: resolve(cwd, "client/dist"), ALLOWED_ORIGINS: url },
     stdio: ["ignore", "inherit", "inherit"],
   });
-  const closed = once(child, "close");
-  running.push({ child, closed });
+  const server = { child, closed: once(child, "close"), url };
+  running.add(server);
   for (let i = 0; i < 120; i++) {
     if (child.exitCode !== null || child.signalCode !== null) throw new Error(`Server stopped for ${cwd}`);
     const ready = await fetch(`${url}/health`, { signal: AbortSignal.timeout(1000) }).then((res) => res.ok, () => false);
-    if (ready && child.exitCode === null) return url;
+    if (ready && child.exitCode === null) return server;
     await sleep(250);
   }
   throw new Error(`Production server did not become healthy for ${cwd}`);
 }
 
+async function stop(server) {
+  server.child.kill();
+  await server.closed;
+  running.delete(server);
+}
+
 let browser;
 try {
-  const reference = await start(positionals[0], port);
-  const candidate = await start(positionals[1], port + 1);
+  const [reference, candidate] = positionals;
   browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   const settings = { ...runtimeEnvironment, cpu, durationMs };
   const pairs = [];
@@ -90,19 +95,24 @@ try {
       const pair = {};
       const variants = pairs.length % 2 === 0 ? [["reference", reference], ["candidate", candidate]]
         : [["candidate", candidate], ["reference", reference]];
-      for (const [name, url] of variants) {
+      for (const [name, root] of variants) {
         console.log(`Runtime pair ${pairs.length + 1}: ${name}`);
         const availableMs = Math.min(120_000, deadline - performance.now());
         if (availableMs <= 0) throw new Error("Runtime comparison exceeded 35 minutes before all pairs completed");
-        const measured = await Promise.race([
-          measureRuntime(browser, url, settings),
-          sleep(availableMs, undefined, { ref: false }).then(() => {
-            throw new Error(`Runtime pair ${pairs.length + 1} ${name} did not complete within its measurement deadline`);
-          }),
-        ]);
-        renderer ??= measured.renderer;
-        if (renderer !== measured.renderer || !/swiftshader/i.test(renderer)) throw new Error("Runtime samples used different or unexpected renderers");
-        pair[name] = measured;
+        const server = await start(root);
+        try {
+          const measured = await Promise.race([
+            measureRuntime(browser, server.url, settings),
+            sleep(availableMs, undefined, { ref: false }).then(() => {
+              throw new Error(`Runtime pair ${pairs.length + 1} ${name} did not complete within its measurement deadline`);
+            }),
+          ]);
+          renderer ??= measured.renderer;
+          if (renderer !== measured.renderer || !/swiftshader/i.test(renderer)) throw new Error("Runtime samples used different or unexpected renderers");
+          pair[name] = measured;
+        } finally {
+          await stop(server);
+        }
       }
       pairs.push(pair);
       await saveReport(compareRuntime(pairs, policy), "in progress");
@@ -141,6 +151,5 @@ try {
   }
 } finally {
   await browser?.close();
-  for (const { child } of running) child.kill();
-  await Promise.all(running.map(({ closed }) => closed));
+  await Promise.all([...running].map(stop));
 }

@@ -74,8 +74,9 @@ The script builds production, serves a private copy of the client bundle from th
 
 The [Runtime performance workflow](../.github/workflows/runtime-performance.yml)
 builds the candidate and the pinned [reference](benchmarks/runtime-baseline.json)
-on the same Linux runner. It measures six pairs in alternating order with fresh
-browser contexts, using headless Chromium and SwiftShader at 800 × 600, DPR 1,
+on the same Linux runner. The builds take turns on the same localhost origin.
+The job measures six pairs in alternating order with fresh browser contexts,
+using headless Chromium and SwiftShader at 800 × 600, DPR 1,
 30 ms simulated RTT and 25 Mbps simulated downlink. The browser profile blocks
 the service worker so the background installer and release caches do not affect
 the HTTP/IndexedDB measurements. This is a desktop software-renderer simulation.
@@ -90,8 +91,9 @@ The [physical-device checklist](DEVICE_CHECKLIST.md) remains separate.
   heap and backing storage through CDP after garbage collection. It counts WebGL
   vertex and index allocations across the active scene and retained geometry.
   Textures, framebuffers, driver memory, worker heaps and process RSS need other probes.
-- Frame timing is the 95th percentile of animation-frame gaps while idle,
-  drawing on the virtual touch screen and playing the repository's own
+- Frame timing is the 95th percentile of animation-frame gaps with the
+  powered-off console at rest, while drawing on its virtual touch screen,
+  and while playing the repository's own
   `stress-3d.nds` homebrew in the 3D scene. Drawing and gameplay must produce
   real screen-texture uploads. Emulator throughput uses that same game and the
   production melonDS worker in unthrottled mode after the normal paced sample.
