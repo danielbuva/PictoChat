@@ -160,7 +160,10 @@ export function Hud({
         {GraphicsSettings && <GraphicsSettings close={() => setGraphicsSettings(undefined)} />}
         {graphicsError && <p className="graphics-error" role="alert">Graphics settings could not load. Reconnect and try again.</p>}
       </>}
-      <InviteControls openLid={() => setLidOpen(true)} />
+      <InviteControls openLid={() => {
+        if (view === "flat") system.setLid(true);
+        setLidOpen(true);
+      }} />
       <footer className="disclaimer">
         <a href="/licenses/index.html" title="Licences and attribution" aria-label="Unofficial fan recreation, licences and attribution">
           Unofficial fan recreation.
