@@ -27,6 +27,7 @@ import { useConsoleSway } from "./accessories/useConsoleSway";
 import { computePlayPose } from "./playPose";
 import { CartridgeShelf, type CartridgeShelfOptions } from "./cartridge/CartridgeShelf";
 import { SCENE_PALETTES, useThemeMode, type ScenePalette } from "../ui/theme";
+import { cacheShadows, MOTION_EPSILON, staticTransform } from "./sceneMotion";
 
 export { FOV } from "./playPose";
 
@@ -115,7 +116,7 @@ function Table({ palette }: { palette: ScenePalette }) {
   );
   useEffect(() => () => tex.dispose(), [tex]);
   return (
-    <mesh name="Console table" rotation={[-Math.PI / 2, 0, 0]} position={[0, TABLE_Y - 0.002, 2]} raycast={() => null}>
+    <mesh {...staticTransform} name="Console table" rotation={[-Math.PI / 2, 0, 0]} position={[0, TABLE_Y - 0.002, 2]} raycast={() => null}>
       <planeGeometry args={[90, 90]} />
       <meshBasicMaterial map={tex} toneMapped={false} />
     </mesh>
@@ -153,11 +154,11 @@ function GroundShadows({ dims, palette }: { dims?: ClamshellDimensions; palette:
   useEffect(() => () => tex.dispose(), [tex]);
   return (
     <>
-      <mesh name="Console ground contact" rotation={[-Math.PI / 2, 0, 0]} position={[0, TABLE_Y + 0.003, depth / 2 - radius]} raycast={() => null} renderOrder={1}>
+      <mesh {...staticTransform} name="Console ground contact" rotation={[-Math.PI / 2, 0, 0]} position={[0, TABLE_Y + 0.003, depth / 2 - radius]} raycast={() => null} renderOrder={1}>
         <planeGeometry args={[width + pad * 2, depth + pad * 2]} />
         <meshBasicMaterial map={tex} transparent depthWrite={false} toneMapped={false} />
       </mesh>
-      <mesh name="Console ground shadow" rotation={[-Math.PI / 2, 0, 0]} position={[0, TABLE_Y + 0.006, 0]} receiveShadow raycast={() => null} renderOrder={1}>
+      <mesh {...staticTransform} name="Console ground shadow" rotation={[-Math.PI / 2, 0, 0]} position={[0, TABLE_Y + 0.006, 0]} receiveShadow raycast={() => null} renderOrder={1}>
         <planeGeometry args={[40, 40]} />
         <shadowMaterial transparent opacity={palette.shadowOpacity} color={palette.shadowColor} depthWrite={false} />
       </mesh>
@@ -207,6 +208,8 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
   const controls = useRef<any>(null);
   const cartridgeGrab = useRef(false);
   const { gl, camera, scene, size } = useThree();
+  const keyLight = useRef<THREE.DirectionalLight>(null);
+  useLayoutEffect(() => cacheShadows(gl, scene, () => keyLight.current), [gl, scene]);
   useKeepShaderPrograms();
   // Once the console is up, read the other models' stored shapes for instant switching.
   useEffect(() => {
@@ -354,10 +357,10 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
     system.frame(dt, state.clock.elapsedTime * 1000);
 
     // The model can change while the same scene, touch bridge and system keep running.
-    swapTime.current = Math.min(1, swapTime.current + dt / 0.27);
+    if (swapTime.current < 1) swapTime.current = Math.min(1, swapTime.current + dt / 0.27);
     const interacting = canvasPointers.current.size > 0 || cartridgeGrab.current;
     const oriented = orientationGroup.current;
-    if (oriented && !interacting) {
+    if (oriented && !interacting && oriented.rotation.y !== yaw) {
       oriented.rotation.y = reducedMotion || Math.abs(oriented.rotation.y - yaw) < 0.001
         ? yaw
         : THREE.MathUtils.damp(oriented.rotation.y, yaw, 9, dt);
@@ -373,7 +376,7 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
       const c = 2 * Math.sqrt(k) * 0.82;
       const target = latest.current.lidOpen ? (flatterLid ? 1 : normalOpening) : 0;
       const limit = dims ? 1 : 1.015;
-      if (reducedMotion) {
+      if (reducedMotion || (Math.abs(target - lid.current) < MOTION_EPSILON && Math.abs(lidVel.current) < MOTION_EPSILON)) {
         lid.current = target;
         lidVel.current = 0;
       } else {
@@ -390,13 +393,21 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
 
     // ---- backlight: quick fade up on wake, slower fade to dark ----
     const light = system.backlight; // 0 when off/asleep, else the brightness level
-    backlight.current += (light - backlight.current) * Math.min(1, dt * (light > backlight.current ? 9 : 5));
+    if (backlight.current !== light) {
+      const remaining = light - backlight.current;
+      backlight.current = Math.abs(remaining) < MOTION_EPSILON
+        ? light
+        : backlight.current + remaining * Math.min(1, dt * (remaining > 0 ? 9 : 5));
+    }
 
     // ---- camera: in play mode, glide to the framed pose (spherical, so it never cuts through the console) ----
     const ctl = controls.current;
-    if (latest.current.mode === "play" && !userCamera.current && (!snapped.current || !interacting)) {
+    if (ctl && latest.current.mode === "play" && !userCamera.current && (!snapped.current || !interacting)) {
       const goal = pose.current;
-      const tgt: THREE.Vector3 = ctl?.target ?? new THREE.Vector3();
+      const tgt: THREE.Vector3 = ctl.target;
+      const settled = tgt.distanceToSquared(goal.target) < MOTION_EPSILON ** 2 &&
+        camera.position.distanceToSquared(goal.position) < MOTION_EPSILON ** 2;
+      if (settled && snapped.current) return;
       if (!snapped.current || reducedMotion) {
         snapped.current = true;
         tgt.copy(goal.target);
@@ -458,6 +469,7 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
       />
       <hemisphereLight args={[palette.sky, palette.ground, 0.55]} />
       <directionalLight
+        ref={keyLight}
         position={[5, 16, 9]}
         intensity={1.9}
         color="#fff6ec"

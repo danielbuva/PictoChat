@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { MathUtils, type Group } from "three";
+import { MOTION_EPSILON } from "../sceneMotion";
 
 interface OrbitAngles {
   enabled: boolean;
@@ -22,16 +23,28 @@ export function useConsoleSway() {
     const yaw = Math.atan2(Math.sin(azimuthTravel), Math.cos(azimuthTravel));
     const pitch = orbitMoved ? polar - previous.polar : 0;
     const lidTravel = previous && !reduced ? lid - previous.lid : 0;
-    if (previous) Object.assign(previous, { azimuth, polar, lid, orbiting });
-    else motion.current = { azimuth, polar, lid, orbiting };
+    if (previous) {
+      previous.azimuth = azimuth;
+      previous.polar = polar;
+      previous.lid = lid;
+      previous.orbiting = orbiting;
+    } else motion.current = { azimuth, polar, lid, orbiting };
 
+    const { position, rotation } = console;
+    if (!yaw && !pitch && !lidTravel && !position.x && !position.z && !rotation.x && !rotation.z) {
+      if (position.y !== tableY) position.y = tableY;
+      return;
+    }
     const ease = 1 - Math.exp(-dt * 14);
-    const clamp = (v: number, limit: number) => MathUtils.clamp(v, -limit, limit);
-    console.position.x = MathUtils.lerp(console.position.x, clamp(-yaw * 3.6, 0.34), ease);
-    console.position.z = MathUtils.lerp(console.position.z, clamp(pitch * 2.7 + lidTravel * 2.6, 0.24), ease);
-    console.rotation.x = MathUtils.lerp(console.rotation.x, clamp(pitch * 0.34 + lidTravel * 0.43, 0.032), ease);
-    console.rotation.z = MathUtils.lerp(console.rotation.z, clamp(yaw * 0.32, 0.041), ease);
-    const lift = Math.abs(console.rotation.x) * depth + Math.abs(console.rotation.z) * width / 2;
-    console.position.y = tableY + lift;
+    const move = (current: number, target: number, limit: number) => {
+      const clamped = MathUtils.clamp(target, -limit, limit);
+      return Math.abs(current - clamped) < MOTION_EPSILON ? clamped : MathUtils.lerp(current, clamped, ease);
+    };
+    position.x = move(position.x, -yaw * 3.6, 0.34);
+    position.z = move(position.z, pitch * 2.7 + lidTravel * 2.6, 0.24);
+    rotation.x = move(rotation.x, pitch * 0.34 + lidTravel * 0.43, 0.032);
+    rotation.z = move(rotation.z, yaw * 0.32, 0.041);
+    const lift = Math.abs(rotation.x) * depth + Math.abs(rotation.z) * width / 2;
+    position.y = tableY + lift;
   };
 }

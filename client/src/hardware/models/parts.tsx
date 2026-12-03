@@ -4,6 +4,7 @@ import * as THREE from "three";
 import type { Button } from "../../os/types";
 import { SCREEN_W, SCREEN_H } from "../dims";
 import { crossGeometry, roundedRectShape } from "../geometry";
+import { MOTION_EPSILON, staticTransform } from "../sceneMotion";
 
 export const NO_RAYCAST = () => null;
 
@@ -42,7 +43,10 @@ export function usePointerTracking() {
 }
 
 /** Exponential approach, frame-rate independent. */
-export const approach = (cur: number, target: number, rate: number, dt: number) => cur + (target - cur) * (1 - Math.exp(-rate * dt));
+export const approach = (cur: number, target: number, rate: number, dt: number) => {
+  const remaining = target - cur;
+  return Math.abs(remaining) < MOTION_EPSILON ? target : cur + remaining * (1 - Math.exp(-rate * dt));
+};
 
 export function usePointerTools() {
   const get = useThree((s) => s.get);
@@ -128,7 +132,7 @@ export function ScreenMesh({ texture, backlight, meshRef, width, height, angleLo
     mat.color.setRGB(0.035 + 0.965 * b, 0.04 + 0.96 * b, 0.038 + 0.962 * b);
   });
   return (
-    <mesh ref={ref} material={mat} rotation={[-Math.PI / 2, 0, 0]}>
+    <mesh {...staticTransform} ref={ref} material={mat} rotation={[-Math.PI / 2, 0, 0]}>
       <planeGeometry args={[width, height]} />
     </mesh>
   );

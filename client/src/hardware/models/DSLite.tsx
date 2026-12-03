@@ -31,6 +31,7 @@ import {
   surfaceNoise,
   type FaceRecess,
 } from "../geometry";
+import { staticTransform } from "../sceneMotion";
 import { approach, DPad, FaceButton, NO_RAYCAST, ScreenAssembly, solveParam, usePointerTools, usePointerTracking, type Press } from "./parts";
 import { liteInnerBottomHeight, liteInnerTopHeight, liteOuterTopHeight } from "./surfaces";
 import { LITE_BASE_WIDTH, LITE_TOUCH_SEAT, liteBaseFrontSetback, liteDeckGeometry } from "./liteDeck";
@@ -636,13 +637,13 @@ export function DSLite(p: ConsoleModelProps) {
   return (
     <group ref={root}>
       {/* ================= base ================= */}
-      <mesh geometry={geo.base} material={baseMaterials} position={[0, BASE_TOP - (TB - LITE_PAN_HEIGHT) / 2, BASE_CENTRE]} castShadow receiveShadow />
+      <mesh {...staticTransform} geometry={geo.base} material={baseMaterials} position={[0, BASE_TOP - (TB - LITE_PAN_HEIGHT) / 2, BASE_CENTRE]} castShadow receiveShadow />
       <LiteUnderside shell={baseMat} joint={seamMat} shade={recessMat} foot={lidPadMat} steel={metalMat} black={holeMat} dark={dark} held={held} press={press} />
 
       {/* top face of the base */}
       <group position={[0, BASE_TOP, 0]}>
         <group position={[LITE_TOUCH_SEAT.x, touchBezelY, TOUCH_BEZEL_Z]} rotation-y={LITE_TOUCH_SEAT.yaw}>
-          <mesh geometry={geo.touchBezel} material={touchBezelMat} receiveShadow />
+          <mesh {...staticTransform} geometry={geo.touchBezel} material={touchBezelMat} receiveShadow />
           <group position={[0, TOUCH_SCREEN_Y, TOUCH_LCD_OFFSET]}>
             <ScreenAssembly texture={p.bottomTexture} backlight={p.backlight} meshRef={p.bottomScreenRef} frame={frameMat} glass={glassMat} width={TOUCH_WIDTH} height={TOUCH_HEIGHT} border={TOUCH_BORDER} frameRadius={TOUCH_FRAME_RADIUS} />
           </group>
@@ -726,10 +727,10 @@ export function DSLite(p: ConsoleModelProps) {
 
       {/* ================= lid ================= */}
       <group ref={lidGroup} name="Console lid" userData={{ maxOpenAngle: MAX_OPEN }} onPointerDown={onLidDown}>
-        <mesh geometry={geo.lid} material={lidMaterials} position={[0, 0, LID_CENTRE]} castShadow receiveShadow />
+        <mesh {...staticTransform} geometry={geo.lid} material={lidMaterials} position={[0, 0, LID_CENTRE]} castShadow receiveShadow />
         {/* the lid's rounded rear edge is the central hinge barrel */}
-        <mesh geometry={geo.barrel} material={barrelMaterials} castShadow receiveShadow />
-        <mesh geometry={geo.hingeBlend} material={hingeMaterials} castShadow receiveShadow />
+        <mesh {...staticTransform} geometry={geo.barrel} material={barrelMaterials} castShadow receiveShadow />
+        <mesh {...staticTransform} geometry={geo.hingeBlend} material={hingeMaterials} castShadow receiveShadow />
         {/* The microphone pocket is molded into the hinge blend. */}
         <mesh geometry={geo.micLabel} raycast={NO_RAYCAST}>
           <meshStandardMaterial color={micColor} roughness={0.49} alphaMap={micRelief}
@@ -738,7 +739,7 @@ export function DSLite(p: ConsoleModelProps) {
         {/* inner face (faces -Y when closed): flip so +Y points out of the face, +Z toward the hinge */}
         <group position={[0, -R, SCREEN_Z]} rotation={[Math.PI, 0, 0]}>
           <group position={[LITE_LCD_SEAT.x, lidFace(LITE_LCD_SEAT.x, TOP_BEZEL_Z), TOP_BEZEL_Z]} rotation-y={LITE_LCD_SEAT.yaw}>
-            <mesh geometry={geo.topBezel} material={lidBezelMat} raycast={NO_RAYCAST} receiveShadow />
+            <mesh {...staticTransform} geometry={geo.topBezel} material={lidBezelMat} raycast={NO_RAYCAST} receiveShadow />
             <group position-y={TOP_SCREEN_Y}>
               <ScreenAssembly texture={p.topTexture} backlight={p.backlight} frame={frameMat} glass={glassMat} border={TOP_BORDER} frameRadius={TOP_FRAME_RADIUS} apertureRadius={TOP_APERTURE_RADIUS} />
             </group>

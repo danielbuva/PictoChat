@@ -142,7 +142,7 @@ function HangingAccessories({ consoleRef, attachment, hardware, dims, lid, table
     const console = consoleRef.current;
     const world = worldGroup.current;
     const cords = lines.current;
-    if (!console || !world || !cords) return;
+    if (!console || !world || !cords?.count) return;
     console.updateWorldMatrix(true, false);
     const matrix = console.matrixWorld;
     world.matrix.copy(matrix).invert(); // Keep the falling cords in world space.

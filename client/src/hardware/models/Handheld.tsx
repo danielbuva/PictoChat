@@ -2,6 +2,7 @@ import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { barrelGeometry, buttonGeometry, conformToFace, luminance, profiledSlab, surfaceNoise, type FaceHeight } from "../geometry";
+import { staticTransform } from "../sceneMotion";
 import type { CartridgeSlotGeometry, CartridgeSlots, ConsoleModelProps, StrapAttachment } from "../types";
 import { FacePrint, Indicators } from "./details";
 import { persistentCache, usePersistentMemo } from "./persistentMemo";
@@ -445,11 +446,11 @@ function Handheld(p: ConsoleModelProps & { dims: ClamshellDimensions; original?:
 
   return (
     <group ref={root} name={original ? "Original DS" : xl ? "DSi XL" : "DSi"}>
-      {geo.base ? <mesh geometry={geo.base} material={mats.base} position={[0, baseTop - baseThickness + lower - baseWallHeight / 2, baseCentre + (xl ? XL_PAN_REAR_INSET / 2 : 0)]} castShadow receiveShadow />
+      {geo.base ? <mesh {...staticTransform} geometry={geo.base} material={mats.base} position={[0, baseTop - baseThickness + lower - baseWallHeight / 2, baseCentre + (xl ? XL_PAN_REAR_INSET / 2 : 0)]} castShadow receiveShadow />
         : <OriginalDSUnderside thickness={lower} color={mats.base.color} position={[0, baseTop - baseThickness, baseCentre]} />}
       {dsi && <DsiUnderside base={mats.base} y={baseTop - baseThickness} />}
       {xl && <DsiXLUnderside shell={shell} inner={inner} y={baseTop - baseThickness} />}
-      <mesh geometry={geo.face} material={mats.deck && mats.deckFloor && mats.deckSeam && mats.deckLip
+      <mesh {...staticTransform} geometry={geo.face} material={mats.deck && mats.deckFloor && mats.deckSeam && mats.deckLip
         ? [mats.deck, mats.dark, mats.deckFloor, mats.deckSeam, mats.deckLip] : xl ? [mats.face, mats.xlDeckEdge!, mats.digitizerEdge!, mats.dark] : dsi ? [mats.dsiDeck!, mats.dark, mats.chin] : mats.face}
         position={[0, baseTop - (baseThickness - lower) / 2, baseCentre]} castShadow receiveShadow />
       <group position={[0, baseTop, 0]}>
@@ -587,8 +588,8 @@ function Handheld(p: ConsoleModelProps & { dims: ClamshellDimensions; original?:
 
       <group ref={lid} position-z={axleZ} name="Console lid" userData={{ maxOpenAngle: maxAngle }} rotation={[-maxAngle * p.lid.current, 0, 0]} onPointerDown={dragLid}>
         {geo.outerCollar && [-DSI_OUTER_COLLAR_X, DSI_OUTER_COLLAR_X].map(x => <mesh key={x} position-x={x} scale-x={Math.sign(x)} geometry={geo.outerCollar!} material={mats.outer} castShadow receiveShadow />)}
-        <mesh geometry={geo.outer} material={!original ? [mats.outer, mats.cameraWindow!, mats.cameraOptic!, mats.cameraIndicator!, mats.dark, ...(mats.xlOuterFrame ? [mats.xlOuterFrame] : [])] : mats.lidSeam ? [mats.outer, mats.lidSeam, mats.chin] : mats.outer} position={[0, lip / 2, lidCentre - axleZ]} castShadow receiveShadow />
-        <mesh geometry={geo.inner} material={mats.lidFace && mats.lidSeam && mats.lidBezelLip
+        <mesh {...staticTransform} geometry={geo.outer} material={!original ? [mats.outer, mats.cameraWindow!, mats.cameraOptic!, mats.cameraIndicator!, mats.dark, ...(mats.xlOuterFrame ? [mats.xlOuterFrame] : [])] : mats.lidSeam ? [mats.outer, mats.lidSeam, mats.chin] : mats.outer} position={[0, lip / 2, lidCentre - axleZ]} castShadow receiveShadow />
+        <mesh {...staticTransform} geometry={geo.inner} material={mats.lidFace && mats.lidSeam && mats.lidBezelLip
           ? [mats.lidFace, mats.lidSeam, mats.dark, mats.lidBezelLip]
           : dsi ? [mats.face, mats.chin, mats.lidInsert!, mats.dark, mats.speakerLip!] : xl ? [mats.xlFacePlate!, mats.xlDeckEdge!, mats.dark, mats.touchBorder!, mats.face, mats.digitizerEdge!] : mats.face}
           position={[0, -halfLid + lip / 2, lidCentre - axleZ]} castShadow receiveShadow />
