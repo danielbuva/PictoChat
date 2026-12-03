@@ -1,7 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
+import { ROOM_EXIT } from "../../client/src/apps/pictochat/layout";
 import {
   RawClient,
   bootIntoPictoChat,
+  center,
   collectMessages,
   events,
   messages,
@@ -23,6 +25,43 @@ test.afterEach(() => {
   for (const r of raws) r.close();
   raws = [];
 });
+
+for (const exit of [false, true]) {
+  test(exit ? "leaving PictoChat cancels a room tap made while connecting" : "one tap joins a room once PictoChat connects", async ({ page }) => {
+    let releaseWelcome: (() => void) | undefined;
+    await page.routeWebSocket("**/ws", (socket) => {
+      const server = socket.connectToServer();
+      server.onMessage((data) => {
+        if (JSON.parse(String(data)).t === "welcome") releaseWelcome = () => socket.send(data);
+        else socket.send(data);
+      });
+    });
+    await page.addInitScript(() => {
+      localStorage.setItem("pictochat:v1", JSON.stringify({
+        state: { view: "flat", profile: { nickname: "Tester", color: 4, message: "", configured: true } },
+        version: 4,
+      }));
+    });
+    await page.goto(`/?s=${newSession()}`);
+    await page.evaluate(() => (window as any).__pictochat.system.powerOn("pictochat"));
+    await expect.poll(() => Boolean(releaseWelcome)).toBe(true);
+    await expect.poll(() => netState(page, "net.status")).toBe("connecting");
+
+    await tap(page, ROOM_A.x, ROOM_A.y);
+    if (exit) {
+      const { x, y } = center(ROOM_EXIT);
+      await tap(page, x, y);
+      await expect.poll(() => page.evaluate(() => (window as any).__pictochat.system.activeAppId)).toBe("menu");
+    }
+    releaseWelcome!();
+    await expect.poll(() => netState(page, "net.status")).toBe("online");
+    await expect.poll(() => netState(page, "net.wantRoom")).toBe(exit ? null : 0);
+    await expect.poll(() => netState(page, "net.room")).toBe(exit ? null : 0);
+    if (!exit) {
+      await expect.poll(() => page.evaluate(() => (window as any).__pictochat.system.wantsText)).toBe(true);
+    }
+  });
+}
 
 test("the 17th member cannot join a full room", async ({ browser, baseURL }) => {
   const session = newSession();

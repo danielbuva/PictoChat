@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
 import type { System } from "../os/System";
+import { preventNativeTouchPan } from "./nativeTouchPan";
 
 /**
  * Maps browser pointer events onto the 3D bottom screen.
@@ -28,6 +29,7 @@ export function attachTouchBridge(opts: {
   const local = new THREE.Vector3();
   const normal = new THREE.Vector3();
   let activeId: number | null = null;
+  let activeTouch = false;
 
   function toScreen(clientX: number, clientY: number, requireInside: boolean) {
     const mesh = opts.screen();
@@ -69,6 +71,7 @@ export function attachTouchBridge(opts: {
     e.stopImmediatePropagation();
     e.preventDefault();
     activeId = e.pointerId;
+    activeTouch = e.pointerType === "touch";
     canvas.setPointerCapture(e.pointerId);
     system.touch({ phase: "down", ...p, timeStamp: e.timeStamp });
     system.flushTouch();
@@ -95,6 +98,7 @@ export function attachTouchBridge(opts: {
     system.touch(p ? { phase: "up", ...p, timeStamp: e.timeStamp } : { phase: "cancel", x: -1, y: -1 });
     system.flushTouch();
     activeId = null;
+    activeTouch = false;
     if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
   };
 
@@ -103,7 +107,9 @@ export function attachTouchBridge(opts: {
   canvas.addEventListener("pointerup", finish, { capture: true });
   canvas.addEventListener("pointercancel", finish, { capture: true });
   canvas.addEventListener("lostpointercapture", finish, { capture: true });
+  const restoreNativePan = preventNativeTouchPan(canvas, () => activeTouch);
   return () => {
+    restoreNativePan();
     if (activeId !== null) {
       const id = activeId;
       activeId = null;

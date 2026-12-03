@@ -72,15 +72,20 @@ it.each([
 
   const sample = (clientX: number, timeStamp: number) => ({ clientX, clientY: 115, timeStamp });
   const dispatch = (type: string, clientX: number, timeStamp: number, coalesced?: ReturnType<typeof sample>[]) => {
-    const event = Object.assign(new Event(type), { pointerId: 1, clientX, clientY: 115, button: 0,
+    const event = Object.assign(new Event(type), { pointerId: 1, pointerType: "touch", clientX, clientY: 115, button: 0,
       getCoalescedEvents: () => coalesced });
     Object.defineProperty(event, "timeStamp", { value: timeStamp });
     canvas.dispatchEvent(event);
   };
+  const nativeTouch = (type: string) => canvas.dispatchEvent(new Event(type, { cancelable: true }));
   try {
+    expect(nativeTouch("touchmove")).toBe(true);
     dispatch("pointerdown", 128, 10);
+    expect(nativeTouch("touchstart")).toBe(false);
+    expect(nativeTouch("touchmove")).toBe(false);
     dispatch("pointermove", 88, 120, [sample(108, 60), sample(88, 110)]);
     dispatch("pointerup", 88, 128);
+    expect(nativeTouch("touchmove")).toBe(true);
     const phases = [["down", 10], ["move", 60], ["move", 110], ["up", 128]];
     const pixels = [128, 108, 88, 88].map((x) => yaw > 0 ? [109, x - 32] : yaw < 0 ? [147, 224 - x] : [x, 115]);
     expect(vi.mocked(system.touch).mock.calls.map(([event]) => [event.phase, event.timeStamp, Math.round(event.x), Math.round(event.y)]))

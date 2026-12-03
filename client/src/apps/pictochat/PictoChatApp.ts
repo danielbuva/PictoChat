@@ -53,7 +53,7 @@ import {
   roomRect,
   type Rect,
 } from "./layout";
-import { getNet } from "./session";
+import { currentNet, getNet } from "./session";
 import type { NetEvent } from "./net";
 import {
   PAL,
@@ -148,6 +148,8 @@ export class PictoChatApp implements App {
   stop() {
     this.off?.();
     this.off = null;
+    // A queued room choice belongs to this visit to the room list.
+    if (this.mode === "rooms") currentNet()?.leave();
   }
 
   private get net() {
@@ -560,17 +562,15 @@ export class PictoChatApp implements App {
   }
 
   private joinRoom(i: number) {
-    if ((this.net.counts[i] ?? 0) >= ROOM_CAPACITY) {
+    const net = this.net;
+    if (net.status === "online" && (net.counts[i] ?? 0) >= ROOM_CAPACITY) {
       this.ctx.sound("error");
       this.flash("This chat room is full.");
       return;
     }
-    if (this.net.status !== "online") {
-      this.ctx.sound("error");
-      return;
-    }
     this.ctx.sound("select");
-    this.net.join(i);
+    // ChatNet sends the latest room choice after the server welcomes us.
+    net.join(i);
   }
 
   private quit() {

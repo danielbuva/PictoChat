@@ -40,6 +40,8 @@ const PING_EVERY_MS = 15_000;
 const PONG_TIMEOUT_MS = 6_000;
 /** Faster liveness probe after the tab returns to the foreground / network returns. */
 const WAKE_TIMEOUT_MS = 3_000;
+/** Some browsers leave a socket connecting without ever dispatching an error. */
+const CONNECT_TIMEOUT_MS = 5_000;
 const BACKOFF_BASE_MS = 400;
 const BACKOFF_MAX_MS = 10_000;
 const SEEN_IDS_MAX = 512;
@@ -99,6 +101,7 @@ export class ChatNet {
   private roomReady = false;
   private retry = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
+  private connectTimer: ReturnType<typeof setTimeout> | null = null;
   private pingTimer: ReturnType<typeof setInterval> | null = null;
   private deadTimer: ReturnType<typeof setTimeout> | null = null;
   private pingN = 0;
@@ -176,10 +179,14 @@ export class ChatNet {
     try {
       ws = new WebSocket(wsUrl());
     } catch {
+      this.setStatus("offline");
       this.scheduleReconnect();
       return;
     }
     this.ws = ws;
+    this.connectTimer = setTimeout(() => {
+      if (this.ws === ws) this.lost();
+    }, CONNECT_TIMEOUT_MS);
     ws.onopen = () => {
       if (this.ws !== ws) return;
       const p = this.publicProfile();
@@ -213,6 +220,7 @@ export class ChatNet {
   private lost() {
     const ws = this.ws;
     this.ws = null;
+    this.clearConnectTimer();
     this.stopPings();
     this.roomReady = false;
     this.joining = null;
@@ -240,6 +248,11 @@ export class ChatNet {
   private startPings() {
     this.stopPings();
     this.pingTimer = setInterval(() => this.probe(PONG_TIMEOUT_MS), PING_EVERY_MS);
+  }
+
+  private clearConnectTimer() {
+    if (this.connectTimer !== null) clearTimeout(this.connectTimer);
+    this.connectTimer = null;
   }
 
   private stopPings() {
@@ -337,6 +350,7 @@ export class ChatNet {
   private onServer(m: ServerMsg) {
     switch (m.t) {
       case "welcome": {
+        this.clearConnectTimer();
         this.retry = 0;
         this.me = m.you;
         this.resume = m.resume;
@@ -528,6 +542,7 @@ export class ChatNet {
     this.pending.clear();
     const ws = this.ws;
     this.ws = null;
+    this.clearConnectTimer();
     this.stopPings();
     if (ws) {
       ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;

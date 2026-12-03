@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
 import { system } from "../os/System";
 import { pollGamepads } from "../input/keyboard";
+import { preventNativeTouchPan } from "../input/nativeTouchPan";
 import { consoleYaw, mapFlatTouch } from "../orientation";
 import type { Button } from "../os/types";
 import { useStore } from "../store/profile";
@@ -71,6 +72,7 @@ export function FlatView() {
   useLayoutEffect(() => {
     const c = botRef.current!;
     let active: number | null = null;
+    let activeTouch = false;
     const map = (e: PointerEvent) => {
       const r = c.getBoundingClientRect();
       const point = mapFlatTouch((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, orientation);
@@ -79,6 +81,7 @@ export function FlatView() {
     const down = (e: PointerEvent) => {
       if (active !== null || e.button > 0) return;
       active = e.pointerId;
+      activeTouch = e.pointerType === "touch";
       c.setPointerCapture(e.pointerId);
       e.preventDefault();
       system.touch({ phase: "down", ...map(e) });
@@ -93,6 +96,7 @@ export function FlatView() {
     const finish = (e: PointerEvent) => {
       if (e.pointerId !== active) return;
       active = null;
+      activeTouch = false;
       system.touch(e.type === "pointerup" ? { phase: "up", ...map(e) } : { phase: "cancel", x: -1, y: -1 });
       system.flushTouch();
     };
@@ -102,7 +106,9 @@ export function FlatView() {
     c.addEventListener("pointerup", finish, true);
     c.addEventListener("pointercancel", finish, true);
     c.addEventListener("lostpointercapture", finish, true);
+    const restoreNativePan = preventNativeTouchPan(c, () => activeTouch);
     return () => {
+      restoreNativePan();
       c.removeEventListener("pointerdown", down, true);
       c.removeEventListener("pointermove", move, true);
       c.removeEventListener("pointerup", finish, true);

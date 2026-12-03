@@ -91,6 +91,31 @@ describe("ChatNet", () => {
     expect(net.status).toBe("online");
   });
 
+  it("retries a stalled handshake without losing the chosen room", () => {
+    const stalled = ws();
+    net.join(1);
+    vi.advanceTimersByTime(4999);
+    expect(ws()).toBe(stalled);
+    expect(net.status).toBe("connecting");
+
+    vi.advanceTimersByTime(1);
+    expect(stalled.readyState).toBe(3);
+    expect(net.status).toBe("offline");
+    vi.advanceTimersByTime(1000);
+    expect(ws()).not.toBe(stalled);
+    online();
+    expect(ws().of("join")).toEqual([{ t: "join", room: 1 }]);
+    vi.advanceTimersByTime(5000);
+    expect(net.status).toBe("online");
+    expect(FakeWS.all).toHaveLength(2);
+  });
+
+  it("cancels the handshake timeout when the app closes", () => {
+    net.close();
+    vi.advanceTimersByTime(6000);
+    expect(FakeWS.all).toHaveLength(1);
+  });
+
   it("omits a rejected saved message on every hello and profile update without changing the saved text", () => {
     const saved = { nickname: "me", color: 1, message: "\u3099" };
     net.close();

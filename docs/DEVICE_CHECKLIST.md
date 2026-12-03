@@ -18,6 +18,9 @@ Record results inline: date, device, OS, browser, pass/fail, notes.
 - [ ] Audio: UI sounds play after the first tap (autoplay unlock) and respect the console volume slider and the phone's mute switch
 - [ ] Rotation portrait ↔ landscape keeps the console framed and input aligned
 - [ ] Backgrounding the browser and returning reconnects PictoChat and resumes the console
+- [ ] iPhone Safari: on a slow connection, enter PictoChat and tap a room once before it finishes connecting. Verify that the room opens as soon as the connection is ready. Repeat and leave the room picker before it connects. Verify that the room stays closed.
+- [ ] iPhone Safari: switch from Wi-Fi to cellular while PictoChat is connecting. Check that the connection recovers and the most recent room choice opens. Repeat after returning from the background.
+- [ ] iPhone Safari: draw a continuous stroke in both 3D and flat views, including a fast stroke that crosses the screen edge. Verify that the browser neither pans nor zooms, and that the next stroke starts at the intended point.
 - [ ] Battery/thermal: 10 minutes in PictoChat (3D view) — note warmth and battery drop
 
 ## Game emulation (once integrated)
