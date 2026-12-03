@@ -19,7 +19,7 @@ export default defineConfig({
   ],
   // Production build served by the real server: what users get.
   webServer: {
-    command: `npm run build && PORT=${PORT} npm start`,
+    command: `${process.env.E2E_PREBUILT === "1" ? "" : "npm run build && "}PORT=${PORT} npm start`,
     url: `http://localhost:${PORT}/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

@@ -1,5 +1,39 @@
 # Performance benchmarks
 
+## Production download budgets
+
+CI builds with a Vite manifest and checks both Brotli and gzip against the
+[measured baseline](benchmarks/download-baseline.json). The check uses the
+precompressed files the server sends and counts the original bytes when a
+file has no compressed variant. Local reproduction uses Node 22 and `npm ci`.
+
+```sh
+npm run build -w client -- --manifest
+node scripts/check-downloads.mjs
+```
+
+The flat view includes HTML, CSS and the entry's static imports. Each 3D
+view adds the Stage and the selected model dependency graph, the geometry
+worker, both mesh downloads and the largest matching stock poster. Shared
+files count once per view. The 3D totals budget a cold load that downloads
+both meshes. The runtime may skip the poster, cancel the preview or use
+cached geometry. The baseline for DS Lite is 2,928,478 B Brotli and
+3,099,108 B gzip. Flat is 114,678 B Brotli and 134,064 B gzip.
+
+Each model's code and meshes, every stock poster, lazy chunk and worker
+entry, and both melonDS variants also have separate limits. Dynamic chunks
+use their manifest source or logical names, so ordinary content hash changes
+do not require baseline edits. `node scripts/check-downloads.mjs --measure`
+prints the current measurements. New groups need measured entries. A
+regression above 5% requires an exception in the baseline with the group,
+the reviewed byte limit for each affected encoding, and the reason. Lower
+the baseline after a verified size improvement to protect it from regressions.
+
+The gate also runs the distribution asset check after the build. CI uses the
+checked build for Chromium and WebKit tests.
+
+## Runtime benchmarks
+
 From the repository root, with the existing dependencies and Playwright Chromium installed:
 
 ```sh

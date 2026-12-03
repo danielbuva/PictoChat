@@ -1,0 +1,271 @@
+{
+  "revision": "963aff79f71ad611be444bd35c34dbce4311f346",
+  "node": "v22.23.5",
+  "bytes": {
+    "feature/melonds": {
+      "br": 338117,
+      "gzip": 444803
+    },
+    "feature/melonds-simd": {
+      "br": 340432,
+      "gzip": 446954
+    },
+    "first-view/3d/dsi": {
+      "br": 1225177,
+      "gzip": 1397783
+    },
+    "first-view/3d/dsixl": {
+      "br": 1776214,
+      "gzip": 1944949
+    },
+    "first-view/3d/lite": {
+      "br": 2928478,
+      "gzip": 3099108
+    },
+    "first-view/3d/phat": {
+      "br": 2676182,
+      "gzip": 3099670
+    },
+    "first-view/flat": {
+      "br": 114678,
+      "gzip": 134064
+    },
+    "lazy/../node_modules/@react-three/fiber/dist/react-three-fiber.esm.js": {
+      "br": 2195,
+      "gzip": 2485
+    },
+    "lazy/persistentMemo": {
+      "br": 1889,
+      "gzip": 2067
+    },
+    "lazy/src/emu/GameHost.ts": {
+      "br": 612,
+      "gzip": 682
+    },
+    "lazy/src/emu/melonds/index.ts": {
+      "br": 5354,
+      "gzip": 5854
+    },
+    "lazy/src/hardware/Stage.tsx": {
+      "br": 39120,
+      "gzip": 44007
+    },
+    "lazy/src/hardware/models/DSLite.tsx": {
+      "br": 17207,
+      "gzip": 19428
+    },
+    "lazy/src/hardware/models/DSi.ts": {
+      "br": 6904,
+      "gzip": 7655
+    },
+    "lazy/src/hardware/models/DSiXL.ts": {
+      "br": 9222,
+      "gzip": 10350
+    },
+    "lazy/src/hardware/models/OriginalDS.ts": {
+      "br": 13571,
+      "gzip": 15305
+    },
+    "lazy/src/hardware/models/geometryAsset.ts": {
+      "br": 481,
+      "gzip": 545
+    },
+    "lazy/three.module": {
+      "br": 71140,
+      "gzip": 86771
+    },
+    "model/dsi/code": {
+      "br": 24374,
+      "gzip": 27136
+    },
+    "model/dsi/final": {
+      "br": 541256,
+      "gzip": 626480
+    },
+    "model/dsi/preview": {
+      "br": 274711,
+      "gzip": 292143
+    },
+    "model/dsixl/code": {
+      "br": 26692,
+      "gzip": 29831
+    },
+    "model/dsixl/final": {
+      "br": 1071879,
+      "gzip": 1147738
+    },
+    "model/dsixl/preview": {
+      "br": 289901,
+      "gzip": 312450
+    },
+    "model/lite/code": {
+      "br": 19282,
+      "gzip": 21695
+    },
+    "model/lite/final": {
+      "br": 2032796,
+      "gzip": 2099404
+    },
+    "model/lite/preview": {
+      "br": 485778,
+      "gzip": 520199
+    },
+    "model/phat/code": {
+      "br": 26409,
+      "gzip": 29624
+    },
+    "model/phat/final": {
+      "br": 1552487,
+      "gzip": 1732421
+    },
+    "model/phat/preview": {
+      "br": 704592,
+      "gzip": 877743
+    },
+    "poster/dsi-1100x760-wk.webp": {
+      "br": 14664,
+      "gzip": 14664
+    },
+    "poster/dsi-1100x760.webp": {
+      "br": 14518,
+      "gzip": 14518
+    },
+    "poster/dsi-1440x900-wk.webp": {
+      "br": 19296,
+      "gzip": 19296
+    },
+    "poster/dsi-1440x900.webp": {
+      "br": 19150,
+      "gzip": 19150
+    },
+    "poster/dsi-390x635-wk.webp": {
+      "br": 12592,
+      "gzip": 12592
+    },
+    "poster/dsi-390x635.webp": {
+      "br": 12884,
+      "gzip": 12884
+    },
+    "poster/dsixl-1100x760-wk.webp": {
+      "br": 16476,
+      "gzip": 16476
+    },
+    "poster/dsixl-1100x760.webp": {
+      "br": 15972,
+      "gzip": 15972
+    },
+    "poster/dsixl-1440x900-wk.webp": {
+      "br": 22202,
+      "gzip": 22202
+    },
+    "poster/dsixl-1440x900.webp": {
+      "br": 21464,
+      "gzip": 21464
+    },
+    "poster/dsixl-390x635-wk.webp": {
+      "br": 15388,
+      "gzip": 15388
+    },
+    "poster/dsixl-390x635.webp": {
+      "br": 15260,
+      "gzip": 15260
+    },
+    "poster/lite-1100x760-wk.webp": {
+      "br": 19038,
+      "gzip": 19038
+    },
+    "poster/lite-1100x760.webp": {
+      "br": 18640,
+      "gzip": 18640
+    },
+    "poster/lite-1440x900-wk.webp": {
+      "br": 25082,
+      "gzip": 25082
+    },
+    "poster/lite-1440x900.webp": {
+      "br": 24986,
+      "gzip": 24986
+    },
+    "poster/lite-390x635-wk.webp": {
+      "br": 16480,
+      "gzip": 16480
+    },
+    "poster/lite-390x635.webp": {
+      "br": 16674,
+      "gzip": 16674
+    },
+    "poster/phat-1100x760-wk.webp": {
+      "br": 19460,
+      "gzip": 19460
+    },
+    "poster/phat-1100x760.webp": {
+      "br": 18768,
+      "gzip": 18768
+    },
+    "poster/phat-1440x900-wk.webp": {
+      "br": 27154,
+      "gzip": 27154
+    },
+    "poster/phat-1440x900.webp": {
+      "br": 25994,
+      "gzip": 25994
+    },
+    "poster/phat-390x635-wk.webp": {
+      "br": 22856,
+      "gzip": 22856
+    },
+    "poster/phat-390x635.webp": {
+      "br": 22274,
+      "gzip": 22274
+    },
+    "worker/liteUnderside": {
+      "br": 7784,
+      "gzip": 8720
+    },
+    "worker/src/emu/worker.ts": {
+      "br": 2561,
+      "gzip": 2748
+    },
+    "worker/src/hardware/models/DSLite.tsx": {
+      "br": 10442,
+      "gzip": 11700
+    },
+    "worker/src/hardware/models/DSi.ts": {
+      "br": 3230,
+      "gzip": 3602
+    },
+    "worker/src/hardware/models/DSiXL.ts": {
+      "br": 3837,
+      "gzip": 4218
+    },
+    "worker/src/hardware/models/OriginalDS.ts": {
+      "br": 572,
+      "gzip": 658
+    },
+    "worker/src/hardware/models/dsiUnderside.tsx": {
+      "br": 4068,
+      "gzip": 4548
+    },
+    "worker/src/hardware/models/dsiXLUnderside.tsx": {
+      "br": 6181,
+      "gzip": 6981
+    },
+    "worker/src/hardware/models/geometry.worker.ts": {
+      "br": 992,
+      "gzip": 1104
+    },
+    "worker/src/hardware/models/modelGeometryParts.ts": {
+      "br": 42459,
+      "gzip": 50964
+    },
+    "worker/src/hardware/models/originalDSUnderside.tsx": {
+      "br": 13284,
+      "gzip": 14996
+    },
+    "worker/src/hardware/posterEncode.worker.ts": {
+      "br": 288316,
+      "gzip": 289088
+    }
+  },
+  "exceptions": {}
+}

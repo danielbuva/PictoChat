@@ -32,4 +32,15 @@ describe("check-dist", () => {
     }));
     expect(problems).toHaveLength(6);
   });
+
+  it("flags GBA files, benchmark cores and precompressed prohibited assets", () => {
+    const problems = checkDist(dist({
+      "public/demo.gba.zip": "x",
+      "assets/homebrew.nds.br": "x",
+      "firmware.bin.gz": "x",
+      "assets/desmume2015-uploadHash.wasm.br": "x",
+      "emu-lab.html.gz": "x",
+    }));
+    expect(problems).toHaveLength(5);
+  });
 });
