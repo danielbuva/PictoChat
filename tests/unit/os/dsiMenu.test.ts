@@ -101,3 +101,23 @@ it("skips settled DSi redraws and wakes for input, the displayed minute, and the
   expect(app.frame(0.016)).toBe(true);
   expect(app.frame(0.016)).toBe(false);
 });
+
+it("rejects a nickname the server would refuse, so a saved name can always join", () => {
+  useStore.getState().setProfile({ nickname: "Before" });
+  const app = new SettingsApp("setup");
+  const ctx = context();
+  app.start(ctx as unknown as AppContext);
+  app.button("A", true); // colour
+  app.button("A", true); // birthday
+  for (let i = 0; i < 12; i++) app.text("\b"); // clear the drafted name
+  app.text("゙"); // a lone combining mark
+  app.text("\n");
+  expect(useStore.getState().profile.nickname).toBe("Before");
+  expect(app.wantsText()).toBe(true);
+  expect(ctx.sound).toHaveBeenLastCalledWith("error");
+
+  app.text("\b");
+  app.text("A");
+  app.text("\n");
+  expect(useStore.getState().profile.nickname).toBe("A");
+});

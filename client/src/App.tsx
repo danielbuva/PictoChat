@@ -112,9 +112,9 @@ export default function App() {
       onInsert: (id: string) => seat(id),
       onEject: () => void unseat(),
     }),
-    // initialInsertedId only matters when the scene mounts.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [cartridges, seat, unseat],
+    // The shelf reads initialInsertedId when the scene mounts, so a card seated or
+    // ejected in flat view must reach the next 3D mount.
+    [cartridges, insertedId, seat, unseat],
   );
 
   // Flat view has no lid: keep the system awake.

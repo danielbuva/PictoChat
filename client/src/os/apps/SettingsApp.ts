@@ -1,4 +1,4 @@
-import { FAVORITE_COLORS, NICKNAME_MAX, PROFILE_MESSAGE_MAX, SCREEN_H, SCREEN_W, sanitizeProfileMessage } from "@pictochat/shared";
+import { FAVORITE_COLORS, NICKNAME_MAX, PROFILE_MESSAGE_MAX, SCREEN_H, SCREEN_W, sanitizeNickname, sanitizeProfileMessage } from "@pictochat/shared";
 import type { App, AppContext, Button, TouchEvent } from "../types";
 import { drawText, measure } from "../../screens/font";
 import { useStore } from "../../store/profile";
@@ -245,8 +245,9 @@ export class SettingsApp implements App {
     const store = useStore.getState();
     switch (this.page) {
       case "name": {
-        const n = this.dName.trim();
-        if (!n) return this.ctx.sound("error");
+        // Same rule the server applies to hello, so a saved name can always join a room.
+        const n = sanitizeNickname(this.dName);
+        if (n === null) return this.ctx.sound("error");
         store.setProfile({ nickname: n });
         break;
       }
