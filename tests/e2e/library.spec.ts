@@ -101,4 +101,9 @@ test("in 3D, a second insert while a card is still moving doesn't take the slot 
   // The slot ends up with the card the console shows: the first one.
   await expect.poll(() => page.evaluate(() => (window as any).__pictochat.library.getState().insertedId), { timeout: 60_000 }).toBe(cards[0].id);
   await expect.poll(() => page.evaluate(() => (window as any).__pictochat.system.cartridge?.cartridgeId)).toBe(cards[0].id);
+
+  // Replacing the seated card runs the full eject, return, and insertion sequence.
+  await inserts.click();
+  await expect.poll(() => page.evaluate(() => (window as any).__pictochat.library.getState().insertedId), { timeout: 60_000 }).toBe(cards[1].id);
+  await expect.poll(() => page.evaluate(() => (window as any).__pictochat.system.cartridge?.cartridgeId)).toBe(cards[1].id);
 });

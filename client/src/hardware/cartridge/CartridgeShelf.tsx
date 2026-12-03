@@ -44,6 +44,7 @@ const PITCH = 3.78;
 const FIRST_Z = 5.0;
 const PULL_THRESHOLD = 0.48;
 const CLEAR_TRAVEL = -0.13;
+const PULL_SETTLE_DISTANCE = 0.0001;
 const noRaycast = () => null;
 
 function setTransform(object: Object3D, transform: CardTransform) {
@@ -213,6 +214,7 @@ export function CartridgeShelf({ cartridges, artwork, controlsRef, initialInsert
       control.yaw = MathUtils.euclideanModulo(control.yaw + dx * 0.012 + Math.PI, 2 * Math.PI) - Math.PI;
       control.pitch = MathUtils.euclideanModulo(control.pitch + dy * 0.012 + Math.PI, 2 * Math.PI) - Math.PI;
       control.aiming = false;
+      onMotion();
     },
     canRotate: () => state.current.phase === "held",
     finish(gesture, moved, cancelled) {
@@ -275,16 +277,22 @@ export function CartridgeShelf({ cartridges, artwork, controlsRef, initialInsert
         mesh.position.y += arc * Math.min(1.2, distance * 0.13);
         mesh.quaternion.slerpQuaternions(animation.rotation, entry.rotation, eased);
         if (t === 1) transition({ type: "aligned" });
+        else onMotion(); // Demand rendering may see an unchanged pose early in the easing curve.
         break;
       }
       case "inserting": {
         const t = animation.elapsed / 0.48;
         setTransform(mesh, cardAtSlot(frame, insertionTravel(t, frame.depth)));
         if (t >= 1) transition({ type: "seated" });
+        else onMotion();
         break;
       }
       case "inserted":
-        if (!control.pulling) control.pull *= Math.exp(-24 * dt);
+        if (!control.pulling && control.pull > 0) {
+          control.pull *= Math.exp(-24 * dt);
+          if (control.pull < PULL_SETTLE_DISTANCE) control.pull = 0;
+          else onMotion();
+        }
         setTransform(mesh, cardAtSlot(frame, frame.depth - control.pull));
         break;
       case "ejecting": {
@@ -295,11 +303,15 @@ export function CartridgeShelf({ cartridges, artwork, controlsRef, initialInsert
           : MathUtils.lerp(frame.depth - animation.withdrawal, CLEAR_TRAVEL, MathUtils.smoothstep(t, 0, 1) ** 1.55);
         setTransform(mesh, cardAtSlot(frame, travel));
         if (t === 1) transition({ type: "extracted" });
+        else onMotion();
         break;
       }
       case "returning": {
         const rest = rests.get(active.cartridgeId);
-        if (!rest) break;
+        if (!rest) {
+          transition({ type: "returned" });
+          break;
+        }
         const t = Math.min(1, animation.elapsed / 0.5);
         const eased = MathUtils.smoothstep(t, 0, 1);
         mesh.position.lerpVectors(animation.from, rest, eased);
@@ -309,6 +321,7 @@ export function CartridgeShelf({ cartridges, artwork, controlsRef, initialInsert
         mesh.position.z -= arc * Math.min(2.7, distance * 0.22);
         mesh.quaternion.slerpQuaternions(animation.rotation, REST, eased);
         if (t === 1) transition({ type: "returned" });
+        else onMotion();
         break;
       }
     }
