@@ -107,6 +107,11 @@ const relay = httpAction(async (ctx, request) => {
         return respond(await ctx.runMutation(api.publicRooms.setPreference, body as FunctionArgs<typeof api.publicRooms.setPreference>));
       case "/public-relay/report":
         return respond(await ctx.runMutation(api.publicRooms.report, body as FunctionArgs<typeof api.publicRooms.report>));
+      case "/public-relay/erase":
+        if (!("credential" in body) || typeof body.credential !== "string" || Object.keys(body).length !== 1) {
+          return respond({ error: "bad_request" }, 400);
+        }
+        return respond(await ctx.runMutation(internal.publicGuestData.erase, { credential: body.credential }));
       default:
         return respond({ error: "not_found" }, 404);
     }

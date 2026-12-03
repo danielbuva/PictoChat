@@ -52,16 +52,21 @@ export const evidence = internalQuery({
   returns: v.array(v.object({
     reportedAt: v.number(),
     reason,
-    nickname: v.string(),
-    color: v.number(),
+    nickname: v.optional(v.string()),
+    color: v.optional(v.number()),
     drawing: v.optional(drawing),
   })),
   handler: async (ctx, { caseId }) => {
+    const record = await ctx.db.get("moderationCases", caseId);
+    if (!record) return [];
+    const guest = await ctx.db.get("guests", record.targetGuestId);
+    const redact = !guest || guest.deleted;
     const reports = await ctx.db.query("reports")
       .withIndex("by_caseId", (q) => q.eq("caseId", caseId))
       .take(REPORTS_PER_CASE);
-    return reports.map(({ _creationTime, reason, nickname, color, drawing }) =>
-      ({ reportedAt: _creationTime, reason, nickname, color, drawing }));
+    return reports.map(({ _creationTime, reason, nickname, color, drawing }) => ({
+      reportedAt: _creationTime, reason, ...(!redact && { nickname, color, drawing }),
+    }));
   },
 });
 
@@ -79,11 +84,12 @@ export const review = internalMutation({
     let suspendedUntil: number | undefined;
     if (decision === "suspend") {
       const target = await ctx.db.get("guests", record.targetGuestId);
-      if (!target) fail("invalid_target");
-      suspendedUntil = Math.max(target.suspendedUntil ?? 0, now + DAY);
-      await ctx.db.patch("guests", target._id, { suspendedUntil });
-      const member = await findMember(ctx, target._id);
-      if (member) await ctx.db.delete("members", member._id);
+      suspendedUntil = Math.max(target?.suspendedUntil ?? 0, now + DAY);
+      if (target && !target.deleted) {
+        await ctx.db.patch("guests", target._id, { suspendedUntil });
+        const member = await findMember(ctx, target._id);
+        if (member) await ctx.db.delete("members", member._id);
+      }
     }
     await ctx.db.patch("moderationCases", caseId, {
       held: false,

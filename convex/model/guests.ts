@@ -17,13 +17,13 @@ export function lookupGuest(ctx: QueryCtx, credentialHash: string) {
 
 export async function requireGuest(ctx: QueryCtx, credential: string) {
   const guest = await lookupGuest(ctx, await hashCredential(credential));
-  if (!guest) fail("invalid_credential");
+  if (!guest || guest.deleted) fail("invalid_credential");
   return guest;
 }
 
-export function requireEligibleGuest(guest: { expiresAt: number; suspendedUntil?: number }, now: number) {
-  if (guest.expiresAt <= now) fail("invalid_credential");
+export function requireEligibleGuest(guest: { expiresAt: number; suspendedUntil?: number; deleted?: boolean }, now: number) {
   if (guest.suspendedUntil !== undefined && guest.suspendedUntil > now) fail("suspended");
+  if (guest.deleted || guest.expiresAt <= now) fail("invalid_credential");
 }
 
 export function findMember(ctx: QueryCtx, guestId: Id<"guests">) {

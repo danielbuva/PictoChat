@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PublicGuestDataEntry } from "./PublicGuestDataEntry";
 import type { Discovery } from "./usePublicRoom";
 
 async function discover(signal?: AbortSignal): Promise<Discovery | undefined> {
@@ -53,6 +54,7 @@ export function PublicRoomsEntry() {
   }
 
   return <>
+    <PublicGuestDataEntry hidden={available} />
     {available && <button type="button" aria-haspopup="dialog" disabled={opening} onClick={() => void open()}>Public rooms</button>}
     {error && <span role="status">{error}</span>}
     {panel && <panel.View discovery={panel.discovery} close={() => setPanel(undefined)} />}

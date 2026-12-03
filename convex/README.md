@@ -82,6 +82,7 @@ headers belong in Convex.
 | `/public-relay/preferences` | `credential`. Returns the holder’s saved mute and block preferences. |
 | `/public-relay/preference` | `credential, targetGuestId, muted, blocked`. Sets explicit mute and block preferences for this holder. |
 | `/public-relay/report` | `credential, lease, targetGuestId, reason, drawingId?`. Queues a validated report. |
+| `/public-relay/erase` | `credential`. Erases this guest and returns their revoked guest ID to the relay so it can update connected peers. No room or lease is required. |
 
 Public discovery is `publicRooms:discover`. The browser can submit
 `publicRooms:report` with its own credential and lease, the target guest, a
@@ -135,6 +136,40 @@ provider access-log retention, backup and restore. Effective ban controls
 beyond a guest credential and hosted load, limits and abuse verification
 remain release gates.
 
+## Public guest deletion
+
+The browser sends its held guest credential as a bearer to the same-origin
+`POST /api/public-rooms/delete`. Keep the dedicated Convex site URL, relay
+secret and cohort key configured so erasure remains available while public
+admission or discovery is closed. The relay rate limits the route and waits
+for the current room operations before asking Convex to erase the guest.
+
+Erasure revokes the room lease, deletes the public profile, recent live
+drawings and owned mute and block settings, and removes the guest ID from
+other live drawings' audience lists in the same transaction. The relay sends
+removals to connected peers before acknowledging success. A retry confirms
+when there is no longer a public guest for the credential. Pending drawing
+and safety requests cannot write after the credential is revoked.
+
+Bounded background batches remove other guests' preferences that referenced
+the erased ID and remove the erased reporter's guest ID from reports they
+filed. Reports about the erased guest immediately stop showing their nickname,
+colour or drawing in operator tools. These fields and drawing references are
+then purged from the stored reports. The pseudonymous subject ID, reporter
+cohorts, reasons, timestamps and case decisions retain their original expiry,
+30 days from case opening. A deleted guest under an active suspension keeps
+only a credential digest and revocation details until the existing suspension
+deadline. Network-based abuse counters do not identify an individual guest and
+continue to expire or refill on their own schedule.
+
+An app-wide delete flow can call `deletePublicGuest()` in
+`client/src/publicRooms/guestData.ts` before clearing local storage. It clears
+only the matching public credential after a confirmed server response and
+reports whether the local clear succeeded. On a failed request, offer retry
+or an explicitly separate device-only reset. This leaves the need to confirm
+provider access-log retention, backup expiry and post-restore treatment of
+prior deletions with the production operator.
+
 ## Local verification
 
 The public browser CI job runs the production build and its download budgets
@@ -164,3 +199,9 @@ In another terminal, run `npm run build -w server` followed by
 port 9008 by default. Set `PUBLIC_RELAY_SMOKE_PORT` if that port is occupied.
 It uses generated credentials and fake ink, and clears the temporary
 local Convex settings after verifying delivery and moderation.
+
+With a disposable public-enabled browser fixture running, run
+`PUBLIC_BROWSER_E2E=1 PUBLIC_ERASURE_E2E=1 VITE_PUBLIC_ROOMS=true E2E_PORT=9010 npx playwright test tests/e2e/public-guest-data.spec.ts --workers=1`.
+Use the fixture's port. The test verifies that peers lose the drawing and
+presence after an actual erasure and that an unreachable server keeps the
+credential until an explicit device-only reset.

@@ -198,4 +198,86 @@ describe("public moderation", () => {
     expect(await t.query(internal.moderation.evidence, { caseId: record.caseId })).toEqual([]);
     expect(await caseQueue(t, "suspended")).toEqual([]);
   });
+
+  it("erases only the authenticated guest and their durable room data even with discovery disabled", async () => {
+    const t = await start();
+    const own = await guest(t, 1);
+    const other = await guest(t, 2);
+    const ownDrawing = await t.mutation(internal.relay.recordDrawing, { ...own.member, eventId: uuid(11), drawing });
+    const otherDrawing = await t.mutation(internal.relay.recordDrawing, { ...other.member, eventId: uuid(22), drawing });
+    await t.mutation(api.publicRooms.setPreference, {
+      credential: own.member.credential, targetGuestId: other.guestId, muted: true, blocked: false,
+    });
+    await t.mutation(api.publicRooms.setPreference, {
+      credential: other.member.credential, targetGuestId: own.guestId, muted: false, blocked: true,
+    });
+    vi.stubEnv("PICTOCHAT_RELAY_SECRET", hex(88));
+    const headers = { Authorization: `Bearer ${hex(88)}`, "Content-Type": "application/json" };
+    const erase = (input: object, authorization = headers.Authorization) => t.fetch("/public-relay/erase", {
+      method: "POST", headers: { ...headers, Authorization: authorization }, body: JSON.stringify(input),
+    });
+    await expect(erase({ credential: own.member.credential }, `Bearer ${hex(89)}`)).resolves.toMatchObject({ status: 401 });
+    await expect(erase({ credential: other.member.credential, guestId: own.guestId })).resolves.toMatchObject({ status: 400 });
+    expect(await t.run((ctx) => ctx.db.get("guests", other.guestId))).not.toBeNull();
+    await t.mutation(internal.moderation.setEnabled, { enabled: false });
+    const response = await erase({ credential: own.member.credential });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ guestId: own.guestId });
+    expect(await (await erase({ credential: own.member.credential })).json()).toEqual({ guestId: null });
+
+    expect(await t.run((ctx) => ctx.db.get("drawings", ownDrawing.drawingId))).toBeNull();
+    expect(await t.run((ctx) => ctx.db.get("drawings", otherDrawing.drawingId))).toMatchObject({ audience: [other.guestId] });
+    expect(await t.query(api.publicRooms.preferences, { credential: other.member.credential })).toEqual([]);
+    await expect(t.query(api.publicRooms.preferences, { credential: own.member.credential })).rejects.toThrow("invalid_credential");
+    await t.finishAllScheduledFunctions(() => vi.runAllTimers());
+    expect(await t.run((ctx) => ctx.db.query("preferences").take(10))).toEqual([]);
+
+    await t.mutation(internal.moderation.setEnabled, { enabled: true });
+    await expect(t.mutation(internal.relay.recordDrawing, { ...own.member, eventId: uuid(12), drawing })).rejects.toThrow("invalid_credential");
+    expect(await t.query(internal.relay.replay, { ...other.member, now: Date.now() })).toHaveLength(1);
+  });
+
+  it("redacts erased guests' evidence while preserving independent reports and suspension deadlines", async () => {
+    const t = await start();
+    const erased = await guest(t, 1);
+    const target = await guest(t, 2);
+    const second = await guest(t, 3);
+    const third = await guest(t, 4);
+    const erasedDrawing = await t.mutation(internal.relay.recordDrawing, { ...erased.member, eventId: uuid(11), drawing });
+    const targetDrawing = await t.mutation(internal.relay.recordDrawing, { ...target.member, eventId: uuid(22), drawing });
+    await t.mutation(api.publicRooms.report, {
+      ...target.member, targetGuestId: erased.guestId, drawingId: erasedDrawing.drawingId, reason: "spam",
+    });
+    const input = { targetGuestId: target.guestId, drawingId: targetDrawing.drawingId, reason: "unsafe_content" } as const;
+    await t.mutation(api.publicRooms.report, { ...erased.member, ...input });
+    await t.mutation(api.publicRooms.report, { ...second.member, ...input });
+    const cases = await caseQueue(t);
+    const erasedCase = cases.find(({ targetGuestId }) => targetGuestId === erased.guestId)!;
+    const targetCase = cases.find(({ targetGuestId }) => targetGuestId === target.guestId)!;
+
+    await t.mutation(internal.publicGuestData.erase, { credential: erased.member.credential });
+    const redacted = await t.query(internal.moderation.evidence, { caseId: erasedCase.caseId });
+    expect(redacted).toEqual([{ reportedAt: expect.any(Number), reason: "spam" }]);
+    await t.finishAllScheduledFunctions(() => vi.runAllTimers());
+    const reporterRows = await t.run((ctx) => ctx.db.query("reports")
+      .withIndex("by_reporterId", (q) => q.eq("reporterId", erased.guestId)).take(10));
+    expect(reporterRows).toEqual([]);
+    const redactedRows = await t.run((ctx) => ctx.db.query("reports")
+      .withIndex("by_caseId", (q) => q.eq("caseId", erasedCase.caseId)).take(10));
+    expect(redactedRows[0]).not.toHaveProperty("drawing");
+    expect(redactedRows[0]).not.toHaveProperty("nickname");
+
+    await t.mutation(api.publicRooms.report, { ...third.member, ...input });
+    expect((await caseQueue(t)).find(({ caseId }) => caseId === targetCase.caseId)).toMatchObject({ held: true, reportCount: 3 });
+    await t.mutation(internal.moderation.review, { caseId: targetCase.caseId, decision: "suspend" });
+    const [decision] = await caseQueue(t, "suspended");
+    const deadline = decision.suspendedUntil;
+    await t.mutation(internal.publicGuestData.erase, { credential: target.member.credential });
+    expect(await t.run((ctx) => ctx.db.get("guests", target.guestId))).toMatchObject({ deleted: true, expiresAt: deadline });
+    await expect(t.mutation(internal.relay.enroll, { credential: target.member.credential, cohort: target.cohort })).rejects.toThrow("suspended");
+    vi.advanceTimersByTime(DAY + MINUTE);
+    await t.mutation(internal.retention.expire, {});
+    expect(await t.run((ctx) => ctx.db.get("guests", target.guestId))).toBeNull();
+    expect(await caseQueue(t, "suspended")).toMatchObject([{ caseId: targetCase.caseId, suspendedUntil: deadline }]);
+  });
 });

@@ -234,7 +234,7 @@ export const replay = internalQuery({
         ctx.db.get("guests", authorId),
         canSeeDrawing(ctx, viewer.guestId, authorId),
       ]);
-      return eligible && !hold?.held && author && (author.suspendedUntil ?? 0) <= args.now ? authorId : null;
+      return eligible && !hold?.held && author && !author.deleted && (author.suspendedUntil ?? 0) <= args.now ? authorId : null;
     })));
     return available.flatMap((entry) => eligibleAuthors.has(entry.authorId) ? [{
       drawingId: entry._id,

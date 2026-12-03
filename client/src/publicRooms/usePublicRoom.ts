@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { forgetPublicGuest, publicCredentialFormat, readPublicGuest, storePublicGuest, subscribePublicGuest } from "./guestData";
 
 export type RoomId = "public:lobby" | "public:sketch";
 export type Discovery = { rulesVersion: number; rooms: { id: RoomId; name: string }[] };
@@ -25,6 +26,7 @@ type WireFrame =
   | { t: "snapshot"; drawings: PublicDrawing[] }
   | ({ t: "drawing" } & PublicDrawing)
   | { t: "remove"; drawingIds: string[] }
+  | { t: "forget_guest_preference"; guestId: string }
   | { t: "ack"; id: string }
   | { t: "report_ack"; id: string }
   | { t: "preference_ack"; id: string; preference: Preference }
@@ -37,23 +39,7 @@ type View = {
   preferences: Preference[];
 };
 
-const guestKey = "pictochat:public-guest";
 const initial: View = { status: "idle", members: [], drawings: [], preferences: [] };
-const credentialFormat = /^[a-f0-9]{64}$/;
-
-function storedGuest() {
-  try {
-    const value = localStorage.getItem(guestKey);
-    if (value && credentialFormat.test(value)) return value;
-  } catch { /* Storage may be unavailable in a private tab. */ }
-}
-
-function rememberGuest(value?: string) {
-  try {
-    if (value) localStorage.setItem(guestKey, value);
-    else localStorage.removeItem(guestKey);
-  } catch { /* Drawing and moderation still work for this connection. */ }
-}
 
 const errors: Record<string, string> = {
   admission_timeout: "The room took too long to respond. Try joining again.",
@@ -71,6 +57,7 @@ const errors: Record<string, string> = {
   bad_drawing: "This drawing could not be sent. Clear a little ink and try again.",
   case_full: "This case already has the maximum number of reports.",
   preference_limit: "Your saved mute and block list is full.",
+  deleted_guest: "This public guest was disconnected after a deletion request.",
 };
 
 export function usePublicRoom() {
@@ -81,12 +68,15 @@ export function usePublicRoom() {
   const [lastDrawingAck, setLastDrawingAck] = useState("");
   const [lastReportAck, setLastReportAck] = useState("");
   const socket = useRef<WebSocket | null>(null);
+  const activeCredential = useRef<string | undefined>(undefined);
+  const storedCredential = useSyncExternalStore(subscribePublicGuest, readPublicGuest);
   const timer = useRef<number | undefined>(undefined);
   const operation = useRef<string | null>(null);
 
   const reset = useCallback(() => {
     window.clearTimeout(timer.current);
     operation.current = null;
+    activeCredential.current = undefined;
     setPending(undefined);
     setView(initial);
   }, []);
@@ -112,7 +102,7 @@ export function usePublicRoom() {
 
   function join(room: RoomId, nickname: string, rulesVersion: number) {
     if (socket.current) return;
-    const credential = storedGuest();
+    const credential = readPublicGuest();
     setStatus("");
     setProblem("");
     setView({ ...initial, status: "joining" });
@@ -137,9 +127,10 @@ export function usePublicRoom() {
       if (socket.current !== channel || typeof event.data !== "string") return;
       let frame: WireFrame;
       try { frame = JSON.parse(event.data); } catch { return; }
-      if (frame.t === "welcome" && !admitted && frame.room === room && credentialFormat.test(frame.credential)) {
+      if (frame.t === "welcome" && !admitted && frame.room === room && publicCredentialFormat.test(frame.credential)) {
         admitted = true;
-        rememberGuest(frame.credential);
+        activeCredential.current = frame.credential;
+        storePublicGuest(frame.credential);
         window.clearTimeout(timer.current);
         setView({ ...initial, status: "connected", guest: frame.member, preferences: frame.preferences });
         return;
@@ -151,7 +142,7 @@ export function usePublicRoom() {
           operation.current = null;
           setPending(undefined);
         }
-        if (frame.code === "invalid_credential" && credential === storedGuest()) rememberGuest();
+        if (frame.code === "invalid_credential" && credential) forgetPublicGuest(credential);
         if (!admitted || !frame.id && !matching) hadError = true;
         setStatus("");
         setProblem(errors[frame.code] ?? "Public chat could not complete that request. Try again.");
@@ -171,6 +162,9 @@ export function usePublicRoom() {
           break;
         case "remove":
           setView((old) => ({ ...old, drawings: old.drawings.filter(({ drawingId }) => !frame.drawingIds.includes(drawingId)) }));
+          break;
+        case "forget_guest_preference":
+          setView((old) => ({ ...old, preferences: old.preferences.filter(({ targetGuestId }) => targetGuestId !== frame.guestId) }));
           break;
         case "ack":
         case "preference_ack":
@@ -223,5 +217,8 @@ export function usePublicRoom() {
     }, 16_000);
   }
 
-  return { view, status, problem, pending, lastDrawingAck, lastReportAck, join, leave, request };
+  return { view, status, problem, pending, lastDrawingAck, lastReportAck, join, leave, request,
+    credential: activeCredential.current ?? storedCredential,
+    finishDeletion: () => { leave(); setStatus(""); setProblem(""); },
+  };
 }

@@ -42,7 +42,9 @@ export const preferences = query({
     const entries = await ctx.db.query("preferences")
       .withIndex("by_guestId_and_targetGuestId", (q) => q.eq("guestId", guest._id))
       .take(PREFERENCE_LIMIT);
-    return entries.map(({ targetGuestId, muted, blocked }) => ({ targetGuestId, muted, blocked }));
+    const targets = await Promise.all(entries.map(({ targetGuestId }) => ctx.db.get("guests", targetGuestId)));
+    return entries.flatMap(({ targetGuestId, muted, blocked }, index) =>
+      targets[index] && !targets[index]?.deleted ? [{ targetGuestId, muted, blocked }] : []);
   },
 });
 
@@ -54,6 +56,10 @@ export const setPreference = mutation({
     const now = Date.now();
     if (guest.expiresAt <= now) fail("invalid_credential");
     if (targetGuestId === guest._id) fail("invalid_target");
+    if (muted || blocked) {
+      const target = await ctx.db.get("guests", targetGuestId);
+      if (!target || target.deleted) fail("invalid_target");
+    }
 
     const previous = await findPreference(ctx, guest._id, targetGuestId);
     if (previous?.muted === muted && previous.blocked === blocked) return null;
@@ -65,7 +71,6 @@ export const setPreference = mutation({
     } else if (previous) {
       await ctx.db.patch("preferences", previous._id, { muted, blocked });
     } else {
-      if (!(await ctx.db.get("guests", targetGuestId))) fail("invalid_target");
       const existing = await ctx.db.query("preferences")
         .withIndex("by_guestId_and_targetGuestId", (q) => q.eq("guestId", guest._id))
         .take(PREFERENCE_LIMIT);

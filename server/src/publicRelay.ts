@@ -37,11 +37,13 @@ type Peer = {
   lastFrame: number;
   lastPong: number;
   lastHeartbeat: number;
-  known: Map<string, number>;
+  known: Map<string, { expiresAt: number; authorId: string }>;
+  preferences: Set<string>;
 };
 type Network = { connections: number; attempts: number; updatedAt: number };
 
 interface Backend {
+  erase: { args: { credential: string }; result: { guestId: string | null } };
   discover: { args: Record<string, never>; result: Discovery };
   preferences: { args: { credential: string }; result: Preference[] };
   preference: { args: { credential: string } & Preference; result: null };
@@ -87,6 +89,7 @@ function isReason(value: unknown): value is Reason {
 
 function validResponse(operation: keyof Backend, result: unknown): boolean {
   switch (operation) {
+    case "erase": return isObject(result) && (result.guestId === null || isId(result.guestId));
     case "discover": return isObject(result) && Number.isInteger(result.rulesVersion) &&
       Array.isArray(result.rooms) && result.rooms.length <= 2 && result.rooms.every((entry) =>
         isObject(entry) && isRoom(entry.id) && typeof entry.name === "string");
@@ -173,6 +176,8 @@ export class PublicRelay {
   private readonly members = new Map<string, Peer>();
   private readonly networks = new Map<string, Network>();
   private readonly admitting = new Set<string>();
+  private readonly recentErasures = new Map<string, number[]>();
+  private erasing = 0;
   private readonly queues: Record<Room, RoomQueue> = {
     "public:lobby": new RoomQueue(),
     "public:sketch": new RoomQueue(),
@@ -188,6 +193,7 @@ export class PublicRelay {
     private readonly secret: string,
     private readonly cohortKey: string,
     private readonly trustProxy: TrustProxy,
+    readonly enabled: boolean,
   ) {
     this.wss.on("connection", (ws, req) => this.connect(ws, req));
     this.timer = setInterval(() => this.maintain(), CHECK_INTERVAL).unref();
@@ -205,10 +211,53 @@ export class PublicRelay {
   }
 
   discover() {
+    if (!this.enabled) return;
     if (!this.discovery || this.discovery.until <= Date.now()) {
       this.discovery = { until: Date.now() + 5_000, result: this.call("discover", {}).catch(() => undefined) };
     }
     return this.discovery.result;
+  }
+
+  async eraseGuest(req: IncomingMessage) {
+    const token = req.headers.authorization;
+    const credential = token?.startsWith("Bearer ") ? token.slice(7) : "";
+    if (!HEX_SECRET.test(credential)) return { status: 401, outcome: "invalid_credential" } as const;
+
+    const cohort = this.cohort(req);
+    const now = Date.now();
+    const attempts = (this.recentErasures.get(cohort) ?? []).filter((time) => now - time < 60_000);
+    if (this.erasing >= MAX_ADMISSIONS || attempts.length >= 6 ||
+        (!this.recentErasures.has(cohort) && this.recentErasures.size >= MAX_NETWORKS)) {
+      return { status: 429, outcome: "rate_limited" } as const;
+    }
+    this.recentErasures.set(cohort, [...attempts, now]);
+    this.erasing++;
+    // A slow drawing reply or replay snapshot cannot fan out after erasure finishes.
+    try {
+      return await this.queues["public:lobby"].run(() => this.queues["public:sketch"].run(async () => {
+        const { guestId } = await this.call("erase", { credential });
+        const active = [...this.members.values()].find((peer) => peer.lease?.credential === credential);
+        const erased = guestId ?? active?.member?.guestId;
+        if (erased) this.removeGuest(erased);
+        return { status: 200, outcome: guestId ? "deleted" : "absent" } as const;
+      }));
+    } catch {
+      return { status: 503, outcome: "unconfirmed" } as const;
+    } finally {
+      this.erasing--;
+    }
+  }
+
+  private removeGuest(guestId: string) {
+    const erased = this.members.get(guestId);
+    this.members.delete(guestId);
+    if (erased) this.disconnect(erased, "deleted_guest");
+    for (const peer of this.members.values()) {
+      const drawings = [...peer.known].flatMap(([id, entry]) => entry.authorId === guestId ? [id] : []);
+      this.remove(peer, drawings);
+      if (peer.preferences.delete(guestId)) send(peer, { t: "forget_guest_preference", guestId });
+    }
+    if (erased?.room) this.presence(erased.room);
   }
 
   private async call<T extends keyof Backend>(operation: T, input: Backend[T]["args"]): Promise<Backend[T]["result"]> {
@@ -265,7 +314,10 @@ export class PublicRelay {
     network.attempts -= 1;
     network.connections++;
     this.networks.set(cohort, network);
-    const peer: Peer = { ws, cohort, busy: false, frames: 10, lastFrame: now, lastPong: now, lastHeartbeat: now, known: new Map() };
+    const peer: Peer = {
+      ws, cohort, busy: false, frames: 10, lastFrame: now, lastPong: now, lastHeartbeat: now,
+      known: new Map(), preferences: new Set(),
+    };
     this.peers.add(peer);
     const deadline = setTimeout(() => {
       if (!peer.member) this.disconnect(peer, "admission_timeout");
@@ -328,7 +380,7 @@ export class PublicRelay {
     const safety = msg ? null : parseSafetyFrame(input);
     if (safety) {
       peer.busy = true;
-      void this.safety(peer, safety).catch((error) => {
+      void this.queues[peer.room!].run(() => this.safety(peer, safety)).catch((error) => {
         send(peer, { t: "error", code: toError(error), id: safety.id });
       }).finally(() => { peer.busy = false; });
       return;
@@ -376,6 +428,7 @@ export class PublicRelay {
         ]);
         if (peer.ws.readyState !== peer.ws.OPEN) return;
         peer.member = member;
+        peer.preferences = new Set(preferences.map(({ targetGuestId }) => targetGuestId));
         this.members.set(member.guestId, peer);
         send(peer, { t: "welcome", member, room, ...lease, preferences });
         this.snapshot(peer, entries);
@@ -393,7 +446,7 @@ export class PublicRelay {
   }
 
   private async safety(peer: Peer, frame: SafetyFrame) {
-    if (!peer.lease) return;
+    if (!peer.lease || peer.ws.readyState !== peer.ws.OPEN) return;
     const { id, targetGuestId } = frame;
     if (frame.t === "report") {
       await this.call("report", { ...peer.lease, targetGuestId, reason: frame.reason, drawingId: frame.drawingId });
@@ -401,12 +454,14 @@ export class PublicRelay {
     } else {
       const preference = { targetGuestId, muted: frame.muted, blocked: frame.blocked };
       await this.call("preference", { credential: peer.lease.credential, ...preference });
+      if (preference.muted || preference.blocked) peer.preferences.add(targetGuestId);
+      else peer.preferences.delete(targetGuestId);
       send(peer, { t: "preference_ack", id, preference });
     }
   }
 
   private snapshot(peer: Peer, entries: Entry[]) {
-    peer.known = new Map(entries.map(({ drawingId, expiresAt }) => [drawingId, expiresAt]));
+    peer.known = new Map(entries.map(({ drawingId, expiresAt, author }) => [drawingId, { expiresAt, authorId: author.guestId }]));
     send(peer, { t: "snapshot", drawings: entries });
   }
 
@@ -425,7 +480,7 @@ export class PublicRelay {
         if (recipient.room !== room) continue;
         if (evictedId) this.remove(recipient, [evictedId]);
         if (audience.includes(recipient.member!.guestId)) {
-          recipient.known.set(drawingId, expiresAt);
+          recipient.known.set(drawingId, { expiresAt, authorId: author.guestId });
           send(recipient, { t: "drawing", drawingId, author, drawing, expiresAt });
         }
       }
@@ -441,6 +496,9 @@ export class PublicRelay {
 
   private maintain() {
     const now = Date.now();
+    for (const [key, attempts] of this.recentErasures) {
+      if (now - attempts[attempts.length - 1] >= 60_000) this.recentErasures.delete(key);
+    }
     for (const [key, network] of this.networks) {
       if (!network.connections && now - network.updatedAt > 60_000) this.networks.delete(key);
     }
@@ -451,7 +509,7 @@ export class PublicRelay {
       }
       if (peer.ws.readyState !== peer.ws.OPEN) continue;
       peer.ws.ping();
-      this.remove(peer, [...peer.known].filter(([, expiresAt]) => expiresAt <= now).map(([id]) => id));
+      this.remove(peer, [...peer.known].filter(([, { expiresAt }]) => expiresAt <= now).map(([id]) => id));
       if (peer.member && peer.lease && now - peer.lastHeartbeat > 40_000) {
         peer.lastHeartbeat = now;
         void this.call("heartbeat", peer.lease).catch((error) => this.disconnect(peer, toError(error)));
@@ -490,7 +548,8 @@ export class PublicRelay {
 }
 
 export function configurePublicRelay(env: NodeJS.ProcessEnv, trustProxy: TrustProxy) {
-  if (env.PICTOCHAT_PUBLIC_RELAY !== "true") return null;
+  const enabled = env.PICTOCHAT_PUBLIC_RELAY === "true";
+  if (!enabled && !env.PICTOCHAT_RELAY_SECRET) return null;
   const secret = env.PICTOCHAT_RELAY_SECRET;
   const cohortKey = env.PICTOCHAT_COHORT_KEY;
   try {
@@ -499,7 +558,7 @@ export function configurePublicRelay(env: NodeJS.ProcessEnv, trustProxy: TrustPr
     if ((site.protocol === "https:" || local) && site.pathname === "/" && !site.username && !site.password &&
         !site.search && !site.hash && secret && cohortKey && secret !== cohortKey &&
         HEX_SECRET.test(secret) && HEX_SECRET.test(cohortKey)) {
-      return new PublicRelay(site, secret, cohortKey, trustProxy);
+      return new PublicRelay(site, secret, cohortKey, trustProxy, enabled);
     }
   } catch {
     // Keep the independent private relay available when public configuration is incomplete.

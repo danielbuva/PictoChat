@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { sanitizeNickname } from "@pictochat/shared";
 import { Drawing, DrawingPad } from "./DrawingPad";
+import { GuestDataControls } from "./GuestDataControls";
 import { reasons, usePublicRoom, type Discovery, type Preference, type PublicGuest, type Reason, type RoomId } from "./usePublicRoom";
 import "./public-room.css";
 
@@ -109,6 +110,8 @@ export default function PublicRoomPanel({ discovery, close }: { discovery: Disco
 
     {(session.problem || joinError) && <p className="public-feedback" role="alert">{session.problem || joinError}</p>}
     {session.status && <p className="public-feedback" role="status">{session.status}</p>}
+    <GuestDataControls credential={session.credential} disabled={busy || view.status === "joining"}
+      disconnected={() => { session.finishDeletion(); setNickname(""); setAccepted(false); setJoinError(""); }} />
     {connected && <>
       {report && <form className="public-report" aria-labelledby="public-report-heading" onSubmit={(event) => {
         event.preventDefault();

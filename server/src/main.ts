@@ -106,6 +106,25 @@ const http = createServer(async (req, res) => {
       }).end(JSON.stringify(discovery ?? { rooms: [] }));
       return;
     }
+    if (url.pathname === "/api/public-rooms/delete") {
+      res.setHeader("cache-control", "no-store");
+      res.setHeader("content-type", "application/json");
+      if (req.method !== "POST") {
+        res.writeHead(405, { allow: "POST" }).end();
+        return;
+      }
+      if (req.headers["transfer-encoding"] || (req.headers["content-length"] && req.headers["content-length"] !== "0")) {
+        res.writeHead(400).end(JSON.stringify({ outcome: "unconfirmed" }));
+        return;
+      }
+      if (!websocketOriginAllowed(req.headers.origin, req, ALLOWED_ORIGINS, TRUST_PROXY)) {
+        res.writeHead(403).end(JSON.stringify({ outcome: "unconfirmed" }));
+        return;
+      }
+      const result = await publicRelay?.eraseGuest(req);
+      res.writeHead(result?.status ?? 503).end(JSON.stringify({ outcome: result?.outcome ?? "unconfirmed" }));
+      return;
+    }
     if (url.pathname === FEEDBACK_PREPARE || url.pathname === FEEDBACK_SUBMIT) {
       void handleFeedback(req, res, url.pathname).catch(() => {
         if (!res.headersSent) res.writeHead(503);
@@ -171,7 +190,7 @@ const wss = new WebSocketServer({
 });
 http.on("upgrade", (req, socket, head) => {
   const path = req.url?.split("?", 1)[0];
-  const target = path === "/ws" ? wss : path === PUBLIC_WS_PATH ? publicRelay?.wss : undefined;
+  const target = path === "/ws" ? wss : path === PUBLIC_WS_PATH && publicRelay?.enabled ? publicRelay.wss : undefined;
   const origin = req.headers.origin;
   const denied = (path === PUBLIC_WS_PATH && origin === undefined) ||
     !websocketOriginAllowed(origin, req, ALLOWED_ORIGINS, TRUST_PROXY);

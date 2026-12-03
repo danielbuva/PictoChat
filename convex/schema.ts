@@ -17,6 +17,7 @@ export default defineSchema({
     credentialHash: v.string(),
     expiresAt: v.number(),
     suspendedUntil: v.optional(v.number()),
+    deleted: v.optional(v.boolean()),
   })
     .index("by_credentialHash", ["credentialHash"])
     .index("by_expiresAt", ["expiresAt"]),
@@ -37,7 +38,8 @@ export default defineSchema({
     targetGuestId: v.id("guests"),
     muted: v.boolean(),
     blocked: v.boolean(),
-  }).index("by_guestId_and_targetGuestId", ["guestId", "targetGuestId"]),
+  }).index("by_guestId_and_targetGuestId", ["guestId", "targetGuestId"])
+    .index("by_targetGuestId", ["targetGuestId"]),
   drawingRings: defineTable({
     room,
     drawingIds: v.array(v.id("drawings")),
@@ -66,18 +68,20 @@ export default defineSchema({
     suspendedUntil: v.optional(v.number()),
   })
     .index("by_room_and_targetGuestId_and_status", ["room", "targetGuestId", "status"])
+    .index("by_targetGuestId", ["targetGuestId"])
     .index("by_status_and_updatedAt", ["status", "updatedAt"])
     .index("by_expiresAt", ["expiresAt"]),
   reports: defineTable({
     caseId: v.id("moderationCases"),
-    reporterId: v.id("guests"),
+    reporterId: v.optional(v.id("guests")),
     cohort: v.string(),
     reason,
-    nickname: v.string(),
-    color: v.number(),
+    nickname: v.optional(v.string()),
+    color: v.optional(v.number()),
     drawing: v.optional(drawing),
     drawingId: v.optional(v.id("drawings")),
   })
     .index("by_caseId", ["caseId"])
+    .index("by_reporterId", ["reporterId"])
     .index("by_caseId_and_reporterId", ["caseId", "reporterId"]),
 });
