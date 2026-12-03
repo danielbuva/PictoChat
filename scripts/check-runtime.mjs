@@ -1,0 +1,146 @@
+// Compare two VITE_SCENE_HOOK=1 production builds on the same runner.
+import { execFileSync, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { once } from "node:events";
+import { readFile, writeFile } from "node:fs/promises";
+import { createServer } from "node:net";
+import os from "node:os";
+import { resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import { parseArgs } from "node:util";
+import { chromium } from "@playwright/test";
+import { compareRuntime, readRuntimePolicy } from "./runtime-budget.mjs";
+import { measureRuntime, runtimeEnvironment } from "./runtime-profile.mjs";
+
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    samples: { type: "string", default: "6" },
+    confirm: { type: "string", default: "4" },
+    "duration-ms": { type: "string", default: "3000" },
+    cpu: { type: "string", default: "1" },
+    port: { type: "string", default: "9075" },
+    out: { type: "string" },
+  },
+});
+const samples = Number(values.samples);
+const confirm = Number(values.confirm);
+const durationMs = Number(values["duration-ms"]);
+const cpu = Number(values.cpu);
+const port = Number(values.port);
+if (positionals.length !== 2 || !Number.isSafeInteger(samples) || samples < 1 ||
+    !Number.isSafeInteger(confirm) || confirm < 0 || !Number.isSafeInteger(durationMs) || durationMs < 1000 ||
+    !Number.isFinite(cpu) || cpu < 1 || !Number.isSafeInteger(port) || port < 1024 || port >= 65535) {
+  throw new Error("Usage: node scripts/check-runtime.mjs <reference worktree> <candidate worktree> [--samples 6] [--confirm 4] [--duration-ms 3000] [--cpu 1] [--port 9075] [--out report.json]");
+}
+
+const policy = readRuntimePolicy(JSON.parse(await readFile(new URL("../docs/benchmarks/runtime-baseline.json", import.meta.url), "utf8")));
+const referenceRevision = execFileSync("git", ["-C", resolve(positionals[0]), "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+if (referenceRevision !== policy.revision) throw new Error(`Expected runtime reference ${policy.revision}, received ${referenceRevision}`);
+const candidateRevision = execFileSync("git", ["-C", resolve(positionals[1]), "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+const [referenceIndexSha256, candidateIndexSha256] = await Promise.all(positionals.map(async (root) => {
+  return createHash("sha256").update(await readFile(resolve(root, "client/dist/index.html"))).digest("hex");
+}));
+const running = [];
+async function start(root, port) {
+  const cwd = resolve(root);
+  const url = `http://localhost:${port}`;
+  const probe = createServer().listen(port);
+  await once(probe, "listening");
+  await new Promise((resolve, reject) => probe.close((error) => error ? reject(error) : resolve()));
+  const child = spawn(process.execPath, ["server/dist/main.js"], {
+    cwd,
+    env: { ...process.env, PORT: String(port), STATIC_DIR: resolve(cwd, "client/dist"), ALLOWED_ORIGINS: url },
+    stdio: ["ignore", "inherit", "inherit"],
+  });
+  const closed = once(child, "close");
+  running.push({ child, closed });
+  for (let i = 0; i < 120; i++) {
+    if (child.exitCode !== null || child.signalCode !== null) throw new Error(`Server stopped for ${cwd}`);
+    const ready = await fetch(`${url}/health`, { signal: AbortSignal.timeout(1000) }).then((res) => res.ok, () => false);
+    if (ready && child.exitCode === null) return url;
+    await sleep(250);
+  }
+  throw new Error(`Production server did not become healthy for ${cwd}`);
+}
+
+let browser;
+try {
+  const reference = await start(positionals[0], port);
+  const candidate = await start(positionals[1], port + 1);
+  browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  const settings = { ...runtimeEnvironment, cpu, durationMs };
+  const pairs = [];
+  const runner = {
+    cpu: os.cpus()[0]?.model, logicalCores: os.cpus().length, platform: os.platform(), release: os.release(),
+    architecture: os.arch(), memoryBytes: os.totalmem(), node: process.version,
+  };
+  const deadline = performance.now() + 35 * 60_000;
+  let renderer;
+  async function saveReport(results, outcome) {
+    if (!values.out) return;
+    const report = {
+      kind: "Headless desktop simulation", outcome, referenceRevision, candidateRevision, referenceIndexSha256, candidateIndexSha256,
+      renderer, browser: browser.version(), runner, settings, pairs, results,
+    };
+    await writeFile(values.out, JSON.stringify(report, null, 2) + "\n");
+  }
+  async function measurePairs(count) {
+    for (let i = 0; i < count; i++) {
+      const pair = {};
+      const variants = pairs.length % 2 === 0 ? [["reference", reference], ["candidate", candidate]]
+        : [["candidate", candidate], ["reference", reference]];
+      for (const [name, url] of variants) {
+        console.log(`Runtime pair ${pairs.length + 1}: ${name}`);
+        const availableMs = Math.min(120_000, deadline - performance.now());
+        if (availableMs <= 0) throw new Error("Runtime comparison exceeded 35 minutes before all pairs completed");
+        const measured = await Promise.race([
+          measureRuntime(browser, url, settings),
+          sleep(availableMs, undefined, { ref: false }).then(() => {
+            throw new Error(`Runtime pair ${pairs.length + 1} ${name} did not complete within its measurement deadline`);
+          }),
+        ]);
+        renderer ??= measured.renderer;
+        if (renderer !== measured.renderer || !/swiftshader/i.test(renderer)) throw new Error("Runtime samples used different or unexpected renderers");
+        pair[name] = measured;
+      }
+      pairs.push(pair);
+      await saveReport(compareRuntime(pairs, policy), "in progress");
+      console.log(`Measured runtime pair ${pairs.length}`);
+    }
+  }
+
+  let results;
+  try {
+    await measurePairs(samples);
+    results = compareRuntime(pairs, policy);
+    if (confirm && results.some(({ exceeded }) => exceeded)) {
+      console.log(`Measuring ${confirm} additional pairs to confirm the initial regression estimates`);
+      await measurePairs(confirm);
+      results = compareRuntime(pairs, policy);
+    }
+  } catch (error) {
+    await saveReport(results ?? [], "incomplete");
+    throw error;
+  }
+  const failed = results.some(({ exceeded }) => exceeded);
+  await saveReport(results, failed ? "budget exceeded" : "passed");
+  console.log("Headless desktop simulation");
+  console.table(results.map(({ name, referenceMedian, candidateMedian, regressionPercent, limitPercent, result }) => ({
+    metric: name, reference: referenceMedian.toFixed(2), candidate: candidateMedian.toFixed(2),
+    regression: `${regressionPercent.toFixed(2)}%`, limit: `${limitPercent}%`, result,
+  })));
+  if (failed) {
+    process.exitCode = 1;
+    if (results.some(({ result }) => result === "regression")) {
+      console.error("Consistent runtime regression. Resolve it or record a measured exception in docs/benchmarks/runtime-baseline.json.");
+    }
+    if (results.some(({ result }) => result === "inconclusive")) {
+      console.error("The runtime budget could not be verified for metrics with a mixed result above the limit.");
+    }
+  }
+} finally {
+  await browser?.close();
+  for (const { child } of running) child.kill();
+  await Promise.all(running.map(({ closed }) => closed));
+}

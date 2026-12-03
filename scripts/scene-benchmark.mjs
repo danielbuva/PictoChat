@@ -119,13 +119,13 @@ export function observePerceivedPaints() {
             marks.firstLive = now;
             marks.firstQuality = quality;
           }
-          if (quality === "final") marks.firstFinal ??= now;
+          if (quality !== "preview") marks.firstFinal ??= now;
           if (marks.switchStart && lid !== marks.oldLid) {
             if (!marks.switchVisual) {
               marks.switchVisual = now;
               marks.switchQuality = quality;
             }
-            if (quality === "final") marks.switchFinal ??= now;
+            if (quality !== "preview") marks.switchFinal ??= now;
           }
         });
       };
@@ -217,8 +217,8 @@ export async function waitForSavedModels(page, models = switches) {
   }, models, { polling: 250, timeout: 20_000 });
 }
 
-export async function frameSample(page, draw) {
-  return page.evaluate((draw) => new Promise((resolve) => {
+export async function frameSample(page, draw, durationMs = 4000, minRenders = 0) {
+  return page.evaluate(({ draw, durationMs, minRenders }) => new Promise((resolve) => {
     const { gl, scene, model } = window.__scene;
     const { system } = window.__pictochat;
     const originalRender = gl.render;
@@ -259,7 +259,8 @@ export async function frameSample(page, draw) {
       const tick = (now) => {
         frames.push(now - last);
         last = now;
-        if (now - start < 4000) {
+        const elapsed = now - start;
+        if (elapsed < durationMs || (renders < minRenders && elapsed < 20_000)) {
           if (draw) {
             x += 2;
             if (x > 230) {
@@ -283,5 +284,5 @@ export async function frameSample(page, draw) {
       };
       requestAnimationFrame(tick);
     });
-  }), draw);
+  }), { draw, durationMs, minRenders });
 }

@@ -70,6 +70,55 @@ node scripts/bench/run.mjs
 
 The script builds production, serves a private copy of the client bundle from the built Node server on loopback port 8920, and shuts down the server at the end. It prints JSON followed by a Markdown table. Allow about two to three minutes. The script raises the server's per-IP connection limit because all 200 clients share loopback.
 
+## Runtime budgets
+
+The [Runtime performance workflow](../.github/workflows/runtime-performance.yml)
+builds the candidate and the pinned [reference](benchmarks/runtime-baseline.json)
+on the same Linux runner. It measures six pairs in alternating order with fresh
+browser contexts, using headless Chromium and SwiftShader at 800 × 600, DPR 1,
+30 ms simulated RTT and 25 Mbps simulated downlink. The browser profile blocks
+the service worker so the background installer and release caches do not affect
+the HTTP/IndexedDB measurements. This is a desktop software-renderer simulation.
+The [physical-device checklist](DEVICE_CHECKLIST.md) remains separate.
+
+- The cold profile measures first contentful paint, first console and time to
+  the completed default model. The first console records the poster's Element
+  Timing when available, or the first presented live frame. The returning
+  profile primes High geometry and measures the same timings, then switches
+  from DS Lite to original DS to time the visible response and final swap.
+- After switching and settling, the runner measures the main application's JavaScript
+  heap and backing storage through CDP after garbage collection. It counts WebGL
+  vertex and index allocations across the active scene and retained geometry.
+  Textures, framebuffers, driver memory, worker heaps and process RSS need other probes.
+- Frame timing is the 95th percentile of animation-frame gaps while idle,
+  drawing on the virtual touch screen and playing the repository's own
+  `stress-3d.nds` homebrew in the 3D scene. Drawing and gameplay must produce
+  real screen-texture uploads. Emulator throughput uses that same game and the
+  production melonDS worker in unthrottled mode after the normal paced sample.
+
+The gate fails when the median per-pair regression exceeds 5%. For emulator
+throughput a decrease is a regression. A failing first batch adds four more
+pairs and evaluates the combined set against the same limit. Results above
+the limit are reported as consistent regressions when supported by a
+one-sided paired sign test at 5% per metric. Mixed results above the limit
+fail as inconclusive. Missing metrics also fail the run. An intentional
+tradeoff requires a per-metric limit, written
+reason and measurement reference in the pinned policy. The workflow publishes
+the raw samples, environment and per-metric result as an artifact. Update the
+reference only with a paired report that establishes the new budget.
+
+To run locally after installing Playwright Chromium, from the candidate:
+
+```sh
+reference="$(mktemp -d)/reference"
+revision="$(node -p 'require("./docs/benchmarks/runtime-baseline.json").revision')"
+git worktree add --detach "$reference" "$revision"
+npm --prefix "$reference" ci
+VITE_SCENE_HOOK=1 npm --prefix "$reference" run build
+VITE_SCENE_HOOK=1 npm run build
+node scripts/check-runtime.mjs "$reference" "$PWD" --out /tmp/pictochat-runtime.json
+```
+
 ## Method
 
 - **Initial load.** Each viewport starts in a fresh browser context. Navigation and Resource Timing provide the transfer sizes through the load event, including Chromium's estimated response-header overhead. The benchmark also records encoded and decoded JavaScript body sizes for the flat view and through the first 3D frame. The first-frame probe reads back the Three.js canvas inside the animation frame where pixels first differ from the clear colour. This includes readback time.

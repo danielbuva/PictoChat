@@ -1,0 +1,206 @@
+import { fileURLToPath } from "node:url";
+import { frameSample, observePerceivedPaints, openConsole, waitForSavedModels } from "./scene-benchmark.mjs";
+
+const timeout = 90_000;
+export const runtimeEnvironment = { viewport: { width: 800, height: 600 }, deviceScaleFactor: 1, downloadMbps: 25, rttMs: 30 };
+const homebrew = fileURLToPath(new URL("../tests/fixtures/roms/dist/stress-3d.nds", import.meta.url));
+
+/** Count allocated vertex and index buffer bytes without synchronous GPU readbacks. */
+export function observeGeometryMemory() {
+  const prototype = WebGL2RenderingContext.prototype;
+  const original = {
+    bindBuffer: prototype.bindBuffer,
+    bindVertexArray: prototype.bindVertexArray,
+    bufferData: prototype.bufferData,
+    deleteBuffer: prototype.deleteBuffer,
+  };
+  const contexts = new WeakMap();
+  const buffers = new WeakMap();
+  function track(context) {
+    let state = contexts.get(context);
+    if (!state) {
+      state = { array: null, vao: null, defaultIndex: null, index: new WeakMap(), bytes: 0 };
+      contexts.set(context, state);
+    }
+    return state;
+  }
+  prototype.bindVertexArray = function (vao) {
+    track(this).vao = vao;
+    return original.bindVertexArray.call(this, vao);
+  };
+  prototype.bindBuffer = function (target, buffer) {
+    const state = track(this);
+    if (target === this.ARRAY_BUFFER) state.array = buffer;
+    if (target === this.ELEMENT_ARRAY_BUFFER) {
+      if (state.vao) state.index.set(state.vao, buffer);
+      else state.defaultIndex = buffer;
+    }
+    return original.bindBuffer.call(this, target, buffer);
+  };
+  prototype.bufferData = function (target, data, usage, offset, length) {
+    const result = original.bufferData.apply(this, arguments);
+    const state = track(this);
+    const index = state.vao ? state.index.get(state.vao) : state.defaultIndex;
+    const buffer = target === this.ARRAY_BUFFER ? state.array : target === this.ELEMENT_ARRAY_BUFFER ? index : null;
+    if (!buffer || data == null) return result;
+    const elementBytes = data.BYTES_PER_ELEMENT ?? 1;
+    const bytes = typeof data === "number" ? data : length ? length * elementBytes : data.byteLength - (offset ?? 0) * elementBytes;
+    state.bytes += bytes - (buffers.get(buffer)?.bytes ?? 0);
+    buffers.set(buffer, { state, bytes });
+    return result;
+  };
+  prototype.deleteBuffer = function (buffer) {
+    const owner = buffers.get(buffer);
+    if (owner) owner.state.bytes -= owner.bytes;
+    buffers.delete(buffer);
+    return original.deleteBuffer.call(this, buffer);
+  };
+  window.__runtimeGeometryBytes = (context) => contexts.get(context)?.bytes ?? 0;
+}
+
+async function readMemory(page, cdp) {
+  await cdp.send("HeapProfiler.collectGarbage");
+  const heap = await cdp.send("Runtime.getHeapUsage");
+  if (!Number.isFinite(heap.usedSize) || !Number.isFinite(heap.backingStorageSize)) throw new Error("CDP heap data is unavailable");
+  const geometryBytes = await page.evaluate(() => window.__runtimeGeometryBytes(window.__scene.gl.getContext()));
+  if (!Number.isFinite(geometryBytes) || geometryBytes <= 0) throw new Error("No tracked GPU geometry allocations");
+  return { jsHeapBytes: heap.usedSize, backingStorageBytes: heap.backingStorageSize, geometryBytes };
+}
+
+async function startupMetrics(page) {
+  return page.evaluate(() => {
+    const marks = window.__perceived;
+    const fcp = performance.getEntriesByName("first-contentful-paint")[0];
+    if (!fcp) throw new Error("No first-contentful-paint event");
+    return {
+      fcpMs: fcp.startTime,
+      firstConsoleMs: marks.poster && marks.poster < marks.firstLive ? marks.poster : marks.firstLive,
+      finalModelMs: marks.firstFinal,
+    };
+  });
+}
+
+async function openProfile(page, base, cpu) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: cpu });
+  await cdp.send("Network.enable");
+  await cdp.send("Network.emulateNetworkConditions", {
+    offline: false, latency: runtimeEnvironment.rttMs,
+    downloadThroughput: runtimeEnvironment.downloadMbps * 125_000, uploadThroughput: 5_000_000,
+  });
+  await openConsole(page, base);
+  return cdp;
+}
+
+async function openChat(page) {
+  await page.evaluate(() => window.__pictochat.system.powerOn("pictochat"));
+  await page.waitForFunction(() => window.__pictochat.getNet().status === "online", null, { timeout });
+  await page.evaluate(() => {
+    const { system } = window.__pictochat;
+    system.button("A", true);
+    system.button("A", false);
+  });
+  await page.waitForFunction(() => window.__pictochat.getNet().room === 0 && window.__pictochat.system.wantsText, null, { timeout });
+}
+
+async function bootHomebrew(page) {
+  await page.evaluate(() => window.__pictochat.system.launch("menu"));
+  await page.getByTestId("games-chip").click();
+  await page.getByTestId("games-file").setInputFiles(homebrew);
+  await page.getByTestId("games-insert").click();
+  await page.waitForFunction(() => Boolean(window.__pictochat.system.cartridge), null, { timeout });
+  await page.getByTestId("games-chip").click();
+  await page.evaluate(() => window.__pictochat.system.launch("game"));
+  await page.waitForFunction(() => window.__pictochat.app?.state?.phase === "running" && window.__pictochat.app.core.stats().frames >= 30, null, { timeout });
+}
+
+async function coreThroughput(page, durationMs) {
+  return page.evaluate(async (durationMs) => {
+    const { core } = window.__pictochat.app;
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    try {
+      core.setSpeed(0);
+      await sleep(300);
+      await core.runnerStats(true);
+      await sleep(durationMs);
+      const { frames, wallMs } = await core.runnerStats(true);
+      const fps = frames * 1000 / wallMs;
+      if (!Number.isFinite(fps) || fps <= 0) throw new Error("No emulator frames measured");
+      return fps;
+    } finally {
+      core.setSpeed(1);
+    }
+  }, durationMs);
+}
+
+async function sceneMetrics(page, cdp, durationMs) {
+  const renderer = await page.evaluate(() => {
+    const gl = window.__scene.gl.getContext();
+    const debug = gl.getExtension("WEBGL_debug_renderer_info");
+    return debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : "";
+  });
+  if (!renderer) throw new Error("No WebGL renderer identifier");
+  const memory = await readMemory(page, cdp);
+  await openChat(page);
+  const idle = await frameSample(page, false, durationMs);
+  const drawing = await frameSample(page, true, durationMs, 20);
+  if (drawing.renders < 20 || drawing.uploads.bottom === 0) {
+    throw new Error(`Insufficient drawing workload: ${drawing.renders} renders, ${drawing.uploads.bottom} touch-screen uploads`);
+  }
+  await bootHomebrew(page);
+  const gameplay = await frameSample(page, false, durationMs, 20);
+  if (gameplay.renders < 20 || gameplay.uploads.top === 0 || gameplay.uploads.bottom === 0) {
+    throw new Error(`Insufficient gameplay workload: ${gameplay.renders} renders, ${JSON.stringify(gameplay.uploads)} screen uploads`);
+  }
+  return { renderer, memory, frames: { idleP95Ms: idle.p95Ms, drawingP95Ms: drawing.p95Ms, gameplayP95Ms: gameplay.p95Ms },
+    core: { unthrottledFps: await coreThroughput(page, durationMs) } };
+}
+
+/** One fresh default and one returning profile, followed by fixed-High scene workloads. */
+export async function measureRuntime(browser, base, { cpu, durationMs }) {
+  const context = await browser.newContext({
+    viewport: runtimeEnvironment.viewport, deviceScaleFactor: runtimeEnvironment.deviceScaleFactor, colorScheme: "light",
+    serviceWorkers: "block", reducedMotion: "reduce",
+  });
+  try {
+    await context.addInitScript(observePerceivedPaints);
+    await context.addInitScript(observeGeometryMemory);
+    const fresh = await context.newPage();
+    await openProfile(fresh, base, cpu);
+    const cold = await startupMetrics(fresh);
+    const freshQuality = await fresh.evaluate(() => window.__scene.quality);
+    await fresh.evaluate(() => {
+      const key = "pictochat:v1";
+      const { state = {}, version = 4 } = JSON.parse(localStorage.getItem(key) ?? "{}");
+      localStorage.setItem(key, JSON.stringify({ state: { ...state, view: "3d" }, version }));
+      localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "high", overrides: {} }));
+    });
+    if (freshQuality === "low") {
+      await openConsole(fresh, base);
+      await fresh.waitForFunction(() => window.__scene.quality === "final" && window.__scene.rendered, null, { timeout });
+    }
+    await waitForSavedModels(fresh, ["lite"]);
+    // Let the poster capture finish before priming the return, as in the perceived benchmark.
+    await fresh.waitForTimeout(750);
+    await fresh.close();
+
+    const returning = await context.newPage();
+    const cdp = await openProfile(returning, base, cpu);
+    const warm = await startupMetrics(returning);
+    if (await returning.evaluate(() => window.__scene.quality) !== "final") {
+      throw new Error("The returning profile did not load the final High model");
+    }
+    await returning.getByLabel("Console model").selectOption("phat");
+    await returning.waitForFunction(() => window.__perceived.switchFinal > 0, null, { timeout });
+    const modelSwitch = await returning.evaluate(() => {
+      const { switchStart, switchVisual, switchFinal } = window.__perceived;
+      return { firstVisualMs: switchVisual - switchStart, finalMs: switchFinal - switchStart };
+    });
+    // Test retained memory at the same phase, after queued buffer disposals and model work.
+    await returning.waitForTimeout(4500);
+    const { renderer, ...scene } = await sceneMetrics(returning, cdp, durationMs);
+    return { renderer, cold, warm, modelSwitch, ...scene };
+  } finally {
+    await context.close();
+  }
+}
