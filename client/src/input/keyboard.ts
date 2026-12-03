@@ -1,30 +1,11 @@
 import type { Button } from "../os/types";
 import type { System } from "../os/System";
-
-/** Default physical keyboard mapping (when the active app is not taking text). */
-export const KEYMAP: Record<string, Button> = {
-  ArrowUp: "UP",
-  ArrowDown: "DOWN",
-  ArrowLeft: "LEFT",
-  ArrowRight: "RIGHT",
-  KeyX: "A",
-  KeyZ: "B",
-  KeyS: "X",
-  KeyA: "Y",
-  KeyQ: "L",
-  KeyW: "R",
-  Enter: "START",
-  ShiftRight: "SELECT",
-  Backspace: "B",
-};
+import { GAMEPAD_BUTTON_COUNT, GAMEPAD_DEFAULTS, KEYBOARD_SLOTS, useControls } from "./bindings";
 
 /** In text mode the arrows still drive the D-pad. */
-const TEXT_MODE_BUTTONS: Record<string, Button> = {
-  ArrowUp: "UP",
-  ArrowDown: "DOWN",
-  ArrowLeft: "LEFT",
-  ArrowRight: "RIGHT",
-};
+const TEXT_MODE_BUTTONS = new Map<string, Button>([
+  ["ArrowUp", "UP"], ["ArrowDown", "DOWN"], ["ArrowLeft", "LEFT"], ["ArrowRight", "RIGHT"],
+]);
 
 export function attachKeyboard(system: System) {
   const held = new Map<string, { button: Button; source: symbol }>();
@@ -33,8 +14,11 @@ export function attachKeyboard(system: System) {
     t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
 
   const down = (e: KeyboardEvent) => {
-    if (isFormField(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
-    const button = system.wantsText ? TEXT_MODE_BUTTONS[e.code] : KEYMAP[e.code];
+    if (e.defaultPrevented || isFormField(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+    const wantsText = system.wantsText;
+    const keyboard = useControls.getState().keyboard;
+    const slot = wantsText ? undefined : KEYBOARD_SLOTS.find((slot) => keyboard[slot] === e.code);
+    const button = wantsText ? TEXT_MODE_BUTTONS.get(e.code) : slot === "B_ALTERNATE" ? "B" : slot;
     if (held.has(e.code) || button) {
       e.preventDefault();
       if (button && !e.repeat && !held.has(e.code)) {
@@ -44,7 +28,7 @@ export function attachKeyboard(system: System) {
       }
       return;
     }
-    if (system.wantsText) {
+    if (wantsText) {
       if (e.key === "Backspace") system.text("\b");
       else if (e.key === "Enter") system.text("\n");
       else if (e.key === "Escape") {
@@ -78,39 +62,53 @@ export function attachKeyboard(system: System) {
 }
 
 /** Standard-mapping gamepads, polled each frame. */
-const PAD: [number, Button][] = [
-  [0, "B"], // bottom face button = B (DS layout: A is right)
-  [1, "A"],
-  [2, "Y"],
-  [3, "X"],
-  [4, "L"],
-  [5, "R"],
-  [8, "SELECT"],
-  [9, "START"],
-  [12, "UP"],
-  [13, "DOWN"],
-  [14, "LEFT"],
-  [15, "RIGHT"],
-];
+const PAD_BUTTONS = Object.keys(GAMEPAD_DEFAULTS) as Button[];
 const GAMEPADS = Symbol("gamepads");
-const padState = new WeakMap<System, Set<Button>>();
+interface PadState {
+  id: string;
+  held: Map<number, Button | undefined>;
+}
+const padState = new WeakMap<System, { pads: Map<number, PadState>; pressed: Set<Button> }>();
 
 export function pollGamepads(system: System) {
   const pads = navigator.getGamepads?.() ?? [];
+  let state = padState.get(system);
+  if (!state) {
+    if (!pads.some((pad) => pad?.connected)) return;
+    state = { pads: new Map(), pressed: new Set() };
+    padState.set(system, state);
+  }
+  const { byGamepadIndex } = useControls.getState();
   const now = new Set<Button>();
-  for (const p of pads) {
-    if (!p) continue;
-    for (const [i, b] of PAD) if (p.buttons[i]?.pressed) now.add(b);
-    const [ax, ay] = [p.axes[0] ?? 0, p.axes[1] ?? 0];
+  for (const [padIndex, pad] of pads.entries()) {
+    if (!pad?.connected) continue;
+    let input = state.pads.get(padIndex);
+    if (!input || input.id !== pad.id) {
+      input = { id: pad.id, held: new Map() };
+      state.pads.set(padIndex, input);
+    }
+    for (let i = 0; i < GAMEPAD_BUTTON_COUNT; i++) {
+      if (!pad.buttons[i]?.pressed) {
+        input.held.delete(i);
+        continue;
+      }
+      // A held physical button keeps its original target until it is released.
+      if (!input.held.has(i)) input.held.set(i, byGamepadIndex.get(i));
+      const button = input.held.get(i);
+      if (button) now.add(button);
+    }
+    const ax = pad.axes[0] ?? 0;
+    const ay = pad.axes[1] ?? 0;
     if (ax < -0.5) now.add("LEFT");
     if (ax > 0.5) now.add("RIGHT");
     if (ay < -0.5) now.add("UP");
     if (ay > 0.5) now.add("DOWN");
   }
-  const before = padState.get(system);
-  for (const [, b] of PAD) {
+  for (const i of state.pads.keys()) if (!pads[i]?.connected) state.pads.delete(i);
+  for (const b of PAD_BUTTONS) {
     const is = now.has(b);
-    if (is !== (before?.has(b) ?? false)) system.button(b, is, GAMEPADS);
+    if (is !== state.pressed.has(b)) system.button(b, is, GAMEPADS);
   }
-  padState.set(system, now);
+  state.pressed = now;
+  if (state.pads.size === 0) padState.delete(system);
 }

@@ -61,6 +61,7 @@ async function cells(page: Page) {
     return {
       frame: num(top, 8, 0, 16),
       aHeld: green(bottom, 0, 0),
+      bHeld: green(bottom, 1, 0),
       touchDown: green(bottom, 12, 0),
       lidClosed: green(bottom, 13, 0),
       touchX: num(bottom, 1, 0, 8),
@@ -96,6 +97,87 @@ async function storedSaveCounter(page: Page): Promise<number | null> {
 
 test.describe("native games", () => {
   test.skip(({ baseURL }) => !baseURL, "needs the app server");
+
+  test("keyboard remapping reaches the game, preserves a held input, and survives reload", async ({ page }) => {
+    const controlsDownloads: string[] = [];
+    page.on("request", (request) => {
+      if (/\/assets\/Controls-[^/]+\.js$/.test(new URL(request.url()).pathname)) controlsDownloads.push(request.url());
+    });
+    await boot(page);
+    await importAndInsert(page);
+    await launchFromMenu(page);
+
+    const chip = page.getByTestId("games-chip");
+    const openControls = page.getByRole("button", { name: "Controls", exact: true });
+    const controls = page.getByRole("dialog", { name: "Controls" });
+    const keyA = (key: string) => controls.getByRole("button", { name: `Keyboard A, ${key}`, exact: true });
+    const heldA = async () => (await cells(page)).aHeld;
+
+    await page.keyboard.down("x");
+    await expect.poll(heldA).toBe(true);
+    await chip.click();
+    expect(controlsDownloads).toEqual([]);
+    await openControls.press("Enter");
+    await expect(controls.getByRole("heading")).toBeFocused();
+    expect(controlsDownloads).toHaveLength(1);
+    await keyA("X").click();
+    await page.keyboard.press("Escape");
+    await expect(keyA("X")).toBeFocused();
+    await keyA("X").press("Enter");
+    await page.keyboard.press("Tab");
+    await expect(keyA("X")).toHaveAttribute("aria-pressed", "false");
+    await keyA("X").press("Enter");
+    await page.keyboard.press("z");
+    await expect(keyA("Z")).toBeFocused();
+    await expect(controls.getByRole("button", { name: "Keyboard B, X", exact: true })).toBeVisible();
+    expect(await heldA()).toBe(true);
+    await page.keyboard.up("x");
+    await expect.poll(heldA).toBe(false);
+
+    await keyA("Z").click();
+    await page.keyboard.press("k");
+    await expect(keyA("K")).toBeFocused();
+    await controls.getByLabel("Controller A", { exact: true }).selectOption("0");
+    await expect(controls.getByLabel("Controller B", { exact: true })).toHaveValue("1");
+    await controls.getByRole("button", { name: "Back to game cards" }).click();
+    await expect(openControls).toBeFocused();
+    await openControls.press("Escape");
+    await expect(chip).toBeFocused();
+    await page.keyboard.down("x");
+    await expect.poll(async () => (await cells(page)).bHeld).toBe(true);
+    expect(await heldA()).toBe(false);
+    await page.keyboard.up("x");
+    await page.keyboard.down("k");
+    await expect.poll(heldA).toBe(true);
+    await page.keyboard.up("k");
+    await expect.poll(heldA).toBe(false);
+
+    await boot(page);
+    await expect.poll(() => page.evaluate(() => (window as any).__pictochat.system.cartridge?.label)).toBe(LABEL);
+    await launchFromMenu(page);
+    await page.keyboard.down("k");
+    await expect.poll(heldA).toBe(true);
+    await page.keyboard.up("k");
+    await expect.poll(heldA).toBe(false);
+    await chip.click();
+    await openControls.click();
+    await expect(keyA("K")).toBeVisible();
+    await expect(controls.getByLabel("Controller A", { exact: true })).toHaveValue("0");
+    await controls.getByRole("button", { name: "Reset to defaults" }).click();
+    await expect(keyA("X")).toBeVisible();
+    await expect(controls.getByLabel("Controller A", { exact: true })).toHaveValue("1");
+    await chip.click();
+    await page.keyboard.down("x");
+    await expect.poll(heldA).toBe(true);
+    await page.keyboard.up("x");
+    await expect.poll(heldA).toBe(false);
+
+    await page.getByRole("button", { name: "A", exact: true }).hover();
+    await page.mouse.down();
+    await expect.poll(heldA).toBe(true);
+    await page.mouse.up();
+    await expect.poll(heldA).toBe(false);
+  });
 
   test("a played game starts again offline after a full reload", async ({ context, page }) => {
     await boot(page);

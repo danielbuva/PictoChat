@@ -1,0 +1,14 @@
+.controls-panel { box-sizing: border-box; }
+.controls-panel h2 { margin: 0; font-size: 1em; }
+.controls-panel table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+.controls-panel th { text-align: left; }
+.controls-panel td, .controls-panel th { padding: 3px; border-bottom: 1px solid var(--rule); }
+.controls-panel tr > :first-child { padding-left: 0; }
+.controls-panel tr > :last-child { padding-right: 0; }
+.controls-panel select {
+  width: 100%; font: inherit; font-size: 12px; color: var(--ink); background: var(--panel-button);
+  border: 1px solid var(--chip-border); border-radius: 6px;
+}
+.controls-panel td :is(button, select) { min-height: 24px; }
+.controls-panel td button { overflow-wrap: anywhere; }
+.controls-notice { min-height: 2.6em; margin: 6px 0; font-size: 12px; }

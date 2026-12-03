@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getLibrary } from "../library";
 import { useLibrary } from "../library/useLibrary";
 
@@ -31,16 +31,44 @@ function download(blob: Blob, name: string) {
 export function Games({ physical }: { physical: React.RefObject<InsertRequest | null> }) {
   const lib = useLibrary();
   const [open, setOpen] = useState(false);
+  const [showControls, setShowControls] = useState(false);
+  const [ControlsPanel, setControlsPanel] = useState<typeof import("./Controls").default>();
+  const [controlsError, setControlsError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const saveRef = useRef<HTMLInputElement>(null);
   const saveTarget = useRef<string | null>(null);
+  const gamesTrigger = useRef<HTMLButtonElement>(null);
+  const controlsTrigger = useRef<HTMLButtonElement>(null);
+  const returningFromControls = useRef(false);
 
   useEffect(() => {
     if (!lib.loaded) void lib.refresh();
   }, [lib]);
+
+  useLayoutEffect(() => {
+    if (!showControls && returningFromControls.current) {
+      returningFromControls.current = false;
+      controlsTrigger.current?.focus();
+    }
+  }, [showControls]);
+
+  const openControls = () => {
+    setShowControls(true);
+    if (ControlsPanel) return;
+    setControlsError(false);
+    void import("./Controls").then(
+      ({ default: Panel }) => setControlsPanel(() => Panel),
+      () => setControlsError(true),
+    );
+  };
+
+  const returnToCards = () => {
+    returningFromControls.current = true;
+    setShowControls(false);
+  };
 
   const importFiles = async (files: FileList | null) => {
     if (!files?.length) return;
@@ -100,12 +128,31 @@ export function Games({ physical }: { physical: React.RefObject<InsertRequest | 
   };
 
   return (
-    <div className="games" onKeyDown={(e) => e.stopPropagation()}>
-      <button className="games-chip" onClick={() => setOpen((o) => !o)} aria-expanded={open} data-testid="games-chip">
+    <div className="games" onKeyDown={(e) => {
+      if (open || e.key === "Enter" || e.key === " ") e.stopPropagation();
+      if (open && e.key === "Escape" && !e.defaultPrevented) {
+        e.preventDefault();
+        if (showControls) returnToCards();
+        else {
+          setOpen(false);
+          gamesTrigger.current?.focus();
+        }
+      }
+    }}>
+      <button ref={gamesTrigger} className="games-chip" onClick={() => {
+        setShowControls(false);
+        setOpen((o) => !o);
+      }} aria-expanded={open} data-testid="games-chip">
         Games{lib.cartridges.length ? ` · ${lib.cartridges.length}` : ""}
         {lib.saveError && <span className="games-alert" aria-label="Save problem"> ⚠</span>}
       </button>
-      {open && (
+      {open && showControls && (ControlsPanel ? <ControlsPanel back={returnToCards} /> : (
+        <div className="games-panel" role="dialog" aria-label="Controls">
+          <button type="button" onClick={returnToCards}>Back to game cards</button>
+          {controlsError ? <p role="alert">Couldn’t load controls. Reconnect and reload to try again.</p> : <p role="status">Loading controls…</p>}
+        </div>
+      ))}
+      {open && !showControls && (
         <div className="games-panel" role="dialog" aria-label="Your game cards">
           <div className="games-head">
             <strong>Your game cards</strong>
@@ -118,6 +165,7 @@ export function Games({ physical }: { physical: React.RefObject<InsertRequest | 
               onChange={(e) => { void importSave(e.target.files?.[0]); e.target.value = ""; }} />
           </div>
           <p className="games-note">Games you import stay on this device. Nothing is uploaded.</p>
+          <button type="button" ref={controlsTrigger} onClick={openControls}>Controls</button>
           {lib.error && <p className="games-error">{lib.error}</p>}
           {lib.saveError && (
             <p className="games-error" role="alert" data-testid="games-save-error">

@@ -62,6 +62,34 @@ test("text key releases and keyboard blur preserve buttons held by another sourc
   expect(await held()).toEqual(["A"]);
 });
 
+test("game bindings leave PictoChat typing and D-pad arrows intact", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("pictochat:controls", JSON.stringify({
+    version: 1, keyboard: { A: "ArrowRight", RIGHT: "KeyK" },
+  })));
+  await openRoom(page);
+  const state = () => page.evaluate(() => {
+    const { system } = (window as any).__pictochat;
+    return { ink: system.app.composer.bitmap.px.some(Boolean), held: [...system.heldButtons] };
+  });
+
+  const chip = page.getByTestId("games-chip");
+  await chip.click();
+  await page.getByRole("button", { name: "Controls", exact: true }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Controls" })).toBeFocused();
+  await page.keyboard.press("k");
+  expect(await state()).toEqual({ ink: false, held: [] });
+  await chip.click();
+
+  await page.keyboard.press("k");
+  expect(await state()).toEqual({ ink: true, held: [] });
+  await page.keyboard.press("Backspace");
+  expect(await state()).toEqual({ ink: false, held: [] });
+  await page.keyboard.down("ArrowRight");
+  expect(await state()).toEqual({ ink: false, held: ["RIGHT"] });
+  await page.keyboard.up("ArrowRight");
+  expect(await state()).toEqual({ ink: false, held: [] });
+});
+
 test("the live composer reserves the authoritative profile's name tag width", async ({ page }) => {
   await openRoom(page, "A");
   const state = () => page.evaluate(() => {
