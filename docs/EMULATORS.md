@@ -285,11 +285,9 @@ single-threaded and does not need them.
 - melonDS is GPL-3.0-or-later; shipping `client/public/cores/melonds` makes
   PictoChat's deployment a distributor of a GPL-3 binary. `COPYING`,
   `THIRD-PARTY-NOTICES.txt` and `SOURCE.md` (exact upstream commit, our frontend,
-  Dockerfile, reproducible hashes, written offer) ship next to it. The rest of
-  PictoChat talks to the core only through `postMessage`/the `pc_*` ABI of a
-  separately loaded module; whether that keeps the app outside the GPL's scope
-  is a legal judgement for the owner — the conservative option is to license
-  the app under GPL-compatible terms (the repo has no licence file today).
+  Dockerfile, reproducible hashes, written offer) ship next to it. The
+  [application source](https://github.com/danielbuva/PictoChat) is also licensed
+  under [GPL-3.0-or-later](../LICENSE).
 - Benchmark-only cores (DeSmuME GPL-2.0, melonDS-libretro GPL-3.0) are never
   shipped; their build scripts pin exact commits.
 - Fixtures: zlib; they statically link BlocksDS libnds/crt0/ARM7 core (zlib,

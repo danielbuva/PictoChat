@@ -96,3 +96,7 @@ client/
 ## Credits
 
 Built as an independent engineering project. All 3D geometry, pixel glyphs, UI sprites, charms, stickers and sound effects are original and generated in code. Hardware dimensions and behaviour were taken from public instruction manuals and specifications; sources are cited in [the parity matrix](docs/PARITY.md).
+
+## Licence
+
+PictoChat is free software under the [GNU General Public License, version 3 or later](LICENSE). See [licences and attribution](docs/LICENSES.md) and the [melonDS corresponding source offer](client/public/cores/melonds/SOURCE.md).

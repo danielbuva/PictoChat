@@ -78,6 +78,7 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
   position: absolute; bottom: max(8px, env(safe-area-inset-bottom)); left: 0; right: 0;
   text-align: center; font-size: 11px; color: var(--muted); pointer-events: none; padding: 0 16px;
 }
+.disclaimer a { color: inherit; pointer-events: auto; }
 
 /* ---- flat view ---- */
 .flat {

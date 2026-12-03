@@ -2,7 +2,7 @@
 
 ## This project
 - All console geometry, pixel glyphs, UI sprites, charms, stickers, cartridge models and sound effects are original and generated in code.
-- **Open decision for the owner (before any public deployment):** the repository has no `LICENSE` file yet. If a GPL emulator core is shipped with the site (see below), the simplest compliant choice is to license this repository under a GPL-compatible licence (e.g. GPL-3.0-or-later). Until a licence is chosen, nothing is deployed.
+- PictoChat is licensed under [GPL-3.0-or-later](../LICENSE). The [PictoChat repository](https://github.com/danielbuva/PictoChat) contains the application source and melonDS build recipe. The app links to its [licences and attribution page](../client/public/licenses/index.html).
 
 ## Runtime dependencies
 | Package | Version | Licence |
