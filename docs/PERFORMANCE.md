@@ -231,6 +231,15 @@ The server averaged 31.89 MiB RSS and 0.58% of one CPU core. Both Metal viewport
 
 Relay CPU averaged 0.79% of one core, and RSS averaged 74.97 MiB under load from a 70.22 MiB idle baseline. Both Metal viewports measured 16.80 ms p95 frame intervals at idle. These are single-machine samples with a different Node major version from the touch checkpoint. Paired runtime CI and real-device checks remain open.
 
+### First visit through Flat View
+
+One fresh-context run per engine against the local `d621fc4` production build on an Apple M2 Pro. Starting at navigation with empty storage, the test switches to Flat View, powers on, completes the four-step setup, joins Room A and sends a drawing. It measures automated actions, including wait for the boot animation and the echo from the local relay. [Reproduce with Playwright](../tests/e2e/onboarding.spec.ts).
+
+| Headless desktop engine | Power control visible in Flat View | First room joined | First drawing echoed |
+| --- | ---: | ---: | ---: |
+| Chromium with SwiftShader | 1.16 s | 8.07 s | 8.34 s |
+| WebKit | 0.25 s | 5.49 s | 5.52 s |
+
 ## 3D perceived loading baseline
 
 Measure the production build with `VITE_SCENE_HOOK=1` and `node scripts/load-profile.mjs <local-url> --gpu --perceived`. Each condition uses three independent profiles. The returning case primes the DS Lite, waits for its IndexedDB geometry, and navigates from a new tab in the same browser context. Both cases then switch to the original DS for the first time.
