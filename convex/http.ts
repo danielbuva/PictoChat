@@ -94,6 +94,8 @@ const relay = httpAction(async (ctx, request) => {
           ...(body as FunctionArgs<typeof internal.relay.replay>),
           now: Date.now(),
         }));
+      case "/public-relay/visibility":
+        return respond(await ctx.runQuery(internal.relay.visibilityRevision, {}));
       default:
         return respond({ error: "not_found" }, 404);
     }

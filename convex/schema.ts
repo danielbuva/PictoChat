@@ -3,7 +3,8 @@ import { v } from "convex/values";
 import { caseStatus, drawing, reason, room } from "./model/policy";
 
 export default defineSchema({
-  publicConfig: defineTable({ key: v.literal("public"), enabled: v.boolean() }).index("by_key", ["key"]),
+  publicConfig: defineTable({ key: v.literal("public"), enabled: v.boolean(), revision: v.optional(v.number()) })
+    .index("by_key", ["key"]),
   guests: defineTable({
     credentialHash: v.string(),
     expiresAt: v.number(),

@@ -9,6 +9,31 @@ discovery, admission, delivery, replay and reporting.
 
 ## Relay interface
 
+The Node relay exposes public chat on `/ws/public`. Enable it with
+`PICTOCHAT_PUBLIC_RELAY=true`, `CONVEX_SITE_URL`, `PICTOCHAT_RELAY_SECRET`,
+and a separate random 32-byte `PICTOCHAT_COHORT_KEY` encoded in lowercase hex.
+Run one active relay instance for public fan-out. Public upgrades require a
+permitted browser origin. Configure `TRUST_PROXY` only for the actual trusted
+proxy path. The relay derives cohorts from the peer IPv4 address or IPv6 /64.
+Private invitations use `/ws`.
+
+The first WebSocket frame is `{t:"hello",v:1,room,nickname,color,rulesVersion,credential?}`.
+Omit `credential` to obtain a server-generated capability. Reuse the
+credential returned in `welcome` to reconnect. `welcome` also returns the
+room, member and current lease for reports. Keep the credential private. A
+replacement connection receives a new lease and a fresh authorized snapshot.
+
+Send drawings as `{t:"send",id,w,h,data}` using the shared drawing format
+and a client-generated id. The relay serializes delivery inside each room
+and derives a stable event id for retries. Wait for `{t:"ack",id,drawingId}`
+before sending another drawing. A `busy` error can be retried. The recipient
+receives `{t:"drawing",drawingId,author,drawing,expiresAt}`. Apply `snapshot`
+as a replacement for the visible drawing list and `remove` to the specified
+`drawingIds`. After any connection loss, clear the public drawing list until
+the next authorized snapshot. Closing the socket or `{t:"leave"}` releases
+the lease. Errors carry a `code` and may include the drawing id supplied by
+the client.
+
 Send JSON over HTTPS to the Convex HTTP actions origin
 (`CONVEX_SITE_URL`). Send `Authorization: Bearer <PICTOCHAT_RELAY_SECRET>` on
 all requests. The deployment and relay share a randomly generated 32-byte
@@ -37,8 +62,9 @@ headers belong in Convex.
 | `/public-relay/join` | `credential, lease, room, cohort, rulesVersion, nickname, color`. Open or replace a room lease and return `{guestId,nickname,color}`. The relay creates the UUIDv4 `lease` after clear identification of the public room and explicit acceptance of the published rules version. |
 | `/public-relay/heartbeat` | `credential, lease`. Renew the active two-minute lease. Attempt at least every minute while the socket is active. |
 | `/public-relay/leave` | `credential, lease`. Release this lease. An older connection cannot release a replacement. |
-| `/public-relay/drawing` | `credential, lease, eventId, drawing: {w,h,data}`. Generate an event UUIDv4 server-side and reuse it for retries. Wait for `{drawingId,author,audience,duplicate}` before delivering. Deliver to active sockets for the allowed guest IDs and room only. A duplicate acknowledges an earlier operation. Include `drawingId` and the author’s `guestId` in delivered events for later reporting. |
-| `/public-relay/replay` | `credential, lease`. Return ordered recent `{drawingId,author,drawing}` entries for the active guest, applying the original audience and current moderation and preference rules. |
+| `/public-relay/drawing` | `credential, lease, eventId, drawing: {w,h,data}`. Derive the event UUIDv4 server-side and reuse it for retries. The response includes `drawingId`, `author`, `audience`, `duplicate`, `expiresAt` and, when applicable, `evictedId`. Deliver to active sockets for the allowed guest IDs and room only. A duplicate acknowledges an earlier operation. Include `drawingId` and the author’s `guestId` in delivered events for later reporting. |
+| `/public-relay/replay` | `credential, lease`. Return ordered recent `{drawingId,author,drawing,expiresAt}` entries for the active guest, applying the original audience and current moderation and preference rules. |
+| `/public-relay/visibility` | Empty object. Returns the current revision number when public rooms are enabled. Holds, decisions and preference changes invalidate the revision. |
 
 Public discovery is `publicRooms:discover`. The browser can submit
 `publicRooms:report` with its own credential and lease, the target guest, a
@@ -50,11 +76,12 @@ own preferences. A mute suppresses drawings in one direction. A block
 suppresses drawings in both directions in all public rooms. Use explicit
 boolean values when retrying an update.
 
-A relay integration must also reconcile visible drawings when a case goes on
-hold or preferences change, including after reconnecting. It can use a fresh
-authorized replay snapshot before replaying any buffered drawing. Treat
-unavailable or rejected moderation responses as a failed public operation.
-Private invitation sessions continue to use their existing transport.
+The relay checks the visibility revision every eight seconds while users are
+connected and replays authoritative snapshots after a change. The public
+connection closes when the safety check is unavailable or the gate closes.
+The browser integration needs to apply snapshots and clear displayed content
+on disconnect. Hosted capacity should account for the revision checks as well
+as the per-drawing writes and replay reads.
 
 ## Review and retention
 
@@ -84,9 +111,19 @@ occupancy. Per-drawing writes and replay requests still consume I/O. Validate
 expected load and set deployment usage limits before enabling public rooms.
 [Convex limits](https://docs.convex.dev/production/state/limits)
 
-Keep public rooms disabled until the public relay and client paths enforce
-these controls, the published terms and age policy match the launch settings,
+Keep public rooms disabled until the client exposes the public entry and
+enforces the snapshot, report and preference controls, the published terms
+and age policy match the launch settings,
 the owner grants and tests a scoped queue operator role, and the operator
 verifies alerting, retention, backup, and restore. A guest suspension is only
 credential-scoped. A broader operator ban capability and verified relay abuse
 controls are needed before opening to strangers.
+
+## Local verification
+
+From a disposable checkout, run `CONVEX_AGENT_MODE=anonymous npx convex dev --local-cloud-port 3220 --local-site-port 3221`.
+In another terminal, run `npm run build -w server` followed by
+`node scripts/smoke-public-relay.mjs`. The smoke test opens a local relay on
+port 9008 by default. Set `PUBLIC_RELAY_SMOKE_PORT` if that port is occupied.
+It uses generated credentials and fake ink, and clears the temporary
+local Convex settings after verifying delivery and moderation.

@@ -24,6 +24,7 @@ import {
   drawing,
   fail,
   leaseIsValid,
+  publicConfig,
   requirePublicEnabled,
   room,
 } from "./model/policy";
@@ -31,6 +32,16 @@ import { canSeeDrawing, openCase } from "./model/visibility";
 
 const memberArgs = { credential: v.string(), lease: v.string() };
 const relayMember = v.object({ guestId: v.id("guests"), nickname: v.string(), color: v.number() });
+
+export const visibilityRevision = internalQuery({
+  args: {},
+  returns: v.number(),
+  handler: async (ctx) => {
+    const config = await publicConfig(ctx);
+    if (process.env.PICTOCHAT_PUBLIC_ROOMS !== "true" || !config?.enabled) fail("disabled");
+    return config.revision ?? 0;
+  },
+});
 
 export const enroll = internalMutation({
   args: { credential: v.string(), cohort: v.string() },
@@ -130,6 +141,8 @@ export const recordDrawing = internalMutation({
     author: relayMember,
     audience: v.array(v.id("guests")),
     duplicate: v.boolean(),
+    expiresAt: v.number(),
+    evictedId: v.optional(v.id("drawings")),
   }),
   handler: async (ctx, args) => {
     await requirePublicEnabled(ctx);
@@ -153,6 +166,7 @@ export const recordDrawing = internalMutation({
         author: { guestId: sender.guestId, nickname: prior.nickname, color: prior.color },
         audience: prior.audience,
         duplicate: true,
+        expiresAt: prior.expiresAt,
       };
     }
 
@@ -164,6 +178,7 @@ export const recordDrawing = internalMutation({
     for (const member of occupants) {
       if (await canSeeDrawing(ctx, member.guestId, sender.guestId)) audience.push(member.guestId);
     }
+    const expiresAt = now + DRAWING_RETENTION;
     const drawingId = await ctx.db.insert("drawings", {
       room: sender.room,
       authorId: sender.guestId,
@@ -172,14 +187,16 @@ export const recordDrawing = internalMutation({
       color: sender.color,
       audience,
       drawing: args.drawing,
-      expiresAt: now + DRAWING_RETENTION,
+      expiresAt,
     });
     const ring = await ctx.db.query("drawingRings").withIndex("by_room", (q) => q.eq("room", sender.room)).unique();
+    let evictedId: Id<"drawings"> | undefined;
     if (!ring) {
       await ctx.db.insert("drawingRings", { room: sender.room, drawingIds: [drawingId] });
     } else {
       const [oldest] = ring.drawingIds;
       if (ring.drawingIds.length >= DRAWINGS_PER_ROOM) {
+        evictedId = oldest;
         if (await ctx.db.get("drawings", oldest)) await ctx.db.delete("drawings", oldest);
         await ctx.db.patch("drawingRings", ring._id, { drawingIds: [...ring.drawingIds.slice(1), drawingId] });
       } else {
@@ -191,13 +208,15 @@ export const recordDrawing = internalMutation({
       author: { guestId: sender.guestId, nickname: sender.nickname, color: sender.color },
       audience,
       duplicate: false,
+      expiresAt,
+      evictedId,
     };
   },
 });
 
 export const replay = internalQuery({
   args: { ...memberArgs, now: v.number() },
-  returns: v.array(v.object({ drawingId: v.id("drawings"), author: relayMember, drawing })),
+  returns: v.array(v.object({ drawingId: v.id("drawings"), author: relayMember, drawing, expiresAt: v.number() })),
   handler: async (ctx, args) => {
     await requirePublicEnabled(ctx);
     const viewer = await requireMember(ctx, args.credential, args.lease, args.now);
@@ -221,6 +240,7 @@ export const replay = internalQuery({
       drawingId: entry._id,
       author: { guestId: entry.authorId, nickname: entry.nickname, color: entry.color },
       drawing: entry.drawing,
+      expiresAt: entry.expiresAt,
     }] : []);
   },
 });

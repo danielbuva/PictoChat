@@ -1,5 +1,5 @@
 import { ConvexError, v, type Infer } from "convex/values";
-import type { QueryCtx } from "../_generated/server";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -49,6 +49,11 @@ export async function publicEnabled(ctx: QueryCtx) {
 
 export async function requirePublicEnabled(ctx: QueryCtx) {
   if (!(await publicEnabled(ctx))) fail("disabled");
+}
+
+export async function invalidateVisibility(ctx: MutationCtx) {
+  const config = await publicConfig(ctx);
+  if (config) await ctx.db.patch("publicConfig", config._id, { revision: (config.revision ?? 0) + 1 });
 }
 
 export function leaseIsValid(value: string) {

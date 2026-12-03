@@ -1,5 +1,5 @@
 import { createReadStream, existsSync, statSync } from "node:fs";
-import { createServer, type IncomingMessage } from "node:http";
+import { createServer } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { pipeline } from "node:stream";
 import { fileURLToPath } from "node:url";
@@ -9,6 +9,7 @@ import { CLOSE, Hub, MAX_REPLAY_BYTES } from "./hub";
 import { IpLimiter, clientIp, parseTrustProxy } from "./ip";
 import { staticSecurityHeaders } from "./securityHeaders";
 import { parseOriginAllowlist, websocketOriginAllowed } from "./origin";
+import { configurePublicRelay, PUBLIC_WS_PATH } from "./publicRelay";
 
 const env = process.env;
 const int = (v: string | undefined, d: number) => (v && Number.isFinite(Number(v)) ? Number(v) : d);
@@ -142,12 +143,24 @@ const http = createServer((req, res) => {
 });
 
 const wss = new WebSocketServer({
-  server: http,
-  path: "/ws",
+  noServer: true,
   maxPayload: MAX_FRAME_BYTES,
   perMessageDeflate: false,
-  verifyClient: ({ origin, req }: { origin?: string; req: IncomingMessage }) =>
-    websocketOriginAllowed(origin, req, ALLOWED_ORIGINS, TRUST_PROXY),
+});
+const publicRelay = configurePublicRelay(env, TRUST_PROXY);
+http.on("upgrade", (req, socket, head) => {
+  const path = req.url?.split("?", 1)[0];
+  const target = path === "/ws" ? wss : path === PUBLIC_WS_PATH ? publicRelay?.wss : undefined;
+  const origin = req.headers.origin;
+  const denied = (path === PUBLIC_WS_PATH && origin === undefined) ||
+    !websocketOriginAllowed(origin, req, ALLOWED_ORIGINS, TRUST_PROXY);
+  const busy = stopping || (path === PUBLIC_WS_PATH && publicRelay && !publicRelay.canUpgrade());
+  if (!target || denied || busy) {
+    const status = busy ? "503 Service Unavailable" : !target ? "404 Not Found" : "403 Forbidden";
+    socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+    return;
+  }
+  target.handleUpgrade(req, socket, head, (ws) => target.emit("connection", ws, req));
 });
 const perIp = new IpLimiter(MAX_CONN_PER_IP);
 const alive = new WeakMap<WebSocket, boolean>();
@@ -210,6 +223,7 @@ function shutdown() {
   stopping = true;
   http.close();
   for (const ws of wss.clients) ws.close(1012, "restarting");
+  publicRelay?.close();
   setTimeout(() => process.exit(0), 1500).unref();
 }
 process.on("SIGTERM", shutdown);

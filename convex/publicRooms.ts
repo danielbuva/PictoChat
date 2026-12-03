@@ -10,6 +10,7 @@ import {
   REPORT_WINDOW,
   RULES_VERSION,
   fail,
+  invalidateVisibility,
   publicEnabled,
   reason,
   requirePublicEnabled,
@@ -71,6 +72,7 @@ export const setPreference = mutation({
       if (existing.length >= PREFERENCE_LIMIT) fail("preference_limit");
       await ctx.db.insert("preferences", { guestId: guest._id, targetGuestId, muted, blocked });
     }
+    await invalidateVisibility(ctx);
     return null;
   },
 });
@@ -142,11 +144,13 @@ export const report = mutation({
       drawing: drawing?.drawing,
       drawingId: drawing?._id,
     });
+    const held = activeCase?.held === true || independentCohorts.size >= REPORT_THRESHOLD;
     await ctx.db.patch("moderationCases", caseId, {
       reportCount: (activeCase?.reportCount ?? 0) + 1,
-      held: activeCase?.held === true || independentCohorts.size >= REPORT_THRESHOLD,
+      held,
       updatedAt: now,
     });
+    if (held && !activeCase?.held) await invalidateVisibility(ctx);
     return null;
   },
 });
