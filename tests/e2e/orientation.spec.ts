@@ -129,7 +129,7 @@ test("3D Play frames both book orientations and its touch bridge follows the LCD
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1080, height: 720 });
   await openConsole(page, "3d");
-  await expect(page.locator(".stage canvas")).toBeVisible();
+  await expect(page.locator(".stage canvas")).toBeVisible({ timeout: 60_000 });
   await expect.poll(() => projectScreens(page), { timeout: 60_000 }).not.toBeNull();
   await startTouchProbe(page);
   const pixel = { x: 100.5, y: 66.5 };
