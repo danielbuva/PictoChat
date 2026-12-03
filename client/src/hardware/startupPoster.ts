@@ -43,17 +43,31 @@ function openPosterDb() {
   });
 }
 
+type PosterFormat = "image/webp" | "image/jpeg";
+interface StoredPoster {
+  key: string;
+  bytes: ArrayBuffer;
+  /** Entries saved before the JPEG fallback always contain WebP. */
+  type?: PosterFormat;
+}
+
+const MAX_BYTES = 512 * 1024;
+
 /** Only the last eligible frame is kept, so storage is bounded across layout changes. */
-export async function readStartupPoster(key: string): Promise<Blob | undefined> {
+export async function readStartupPoster(key: string): Promise<{ key: string | null; blob?: Blob } | undefined> {
   let db: IDBDatabase | undefined;
   try {
     db = await openPosterDb();
-    const entry = await new Promise<{ key: string; bytes: ArrayBuffer } | undefined>((resolve, reject) => {
+    const entry = await new Promise<StoredPoster | undefined>((resolve, reject) => {
       const read = db!.transaction(STORE, "readonly").objectStore(STORE).get(LAST);
       read.onsuccess = () => resolve(read.result);
       read.onerror = () => reject(read.error);
     });
-    if (entry?.key === key && entry.bytes instanceof ArrayBuffer) return new Blob([entry.bytes], { type: "image/webp" });
+    if (!entry || typeof entry.key !== "string" || !(entry.bytes instanceof ArrayBuffer)) return { key: null };
+    return {
+      key: entry.key,
+      blob: entry.key === key ? new Blob([entry.bytes], { type: entry.type ?? "image/webp" }) : undefined,
+    };
   } catch {
     // Storage may be disabled by the browser.
   } finally {
@@ -61,14 +75,25 @@ export async function readStartupPoster(key: string): Promise<Blob | undefined> 
   }
 }
 
+let nativeFormat: PosterFormat | undefined;
+function posterFormat() {
+  if (!nativeFormat) {
+    const probe = document.createElement("canvas");
+    probe.width = probe.height = 1;
+    // Unsupported canvas formats silently produce PNG. Test with one pixel,
+    // so browsers without WebP only encode the full WebGL frame once.
+    nativeFormat = probe.toDataURL("image/webp").startsWith("data:image/webp;") ? "image/webp" : "image/jpeg";
+  }
+  return nativeFormat;
+}
+
 export function saveStartupPoster(canvas: HTMLCanvasElement, key: string) {
-  function store(bytes: ArrayBuffer) {
-    if (bytes.byteLength > 512 * 1024) return;
+  function store(entry: StoredPoster) {
     void openPosterDb().then((db) => {
       try {
         const tx = db.transaction(STORE, "readwrite");
         tx.oncomplete = tx.onabort = () => db.close();
-        tx.objectStore(STORE).put({ key, bytes }, LAST);
+        tx.objectStore(STORE).put(entry, LAST);
       } catch {
         db.close();
       }
@@ -76,26 +101,11 @@ export function saveStartupPoster(canvas: HTMLCanvasElement, key: string) {
   }
   // The drawing buffer is readable here, immediately after the visible render.
   try {
+    const type = posterFormat();
     canvas.toBlob((blob) => {
-      if (blob?.type === "image/webp") {
-        void blob.arrayBuffer().then(store, () => {});
-        return;
-      }
-      if (blob?.type !== "image/png") return;
-      try {
-        const worker = new Worker(new URL("./posterEncode.worker.ts", import.meta.url), { type: "module" });
-        const stop = () => { clearTimeout(timeout); worker.terminate(); };
-        const timeout = setTimeout(stop, 10_000);
-        worker.onerror = stop;
-        worker.onmessage = ({ data }: MessageEvent<ArrayBuffer | null>) => {
-          stop();
-          if (data) store(data);
-        };
-        worker.postMessage(blob);
-      } catch {
-        // The application can start without a saved poster.
-      }
-    }, "image/webp", 0.9);
+      if (blob?.type !== type || blob.size > MAX_BYTES) return;
+      void blob.arrayBuffer().then((bytes) => store({ key, bytes, type }), () => {});
+    }, type, 0.9);
   } catch {
     // Capture is optional, including after a lost WebGL context.
   }

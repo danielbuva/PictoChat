@@ -114,13 +114,16 @@ function StartupScene({ canRender, ...props }: Omit<ComponentProps<typeof Scene>
     };
   }, [canRender, canShowPoster, hardware, keepPoster, lidOpen, mode, orientation, theme]);
   const liveRef = useRef(false);
+  const storedPosterKey = useRef<string | null | undefined>(undefined);
   useEffect(() => {
     if (!spec || liveRef.current) return;
     let cancelled = false;
     let objectUrl: string | undefined;
-    void readStartupPoster(spec.key).then((blob) => {
-      if (cancelled || liveRef.current) return;
-      if (blob) objectUrl = URL.createObjectURL(blob);
+    void readStartupPoster(spec.key).then((saved) => {
+      if (cancelled) return;
+      if (saved) storedPosterKey.current = saved.key;
+      if (liveRef.current) return;
+      if (saved?.blob) objectUrl = URL.createObjectURL(saved.blob);
       const url = objectUrl ?? spec.stock;
       if (url) setPoster({ key: spec.key, url });
     });
@@ -140,7 +143,10 @@ function StartupScene({ canRender, ...props }: Omit<ComponentProps<typeof Scene>
       setLive(true);
     }
     if (preview || !canShowPoster || system.power !== "off" || system.cartridge || shown !== hardware || mode !== "play") return;
+    // Capture is opportunistic. Skip it if IndexedDB has not confirmed a miss yet.
+    if (storedPosterKey.current === undefined) return;
     const current = startupPosterSpec(hardware, orientation, theme, lidOpen, mode);
+    if (storedPosterKey.current === current.key) return;
     if (canvas.width === Math.floor(current.width * current.dpr) && canvas.height === Math.floor(current.height * current.dpr)) {
       saveStartupPoster(canvas, current.key);
     }
