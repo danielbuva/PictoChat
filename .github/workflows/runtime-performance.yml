@@ -34,8 +34,11 @@ jobs:
         run: |
           baseline="$(node --input-type=module -e 'import { readFileSync } from "node:fs"; import { readRuntimePolicy } from "./scripts/runtime-budget.mjs"; const policy = readRuntimePolicy(JSON.parse(readFileSync("docs/benchmarks/runtime-baseline.json", "utf8"))); console.log(policy.revision)')"
           git worktree add --detach "$RUNNER_TEMP/pictochat-reference" "$baseline"
-          npm --prefix "$RUNNER_TEMP/pictochat-reference" ci
-          npm --prefix "$RUNNER_TEMP/pictochat-reference" run build
+          (
+            cd "$RUNNER_TEMP/pictochat-reference"
+            npm ci
+            npm run build
+          )
           npm run build
       - name: Compare runtime budgets
         run: node scripts/check-runtime.mjs "$RUNNER_TEMP/pictochat-reference" "$GITHUB_WORKSPACE" --out "$RUNNER_TEMP/runtime-performance.json"

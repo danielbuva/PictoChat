@@ -113,8 +113,11 @@ To run locally after installing Playwright Chromium, from the candidate:
 reference="$(mktemp -d)/reference"
 revision="$(node -p 'require("./docs/benchmarks/runtime-baseline.json").revision')"
 git worktree add --detach "$reference" "$revision"
-npm --prefix "$reference" ci
-VITE_SCENE_HOOK=1 npm --prefix "$reference" run build
+(
+  cd "$reference"
+  npm ci
+  VITE_SCENE_HOOK=1 npm run build
+)
 VITE_SCENE_HOOK=1 npm run build
 node scripts/check-runtime.mjs "$reference" "$PWD" --out /tmp/pictochat-runtime.json
 ```
