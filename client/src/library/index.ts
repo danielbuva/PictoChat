@@ -1,3 +1,4 @@
+import { sha256Hex } from "../util/sha256";
 import { uuid } from "../util/uuid";
 import { hasErrorName } from "./backend";
 import type { LibraryBackend, LibraryTransaction, SaveHead, StoredRom, StoredSave } from "./backend";
@@ -13,10 +14,8 @@ export type * from "./types";
 const LABEL_COLORS = ["#e4ded1", "#d2dad8", "#d9d7e1", "#e2d6cb"];
 const MAX_ARTWORK_SIZE = 4 * 1024 * 1024;
 
-async function checksum(bytes: BufferSource): Promise<string> {
-  const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
+// Falls back to a JS digest where crypto.subtle is missing (plain-HTTP LAN devices).
+const checksum = sha256Hex;
 
 async function withStorage<T>(operation: () => Promise<T>): Promise<T> {
   try {
