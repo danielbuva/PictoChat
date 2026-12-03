@@ -88,7 +88,8 @@ export class WasmCore implements EmulatorCore {
       this.worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module", name: `emu-${this.name}` });
       this.worker.onmessage = (e: MessageEvent<FromWorker>) => this.onWorker(e.data);
       this.worker.onerror = (e) => this.fail(new Error(e.message || "emulator worker failed"));
-      const audio = this.audioOut ? await this.audioOut.feedPort() : undefined;
+      // No port when audio plays on the main thread: the worker then posts samples here.
+      const audio = (this.audioOut ? await this.audioOut.feedPort() : null) ?? undefined;
       const ready = this.wait("ready");
       this.send(
         { t: "init", url: this.cfg.url, wasmUrl: this.cfg.wasmUrl, sampleRate: this.cfg.sampleRate!, bios: opts.bios, options: this.cfg.options, audio },

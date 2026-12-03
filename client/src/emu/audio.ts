@@ -78,53 +78,117 @@ export interface AudioStats {
   fill: number;
 }
 
+/** The worklet's processor, run on the main thread (no AudioWorkletProcessor needed). */
+interface MainThreadProcessor {
+  port: { onmessage: ((e: { data: unknown }) => void) | null; postMessage(data: unknown): void };
+  control(message: unknown): void;
+  process(inputs: unknown, outputs: Float32Array[][]): boolean;
+}
+
+/** Instantiates the worklet source outside an AudioWorklet (shared with tests). */
+export function mainThreadProcessor(sampleRate: number): MainThreadProcessor {
+  let Ctor: (new () => MainThreadProcessor) | undefined;
+  class AudioWorkletProcessor {
+    port = { onmessage: null as ((e: { data: unknown }) => void) | null, postMessage(_data: unknown) {} };
+  }
+  new Function("AudioWorkletProcessor", "sampleRate", "registerProcessor", WORKLET)(
+    AudioWorkletProcessor, sampleRate, (_name: string, c: new () => MainThreadProcessor) => { Ctor = c; });
+  return new Ctor!();
+}
+
+/**
+ * Plays the emulator's audio. Normally an AudioWorklet does the resampling on the audio
+ * thread; AudioWorklet only exists in secure contexts, so a device on http://<lan-ip>
+ * runs the same processor on the main thread through a ScriptProcessorNode instead.
+ */
 export class AudioOut {
   readonly ctx: AudioContext;
   private node: AudioWorkletNode | null = null;
+  private script: ScriptProcessorNode | null = null;
+  private local: MainThreadProcessor | null = null;
   private ready: Promise<void>;
 
   constructor(ctx?: AudioContext) {
     this.ctx = ctx ?? new AudioContext({ latencyHint: "interactive" });
-    const url = URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" }));
-    this.ready = this.ctx.audioWorklet.addModule(url).then(() => {
-      URL.revokeObjectURL(url);
-      this.node = new AudioWorkletNode(this.ctx, "pc-emu-out", { numberOfInputs: 0, outputChannelCount: [2] });
-      this.node.connect(this.ctx.destination);
-    });
+    if (this.ctx.audioWorklet) {
+      const url = URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" }));
+      this.ready = this.ctx.audioWorklet.addModule(url).then(() => {
+        URL.revokeObjectURL(url);
+        this.node = new AudioWorkletNode(this.ctx, "pc-emu-out", { numberOfInputs: 0, outputChannelCount: [2] });
+        this.node.connect(this.ctx.destination);
+      });
+    } else {
+      this.ready = Promise.resolve().then(() => this.startMainThread()).catch(() => {
+        // No way to play audio here: the game still runs, silently.
+        this.local = null;
+      });
+    }
+  }
+
+  private startMainThread() {
+    const local = mainThreadProcessor(this.ctx.sampleRate);
+    // ~21 ms per callback at 48 kHz; the processor keeps its own ~60 ms cushion.
+    const script = this.ctx.createScriptProcessor(1024, 1, 2);
+    script.onaudioprocess = (e) => {
+      const out = e.outputBuffer;
+      local.process([], [[out.getChannelData(0), out.getChannelData(1)]]);
+    };
+    script.connect(this.ctx.destination);
+    this.local = local;
+    this.script = script;
+  }
+
+  private send(message: object, transfer: Transferable[] = []) {
+    if (this.node) this.node.port.postMessage(message, transfer);
+    else this.local?.control(message);
   }
 
   whenReady() {
     return this.ready;
   }
 
-  /** A port the producer (e.g. the worker) can post `{samples, rate}` to directly. */
-  async feedPort(): Promise<MessagePort> {
+  /**
+   * A port the producer (e.g. the worker) can post `{samples, rate}` to directly, or null
+   * when audio plays on the main thread: the producer then posts samples here via push().
+   */
+  async feedPort(): Promise<MessagePort | null> {
     await this.ready;
+    if (!this.node) return null;
     const ch = new MessageChannel();
-    this.node!.port.postMessage({ feed: ch.port1 }, [ch.port1]);
+    this.node.port.postMessage({ feed: ch.port1 }, [ch.port1]);
     return ch.port2;
   }
 
   push(samples: Float32Array, rate: number) {
-    this.node?.port.postMessage({ samples, rate }, [samples.buffer]);
+    this.send({ samples, rate }, [samples.buffer]);
   }
 
   setVolume(v: number) {
-    this.node?.port.postMessage({ volume: v });
+    this.send({ volume: v });
   }
 
   flush() {
-    this.node?.port.postMessage({ flush: true });
+    this.send({ flush: true });
   }
 
   resetStats() {
-    this.node?.port.postMessage({ reset: true });
+    this.send({ reset: true });
   }
 
-  async stats(): Promise<AudioStats> {
+  async stats(): Promise<AudioStats | null> {
     await this.ready;
+    const local = this.local;
+    if (local) {
+      // The main-thread processor answers through its shim port.
+      return new Promise((resolve) => {
+        const post = local.port.postMessage;
+        local.port.postMessage = (data) => { local.port.postMessage = post; resolve(data as AudioStats); };
+        local.control({ stats: true });
+      });
+    }
+    if (!this.node) return null;
+    const port = this.node.port;
     return new Promise((resolve) => {
-      const port = this.node!.port;
       const prev = port.onmessage;
       port.onmessage = (e) => {
         port.onmessage = prev;
@@ -140,6 +204,8 @@ export class AudioOut {
 
   async close() {
     this.node?.disconnect();
+    this.script?.disconnect();
+    if (this.script) this.script.onaudioprocess = null;
     await this.ctx.close();
   }
 }
