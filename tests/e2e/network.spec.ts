@@ -96,11 +96,11 @@ test("the 17th member cannot join a full room", async ({ page, baseURL }) => {
 
 test("dropping offline and back keeps the seat and delivers missed messages", async ({ page: alice, baseURL, browserName }) => {
   const session = newSession();
-  const emulateRelay = browserName === "webkit";
+  const emulateRelay = browserName !== "chromium";
   let relayAvailable = true;
   let dropRelay: (() => Promise<void[]>) | undefined;
   if (emulateRelay) {
-    // WebKit offline emulation leaves established WebSockets connected.
+    // Desktop WebKit and Firefox offline emulation leave established WebSockets connected.
     const close = { code: 1012, reason: "Simulated relay outage" };
     await alice.routeWebSocket("**/ws", (socket) => {
       if (!relayAvailable) return socket.close(close);
