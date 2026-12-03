@@ -18,7 +18,7 @@ import { BASE_BOTTOM, DEPTH, MAX_OPEN, R, W } from "./dims";
 import { canvasTexture } from "./geometry";
 import { disposeBodyPreview, setPersistentScope } from "./models/persistentMemo";
 import { prefetchModelCode, prefetchStoredModels } from "./loadModel";
-import { DEFAULT_SHELL, MODEL_SHELLS } from "./palettes";
+import { resolveShell } from "./palettes";
 import type { ConsoleModelDefinition, ConsoleModelProps } from "./types";
 import { ConsoleAccessories } from "./accessories/ConsoleAccessories";
 import { useConsoleSway } from "./accessories/useConsoleSway";
@@ -198,8 +198,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
   const RoomView = interior?.default;
   const light = interior?.lighting[daylight];
   const { View, dims, strapAttachment, cartridgeSlots } = model;
-  const palettes = MODEL_SHELLS[hw.model];
-  const shell = palettes[hw.shell] ?? palettes[DEFAULT_SHELL[hw.model]];
+  const shell = useMemo(() => resolveShell(hw.model, hw.shell), [hw.model, hw.shell]);
   const hasReset = hw.model === "dsi" || hw.model === "dsixl";
   const net = hasReset && system.activeAppId === "pictochat" ? getNet() : null;
   const wireless = useSyncExternalStore(

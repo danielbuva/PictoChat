@@ -43,7 +43,7 @@ describe("accessories", () => {
     try {
       useStore.getState().setHardware({ charms: ["cartridge", "strawberry"], strap: "blue", stickers: ["orbit", "cloud"] });
       const snapshot = saved.get("pictochat:v1");
-      expect(snapshot.version).toBe(4);
+      expect(snapshot.version).toBe(5);
       useStore.setState({ hardware: original });
       saved.set("pictochat:v1", snapshot);
       await useStore.persist.rehydrate();

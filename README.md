@@ -13,8 +13,9 @@ Open the lid, slide the power switch, pick your favourite colour, and draw to yo
 - **PictoChat, faithfully.** Rooms A–D, 16 people each, the ruled message box with your name tag, thin/thick pen and eraser, five keyboard pages with drag-and-drop characters, scrolling history, COPY to remix anyone's drawing, join/leave banners, and the DSi rainbow pen on DSi models. See the [parity matrix](docs/PARITY.md).
 - **A local scrapbook.** Open Scrapbook to keep a draft or the selected chat message and download it as a PNG.
 - **Real multiplayer.** Invite friends to a room by link, QR code or typed room code. Messages are ink bitmaps, so a drawing is byte-identical on every device.
+- **Shell design.** Choose Accessories → Design shell to pick a custom colour and arrange the original stickers on the lid. Drag or use the keyboard, then adjust their rotation, size and layer order.
 - **Console photography.** Open Accessories → Photograph console to compose with a free camera, choose lighting and save a PNG. The photo shows your console and accessories with blank screens. Compatible browsers can also share the file.
-- **Saved consoles.** Open Accessories → Saved consoles to keep named model, shell and accessory combinations. Export a configuration as JSON and import it on another device.
+- **Saved consoles.** Open Accessories → Saved consoles to keep named model, shell and accessory combinations. Export a configuration as JSON and import it on another device. Factory selections retain the v1 format. Custom colours or sticker transforms use v2.
 - **Your own game cards.** Import a Nintendo DS game file you have the right to use, insert its card and launch it from the system menu. The library and saves stay in your browser. A previously loaded core can play offline.
 
 | | |

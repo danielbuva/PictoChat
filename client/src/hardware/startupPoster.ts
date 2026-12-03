@@ -28,7 +28,8 @@ export function startupPosterSpec(hardware: Hardware, orientation: Orientation, 
   const dpr = Math.max(1, Math.min(2, devicePixelRatio));
   // Builder revisions include part placement even when the baked mesh buffers stay identical.
   const key = JSON.stringify([__GEOMETRY_SOURCE__, model, shell, buttons, stylus, charms, strap, stickers, orientation, theme, lidOpen, mode,
-    width, height, dpr, insets.top, insets.bottom, insets.side]);
+    width, height, dpr, insets.top, insets.bottom, insets.side,
+    ...(stickers.length ? [hardware.stickerPlacement] : [])]);
   // The stock assets show this exact play framing and contain no personal accessories.
   const plain = shell === DEFAULT_SHELL[model] && buttons === "default" && stylus === "default" &&
     !charms.length && !strap && !stickers.length && orientation === "normal" && theme === "light" && lidOpen && mode === "play";

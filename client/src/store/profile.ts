@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { CHARMS, MAX_CHARMS, STICKERS, STRAPS, accessoryIds, isAccessoryId, type CharmId, type StickerId, type StrapId } from "../hardware/accessories/catalog";
+import { savedPlacement, type StickerPlacement } from "../hardware/accessories/placement";
 import { DEFAULT_SHELL, isShellForModel } from "../hardware/palettes";
 import type { Orientation } from "../orientation";
 import type { Appearance } from "../ui/theme";
@@ -44,6 +45,7 @@ export interface Hardware {
   charms: CharmId[];
   strap: StrapId | null;
   stickers: StickerId[];
+  stickerPlacement?: StickerPlacement;
 }
 
 const DEFAULT_HARDWARE: Hardware = {
@@ -60,11 +62,12 @@ const DEFAULT_HARDWARE: Hardware = {
 
 function accessories(hardware: Partial<Hardware>) {
   const charms = accessoryIds(CHARMS, hardware.charms ?? [hardware.charm], MAX_CHARMS);
+  const stickers = accessoryIds(STICKERS, hardware.stickers, Object.keys(STICKERS).length);
   return {
     charm: charms[0] ?? null,
     charms,
     strap: isAccessoryId(STRAPS, hardware.strap) ? hardware.strap : null,
-    stickers: accessoryIds(STICKERS, hardware.stickers, Object.keys(STICKERS).length),
+    stickers, stickerPlacement: savedPlacement(hardware.stickerPlacement, stickers),
   };
 }
 
@@ -76,15 +79,16 @@ function updateHardware(current: Hardware, patch: Partial<Hardware>): Hardware {
   const charms = patch.charms !== undefined || patch.charm !== undefined
     ? accessoryIds(CHARMS, patch.charms ?? [patch.charm], MAX_CHARMS)
     : current.charms;
+  const stickers = patch.stickers === undefined ? current.stickers : accessoryIds(STICKERS, patch.stickers, Object.keys(STICKERS).length);
+  const stickerPlacement = patch.stickerPlacement === undefined && patch.stickers === undefined
+    ? current.stickerPlacement : savedPlacement(patch.stickerPlacement ?? current.stickerPlacement, stickers);
   return {
     ...current, ...patch, model, shell,
     shellByModel: { ...shellByModel, [model]: shell },
     charms,
     charm: charms[0] ?? null,
     strap: patch.strap === undefined ? current.strap : isAccessoryId(STRAPS, patch.strap) ? patch.strap : null,
-    stickers: patch.stickers === undefined
-      ? current.stickers
-      : accessoryIds(STICKERS, patch.stickers, Object.keys(STICKERS).length),
+    stickers, stickerPlacement,
   };
 }
 
@@ -135,12 +139,14 @@ export const useStore = create<Store>()(
     }),
     {
       name: "pictochat:v1",
-      version: 4,
+      version: 5,
       migrate: (persisted, version) => migrateStore(persisted, version) as unknown as Store,
       merge: (persisted, current) => {
         const saved = persisted as Partial<Store> | undefined;
         const hardware = saved?.hardware;
-        return { ...current, ...saved, hardware: { ...current.hardware, ...hardware, ...accessories(hardware ?? {}) } };
+        const model = hardware?.model && Object.hasOwn(DEFAULT_SHELL, hardware.model) ? hardware.model : current.hardware.model;
+        const shell = isShellForModel(model, hardware?.shell) ? hardware.shell : DEFAULT_SHELL[model];
+        return { ...current, ...saved, hardware: { ...current.hardware, ...hardware, model, shell, ...accessories(hardware ?? {}) } };
       },
       storage: {
         getItem: (k) => {

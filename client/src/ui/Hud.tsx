@@ -2,7 +2,7 @@ import { useState, useSyncExternalStore } from "react";
 import type { CameraMode } from "../hardware/Stage";
 import { Feedback } from "../feedback/Feedback";
 import { noteFeedbackError } from "../feedback/recentErrors";
-import { MODEL_NAMES, MODEL_SHELLS } from "../hardware/palettes";
+import { MODEL_NAMES, MODEL_SHELLS, isCustomShell } from "../hardware/palettes";
 import { system } from "../os/System";
 import { useStore, type ConsoleModel } from "../store/profile";
 import { InviteControls } from "./InviteControls";
@@ -107,6 +107,7 @@ export function Hud({
           ))}
         </select>
         <select value={hw.shell} onChange={(e) => setHardware({ shell: e.target.value })} aria-label="Console colour">
+          {isCustomShell(hw.shell) && <option value={hw.shell}>Custom {hw.shell}</option>}
           {Object.entries(MODEL_SHELLS[hw.model]).map(([id, s]) => (
             <option key={id} value={id}>
               {s.name}

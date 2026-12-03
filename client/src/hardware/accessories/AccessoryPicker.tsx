@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ComponentType } from "react";
 import { useStore } from "../../store/profile";
 import { CHARMS, MAX_CHARMS, STICKERS, STRAPS, isAccessoryId, type CharmId, type StickerId } from "./catalog";
 import "./picker.css";
@@ -7,12 +7,10 @@ export function AccessoryPicker() {
   const { charms, stickers, strap } = useStore((s) => s.hardware);
   const setHardware = useStore((s) => s.setHardware);
   const [open, setOpen] = useState(false);
-  const [Configurations, setConfigurations] = useState<typeof import("../../configurations/ConfigurationPanel").ConfigurationPanel>();
+  type Dialog = ComponentType<{ close(): void }>;
+  const [Panel, setPanel] = useState<Dialog>();
   const [loadError, setLoadError] = useState(false);
-  const [Photography, setPhotography] = useState<typeof import("../../photography/PhotoPanel").PhotoPanel>();
-  const [photoError, setPhotoError] = useState(false);
-  const photoButton = useRef<HTMLButtonElement>(null);
-  const configButton = useRef<HTMLButtonElement>(null);
+  const activeButton = useRef<HTMLButtonElement | null>(null);
   const panelId = useId();
   const root = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -25,6 +23,17 @@ export function AccessoryPicker() {
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [open]);
+
+  async function launch(button: HTMLButtonElement, load: () => Promise<Dialog>) {
+    activeButton.current = button;
+    setLoadError(false);
+    try {
+      const View = await load();
+      if (activeButton.current === button && root.current?.contains(button)) setPanel(() => View);
+    } catch {
+      if (activeButton.current === button && root.current?.contains(button)) setLoadError(true);
+    }
+  }
 
   return (
     <div ref={root} className="accessory-picker" onKeyDown={(e) => {
@@ -78,29 +87,17 @@ export function AccessoryPicker() {
               })}
             </div>
           </fieldset>
-          <button type="button" ref={configButton} aria-haspopup="dialog" onClick={() => {
-            const button = configButton.current;
-            setLoadError(false);
-            void import("../../configurations/ConfigurationPanel").then(
-              ({ ConfigurationPanel }) => { if (configButton.current === button) setConfigurations(() => ConfigurationPanel); },
-              () => { if (configButton.current === button) setLoadError(true); },
-            );
-          }}>Saved consoles</button>
-          {loadError && <p role="alert">Couldn’t open saved consoles. Reconnect and try again.</p>}
-          <button type="button" ref={photoButton} aria-haspopup="dialog" onClick={() => {
-            const button = photoButton.current;
-            setPhotoError(false);
-            void import("../../photography/PhotoPanel").then(
-              ({ PhotoPanel }) => { if (button === photoButton.current) setPhotography(() => PhotoPanel); },
-              () => { if (button === photoButton.current) setPhotoError(true); },
-            );
-          }}>Photograph console</button>
-          {photoError && <p role="alert">Couldn’t open photography. Reconnect and try again.</p>}
+          <button type="button" aria-haspopup="dialog" onClick={(e) => void launch(e.currentTarget,
+            () => import("./ShellEditor").then((m) => m.ShellEditor))}>Design shell</button>
+          <button type="button" aria-haspopup="dialog" onClick={(e) => void launch(e.currentTarget,
+            () => import("../../configurations/ConfigurationPanel").then((m) => m.ConfigurationPanel))}>Saved consoles</button>
+          <button type="button" aria-haspopup="dialog" onClick={(e) => void launch(e.currentTarget,
+            () => import("../../photography/PhotoPanel").then((m) => m.PhotoPanel))}>Photograph console</button>
+          {loadError && <p role="alert">Couldn’t open this panel. Reconnect and try again.</p>}
           <p className="accessory-hint">Rotate in Inspect to see the back of the lid.</p>
         </section>
       )}
-      {Photography && <Photography close={() => { setPhotography(undefined); photoButton.current?.focus(); }} />}
-      {Configurations && <Configurations close={() => { setConfigurations(undefined); configButton.current?.focus(); }} />}
+      {Panel && <Panel close={() => { setPanel(undefined); activeButton.current?.focus(); }} />}
     </div>
   );
 }

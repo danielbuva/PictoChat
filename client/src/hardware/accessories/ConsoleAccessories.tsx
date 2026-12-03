@@ -41,7 +41,7 @@ export function ConsoleAccessories(props: Props) {
   return (
     <>
       {hardware.stickers.length > 0 && (
-        <ShellStickers ids={hardware.stickers} width={lidWidth} depth={front} height={halfLid}
+        <ShellStickers ids={hardware.stickers} placement={hardware.stickerPlacement} width={lidWidth} depth={front} height={halfLid}
           angle={angle} lid={lid} lite={!dims} />
       )}
       {(hardware.charms.length > 0 || hardware.strap) && <HangingAccessories key={hardware.model} {...props} />}

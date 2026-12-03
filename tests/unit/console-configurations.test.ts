@@ -20,8 +20,24 @@ describe("portable console configurations", () => {
   });
   it("bounds file size and versions before importing", async () => {
     await expect(importConfiguration(new File([" ".repeat(16 * 1024 + 1)], "local.json"))).rejects.toThrow("16 KB");
-    await expect(importConfiguration(new File([JSON.stringify({ format: "pictochat-console", version: 2, appearance })], "local.json"))).rejects.toThrow("version");
+    await expect(importConfiguration(new File([JSON.stringify({ format: "pictochat-console", version: 3, appearance })], "local.json"))).rejects.toThrow("version");
   });
+  it("round-trips a version 2 custom colour, bounded transforms and back-to-front order", async () => {
+    const placement = { orbit: { x: 0.42, y: 0.63, rotation: -42, scale: 1.75 } };
+    const custom = { ...appearance, shell: "#125ab9", stickers: ["orbit", "peach"], stickerPlacement: placement };
+    const json = exportConfiguration(readAppearance(custom));
+    expect(JSON.parse(json).version).toBe(2);
+    expect(await importConfiguration(new File([json], "custom.json"))).toEqual(custom);
+    expect(() => readAppearance(custom, 1)).toThrow();
+    expect(() => readAppearance({ ...appearance, shell: "#125ab9" }, 1)).toThrow();
+    for (const broken of [{ ...placement, cloud: placement.orbit }, { orbit: { ...placement.orbit, x: -1 } },
+      { orbit: { ...placement.orbit, scale: Infinity } }, { orbit: { ...placement.orbit, rotation: 361 } },
+      { orbit: { ...placement.orbit, artwork: "example" } }]) {
+      expect(() => readAppearance({ ...custom, stickerPlacement: broken }, 2)).toThrow("placement");
+    }
+    expect(() => readAppearance({ ...custom, shell: "url(example)" }, 2)).toThrow("shell colour");
+  });
+
   it("validates and normalizes local display names", () => {
     expect(cleanName("  Blue Lite ")).toBe("Blue Lite");
     expect(() => cleanName("  ")).toThrow();

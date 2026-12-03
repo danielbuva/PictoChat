@@ -65,6 +65,15 @@ export const DEFAULT_SHELL: Record<ConsoleModel, string> = {
   dsixl: "burgundy",
 };
 
+export function isCustomShell(value: unknown): value is `#${string}` {
+  return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+}
+
+export function resolveShell(model: ConsoleModel, shell: string): ShellPalette {
+  if (isCustomShell(shell)) return { name: `Custom ${shell}`, shell, buttons: MODEL_SHELLS[model][DEFAULT_SHELL[model]].buttons };
+  return MODEL_SHELLS[model][isShellForModel(model, shell) ? shell : DEFAULT_SHELL[model]];
+}
+
 export function isShellForModel(model: ConsoleModel, shell: unknown): shell is string {
-  return typeof shell === "string" && Object.hasOwn(MODEL_SHELLS[model], shell);
+  return typeof shell === "string" && (Object.hasOwn(MODEL_SHELLS[model], shell) || isCustomShell(shell));
 }

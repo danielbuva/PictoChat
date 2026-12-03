@@ -439,3 +439,9 @@ Five alternating cold desktop Chromium/Metal pairs after one warmup pair used a 
 Opening **Accessories → Photograph console** loads 7,313 B Brotli or 8,201 B gzip of optional JavaScript and CSS. Relative to `d621fc4` on Node 22, the flat first view increased by 79 B Brotli / 145 B gzip. The default DS Lite 3D first view increased by 263 B / 340 B. The desktop Chromium and WebKit capture tests recorded no photo-panel request on startup.
 
 The studio uses the existing WebGL renderer and original console geometry. It redraws its preview when the composition changes, with the long edge capped at 960 pixels. Capturing renders the selected dimensions separately, up to 1920 × 1080 or 1080 × 1920. [Capture implementation](../client/src/photography/studio.ts), [browser tests](../tests/e2e/photography.spec.ts).
+
+### Shell design
+
+Opening **Accessories → Design shell** adds 2,649 B Brotli or 3,038 B gzip of editor JavaScript and CSS to a loaded 3D view. The editor and its stylesheet stay off the initial request path. Compared with `12476f8` on Node 22, the flat first view increased by 472 B Brotli / 504 B gzip and default DS Lite 3D by 973 B / 898 B. All eight production meshes and 24 stock posters matched byte for byte.
+
+A Chromium/Metal comparison used a 900 × 700 viewport, High detail, reduced motion and the same camera. Both the factory DS Lite and a v4 profile with two stickers matched the baseline pixel for pixel in the 3D scene and the 800 × 600 photo export. The scene comparison hid the pulsing power hint. The editor test uses a 390 × 844 touch viewport in Chromium and WebKit. [Mobile workflow](../tests/e2e/shell-design.spec.ts), [editor and closed lid](media/shell-design.webp).

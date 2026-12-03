@@ -96,7 +96,7 @@ export function ConfigurationPanel({ close }: { close(): void }) {
           <p>{appearanceName(current.appearance)}</p>
           <div className="console-config-actions">
             <button type="button" onClick={() => {
-              useStore.getState().setHardware(current.appearance);
+              useStore.getState().setHardware({ stickerPlacement: {}, ...current.appearance });
               setNotice({ text: `Loaded “${current.name}”.` });
             }}>Load</button>
             <button type="button" onClick={() => download(current)}>Export JSON</button>
