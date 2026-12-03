@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const publicFixture = process.env.PUBLIC_BROWSER_E2E === "1";
+const publicFixture = process.env.PUBLIC_BROWSER_E2E === "1" || process.env.PUBLIC_ERASURE_E2E === "1";
 if (publicFixture && process.env.VITE_PUBLIC_ROOMS !== "true") {
   throw new Error("Set VITE_PUBLIC_ROOMS=true and start the local public-room fixture before running its browser tests");
 }
@@ -21,7 +21,7 @@ export default defineConfig({
     },
     { name: "webkit", use: { ...devices["Desktop Safari"] } },
   ],
-  // The public-room suite needs a deliberately prestarted relay and local backend.
+  // The public-room and erasure suites need a deliberately prestarted relay and local backend.
   // The ordinary suite can still build and start the server without either.
   webServer: publicFixture ? undefined : {
     command: `${process.env.E2E_PREBUILT === "1" ? "" : "npm run build && "}PORT=${PORT} npm start`,

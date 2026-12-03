@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { expect } from "@playwright/test";
-import type { BrowserContext, Locator, Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { roomRect } from "../../client/src/apps/pictochat/layout";
-import { test } from "./peers";
+import { onlyLocal, test } from "./peers";
 import { bootIntoPictoChat, center, tap } from "./helpers";
 
 // Start the public-enabled production fixture on port 9010 with a fresh local cohort for each project.
@@ -35,16 +35,6 @@ function frameOf(payload: string | Buffer) {
   } catch {
     return null;
   }
-}
-
-function onlyLocal(origin: string, context: BrowserContext) {
-  return Promise.all([
-    context.route("**/*", (route) => {
-      const url = new URL(route.request().url());
-      return url.origin === origin || url.protocol === "data:" || url.protocol === "blob:" ? route.continue() : route.abort();
-    }),
-    context.routeWebSocket((url) => url.origin !== origin.replace(/^http:/, "ws:"), (route) => route.close()),
-  ]);
 }
 
 async function observe(page: Page, origin: string): Promise<PublicTrace> {

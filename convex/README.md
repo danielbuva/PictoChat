@@ -172,8 +172,8 @@ prior deletions with the production operator.
 
 ## Local verification
 
-The public browser CI job runs the production build and its download budgets
-with public rooms enabled, then runs the Chromium and WebKit tests in order.
+The public browser CI job builds with public rooms enabled, checks its download
+budgets, and runs the room and guest erasure suites in Chromium and WebKit.
 To repeat that job locally with Node 22 on macOS or Linux, install the
 Playwright browsers and run the fixture from the repository root.
 
@@ -188,8 +188,9 @@ to install the browsers and their system dependencies as part of the run.
 The runner installs the locked dependencies in a disposable source copy,
 starts an anonymous Convex database and the production relay on loopback
 ports, and uses generated test credentials. It restarts the relay with a
-fresh guest cohort for the second engine and removes the temporary build
-and database on exit. Failed browser traces stay in `test-results/public-*/`.
+fresh guest cohort per suite and engine and removes the temporary build
+and database on exit. Failed traces stay in separate `test-results/public-*/`
+directories.
 The ordinary CI job builds with public rooms disabled and skips these tests.
 [Convex Agent Mode](https://docs.convex.dev/cli/agent-mode)
 

@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { test } from "./peers";
+import { onlyLocal, test } from "./peers";
 
 // Runs against a deliberately prestarted, isolated Convex/relay fixture.
 test.skip(process.env.PUBLIC_ERASURE_E2E !== "1", "Requires the opted-in local guest erasure fixture");
@@ -31,8 +31,10 @@ function hasCredential(page: Page) {
 }
 
 test("revokes public drawings and presence, and distinguishes a device-only reset", async ({ page, newPeer, baseURL }) => {
-  expect(new URL(baseURL!).hostname).toBe("localhost");
+  const origin = new URL(baseURL!);
+  expect(origin.hostname).toBe("localhost");
   const viewerPage = await newPeer();
+  await Promise.all([onlyLocal(origin.origin, page.context()), onlyLocal(origin.origin, viewerPage.context())]);
   const [owner, viewer] = await Promise.all([
     join(page, "EraseMe"),
     join(viewerPage, "Viewer"),

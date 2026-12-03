@@ -22,6 +22,10 @@ const backends = join(homedir(), ".convex/anonymous-convex-backend-state");
 assert(!existsSync(join(backends, "anonymous-agent")), "Legacy Convex anonymous-agent state exists. Run the fixture with a fresh OS user or in CI to preserve that state.");
 
 const engines = ["chromium", "webkit"];
+const suites = [
+  { spec: "public-rooms", optIn: "PUBLIC_BROWSER_E2E" },
+  { spec: "public-guest-data", optIn: "PUBLIC_ERASURE_E2E" },
+];
 const stopRequested = new AbortController();
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.once(signal, () => stopRequested.abort(new Error(`Received ${signal}`)));
@@ -29,7 +33,7 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
 
 const fixture = await mkdtemp(join(tmpdir(), "pictochat-public-browser-"));
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
-  !/^(CONVEX_|PICTOCHAT_|VITE_|E2E_|PUBLIC_BROWSER_E2E$|NODE_OPTIONS$|NODE_ENV$|PORT$|TRUST_PROXY$|ALLOWED_ORIGINS$)/.test(key)));
+  !/^(CONVEX_|PICTOCHAT_|VITE_|E2E_|PUBLIC_(?:BROWSER|ERASURE)_E2E$|NODE_OPTIONS$|NODE_ENV$|PORT$|TRUST_PROXY$|ALLOWED_ORIGINS$)/.test(key)));
 env.PATH = `${dirname(process.execPath)}:${env.PATH ?? ""}`;
 env.CI = "1";
 const children = new Set();
@@ -157,7 +161,15 @@ try {
   await run("Production relay build", "npm", ["run", "build", "-w", "server"], 60_000);
   const manifest = JSON.parse(await readFile(join(fixture, "client/dist/.vite/manifest.json"), "utf8"));
   assert(manifest["src/publicRooms/PublicRoomPanel.tsx"]?.isDynamicEntry, "The public room panel must remain a lazy chunk");
-  await run("Public download budgets", process.execPath, ["scripts/check-downloads.mjs"], 15_000);
+  assert(manifest["src/publicRooms/PublicGuestDataPanel.tsx"]?.isDynamicEntry, "The guest data panel must remain a lazy chunk");
+  const failures = [];
+  try {
+    await run("Public download budgets", process.execPath, ["scripts/check-downloads.mjs"], 15_000);
+  } catch (error) {
+    stopRequested.signal.throwIfAborted();
+    // Still exercise the isolated browsers and report any test failures alongside the budget failure.
+    failures.push(error);
+  }
 
   const [cloudPort, sitePort, relayPort] = await reservePorts(3);
   const siteUrl = `http://127.0.0.1:${sitePort}`;
@@ -196,23 +208,24 @@ try {
     'Server.prototype.listen = function (port, callback) { return listen.call(this, port, "127.0.0.1", callback); };',
     'await import("./server/dist/main.js");',
   ].join("\n");
-  const failures = [];
-  for (const engine of engines) {
+  const runs = engines.flatMap((engine) => suites.map((suite) => ({ engine, ...suite })));
+  for (const { engine, spec, optIn } of runs) {
+    const label = `${spec} (${engine})`;
     let relay;
     try {
-      relay = start(`Public relay for ${engine}`, process.execPath, ["--input-type=module", "--eval", loopback], {
+      relay = start(`Public relay for ${label}`, process.execPath, ["--input-type=module", "--eval", loopback], {
         extraEnv: {
           PORT: String(relayPort), PICTOCHAT_PUBLIC_RELAY: "true", CONVEX_SITE_URL: siteUrl,
           PICTOCHAT_RELAY_SECRET: secret,
-          // Each suite enrolls four guests. Give the next suite a fresh disposable cohort.
+          // Keep real admission limits and give each suite and engine its own cohort.
           PICTOCHAT_COHORT_KEY: randomBytes(32).toString("hex"),
         },
       });
       await within(relay, (signal) => relayReady(relayPort, signal), 12_000);
-      await run(`Public browsers (${engine})`, process.execPath, [playwright, "test", "tests/e2e/public-rooms.spec.ts",
+      await run(label, process.execPath, [playwright, "test", `tests/e2e/${spec}.spec.ts`,
         `--project=${engine}`, "--workers=1", "--trace=retain-on-failure",
-        `--output=${join(root, "test-results", `public-${engine}`)}`], 120_000, {
-        extraEnv: { PUBLIC_BROWSER_E2E: "1", VITE_PUBLIC_ROOMS: "true", E2E_PORT: String(relayPort) },
+        `--output=${join(root, "test-results", `${spec}-${engine}`)}`], 120_000, {
+        extraEnv: { [optIn]: "1", VITE_PUBLIC_ROOMS: "true", E2E_PORT: String(relayPort) },
       });
     } catch (error) {
       stopRequested.signal.throwIfAborted();
@@ -221,7 +234,7 @@ try {
       if (relay) await stop(relay);
     }
   }
-  if (failures.length) throw new AggregateError(failures, "Public browser fixtures failed");
+  if (failures.length) throw new AggregateError(failures, "Public build or browser checks failed");
 } finally {
   try {
     await Promise.all([...children].map(stop));
