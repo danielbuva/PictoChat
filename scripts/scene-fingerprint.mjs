@@ -43,14 +43,44 @@ for (const model of ["phat", "dsi", "dsixl", "lite"]) {
   result[model] = await page.evaluate(() => {
     const fnv = (bytes) => { let h = 2166136261; for (let i = 0; i < bytes.length; i++) { h ^= bytes[i]; h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); };
     const hashArray = (a) => fnv(new Uint8Array(a.buffer, a.byteOffset, a.byteLength));
+    const textures = new Map();
+    const fingerprintTexture = (texture) => {
+      if (textures.has(texture)) return textures.get(texture);
+      const image = texture.image;
+      const { width, height } = image;
+      let pixels;
+      if (ArrayBuffer.isView(image.data)) {
+        pixels = image.data;
+      } else if (image instanceof HTMLCanvasElement || image instanceof OffscreenCanvas) {
+        pixels = image.getContext("2d").getImageData(0, 0, width, height).data;
+      } else {
+        const canvas = new OffscreenCanvas(width, height);
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(image, 0, 0);
+        pixels = ctx.getImageData(0, 0, width, height).data;
+      }
+      const { channel, colorSpace, format, internalFormat, type, flipY, premultiplyAlpha, unpackAlignment,
+        minFilter, magFilter, wrapS, wrapT, generateMipmaps, anisotropy, matrixAutoUpdate } = texture;
+      const value = { size: [width, height], pixels: hashArray(pixels), channel, colorSpace, format, internalFormat,
+        type, flipY, premultiplyAlpha, unpackAlignment, minFilter, magFilter, wrapS, wrapT, generateMipmaps,
+        anisotropy, matrixAutoUpdate, uvMatrix: texture.matrix.toArray() };
+      textures.set(texture, value);
+      return value;
+    };
     const out = [];
-    window.__scene.model.updateMatrixWorld(true);
-    const modelInv = window.__scene.model.matrixWorld.clone().invert();
-    const lid = window.__scene.model.getObjectByName("Console lid");
-    const lidInv = lid.matrixWorld.clone().invert();
-    // The lid's hinge angle drifts with the idle animation: measure its parts from the lid.
-    const inLid = (o) => { for (let p = o; p; p = p.parent) if (p === lid) return true; return false; };
-    window.__scene.model.traverse((o) => {
+    const { model } = window.__scene;
+    model.updateMatrixWorld(true);
+    const lid = model.getObjectByName("Console lid");
+    // Compose local transforms directly. Inverting and multiplying world matrices
+    // feeds animated hinge and model transforms into rounding at the fifth decimal.
+    const localMatrix = (object) => {
+      const matrix = object.matrix.clone();
+      for (let parent = object.parent; parent && parent !== lid && parent !== model; parent = parent.parent) {
+        matrix.premultiply(parent.matrix);
+      }
+      return matrix.elements.map((value) => +value.toFixed(5));
+    };
+    model.traverse((o) => {
       if (!o.isMesh && !o.isLine && !o.isPoints) return;
       const g = o.geometry;
       const attrs = Object.fromEntries(Object.entries(g.attributes).map(([k, a]) => [k, `${a.itemSize}x${a.count}:${hashArray(a.array)}`]));
@@ -59,13 +89,13 @@ for (const model of ["phat", "dsi", "dsixl", "lite"]) {
         for (const [k, v] of Object.entries(m)) {
           if (k === "uuid" || k === "id" || k === "version" || k.startsWith("_") || typeof v === "function") continue;
           if (v && v.isColor) j[k] = v.getHexString();
-          else if (v && v.isTexture) j[k] = `tex:${v.image?.width}x${v.image?.height}`;
+          else if (v && v.isTexture) j[k] = fingerprintTexture(v);
           else if (v && (v.isVector2 || v.isVector3)) j[k] = v.toArray();
           else if (typeof v !== "object" || v === null) j[k] = v;
         }
         return j;
       });
-      out.push({ name: o.name, path: o.parent?.name, visible: o.visible, matrix: (inLid(o) ? lidInv : modelInv).clone().multiply(o.matrixWorld).elements.map((e) => +e.toFixed(5)), index: g.index ? `${g.index.count}:${hashArray(g.index.array)}` : null, groups: g.groups, drawRange: g.drawRange, attrs, mats, renderOrder: o.renderOrder, castShadow: o.castShadow, receiveShadow: o.receiveShadow });
+      out.push({ name: o.name, path: o.parent?.name, visible: o.visible, matrix: localMatrix(o), index: g.index ? `${g.index.count}:${hashArray(g.index.array)}` : null, groups: g.groups, drawRange: g.drawRange, attrs, mats, renderOrder: o.renderOrder, castShadow: o.castShadow, receiveShadow: o.receiveShadow });
     });
     return out;
   });

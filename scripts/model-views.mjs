@@ -26,11 +26,11 @@ const VIEWS = Object.fromEntries([
 const MODELS = ["lite", "phat", "dsi", "dsixl"];
 const { values, positionals } = parseArgs({
   args: process.argv.slice(2),
-  options: { models: { type: "string" }, views: { type: "string" }, browser: { type: "string", default: "chromium" }, help: { type: "boolean", short: "h" } },
+  options: { models: { type: "string" }, views: { type: "string" }, browser: { type: "string", default: "chromium" }, "freeze-clock": { type: "boolean" }, help: { type: "boolean", short: "h" } },
   allowPositionals: true,
 });
 if (values.help) {
-  console.log("node scripts/model-views.mjs [baseUrl] [outDir] [models] [--models list] [--views list|all] [--browser chromium|webkit]");
+  console.log("node scripts/model-views.mjs [baseUrl] [outDir] [models] [--models list] [--views list|all] [--browser chromium|webkit] [--freeze-clock]");
   console.log("Models:", MODELS.join(","));
   console.log("Views:", Object.keys(VIEWS).join(","));
   process.exit(0);
@@ -63,12 +63,13 @@ try {
     localStorage.setItem("pictochat:v1", JSON.stringify({ state: { profile: { nickname: "Tester", color: 4, message: "", birthMonth: 1, birthDay: 1, configured: true }, view: "3d" }, version: 4 }));
   });
   await page.goto(new URL("?s=VIEWS", base).href);
-  await page.waitForFunction(() => window.__scene?.model?.getObjectByName("Console lid") && window.__pictochat);
-  await page.evaluate(() => {
+  await page.waitForFunction(() => window.__scene?.model?.getObjectByName("Console lid") && window.__pictochat, null, { timeout: 120_000 });
+  await page.evaluate((freezeClock) => {
     const { system } = window.__pictochat;
+    if (freezeClock) system.now = () => new Date(2026, 0, 15, 12, 34, 0);
     if (system.power === "off") system.powerOn();
     system.launch("menu");
-  });
+  }, values["freeze-clock"] ?? false);
   await page.getByRole("button", { name: "Inspect" }).click();
 
   for (const model of models) {
