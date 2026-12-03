@@ -77,3 +77,42 @@ export function addDrawing(bytes: ArrayBuffer) {
 export function removeDrawing(id: number) {
   return transact("readwrite", (store) => result(store.delete(id)));
 }
+
+function newDrawings(current: SavedDrawing[], incoming: ArrayBuffer[]) {
+  const available = current.map(({ bytes }) => new Uint8Array(bytes));
+  return incoming.filter((bytes) => {
+    const copy = new Uint8Array(bytes);
+    const same = available.findIndex((existing) => existing.length === copy.length &&
+      existing.every((byte, index) => byte === copy[index]));
+    if (same < 0) return true;
+    available.splice(same, 1);
+    return false;
+  });
+}
+
+export async function checkDrawingCapacity(incoming: ArrayBuffer[]) {
+  const current = await listDrawings();
+  if (current.length + newDrawings(current, incoming).length > SCRAPBOOK_LIMIT) throw new ScrapbookFullError();
+}
+
+/** Merge by PNG bytes and preserve repeated copies from an archive. Safe to retry after a commit. */
+export function mergeDrawings(incoming: ArrayBuffer[]) {
+  return transact("readwrite", (store) => new Promise<void>((resolve, reject) => {
+    const get = store.getAll();
+    get.onerror = () => reject(get.error);
+    get.onsuccess = () => {
+      const additions = newDrawings(get.result, incoming);
+      if (get.result.length + additions.length > SCRAPBOOK_LIMIT) {
+        reject(new ScrapbookFullError());
+        return;
+      }
+      try {
+        for (const bytes of additions) store.add({ bytes });
+        resolve();
+      } catch (error) {
+        try { store.transaction.abort(); } catch { /* An already-aborted transaction needs no cleanup. */ }
+        reject(error);
+      }
+    };
+  }));
+}

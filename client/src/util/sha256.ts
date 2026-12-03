@@ -6,7 +6,24 @@
 export async function sha256Hex(data: BufferSource): Promise<string> {
   const subtle = globalThis.crypto?.subtle;
   const digest = subtle ? new Uint8Array(await subtle.digest("SHA-256", data)) : sha256(toBytes(data));
-  return Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return hex(digest);
+}
+
+function hex(bytes: Uint8Array): string {
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/** Hash file slices without loading an entire ROM or archive into JavaScript. */
+export async function sha256BlobHex(blob: Blob): Promise<string> {
+  const chunkSize = 1024 * 1024; // A multiple of the SHA-256 block size.
+  if (blob.size <= chunkSize) return sha256Hex(await blob.arrayBuffer());
+  const digest = sha256Blocks();
+  for (let start = 0; start < blob.size; start += chunkSize) {
+    const bytes = new Uint8Array(await blob.slice(start, start + chunkSize).arrayBuffer());
+    const tail = digest.update(bytes);
+    if (start + bytes.length === blob.size) return hex(digest.finish(tail, blob.size));
+  }
+  throw new Error("The file is incomplete.");
 }
 
 function toBytes(data: BufferSource): Uint8Array {
@@ -26,7 +43,7 @@ const K = new Uint32Array([
   0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
 ]);
 
-export function sha256(bytes: Uint8Array): Uint8Array {
+function sha256Blocks() {
   const h = new Int32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
   const w = new Int32Array(64);
   const block = (src: Uint8Array, at: number) => {
@@ -48,19 +65,31 @@ export function sha256(bytes: Uint8Array): Uint8Array {
     h[0] = (h[0] + a) | 0; h[1] = (h[1] + b) | 0; h[2] = (h[2] + c) | 0; h[3] = (h[3] + d) | 0;
     h[4] = (h[4] + e) | 0; h[5] = (h[5] + f) | 0; h[6] = (h[6] + g) | 0; h[7] = (h[7] + k) | 0;
   };
-  const full = bytes.length - (bytes.length % 64);
-  for (let at = 0; at < full; at += 64) block(bytes, at);
-  // Padding: 0x80, zeros, then the message length in bits as a 64-bit big-endian integer.
-  const tail = new Uint8Array(bytes.length % 64 < 56 ? 64 : 128);
-  tail.set(bytes.subarray(full));
-  tail[bytes.length - full] = 0x80;
-  const bits = bytes.length * 8;
-  const view = new DataView(tail.buffer);
-  view.setUint32(tail.length - 8, Math.floor(bits / 0x100000000));
-  view.setUint32(tail.length - 4, bits >>> 0);
-  for (let at = 0; at < tail.length; at += 64) block(tail, at);
-  const out = new Uint8Array(32);
-  const outView = new DataView(out.buffer);
-  for (let i = 0; i < 8; i++) outView.setInt32(i * 4, h[i]);
-  return out;
+  return {
+    update(bytes: Uint8Array) {
+      const full = bytes.length - (bytes.length % 64);
+      for (let at = 0; at < full; at += 64) block(bytes, at);
+      return bytes.subarray(full);
+    },
+    finish(bytes: Uint8Array, size: number) {
+      // Padding: 0x80, zeros, then the message length in bits as a 64-bit big-endian integer.
+      const tail = new Uint8Array(bytes.length < 56 ? 64 : 128);
+      tail.set(bytes);
+      tail[bytes.length] = 0x80;
+      const bits = size * 8;
+      const view = new DataView(tail.buffer);
+      view.setUint32(tail.length - 8, Math.floor(bits / 0x100000000));
+      view.setUint32(tail.length - 4, bits >>> 0);
+      for (let at = 0; at < tail.length; at += 64) block(tail, at);
+      const out = new Uint8Array(32);
+      const outView = new DataView(out.buffer);
+      for (let i = 0; i < 8; i++) outView.setInt32(i * 4, h[i]);
+      return out;
+    },
+  };
+}
+
+export function sha256(bytes: Uint8Array): Uint8Array {
+  const digest = sha256Blocks();
+  return digest.finish(digest.update(bytes), bytes.length);
 }

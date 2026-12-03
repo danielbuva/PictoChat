@@ -34,6 +34,8 @@ export function Games({ physical }: { physical: React.RefObject<InsertRequest | 
   const [showControls, setShowControls] = useState(false);
   const [ControlsPanel, setControlsPanel] = useState<typeof import("./Controls").default>();
   const [controlsError, setControlsError] = useState(false);
+  const [dataOpen, setDataOpen] = useState(false);
+  const [DataPanel, setDataPanel] = useState<typeof import("./DeviceData").default>();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -41,6 +43,7 @@ export function Games({ physical }: { physical: React.RefObject<InsertRequest | 
   const saveRef = useRef<HTMLInputElement>(null);
   const saveTarget = useRef<string | null>(null);
   const gamesTrigger = useRef<HTMLButtonElement>(null);
+  const dataTrigger = useRef<HTMLButtonElement>(null);
   const controlsTrigger = useRef<HTMLButtonElement>(null);
   const returningFromControls = useRef(false);
 
@@ -62,6 +65,15 @@ export function Games({ physical }: { physical: React.RefObject<InsertRequest | 
     void import("./Controls").then(
       ({ default: Panel }) => setControlsPanel(() => Panel),
       () => setControlsError(true),
+    );
+  };
+
+  const openData = () => {
+    setDataOpen(true);
+    if (DataPanel) return;
+    void import("./DeviceData").then(
+      ({ default: Panel }) => setDataPanel(() => Panel),
+      () => { setDataOpen(false); setNotice("Couldn’t load device data. Reconnect and reload to try again."); },
     );
   };
 
@@ -141,6 +153,7 @@ export function Games({ physical }: { physical: React.RefObject<InsertRequest | 
     }}>
       <button ref={gamesTrigger} className="games-chip" onClick={() => {
         setShowControls(false);
+        setDataOpen(false);
         setOpen((o) => !o);
       }} aria-expanded={open} data-testid="games-chip">
         Games{lib.cartridges.length ? ` · ${lib.cartridges.length}` : ""}
@@ -165,7 +178,10 @@ export function Games({ physical }: { physical: React.RefObject<InsertRequest | 
               onChange={(e) => { void importSave(e.target.files?.[0]); e.target.value = ""; }} />
           </div>
           <p className="games-note">Games you import stay on this device. Nothing is uploaded.</p>
-          <button type="button" ref={controlsTrigger} onClick={openControls}>Controls</button>
+          <button type="button" ref={controlsTrigger} onClick={openControls}>Controls</button>{" "}
+          <button type="button" ref={dataTrigger} onClick={openData} aria-haspopup="dialog" disabled={dataOpen && !DataPanel}>Device data</button>
+          {dataOpen && !DataPanel && <p className="games-notice" role="status">Loading device data…</p>}
+          {dataOpen && DataPanel && <DataPanel close={() => { setDataOpen(false); dataTrigger.current?.focus(); }} />}
           {lib.error && <p className="games-error">{lib.error}</p>}
           {lib.saveError && (
             <p className="games-error" role="alert" data-testid="games-save-error">

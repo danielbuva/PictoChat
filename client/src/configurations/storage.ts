@@ -22,7 +22,7 @@ function openCollection() {
   });
 }
 
-function readRecords(value: unknown): Configuration[] {
+export function readRecords(value: unknown): Configuration[] {
   if (value === undefined) return [];
   if (!Array.isArray(value) || value.length > LIMIT) throw new Error("Couldn’t read this saved console collection.");
   const names = new Set<string>();

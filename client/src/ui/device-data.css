@@ -1,0 +1,43 @@
+.device-data {
+  box-sizing: border-box;
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding: 0 16px 16px;
+  border: 1px solid var(--chip-border);
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 8px 24px var(--shadow);
+  overflow: auto;
+}
+.device-data::backdrop { background: rgb(0 0 0 / 35%); }
+.device-data header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 0;
+  background: var(--panel);
+}
+.device-data h2 { margin: 0; font-size: 18px; }
+.device-data h3 { margin: 0; font-size: 14px; }
+.device-data section + section, .device-data-preview { margin-top: 16px; }
+.device-data p { margin: 6px 0 10px; color: var(--muted); font-size: 13px; }
+.device-data-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.device-data :is(button, a) {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid var(--chip-border);
+  border-radius: 8px;
+  background: var(--panel-button);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.device-data button:disabled { opacity: 0.55; cursor: default; }

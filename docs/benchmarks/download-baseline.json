@@ -126,6 +126,10 @@
       "br": 1352,
       "gzip": 1594
     },
+    "lazy/src/ui/DeviceData.tsx": {
+      "br": 6373,
+      "gzip": 7110
+    },
     "lazy/src/ui/FlatSystemControls.tsx": {
       "br": 1182,
       "gzip": 1432

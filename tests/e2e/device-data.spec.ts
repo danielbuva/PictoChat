@@ -1,0 +1,187 @@
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { expect, test, type Page } from "@playwright/test";
+
+const ROM = fileURLToPath(new URL("../fixtures/roms/dist/dual-screen-input.nds", import.meta.url));
+const EXTENSION = ".pictochat-backup";
+const PROFILE = "BackedUp";
+const GUEST = "private-guest-credential-never-backs-up";
+
+async function boot(page: Page, source = false) {
+  await page.addInitScript(({ source, profile, guest }) => {
+    if (sessionStorage.getItem("backup-test-seeded")) return;
+    sessionStorage.setItem("backup-test-seeded", "1");
+    localStorage.setItem("pictochat:v1", JSON.stringify({
+      state: { view: "flat", profile: {
+        nickname: source ? profile : "Recipient", color: 4, message: "", birthMonth: 1, birthDay: 1, configured: true,
+      } },
+      version: 4,
+    }));
+    if (source) {
+      localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "low", overrides: { fps: 60 } }));
+      localStorage.setItem("pictochat:public-guest", guest);
+      sessionStorage.setItem("chat-transient", "transient-chat-never-backs-up");
+    }
+  }, { source, profile: PROFILE, guest: GUEST });
+  await page.goto("/");
+  await page.getByTestId("games-chip").click();
+}
+
+async function openData(page: Page) {
+  await page.getByRole("button", { name: "Device data" }).click();
+  return page.getByRole("dialog", { name: "Device data" });
+}
+
+async function seedLocalCollections(page: Page) {
+  return page.evaluate(async () => {
+    function seed(dbName: string, store: string, write: (store: IDBObjectStore) => void, auto = false) {
+      return new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open(dbName, 1);
+        open.onerror = () => reject(open.error);
+        open.onupgradeneeded = () => open.result.createObjectStore(store, auto ? { keyPath: "id", autoIncrement: true } : {});
+        open.onsuccess = () => {
+          const transaction = open.result.transaction(store, "readwrite");
+          transaction.oncomplete = () => { open.result.close(); resolve(); };
+          transaction.onabort = () => { open.result.close(); reject(transaction.error); };
+          write(transaction.objectStore(store));
+        };
+      });
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = 230;
+    canvas.height = 18;
+    canvas.getContext("2d")!.fillRect(0, 0, 10, 10);
+    const png = await new Promise<Blob>((resolve) => canvas.toBlob((blob) => resolve(blob!), "image/png"));
+    const bytes = await png.arrayBuffer();
+    await seed("pictochat-scrapbook", "drawings", (store) => { store.add({ bytes }); }, true);
+    await seed("pictochat-console-configurations", "configurations", (store) => {
+      store.put([{ name: "My spare console", appearance: { model: "lite", shell: "jet-black", charms: [], stickers: [], strap: null } }], "saved");
+    });
+    const lib = (window as any).__pictochat.getLibrary();
+    const [card] = await lib.list();
+    await lib.update(card.id, { label: "Archive cart", labelColor: "#a1b2c3", lastPlayedAt: 123 });
+    await lib.setArtwork(card.id, png);
+    await lib.writeSave(card.gameId, new Uint8Array(512).fill(2));
+    await lib.writeSave(card.gameId, new Uint8Array(512).fill(3));
+    return [...new Uint8Array(bytes)];
+  });
+}
+
+async function restoredCollections(page: Page) {
+  return page.evaluate(async () => {
+    async function read(dbName: string, store: string, key?: string) {
+      return new Promise<any>((resolve, reject) => {
+        const open = indexedDB.open(dbName, 1);
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const objects = open.result.transaction(store).objectStore(store);
+          const request = key ? objects.get(key) : objects.getAll();
+          request.onerror = () => { open.result.close(); reject(request.error); };
+          request.onsuccess = () => { open.result.close(); resolve(request.result); };
+        };
+      });
+    }
+    const lib = (window as any).__pictochat.getLibrary();
+    const [card] = await lib.list();
+    const head = await read("pictochat-library", "saveHeads", card.gameId);
+    return {
+      nickname: JSON.parse(localStorage.getItem("pictochat:v1")!).state.profile.nickname,
+      graphics: JSON.parse(localStorage.getItem("pictochat:graphics")!),
+      guest: localStorage.getItem("pictochat:public-guest"),
+      card: { label: card.label, labelColor: card.labelColor, lastPlayedAt: card.lastPlayedAt },
+      previous: (await read("pictochat-library", "saves", head.previous)).data[0],
+      current: (await lib.readSave(card.gameId)).data[0],
+      drawings: (await read("pictochat-scrapbook", "drawings")).map(({ bytes }: { bytes: ArrayBuffer }) => [...new Uint8Array(bytes)]),
+      consoles: (await read("pictochat-console-configurations", "configurations", "saved")).map(({ name }: { name: string }) => name),
+      romSize: (await lib.readRom(card.gameId)).byteLength,
+      artwork: [...new Uint8Array(await (await lib.readArtwork(card.artworkId)).arrayBuffer())],
+    };
+  });
+}
+
+test("prepares a local backup lazily and restores it without replacing an existing save", async ({ browser, context, page }) => {
+  const chunks: string[] = [];
+  page.on("request", (request) => { if (/\/assets\/DeviceData-[^/]+\.js$/.test(new URL(request.url()).pathname)) chunks.push(request.url()); });
+  await boot(page, true);
+  await page.getByTestId("games-file").setInputFiles(ROM);
+  await expect(page.getByTestId("games-card")).toHaveCount(1);
+  const png = await seedLocalCollections(page);
+  expect(chunks).toHaveLength(0);
+  const source = await openData(page);
+  await expect(source).toBeVisible();
+  // Chromium may satisfy the script from its service worker, which still emits a request.
+  expect(chunks).toHaveLength(1);
+  await page.keyboard.press("Escape");
+  await expect(source).toBeHidden();
+  await expect(page.getByRole("button", { name: "Device data" })).toBeFocused();
+  await openData(page);
+
+  await context.setOffline(true);
+  await source.getByRole("button", { name: "Prepare backup" }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    source.getByRole("link", { name: "Download backup" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/\.pictochat-backup$/);
+  const bytes = await readFile((await download.path())!);
+  expect(bytes.includes(GUEST)).toBe(false);
+  expect(bytes.includes("transient-chat-never-backs-up")).toBe(false);
+  expect(bytes.includes(await readFile(ROM))).toBe(true);
+  await context.setOffline(false);
+
+  const recipient = await browser.newContext({ baseURL: new URL(page.url()).origin, viewport: { width: 390, height: 640 } });
+  try {
+    const destination = await recipient.newPage();
+    await boot(destination);
+    const panel = await openData(destination);
+    await expect(panel).toBeVisible();
+    const restore = panel.getByRole("button", { name: "Restore backup" });
+    const reload = panel.getByRole("button", { name: "Reload PictoChat" });
+    const select = (buffer: Buffer) => destination.getByLabel("Backup file").setInputFiles({
+      name: `test${EXTENSION}`, mimeType: "application/octet-stream", buffer,
+    });
+
+    await recipient.setOffline(true);
+    const corrupt = Buffer.from(bytes);
+    corrupt[corrupt.length - 1] ^= 0xff;
+    await select(corrupt);
+    await expect(panel.getByRole("alert")).toHaveText("A file in the backup is damaged.");
+    await expect(restore).toBeHidden();
+    expect(await destination.evaluate(() => (window as any).__pictochat.getLibrary().list())).toEqual([]);
+
+    await select(bytes);
+    await expect(panel.getByText("1 games · 1 cards · 1 with saves")).toBeVisible();
+    expect(await destination.evaluate(() => (window as any).__pictochat.getLibrary().list())).toEqual([]);
+    await restore.click();
+    await expect(reload).toBeVisible();
+    await recipient.setOffline(false);
+    await Promise.all([destination.waitForEvent("load"), reload.click()]);
+    await expect(panel).toBeHidden();
+    expect(await restoredCollections(destination)).toEqual({
+      nickname: PROFILE, graphics: { preset: "low", overrides: { fps: 60 } }, guest: null,
+      card: { label: "Archive cart", labelColor: "#a1b2c3", lastPlayedAt: 123 },
+      previous: 2, current: 3, drawings: [png], consoles: ["My spare console"],
+      romSize: (await readFile(ROM)).length, artwork: png,
+    });
+    await destination.evaluate(async () => {
+      const lib = (window as any).__pictochat.getLibrary();
+      const [card] = await lib.list();
+      await lib.writeSave(card.gameId, new Uint8Array(512).fill(7));
+    });
+
+    await destination.getByTestId("games-chip").click();
+    await openData(destination);
+    await select(bytes);
+    await restore.click();
+    await expect(panel.getByRole("status")).toContainText("Kept existing saves for 1 game.");
+    await Promise.all([destination.waitForEvent("load"), reload.click()]);
+    await expect(panel).toBeHidden();
+    expect(await restoredCollections(destination)).toMatchObject({
+      previous: 3, current: 7, drawings: [png], consoles: ["My spare console"],
+    });
+    await destination.getByTestId("games-chip").click();
+    await expect(destination.getByTestId("games-card")).toHaveCount(1);
+  } finally {
+    await recipient.close();
+  }
+});
