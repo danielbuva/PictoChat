@@ -24,6 +24,6 @@ export function* modelGeometryAssets() {
       if (!stored) throw new Error(`Cannot serialize console geometry ${id}`);
       return [id, stored];
     }));
-    yield { model, bytes: packGeometryAsset(shapes) };
+    yield { model, bytes: packGeometryAsset(shapes), parts: Object.keys(shapes) };
   }
 }

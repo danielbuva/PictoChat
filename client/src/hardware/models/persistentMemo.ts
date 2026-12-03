@@ -1,7 +1,10 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import { unpackGeometryAsset } from "./geometryAsset";
-import { BUILD, HAS_STORAGE, noteStoredModels, openDb, readCachedGeometry, result, STORE, type StartupGeometry } from "./geometryStorage";
+import {
+  bakedCacheKey, HAS_STORAGE, isCurrentGeometryKey, noteStoredModels, openDb,
+  proceduralCacheKey, result, SOURCE_BUILD, STORE, type StartupGeometry,
+} from "./geometryStorage";
 
 /**
  * Console shells are built procedurally and take a few hundred milliseconds of main-thread
@@ -51,12 +54,12 @@ export function usePersistentMemo<T>(cache: PersistentCache, key: string, factor
     if (loaded) {
       value = loaded.value as T;
       preloaded.delete(id);
-      if (loaded.baked) queueSave(id, value);
+      if (loaded.digest) queueSave(bakedCacheKey(loaded.digest, id), value);
     } else {
       value = factory();
-      queueSave(id, value);
+      queueSave(proceduralCacheKey(id), value);
     }
-    noteUse(id);
+    noteUse(id, loaded?.procedural ?? true);
     cache.entries.set(key, { deps, value });
     return value;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -66,7 +69,7 @@ export function usePersistentMemo<T>(cache: PersistentCache, key: string, factor
 // ---- across page loads ------------------------------------------------------
 
 /** Shapes read back for the console being shown, by id; each is used once. */
-const preloaded = new Map<string, { value: unknown; baked: boolean }>();
+const preloaded = new Map<string, { value: unknown; procedural: boolean; digest?: string }>();
 /** Which ids each console model uses, so a reload reads only what it needs. */
 let scope = "";
 const manifests = new Map<string, Set<string>>();
@@ -78,18 +81,21 @@ export function setPersistentScope(model: string) {
   scope = model;
 }
 
-function noteUse(id: string) {
+function noteUse(id: string, procedural: boolean) {
   if (!HAS_STORAGE || !scope) return;
   let ids = manifests.get(scope);
-  if (!ids) manifests.set(scope, (ids = new Set()));
-  if (ids.has(id)) return;
+  if (!ids) {
+    manifests.set(scope, (ids = new Set()));
+    scheduleSave();
+  }
+  if (!procedural || ids.has(id)) return;
   ids.add(id);
   scheduleSave();
 }
 
-function queueSave(id: string, value: unknown) {
+function queueSave(key: string, value: unknown) {
   if (!HAS_STORAGE) return;
-  pending.set(id, value);
+  pending.set(key, value);
   scheduleSave();
 }
 
@@ -108,22 +114,22 @@ const done = (tx: IDBTransaction) => new Promise<void>((resolve, reject) => {
 });
 let cleaned = false;
 async function save() {
-  if (!BUILD) return;
+  if (!SOURCE_BUILD) return;
   try {
     const db = await openDb();
     const tx = db.transaction(STORE, "readwrite");
     const store = tx.objectStore(STORE);
-    for (const [id, value] of pending) {
+    for (const [key, value] of pending) {
       const encoded = encode(value);
-      if (encoded !== undefined) store.put(encoded, `${BUILD}|${id}`);
+      if (encoded !== undefined) store.put(encoded, key);
     }
     pending.clear();
-    for (const [model, ids] of manifests) store.put([...ids], `${BUILD}|manifest|${model}`);
+    for (const [model, ids] of manifests) store.put([...ids], proceduralCacheKey(`manifest|${model}`));
     if (!cleaned) {
       cleaned = true;
-      // Drop what earlier builds stored.
+      // Keep matching baked assets across source-only rebuilds.
       for (const key of await result(store.getAllKeys())) {
-        if (typeof key === "string" && !key.startsWith(`${BUILD}|`)) store.delete(key);
+        if (typeof key === "string" && !isCurrentGeometryKey(key)) store.delete(key);
       }
     }
     await done(tx);
@@ -136,28 +142,32 @@ async function save() {
 /** Install the selected model's shapes before it mounts. */
 export function installModelGeometry(geometry: StartupGeometry) {
   if (!geometry) return false;
+  let installed = false;
   try {
-    if ("cache" in geometry) {
-      installCache(geometry.cache);
-      return true;
+    if (geometry.cache) {
+      for (const { id, encoded, procedural } of geometry.cache.shapes) {
+        const value = decode(encoded);
+        if (value !== undefined && !preloaded.has(id)) preloaded.set(id, { value, procedural });
+      }
+      installed = geometry.cache.hasModelGeometry;
     }
-    const asset = unpackGeometryAsset(geometry.asset);
-    for (const [id, stored] of Object.entries(asset)) {
+  } catch {
+    // Unreadable IndexedDB entries leave the procedural generators available.
+  }
+  if (!geometry.asset) return installed;
+  try {
+    const { bytes, digest } = geometry.asset;
+    const shapes = unpackGeometryAsset(bytes);
+    for (const [id, stored] of Object.entries(shapes)) {
       const value = decode(stored);
-      if (value !== undefined && !preloaded.has(id)) preloaded.set(id, { value, baked: true });
+      const previous = preloaded.get(id);
+      if (value !== undefined && (!previous || previous.procedural)) preloaded.set(id, { value, procedural: false, digest });
     }
     return true;
   } catch {
-    // Unreadable stored shapes leave the procedural generators available.
-    return false;
+    // An unreadable asset leaves the procedural generators available.
+    return installed;
   }
-}
-
-function installCache(cache: NonNullable<Awaited<ReturnType<typeof readCachedGeometry>>>) {
-  cache.ids.forEach((id, i) => {
-    const value = decode(cache.values[i]);
-    if (value !== undefined && !preloaded.has(id)) preloaded.set(id, { value, baked: false });
-  });
 }
 
 // ---- encoding: plain data and BufferGeometry, nothing else ------------------

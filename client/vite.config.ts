@@ -49,7 +49,7 @@ function precompress(): Plugin {
 const here = fileURLToPath(new URL(".", import.meta.url));
 const repo = resolve(here, "..");
 
-function geometryVersion() {
+function geometrySourceVersion() {
   const root = join(here, "src/hardware");
   const sources = ["dims.ts", "geometry.ts", ...readdirSync(join(root, "models"), { withFileTypes: true })
     .filter((entry) => entry.isFile() && /\.tsx?$/.test(entry.name)).map(({ name }) => `models/${name}`)];
@@ -59,10 +59,10 @@ function geometryVersion() {
   return hash.digest("hex").slice(0, 20);
 }
 
-const geometryBuild = geometryVersion();
+const geometrySource = geometrySourceVersion();
 
 function bakeConsoleGeometry(): Plugin {
-  let assets: { model: string; bytes: Uint8Array }[];
+  let assets: { model: string; bytes: Uint8Array; parts: string[]; digest: string }[];
   return {
     name: "bake-console-geometry",
     apply: "build",
@@ -70,14 +70,18 @@ function bakeConsoleGeometry(): Plugin {
       const { module: { modelGeometryAssets } } = await runnerImport<typeof import("./build/modelGeometry")>(
         join(here, "build/modelGeometry.ts"), { root: here },
       );
-      assets = [...modelGeometryAssets()];
+      assets = [...modelGeometryAssets()].map((asset) => ({
+        ...asset,
+        digest: createHash("sha256").update(asset.bytes).digest("hex"),
+      }));
       // Fetch decodes Brotli or gzip before yielding chunks, so use the raw byte counts.
-      const sizes = Object.fromEntries(assets.map(({ model, bytes }) => [model, bytes.byteLength]));
-      return { define: { __GEOMETRY_ASSET_SIZES__: JSON.stringify(sizes) } };
+      const metadata = Object.fromEntries(assets.map(({ model, bytes, parts, digest }) =>
+        [model, { size: bytes.byteLength, parts, digest }]));
+      return { define: { __BAKED_GEOMETRY__: JSON.stringify(metadata) } };
     },
     buildStart() {
-      for (const { model, bytes } of assets) {
-        this.emitFile({ type: "asset", fileName: `assets/console-${model}-${geometryBuild}.meshbin`, source: bytes });
+      for (const { model, bytes, digest } of assets) {
+        this.emitFile({ type: "asset", fileName: `assets/console-${model}-${digest}.meshbin`, source: bytes });
       }
     },
   };
@@ -138,6 +142,6 @@ export default defineConfig({
     proxy: { "/ws": { target: "ws://localhost:8787", ws: true }, "/health": "http://localhost:8787" },
   },
   build: { target: "es2022", chunkSizeWarningLimit: 1500 },
-  // Versions the console shapes the client keeps in IndexedDB (models/persistentMemo.ts).
-  define: { __GEOMETRY_BUILD__: JSON.stringify(geometryBuild) },
+  // Versions procedural shapes in IndexedDB. Baked shapes use their asset digest.
+  define: { __GEOMETRY_SOURCE__: JSON.stringify(geometrySource) },
 });

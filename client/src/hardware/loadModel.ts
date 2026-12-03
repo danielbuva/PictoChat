@@ -50,7 +50,7 @@ export async function prefetchStoredModels() {
     });
     if (loading.has(model)) continue;
     const cache = await readCachedGeometry(model, AbortSignal.timeout(1500));
-    if (cache?.values.every((value) => value !== undefined) && !loading.has(model) && installModelGeometry({ cache })) {
+    if (cache?.hasModelGeometry && !loading.has(model) && installModelGeometry({ cache })) {
       stored.add(model);
     }
   }

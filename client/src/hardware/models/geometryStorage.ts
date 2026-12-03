@@ -1,16 +1,33 @@
 /** Read the bytes without waiting for Three or the scene module to load. */
-declare const __GEOMETRY_BUILD__: string | undefined;
-declare const __GEOMETRY_ASSET_SIZES__: Readonly<Record<string, number>>;
-export const BUILD = typeof __GEOMETRY_BUILD__ === "string" && !import.meta.env.DEV ? __GEOMETRY_BUILD__ : null;
-export const HAS_STORAGE = BUILD !== null && typeof indexedDB !== "undefined";
+interface BakedGeometry {
+  digest: string;
+  size: number;
+  parts: readonly string[];
+}
+
+declare const __GEOMETRY_SOURCE__: string | undefined;
+declare const __BAKED_GEOMETRY__: Readonly<Partial<Record<string, BakedGeometry>>>;
+export const SOURCE_BUILD = typeof __GEOMETRY_SOURCE__ === "string" && !import.meta.env.DEV ? __GEOMETRY_SOURCE__ : null;
+const bakedAssets = typeof __BAKED_GEOMETRY__ === "object" ? __BAKED_GEOMETRY__ : {};
+const assetDigests = new Set(Object.values(bakedAssets).flatMap((asset) => asset ? [asset.digest] : []));
+export const HAS_STORAGE = SOURCE_BUILD !== null && typeof indexedDB !== "undefined";
 const DB = "pictochat-shapes";
 export const STORE = "shapes";
 const STORAGE_HINT = "pictochat:stored-shapes";
 
-function storedModels() {
+export const proceduralCacheKey = (id: string) => `${SOURCE_BUILD}|${id}`;
+export const bakedCacheKey = (digest: string, id: string) => `baked|${digest}|${id}`;
+
+export function isCurrentGeometryKey(key: string) {
+  if (key.startsWith(`${SOURCE_BUILD}|`)) return true;
+  const [kind, digest] = key.split("|", 2);
+  return kind === "baked" && assetDigests.has(digest);
+}
+
+function storedDigests() {
   try {
-    const [version, ...models] = (localStorage.getItem(STORAGE_HINT) ?? "").split("|");
-    return new Set(version === BUILD ? models : []);
+    const digests = (localStorage.getItem(STORAGE_HINT) ?? "").split("|");
+    return new Set(digests.filter((digest) => assetDigests.has(digest)));
   } catch {
     // Browsers can deny localStorage independently of IndexedDB.
     return new Set<string>();
@@ -20,9 +37,13 @@ function storedModels() {
 /** A hint for scheduling only. IndexedDB remains the source of truth. */
 export function noteStoredModels(models: Iterable<string>) {
   try {
-    const stored = storedModels();
-    for (const model of models) stored.add(model);
-    localStorage.setItem(STORAGE_HINT, [BUILD, ...stored].join("|"));
+    const stored = storedDigests();
+    const before = stored.size;
+    for (const model of models) {
+      const digest = bakedAssets[model]?.digest;
+      if (digest) stored.add(digest);
+    }
+    if (stored.size !== before) localStorage.setItem(STORAGE_HINT, [...stored].join("|"));
   } catch {
     // A missing hint only allows the next visit to start the asset a little earlier.
   }
@@ -44,23 +65,48 @@ export const result = <R>(request: IDBRequest<R>) => new Promise<R>((resolve, re
   request.onerror = () => reject(request.error);
 });
 
+interface CachedShape {
+  id: string;
+  encoded: unknown;
+  procedural: boolean;
+}
+
+export interface CachedGeometry {
+  shapes: CachedShape[];
+  hasModelGeometry: boolean;
+}
+
 export async function readCachedGeometry(model: string, signal: AbortSignal) {
   if (!HAS_STORAGE) return;
   try {
     const db = await openDb();
     if (signal.aborted) return;
     const store = db.transaction(STORE, "readonly").objectStore(STORE);
-    const ids = await result(store.get(`${BUILD}|manifest|${model}`)) as string[] | undefined;
-    if (!ids?.length || signal.aborted) return;
-    const values = await Promise.all(ids.map((id) => result(store.get(`${BUILD}|${id}`))));
-    if (!signal.aborted) return { ids, values };
+    const procedural = await result(store.get(proceduralCacheKey(`manifest|${model}`))) as string[] | undefined;
+    if (signal.aborted) return;
+    const asset = bakedAssets[model];
+    const readShape = async (id: string, key: string, procedural: boolean): Promise<CachedShape> =>
+      ({ id, encoded: await result(store.get(key)), procedural });
+    const shapes = await Promise.all([
+      ...(procedural ?? []).map((id) => readShape(id, proceduralCacheKey(id), true)),
+      ...(asset ? asset.parts.map((id) => readShape(id, bakedCacheKey(asset.digest, id), false)) : []),
+    ]);
+    if (signal.aborted) return;
+    // A previously downloaded shape takes precedence over a procedural fallback.
+    const byId = new Map(shapes.filter(({ encoded }) => encoded !== undefined).map((shape) => [shape.id, shape]));
+    if (byId.size) return {
+      shapes: [...byId.values()],
+      hasModelGeometry: asset?.parts.every((id) => byId.has(id)) ?? false,
+    } satisfies CachedGeometry;
   } catch {
     // IndexedDB can be unavailable, for example when storage access is denied.
   }
 }
 
-export type StartupGeometry = { cache: NonNullable<Awaited<ReturnType<typeof readCachedGeometry>>> }
-  | { asset: ArrayBuffer } | undefined;
+export type StartupGeometry = {
+  cache?: CachedGeometry;
+  asset?: { bytes: ArrayBuffer; digest: string };
+} | undefined;
 
 const GEOMETRY_STORAGE_WAIT_MS = 150;
 const GEOMETRY_DOWNLOAD_GRACE_MS = 48;
@@ -116,8 +162,9 @@ async function readProgressiveAsset(response: Response, size: number, progress: 
 }
 
 export async function readStartupGeometry(model: string, importsReady: Promise<unknown>): Promise<StartupGeometry> {
-  if (!BUILD) return;
-  const size = typeof __GEOMETRY_ASSET_SIZES__ === "undefined" ? 0 : __GEOMETRY_ASSET_SIZES__[model] ?? 0;
+  const assetInfo = bakedAssets[model];
+  if (!assetInfo) return;
+  const { digest, size } = assetInfo;
   const controller = new AbortController();
   const { signal } = controller;
   const startedAt = performance.now();
@@ -162,7 +209,7 @@ export async function readStartupGeometry(model: string, importsReady: Promise<u
 
   async function download() {
     try {
-      const response = await fetch(`${import.meta.env.BASE_URL}assets/console-${model}-${BUILD}.meshbin`, { signal, priority: "low" });
+      const response = await fetch(`${import.meta.env.BASE_URL}assets/console-${model}-${digest}.meshbin`, { signal, priority: "low" });
       if (response.ok) return await readProgressiveAsset(response, size, onProgress);
     } catch {
       // Slow connections and missing assets fall back to the procedural shapes.
@@ -171,13 +218,13 @@ export async function readStartupGeometry(model: string, importsReady: Promise<u
 
   // On a cold visit the IndexedDB open can wait behind script evaluation.
   // Start the transfer now when no prior save suggests a storage hit.
-  const earlyDownload = storedModels().has(model) ? undefined : download();
+  const earlyDownload = storedDigests().has(digest) ? undefined : download();
   try {
     const cache = await Promise.race([
       readCachedGeometry(model, signal),
       new Promise<undefined>((resolve) => { storageWait = setTimeout(() => resolve(undefined), GEOMETRY_STORAGE_WAIT_MS); }),
     ]);
-    if (cache?.values.every((value) => value !== undefined)) {
+    if (cache?.hasModelGeometry) {
       source = "indexeddb";
       return { cache };
     }
@@ -187,11 +234,12 @@ export async function readStartupGeometry(model: string, importsReady: Promise<u
       savings = estimateBakedSavings(model);
       updateDeadline(performance.now());
     }, () => controller.abort());
-    const asset = await (earlyDownload ?? download());
-    if (asset) {
+    const bytes = await (earlyDownload ?? download());
+    if (bytes) {
       source = "baked";
-      return { asset };
+      return { cache, asset: { bytes, digest } };
     }
+    if (cache) return { cache };
   } finally {
     clearTimeout(storageWait);
     clearTimeout(downloadWait);
