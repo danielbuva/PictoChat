@@ -25,6 +25,8 @@ jobs:
       - name: Unit tests
         run: npm test
       - name: Production build and download budgets
+        env:
+          VITE_PUBLIC_ROOMS: "false"
         run: |
           npm run build -w client -- --manifest
           npm run build -w server
@@ -44,4 +46,28 @@ jobs:
         with:
           name: playwright-results
           path: test-results/
+          retention-days: 7
+
+  public-rooms:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.23.5"
+          cache: npm
+      - name: Public production build and browser tests
+        run: node scripts/test-public-browser.mjs --install-browsers
+      - name: Upload public Playwright traces on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-public-results
+          path: test-results/public-*/
+          if-no-files-found: ignore
           retention-days: 7

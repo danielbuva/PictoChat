@@ -137,6 +137,27 @@ remain release gates.
 
 ## Local verification
 
+The public browser CI job runs the production build and its download budgets
+with public rooms enabled, then runs the Chromium and WebKit tests in order.
+To repeat that job locally with Node 22 on macOS or Linux, install the
+Playwright browsers and run the fixture from the repository root.
+
+```sh
+npm ci
+npx playwright install chromium webkit
+node scripts/test-public-browser.mjs
+```
+
+On Linux, use `node scripts/test-public-browser.mjs --install-browsers`
+to install the browsers and their system dependencies as part of the run.
+The runner installs the locked dependencies in a disposable source copy,
+starts an anonymous Convex database and the production relay on loopback
+ports, and uses generated test credentials. It restarts the relay with a
+fresh guest cohort for the second engine and removes the temporary build
+and database on exit. Failed browser traces stay in `test-results/public-*/`.
+The ordinary CI job builds with public rooms disabled and skips these tests.
+[Convex Agent Mode](https://docs.convex.dev/cli/agent-mode)
+
 From a disposable checkout, run `CONVEX_AGENT_MODE=anonymous npx convex dev --local-cloud-port 3220 --local-site-port 3221`.
 In another terminal, run `npm run build -w server` followed by
 `node scripts/smoke-public-relay.mjs`. The smoke test opens a local relay on

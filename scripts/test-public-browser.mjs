@@ -1,0 +1,231 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { existsSync } from "node:fs";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:net";
+import { homedir, tmpdir } from "node:os";
+import { basename, dirname, join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
+import { parseEnv } from "node:util";
+
+const args = process.argv.slice(2);
+assert(args.length === 0 || args.length === 1 && args[0] === "--install-browsers",
+  "Usage: node scripts/test-public-browser.mjs [--install-browsers]");
+assert(process.versions.node.split(".")[0] === "22", "Use Node 22 for the public browser fixture");
+assert(process.platform !== "win32", "Run the fixture on Linux or macOS");
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const backends = join(homedir(), ".convex/anonymous-convex-backend-state");
+// Convex can otherwise reuse a pre-project-local anonymous-agent directory.
+assert(!existsSync(join(backends, "anonymous-agent")), "Legacy Convex anonymous-agent state exists. Run the fixture with a fresh OS user or in CI to preserve that state.");
+
+const engines = ["chromium", "webkit"];
+const stopRequested = new AbortController();
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.once(signal, () => stopRequested.abort(new Error(`Received ${signal}`)));
+}
+
+const fixture = await mkdtemp(join(tmpdir(), "pictochat-public-browser-"));
+const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
+  !/^(CONVEX_|PICTOCHAT_|VITE_|E2E_|PUBLIC_BROWSER_E2E$|NODE_OPTIONS$|NODE_ENV$|PORT$|TRUST_PROXY$|ALLOWED_ORIGINS$)/.test(key)));
+env.PATH = `${dirname(process.execPath)}:${env.PATH ?? ""}`;
+env.CI = "1";
+const children = new Set();
+const convex = "node_modules/convex/bin/main.js";
+const convexPreload = join(root, "scripts/transport-probe/local-convex.mjs");
+const playwright = "node_modules/playwright/cli.js";
+
+function start(label, command, parameters, { extraEnv, observeLog } = {}) {
+  stopRequested.signal.throwIfAborted();
+  const child = spawn(command, parameters, {
+    cwd: fixture, env: { ...env, ...extraEnv }, detached: true,
+    stdio: ["ignore", observeLog ? "pipe" : "inherit", observeLog ? "pipe" : "inherit"],
+  });
+  if (observeLog) {
+    for (const [input, output] of [[child.stdout, process.stdout], [child.stderr, process.stderr]]) {
+      input.pipe(output, { end: false });
+      input.setEncoding("utf8").on("data", observeLog);
+    }
+  }
+  const finished = new Promise((resolve) => {
+    child.once("error", (error) => resolve(error));
+    child.once("exit", (code, signal) =>
+      resolve(code === 0 ? null : new Error(`${label} exited with ${signal ?? code}`)));
+  });
+  const task = { child, finished, label };
+  children.add(task);
+  return task;
+}
+
+async function within(task, action, ms) {
+  const complete = new AbortController();
+  const signal = AbortSignal.any([stopRequested.signal, AbortSignal.timeout(ms), complete.signal]);
+  signal.throwIfAborted();
+  const timeout = new Promise((_, reject) => {
+    signal.addEventListener("abort", () => reject(new Error(`${task.label}: ${signal.reason.message}`)), { once: true });
+  });
+  const exited = task.finished.then((error) => {
+    if (error) throw error;
+    if (action) throw new Error(`${task.label} exited before it was ready`);
+  });
+  try {
+    await Promise.race(action ? [action(signal), exited, timeout] : [exited, timeout]);
+  } finally {
+    complete.abort();
+  }
+}
+
+async function stop(task) {
+  function kill(signal) {
+    if (!task.child.pid) return;
+    try {
+      // Convex starts a native backend and Playwright starts browser processes.
+      process.kill(-task.child.pid, signal);
+    } catch (error) {
+      const exited = task.child.exitCode !== null || task.child.signalCode !== null;
+      if (error.code !== "ESRCH" && !(error.code === "EPERM" && exited)) throw error;
+    }
+  }
+  const finished = task.finished.then(() => true);
+  kill("SIGTERM");
+  if (!(await Promise.race([finished, sleep(3_000, false, { ref: false })]))) {
+    kill("SIGKILL");
+    if (!(await Promise.race([finished, sleep(2_000, false, { ref: false })]))) {
+      throw new Error(`${task.label} could not be stopped`);
+    }
+  }
+  children.delete(task);
+}
+
+async function run(label, command, parameters, ms, options) {
+  const task = start(label, command, parameters, options);
+  try {
+    await within(task, null, ms);
+  } finally {
+    await stop(task);
+  }
+}
+
+async function reservePorts(count) {
+  const sockets = Array.from({ length: count }, () => createServer());
+  try {
+    return await Promise.all(sockets.map((socket) => new Promise((resolve, reject) => {
+      socket.once("error", reject).listen(0, "127.0.0.1", () => resolve(socket.address().port));
+    })));
+  } finally {
+    await Promise.all(sockets.map((socket) => new Promise((resolve) => socket.close(resolve))));
+  }
+}
+
+async function relayReady(port, signal) {
+  const base = `http://127.0.0.1:${port}`;
+  while (!signal.aborted) {
+    try {
+      const health = await fetch(base + "/health", { signal: AbortSignal.any([signal, AbortSignal.timeout(500)]) });
+      if ((await health.json()).ok === true) {
+        const discovery = await fetch(base + "/api/public-rooms", { signal: AbortSignal.any([signal, AbortSignal.timeout(1000)]) });
+        if (discovery.ok && (await discovery.json()).rooms.some(({ id }) => id === "public:lobby")) return;
+      }
+    } catch {
+      // Allow readiness checks while the relay starts listening.
+    }
+    await sleep(100, undefined, { signal, ref: false });
+  }
+  signal.throwIfAborted();
+}
+
+try {
+  const sources = [
+    "package.json", "package-lock.json", "tsconfig.base.json", "playwright.config.ts",
+    "client", "server", "shared", "convex", "tests/e2e",
+    "scripts/check-dist.mjs", "scripts/check-dist.d.mts", "scripts/check-downloads.mjs",
+    "docs/benchmarks/download-baseline.json",
+  ];
+  await Promise.all(sources.map((name) => cp(join(root, name), join(fixture, name), {
+    recursive: true,
+    filter: (path) => !/^(node_modules|dist|\.convex|\.env(?:\..*)?)$/.test(basename(path)),
+  })));
+  await run("Install locked dev dependencies", "npm", ["ci", "--include=dev"], 120_000);
+  if (args.includes("--install-browsers")) {
+    await run("Install Playwright browsers", process.execPath,
+      [playwright, "install", "--with-deps", ...engines], 300_000);
+  }
+  await run("Public client build", "npm", ["run", "build", "-w", "client", "--", "--manifest"], 120_000,
+    { extraEnv: { VITE_PUBLIC_ROOMS: "true" } });
+  await run("Production relay build", "npm", ["run", "build", "-w", "server"], 60_000);
+  const manifest = JSON.parse(await readFile(join(fixture, "client/dist/.vite/manifest.json"), "utf8"));
+  assert(manifest["src/publicRooms/PublicRoomPanel.tsx"]?.isDynamicEntry, "The public room panel must remain a lazy chunk");
+  await run("Public download budgets", process.execPath, ["scripts/check-downloads.mjs"], 15_000);
+
+  const [cloudPort, sitePort, relayPort] = await reservePorts(3);
+  const siteUrl = `http://127.0.0.1:${sitePort}`;
+  const convexFlags = ["--import", convexPreload, convex];
+  const extraEnv = { CONVEX_AGENT_MODE: "anonymous" };
+  let logTail = "";
+  const pushed = Promise.withResolvers();
+  const backend = start("Anonymous Convex", process.execPath,
+    [...convexFlags, "dev", "--local-cloud-port", String(cloudPort), "--local-site-port", String(sitePort),
+      "--codegen", "disable", "--tail-logs", "disable"],
+    { extraEnv, observeLog: (text) => {
+      logTail = (logTail + text).slice(-1024);
+      if (logTail.includes("Convex functions ready!")) pushed.resolve();
+    } });
+  await within(backend, () => pushed.promise, 120_000);
+  const selection = parseEnv(await readFile(join(fixture, ".env.local"), "utf8"));
+  assert.equal(selection.CONVEX_DEPLOYMENT, "anonymous:anonymous-agent");
+  assert.equal(selection.CONVEX_URL, `http://127.0.0.1:${cloudPort}`);
+  assert.equal(selection.CONVEX_SITE_URL, siteUrl);
+  assert(existsSync(join(fixture, ".convex/local/default/config.json")), "Convex did not create project-local state");
+
+  const admin = (...command) => run(`Convex ${command[0]}`, process.execPath,
+    [...convexFlags, ...command], 30_000, { extraEnv });
+  const secret = randomBytes(32).toString("hex");
+  const secretFile = join(fixture, "relay-secret");
+  await writeFile(secretFile, secret, { mode: 0o600 });
+  await admin("env", "set", "PICTOCHAT_RELAY_SECRET", "--from-file", secretFile);
+  await rm(secretFile);
+  await admin("env", "set", "PICTOCHAT_PUBLIC_ROOMS", "true");
+  await admin("run", "moderation:setEnabled", '{"enabled":true}');
+
+  // Bind the production HTTP server to loopback for this fixture process only.
+  const loopback = [
+    'import { Server } from "node:http";',
+    'const listen = Server.prototype.listen;',
+    'Server.prototype.listen = function (port, callback) { return listen.call(this, port, "127.0.0.1", callback); };',
+    'await import("./server/dist/main.js");',
+  ].join("\n");
+  const failures = [];
+  for (const engine of engines) {
+    let relay;
+    try {
+      relay = start(`Public relay for ${engine}`, process.execPath, ["--input-type=module", "--eval", loopback], {
+        extraEnv: {
+          PORT: String(relayPort), PICTOCHAT_PUBLIC_RELAY: "true", CONVEX_SITE_URL: siteUrl,
+          PICTOCHAT_RELAY_SECRET: secret,
+          // Each suite enrolls four guests. Give the next suite a fresh disposable cohort.
+          PICTOCHAT_COHORT_KEY: randomBytes(32).toString("hex"),
+        },
+      });
+      await within(relay, (signal) => relayReady(relayPort, signal), 12_000);
+      await run(`Public browsers (${engine})`, process.execPath, [playwright, "test", "tests/e2e/public-rooms.spec.ts",
+        `--project=${engine}`, "--workers=1", "--trace=retain-on-failure",
+        `--output=${join(root, "test-results", `public-${engine}`)}`], 120_000, {
+        extraEnv: { PUBLIC_BROWSER_E2E: "1", VITE_PUBLIC_ROOMS: "true", E2E_PORT: String(relayPort) },
+      });
+    } catch (error) {
+      stopRequested.signal.throwIfAborted();
+      failures.push(error);
+    } finally {
+      if (relay) await stop(relay);
+    }
+  }
+  if (failures.length) throw new AggregateError(failures, "Public browser fixtures failed");
+} finally {
+  try {
+    await Promise.all([...children].map(stop));
+  } finally {
+    await rm(fixture, { recursive: true, force: true });
+  }
+}
