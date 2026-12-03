@@ -45,7 +45,7 @@ export function initialQuality(hints: DeviceHints, gpuTier?: number): Quality {
 export function frameGovernor() {
   let elapsed = 0, count = 0, slow = 0, fast = 0, changedAt = -Infinity;
   return (now: number, interval: number, current: Quality, ceiling: Quality): Quality => {
-    if (interval <= 0 || interval > 150) {
+    if (interval <= 0 || interval >= 1000) {
       elapsed = count = slow = fast = 0;
       return current;
     }

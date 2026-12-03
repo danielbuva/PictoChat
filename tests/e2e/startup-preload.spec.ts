@@ -46,3 +46,11 @@ test("a failed 3D scene download leaves the flat console and controls available"
   await expect(page.getByLabel("Console model")).toBeVisible();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("pictochat:v1") ?? "{}").state?.view)).toBe("flat");
 });
+
+test("an explicit low detail override suppresses the final mesh preload", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "high", overrides: { detail: "low" } })));
+  await page.route("**/assets/index-*.js", (route) => route.abort());
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(page.locator('link[data-console-chunk][href*="/Stage-"]')).toHaveCount(1);
+  expect(await page.evaluate(() => Object.hasOwn(window, "__pictochatGeometryPreload"))).toBe(false);
+});

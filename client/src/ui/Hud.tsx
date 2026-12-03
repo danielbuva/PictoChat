@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { CameraMode } from "../hardware/Stage";
 import { clearPickerIntent, warmModelPicker } from "../hardware/loadModel";
 import { MODEL_NAMES, MODEL_SHELLS } from "../hardware/palettes";
@@ -8,8 +8,6 @@ import { currentSessionCode, inviteUrl } from "../apps/pictochat/session";
 import { AccessoryPicker } from "../hardware/accessories/AccessoryPicker";
 import type { Orientation } from "../orientation";
 import { useThemeMode, type Appearance } from "./theme";
-
-const GraphicsSettings = lazy(() => import("./GraphicsSettings"));
 
 const ORIENTATIONS = [
   { id: "normal", text: "Normal", label: "Normal orientation" },
@@ -49,7 +47,17 @@ export function Hud({
   const oled = useStore((s) => s.oled);
   const setOled = useStore((s) => s.setOled);
   const themeMode = useThemeMode();
-  const [graphicsOpen, setGraphicsOpen] = useState(false);
+  const [GraphicsSettings, setGraphicsSettings] = useState<typeof import("./GraphicsSettings").default>();
+  const [graphicsError, setGraphicsError] = useState(false);
+  async function openGraphics() {
+    try {
+      const { default: Settings } = await import("./GraphicsSettings");
+      setGraphicsSettings(() => Settings);
+      setGraphicsError(false);
+    } catch {
+      setGraphicsError(true);
+    }
+  }
   const [copied, setCopied] = useState(false);
   const code = currentSessionCode();
 
@@ -158,9 +166,10 @@ export function Hud({
         </button>
       </div>
       {view === "3d" && webgl && <>
-        <button type="button" className="graphics-trigger games-chip" aria-haspopup="dialog" onClick={() => setGraphicsOpen(true)}
+        <button type="button" className="graphics-trigger games-chip" aria-haspopup="dialog" onClick={() => void openGraphics()}
           onKeyDown={(event) => event.stopPropagation()}>Graphics</button>
-        {graphicsOpen && <Suspense fallback={null}><GraphicsSettings close={() => setGraphicsOpen(false)} /></Suspense>}
+        {GraphicsSettings && <GraphicsSettings close={() => setGraphicsSettings(undefined)} />}
+        {graphicsError && <p className="graphics-error" role="alert">Graphics settings could not load. Reconnect and try again.</p>}
       </>}
       <div className="session">
         <span title="Private session — only people with the link can join">

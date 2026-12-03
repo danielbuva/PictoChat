@@ -230,3 +230,5 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
 @media (max-width: 640px) {
   .graphics-trigger { right: 12px; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 108px); font-size: 12px; }
 }
+
+.graphics-error { position: absolute; z-index: 3; bottom: 55px; right: 12px; max-width: 240px; padding: 8px; background: var(--panel); color: var(--ink); }

@@ -136,8 +136,11 @@ async function readLowShapes(model: ConsoleModel) {
     return unpackGeometryAsset(await response.arrayBuffer());
   }
   // The dev server doesn't bake mesh files.
-  const { makeModelShapes } = await import("./models/modelGeometryParts");
-  return makeModelShapes(model, true);
+  if (import.meta.env.DEV) {
+    const { makeModelShapes } = await import("./models/modelGeometryParts");
+    return makeModelShapes(model, true);
+  }
+  throw new Error("Missing low-detail console asset");
 }
 
 export function loadedModel(model: ConsoleModel, detail: Graphics["detail"]) {

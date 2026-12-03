@@ -41,7 +41,7 @@ export function useConsoleFrameLoop() {
     window.addEventListener("blur", blur);
 
     const start = performance.now() - clock.elapsedTime * 1000;
-    const governor = frameGovernor();
+    let governor = frameGovernor();
     let lastBusy = 0;
     let nextDraw = 0;
     let gpuTimer: ReturnType<typeof setTimeout> | undefined;
@@ -54,7 +54,10 @@ export function useConsoleFrameLoop() {
     };
     detect();
     const settings = useGraphics.subscribe((state, prev) => {
-      if (state.prefs.preset !== prev.prefs.preset) detect();
+      if (state.prefs.preset !== prev.prefs.preset) {
+        governor = frameGovernor();
+        detect();
+      }
       nextDraw = 0;
       frame.invalidate();
     });
@@ -70,7 +73,7 @@ export function useConsoleFrameLoop() {
       const { effective, automatic, ceiling, prefs } = useGraphics.getState();
       if (frame.requested || frame.moving || system.power === "sleep" || system.activeAppId === "game") {
         if (prefs.preset === "auto" && !document.hidden) {
-          const recommended = governor(now, now - lastBusy, automatic, ceiling);
+          const recommended = governor(now, lastBusy ? now - lastBusy : 0, automatic, ceiling);
           if (recommended !== automatic) setAutomatic(recommended);
         }
         lastBusy = now;

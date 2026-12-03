@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { GRAPHICS_KEY, initialQuality, PROFILES, readPreferences, type DeviceHints, type Graphics, type Preferences, type Quality } from "./policy";
 
 function read() {
+  if (typeof window === "undefined") return readPreferences(null);
   try { return readPreferences(JSON.parse(localStorage.getItem(GRAPHICS_KEY) ?? "null")); }
   catch { return readPreferences(null); }
 }
