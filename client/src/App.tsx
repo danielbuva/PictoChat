@@ -12,7 +12,7 @@ import { useLibrary } from "./library/useLibrary";
 import type { CartridgeControls } from "./hardware/cartridge/CartridgeShelf";
 import { useGraphics } from "./graphics/store";
 import { PROFILES, type Graphics } from "./graphics/policy";
-import { loadedModel, loadModel, type AvailableModel } from "./hardware/loadModel";
+import type { AvailableModel } from "./hardware/loadModel";
 import { bakedGeometry, storedDigests } from "./hardware/models/geometryStorage";
 import { readStartupPoster, saveStartupPoster, startupPosterSpec } from "./hardware/startupPoster";
 import type { Hardware } from "./store/profile";
@@ -25,6 +25,7 @@ async function prepareScene() {
     import("./hardware/Stage"),
     import("three"),
   ]);
+  const { loadModel, loadedModel } = await import("./hardware/loadModel");
   const [[{ Canvas }, { FOV, Stage }, three]] = await Promise.all([
     imports, loadModel(hardware.model, useGraphics.getState().effective.detail, imports).first,
   ]);

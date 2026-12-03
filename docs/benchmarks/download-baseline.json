@@ -58,6 +58,10 @@
       "br": 39120,
       "gzip": 44007
     },
+    "lazy/src/hardware/loadModel.ts": {
+      "br": 2641,
+      "gzip": 2907
+    },
     "lazy/src/hardware/models/DSLite.tsx": {
       "br": 17207,
       "gzip": 19428
@@ -81,6 +85,14 @@
     "lazy/src/ui/GraphicsSettings.tsx": {
       "br": 1234,
       "gzip": 1465
+    },
+    "lazy/src/ui/InvitePanel.tsx": {
+      "br": 2130,
+      "gzip": 2451
+    },
+    "lazy/src/ui/InviteQr.tsx": {
+      "br": 3648,
+      "gzip": 4020
     },
     "lazy/src/ui/ScrapbookPanel.tsx": {
       "br": 2139,

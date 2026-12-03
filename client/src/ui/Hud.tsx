@@ -1,6 +1,5 @@
 import { useState, useSyncExternalStore } from "react";
 import type { CameraMode } from "../hardware/Stage";
-import { clearPickerIntent, warmModelPicker } from "../hardware/loadModel";
 import { MODEL_NAMES, MODEL_SHELLS } from "../hardware/palettes";
 import { system } from "../os/System";
 import { useStore, type ConsoleModel } from "../store/profile";
@@ -47,6 +46,10 @@ export function Hud({
   const oled = useStore((s) => s.oled);
   const setOled = useStore((s) => s.setOled);
   const themeMode = useThemeMode();
+  const warmPicker = (direction = 1) => {
+    if (view === "3d") void import("../hardware/loadModel")
+      .then(({ warmModelPicker }) => warmModelPicker(hw.model, direction)).catch(() => {});
+  };
   const [GraphicsSettings, setGraphicsSettings] = useState<typeof import("./GraphicsSettings").default>();
   const [graphicsError, setGraphicsError] = useState(false);
   async function openGraphics() {
@@ -58,7 +61,6 @@ export function Hud({
       setGraphicsError(true);
     }
   }
-
 
   return (
     <>
@@ -89,13 +91,13 @@ export function Hud({
           </button>
         )}
         <select value={hw.model} onChange={(e) => setHardware({ model: e.target.value as ConsoleModel })} aria-label="Console model"
-          onPointerEnter={() => { if (view === "3d") warmModelPicker(hw.model); }}
-          onPointerDown={() => { if (view === "3d") warmModelPicker(hw.model); }}
-          onFocus={() => { if (view === "3d") warmModelPicker(hw.model); }}
+          onPointerEnter={() => warmPicker()}
+          onPointerDown={() => warmPicker()}
+          onFocus={() => warmPicker()}
           onKeyDown={(event) => {
-            if (event.key === "ArrowUp" && view === "3d") warmModelPicker(hw.model, -1);
+            if (event.key === "ArrowUp") warmPicker(-1);
           }}
-          onBlur={clearPickerIntent}>
+          onBlur={() => { if (view === "3d") void import("../hardware/loadModel").then(({ clearPickerIntent }) => clearPickerIntent()).catch(() => {}); }}>
           {Object.entries(MODEL_NAMES).map(([id, name]) => (
             <option key={id} value={id}>{name}</option>
           ))}
