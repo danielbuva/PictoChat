@@ -1,6 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = Number(process.env.E2E_PORT ?? 8899);
+const publicFixture = process.env.PUBLIC_BROWSER_E2E === "1";
+if (publicFixture && process.env.VITE_PUBLIC_ROOMS !== "true") {
+  throw new Error("Set VITE_PUBLIC_ROOMS=true and start the local public-room fixture before running its browser tests");
+}
+const PORT = Number(process.env.E2E_PORT ?? (publicFixture ? 9010 : 8899));
 export default defineConfig({
   testDir: "tests/e2e",
   timeout: 45_000,
@@ -17,8 +21,9 @@ export default defineConfig({
     },
     { name: "webkit", use: { ...devices["Desktop Safari"] } },
   ],
-  // Production build served by the real server: what users get.
-  webServer: {
+  // The public-room suite needs a deliberately prestarted relay and local backend.
+  // The ordinary suite can still build and start the server without either.
+  webServer: publicFixture ? undefined : {
     command: `${process.env.E2E_PREBUILT === "1" ? "" : "npm run build && "}PORT=${PORT} npm start`,
     url: `http://localhost:${PORT}/health`,
     reuseExistingServer: !process.env.CI,
