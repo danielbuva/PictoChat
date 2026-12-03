@@ -1,0 +1,20 @@
+{
+  "name": "pictochat-transport-probe",
+  "version": "0.0.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "probe": "node run.mjs"
+  },
+  "dependencies": {
+    "convex": "1.46.0",
+    "ws": "8.23.0"
+  },
+  "overrides": {
+    "convex": { "ws": "$ws" }
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}

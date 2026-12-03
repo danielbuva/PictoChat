@@ -1,9 +1,10 @@
 # Architecture
 
 PictoChat is a browser recreation of a handheld's picture-chat app with real-time
-multiplayer. The design goal for the backend is to stay boring: **one Node
-process, all state in memory, nothing persisted**, the same shape as the
-original (a local radio chat that forgets everything when you close it).
+multiplayer. The relay is a single Node process. Private room state lives in
+memory. The relay discards buffered drawings when a room empties. The v1
+architecture uses Convex for durable state such as public-room discovery,
+moderation, reports, blocks, invitations and optional settings sync.
 
 ```
  Browser (React + Three.js)                         Node process (server/)
@@ -82,25 +83,35 @@ behaviour (resume, keepalive, limits) is in [NETWORKING.md](NETWORKING.md).
   system font.
 - Ordering is the server's `seq`, not local clocks.
 
-## Why plain WebSockets (and not a managed realtime service)
+## Realtime transport decision
 
-- **The workload is tiny and bursty**: a handful of rooms of ≤16 people
-  exchanging a few-hundred-byte drawings every few seconds. One Node process
-  handles thousands of such connections on a shared CPU.
-- **Server-authoritative validation and ordering** are the core of the app
-  (identical rendering, seq order, capacity 16, rate limits). With a managed
-  pub/sub (Pusher, Ably, Supabase Realtime, Firebase) we'd still need a trusted
-  server to validate and order, and we'd add a vendor, keys and per-message
-  pricing.
-- **Ephemeral by design**: no database, no accounts, nothing to back up or
-  leak. A restart forgets everything, like turning the console off; clients
-  reconnect and re-join their room automatically.
-- **Portable**: the same container runs on Fly.io, Render, Railway, a VPS or a
-  laptop. `ws` is the only runtime dependency.
+Keep the WebSocket relay for live drawings and private-room presence. This keeps
+transient ink in memory and reserves Convex function and database quotas for
+shared state. The relay already validates drawings, enforces room capacity and
+rate limits, and resumes a seat during a brief disconnect.
 
-The trade-off: state lives in one process, so the deployment must be exactly
-one instance (horizontal scaling would need sticky routing by session code or
-a shared bus such as Redis pub/sub; not needed at this scale).
+The matched Dec 3, 2026 loopback run sent the same 688-byte encoded drawing
+through the shipped relay and an anonymous local Convex mutation with a reactive
+query. Latencies are in milliseconds.
+
+| Profile | Relay peer p50 / p95 | Convex peer p50 / p95 | Relay fanout p50 / p95 | Convex fanout p50 / p95 |
+| --- | ---: | ---: | ---: | ---: |
+| 1 room, 2 clients, 24 drawings | 1.048 / 1.739 | 6.651 / 16.757 | 1.048 / 1.820 | 6.721 / 16.757 |
+| 50 rooms, 200 clients, 300 drawings | 0.302 / 0.563 | 8.692 / 13.169 | 0.321 / 0.569 | 8.715 / 13.297 |
+
+Both delivered all 1,200 expected copies in the many-room profile and passed
+concurrent ordering, retry deduplication and a short reconnect replay. At that
+traffic rate, the Convex scheme could consume the Free plan's shared monthly
+function allowance in about 2.8 hours. The relay delivered faster on loopback
+and avoids using that allowance for draws. Production internet p95 and hosted
+Convex performance remain unverified. [Probe methodology, limitations and quota arithmetic](TRANSPORT_PROBE.md)
+
+The relay runs on one instance because a session's state belongs to the process.
+A restart clears seats and replay, and clients reconnect and rejoin their rooms.
+Adding instances would require routing by session code or a shared bus.
+Convex-only delivery would remove the separate relay host. It would require
+room authorization, expiry and deletion for drawing rows, and monitoring the
+subscription and I/O budgets alongside persistent features.
 
 ## Deployment
 
@@ -170,10 +181,13 @@ referrer policy.
 
 ### Cost
 
-At hobby scale this is the cheapest possible shape: one small always-on VM.
-On Fly.io a `shared-cpu-1x` with 256 MB is a few US dollars per month;
-bandwidth is negligible (a busy room moving one 500-byte drawing per second to
-16 members is ~30 MB/hour). The static client (~1–2 MB, cached immutably) is
-the main egress cost; putting a CDN in front of the static files is optional.
-Memory is bounded by the caps above: each room keeps at most 64 replay
-messages (worst case ~48 KB each, typically < 1 KB).
+Fly.io lists a `shared-cpu-1x` machine with 256 MB at about $2.19 per month
+at its displayed reference rate. An eligible personal organization with a card
+has $5/month of Free plan usage across its resources, including data transfer.
+Exceeding the allowance moves the organization to Pay As You Go and bills the
+entire month's usage. Keeping a relay within the allowance therefore depends on
+the account, region and measured transfer. [Fly pricing](https://fly.io/pricing/) · [Fly Free plan](https://docs.fly.io/about/free-plan)
+
+A busy relay room moving one 500-byte drawing per second to 16 members transfers
+roughly 29 MB/hour in drawing data before framing. A room stores at most 64
+drawings for replay, with a process-wide byte budget across all rooms.
