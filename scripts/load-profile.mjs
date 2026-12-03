@@ -1,6 +1,7 @@
 // Profiles model load: CPU self-time by function while switching to each console model.
 // node scripts/load-profile.mjs [baseUrl] [--gpu] [--each] [--inclusive] [--twice] [--all]
 // Add --benchmark for load and rendering metrics, or --perceived for the CPU/network matrix.
+// Narrow the matrix with --cpu=4 --profile=returning (or --profile=fresh).
 import { chromium } from "@playwright/test";
 const args = process.argv.slice(2);
 const base = args.find((arg) => !arg.startsWith("--")) ?? "http://localhost:5173";
@@ -13,7 +14,15 @@ try {
     const { benchmarkPerceived } = await import("./scene-benchmark.mjs");
     const repeats = Number(args.find((arg) => arg.startsWith("--repeats="))?.split("=")[1] ?? 3);
     if (!Number.isSafeInteger(repeats) || repeats < 1) throw new Error("Expected a positive --repeats count");
-    await benchmarkPerceived(browser, base, (page) => renderBackend(browser, page, gpu), repeats);
+    const cpuOption = args.find((arg) => arg.startsWith("--cpu="));
+    const cpu = cpuOption && Number(cpuOption.slice("--cpu=".length));
+    if (cpuOption && (!Number.isFinite(cpu) || Number(cpu) < 1)) throw new Error("Expected a CPU slowdown of at least 1");
+    const profile = args.find((arg) => arg.startsWith("--profile="))?.slice("--profile=".length);
+    if (profile !== undefined && profile !== "fresh" && profile !== "returning") throw new Error("Expected a fresh or returning profile");
+    await benchmarkPerceived(browser, base, (page) => renderBackend(browser, page, gpu), repeats, {
+      cpus: cpu ? [cpu] : undefined,
+      profiles: profile ? [profile] : undefined,
+    });
   } else {
     const page = await browser.newPage({ viewport: { width: 1100, height: 760 } });
     page.on("pageerror", (e) => console.error("pageerror:", e.message));

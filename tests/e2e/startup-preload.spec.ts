@@ -37,3 +37,12 @@ test("the index does not preload any 3D assets for saved flat view", async ({ pa
   await expect(page.locator("link[data-console-chunk]")).toHaveCount(0);
   expect(geometry).toEqual([]);
 });
+
+test("a failed 3D scene download leaves the flat console and controls available", async ({ page }) => {
+  await page.route("**/assets/Stage-*.js", (route) => route.abort());
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+
+  await expect(page.locator(".flat canvas.touch")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByLabel("Console model")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("pictochat:v1") ?? "{}").state?.view)).toBe("flat");
+});
