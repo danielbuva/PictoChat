@@ -7,6 +7,9 @@ export function AccessoryPicker() {
   const { charms, stickers, strap } = useStore((s) => s.hardware);
   const setHardware = useStore((s) => s.setHardware);
   const [open, setOpen] = useState(false);
+  const [Configurations, setConfigurations] = useState<typeof import("../../configurations/ConfigurationPanel").ConfigurationPanel>();
+  const [loadError, setLoadError] = useState(false);
+  const configButton = useRef<HTMLButtonElement>(null);
   const panelId = useId();
   const root = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -72,9 +75,19 @@ export function AccessoryPicker() {
               })}
             </div>
           </fieldset>
+          <button type="button" ref={configButton} aria-haspopup="dialog" onClick={() => {
+            const button = configButton.current;
+            setLoadError(false);
+            void import("../../configurations/ConfigurationPanel").then(
+              ({ ConfigurationPanel }) => { if (configButton.current === button) setConfigurations(() => ConfigurationPanel); },
+              () => { if (configButton.current === button) setLoadError(true); },
+            );
+          }}>Saved consoles</button>
+          {loadError && <p role="alert">Couldn’t open saved consoles. Reconnect and try again.</p>}
           <p className="accessory-hint">Rotate in Inspect to see the back of the lid.</p>
         </section>
       )}
+      {Configurations && <Configurations close={() => { setConfigurations(undefined); configButton.current?.focus(); }} />}
     </div>
   );
 }

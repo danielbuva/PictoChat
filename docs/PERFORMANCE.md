@@ -350,3 +350,9 @@ totaled 9456 B raw. Registration starts after the first usable console view.
 Chromium and WebKit offline reloads are covered by `tests/e2e/offline.spec.ts`
 and `tests/e2e/game.spec.ts`. Physical installation and offline checks are
 pending in [the device checklist](DEVICE_CHECKLIST.md).
+
+### Saved console configurations
+
+The configuration panel is fetched on opening **Accessories → Saved consoles**. Its JavaScript and CSS total 3,044 B Brotli or 3,500 B gzip. Against `1bee75e` on Node 22, the flat first view changed by +36 B Brotli / +202 B gzip and the default 3D DS Lite view by −105 B / +205 B. Both totals include the existing shell and shared dependencies.
+
+Five alternating cold desktop Chromium/Metal pairs after one warmup pair used a 1100 × 760 viewport, 4× CPU slowdown, 30 ms latency and 20 Mbps download. Median first contentful paint was 376 ms before and 368 ms after. Median first live console was 1,165 ms before and 1,147 ms after. None requested the configuration panel on startup. These local timings are descriptive desktop simulations.

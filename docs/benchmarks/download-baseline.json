@@ -42,6 +42,10 @@
       "br": 1889,
       "gzip": 2067
     },
+    "lazy/src/configurations/ConfigurationPanel.tsx": {
+      "br": 3044,
+      "gzip": 3500
+    },
     "lazy/src/emu/GameHost.ts": {
       "br": 612,
       "gzip": 682
