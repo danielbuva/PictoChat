@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
+const dist = new URL("../../client/dist/", import.meta.url);
 
 async function cachedAssets(page: Page) {
   return page.evaluate(async () => {
@@ -40,7 +41,7 @@ test("flat view opens offline without warming 3D or game files", async ({ contex
   await expect(page.getByTestId("session-code")).toHaveText("OFFLINE");
 });
 
-test("warms the displayed 3D model for a disconnected reload", async ({ context, page }) => {
+test("warms the first and newly displayed 3D models for a disconnected reload", async ({ context, page }) => {
   // Chromium's software renderer compiles shaders again after the reload.
   test.setTimeout(100_000);
   await seedView(page, "3d");
@@ -49,20 +50,34 @@ test("warms the displayed 3D model for a disconnected reload", async ({ context,
   await expect.poll(async () => (await cachedAssets(page)).some((name) => /\/console-lite-\w+\.meshbin$/.test(name)), { timeout: 15_000 }).toBe(true);
   await expect.poll(async () => (await cachedAssets(page)).some((name) => /\/Stage-[\w-]+\.js$/.test(name))).toBe(true);
   const assets = await cachedAssets(page);
-  const meshbin = assets.find((name) => /\/console-lite-\w+\.meshbin$/.test(name))!;
-  expect(assets.filter((name) => name.endsWith(".meshbin"))).toEqual([meshbin]);
+  expect(assets.filter((name) => name.endsWith(".meshbin"))).toEqual([expect.stringMatching(/\/console-lite-\w+\.meshbin$/)]);
   expect(assets.some((name) => name.includes("/cores/"))).toBe(false);
+
+  // The first document has no controller yet. Its worker can cache the mesh
+  // separately, so wait for the complete released scene, including its modules.
+  expect(await page.evaluate(() => navigator.serviceWorker.controller)).toBeNull();
+  await page.getByLabel("Console model").selectOption("phat");
+  const script = await readFile(new URL("service-worker.js", dist), "utf8");
+  const data = script.match(/^const RELEASE = (.*);$/m)?.[1];
+  if (!data) throw new Error("Missing offline release data");
+  const selected = (JSON.parse(data).scenes.phat as string[]).map((path) => `/${path}`);
+  const meshbin = selected.find((name) => /\/console-phat-\w+\.meshbin$/.test(name));
+  if (!meshbin) throw new Error("Missing Original DS geometry in the offline release");
+  await expect.poll(async () => {
+    const cached = new Set(await cachedAssets(page));
+    return selected.filter((asset) => !cached.has(asset));
+  }, { timeout: 40_000 }).toEqual([]);
 
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator(".startup-scene.live")).toBeAttached({ timeout: 40_000 });
+  await expect(page.getByLabel("Console model")).toHaveValue("phat");
   expect(await page.evaluate(async (path) => (await (await fetch(path)).arrayBuffer()).byteLength, meshbin)).toBeGreaterThan(0);
 });
 
 test("a staged release keeps old tabs on their own shell and assets", async ({ browser }) => {
   // The real output plus a second shell with a renamed entry simulate two
   // atomic deployments on the same origin without rebuilding inside the test.
-  const dist = new URL("../../client/dist/", import.meta.url);
   const htmlA = await readFile(new URL("index.html", dist), "utf8");
   const workerA = await readFile(new URL("service-worker.js", dist), "utf8");
   const entryA = htmlA.match(/<script type="module"[^>]*src="\/([^"\n]+)"/)?.[1];

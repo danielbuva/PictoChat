@@ -24,7 +24,14 @@ function compilationScene(root: Object3D) {
   return { group, dispose: () => materials.forEach((material) => material.dispose()) };
 }
 
-export function useSceneRenderer(model: ConsoleModel, preview: boolean, group: RefObject<Group | null>, frame: ConsoleFrameLoop, onFirstDraw: (canvas: HTMLCanvasElement) => void) {
+export function useSceneRenderer(
+  model: ConsoleModel,
+  preview: boolean,
+  group: RefObject<Group | null>,
+  frame: ConsoleFrameLoop,
+  onFirstDraw: (canvas: HTMLCanvasElement) => void,
+  onFinalGeometryDraw: () => void,
+) {
   const drawnModel = useRef<ConsoleModel | undefined>(undefined);
   const drawnPreview = useRef(false);
   const firstFinal = useRef(false);
@@ -77,7 +84,9 @@ export function useSceneRenderer(model: ConsoleModel, preview: boolean, group: R
     const moving = changes(gl, scene, camera);
     frame.moving = moving;
     if (!frame.dirty && !moving && system.activeAppId !== "game") return;
-    if (drawnModel.current !== model) system.setDisplayedModel(model);
+    const modelChanged = drawnModel.current !== model;
+    const geometryChanged = modelChanged || drawnPreview.current;
+    if (modelChanged) system.setDisplayedModel(model);
     frame.dirty = false;
     gl.render(scene, camera);
     const firstDraw = drawnModel.current === undefined;
@@ -87,6 +96,7 @@ export function useSceneRenderer(model: ConsoleModel, preview: boolean, group: R
     if (!preview) {
       firstFinal.current = true;
       drawnFinalBodies.current.add(root);
+      if (geometryChanged) onFinalGeometryDraw();
     }
     // The renderer now has live owners for the compiled programs.
     if (compiling.current) {

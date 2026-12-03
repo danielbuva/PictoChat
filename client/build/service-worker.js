@@ -50,10 +50,20 @@ self.addEventListener("message", (event) => {
     : message.type === "warm-emulator" && Object.hasOwn(RELEASE.cores, message.variant) ? [...RELEASE.emulator, ...RELEASE.cores[message.variant]]
       : null;
   if (!selected) return;
-  event.waitUntil(caches.open(cacheName).then((cache) => Promise.allSettled(selected.map(async (path) => {
-    if (!await find(cache, path)) await cache.put(fileUrl(path), await fetchAsset(path));
-  }))));
+  event.waitUntil(warmCache(selected).catch(() => {}));
 });
+
+async function warmCache(files) {
+  const cache = await caches.open(cacheName);
+  const store = async (path) => {
+    if (!await find(cache, path)) await cache.put(fileUrl(path), await fetchAsset(path));
+  };
+  const geometry = files.find((path) => path.endsWith(".meshbin"));
+  // Keep the code ahead of geometry so a completed background shape cache
+  // also has the matching modules for an offline launch.
+  await Promise.all(files.filter((path) => path !== geometry).map(store));
+  if (geometry) await store(geometry);
+}
 
 async function serve(path) {
   const cache = await caches.open(cacheName).catch(() => undefined);
