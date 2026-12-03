@@ -34,6 +34,7 @@ interface CartridgeShelfProps extends CartridgeShelfOptions {
   tableY: number;
   powered: boolean;
   onGrab(active: boolean): void;
+  onMotion(): void;
 }
 
 const UP = new Vector3(0, 1, 0);
@@ -58,7 +59,7 @@ function isVisible(object: Object3D | null): boolean {
 }
 
 export function CartridgeShelf({ cartridges, artwork, controlsRef, initialInsertedId, onInsert, onEject,
-  consoleRef, slot, consoleWidth, tableY, powered, onGrab }: CartridgeShelfProps) {
+  consoleRef, slot, consoleWidth, tableY, powered, onGrab, onMotion }: CartridgeShelfProps) {
   const { camera, scene } = useThree();
   const mouth = useRef<Group>(null);
   const guide = useRef<Group>(null);
@@ -95,6 +96,7 @@ export function CartridgeShelf({ cartridges, artwork, controlsRef, initialInsert
     if (next === previous) return false;
     if (next.phase === "aligning" && !rests.has(next.cartridgeId)) next = { phase: "idle" };
     state.current = next;
+    onMotion();
     motion.current.elapsed = 0;
     if (next.phase !== "idle") {
       const mesh = meshes.current.get(next.cartridgeId);

@@ -156,6 +156,7 @@ function HangingAccessories({ consoleRef, attachment, hardware, dims, lid, table
     frame.outward.copy(frame.localOut).transformDirection(matrix);
 
     let instance = 0;
+    let linksChanged = false;
     const drawLink = (a: THREE.Vector3, b: THREE.Vector3, radius: number) => {
       frame.link.subVectors(b, a);
       const length = frame.link.length();
@@ -163,7 +164,12 @@ function HangingAccessories({ consoleRef, attachment, hardware, dims, lid, table
       frame.rod.scale.set(radius, length + radius, radius);
       frame.rod.quaternion.setFromUnitVectors(UP, frame.link.multiplyScalar(1 / Math.max(length, 0.0001)));
       frame.rod.updateMatrix();
-      cords.setMatrixAt(instance++, frame.rod.matrix);
+      const offset = instance * 16;
+      if (frame.rod.matrix.elements.some((value, index) => Math.fround(value) !== cords.instanceMatrix.array[offset + index])) {
+        cords.setMatrixAt(instance, frame.rod.matrix);
+        linksChanged = true;
+      }
+      instance++;
     };
 
     items.forEach((item, i) => {
@@ -209,7 +215,7 @@ function HangingAccessories({ consoleRef, attachment, hardware, dims, lid, table
       wrist.geometry.update(wrist.cord.points, frame.outward, tableY, frame.shells, shellMoved);
       drawLink(wrist.cord.points[0], wrist.cord.points[1], 0.056);
     }
-    cords.instanceMatrix.needsUpdate = true;
+    if (linksChanged) cords.instanceMatrix.needsUpdate = true;
   });
 
   const lineCount = charms.length * CHAIN_LINKS + (wrist ? 1 : 0);

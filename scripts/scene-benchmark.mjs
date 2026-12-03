@@ -29,7 +29,8 @@ export async function benchmarkScene(page, base, renderBackend) {
     system.button("A", false);
   });
   await page.waitForFunction(() => window.__pictochat.getNet().room === 0 && window.__pictochat.system.wantsText, null, { timeout });
-  await page.waitForTimeout(1500);
+  // Let the last model swap, lid spring and camera framing settle before measuring idle.
+  await page.waitForTimeout(5500);
   const idle = await frameSample(page, false);
   const drawing = await frameSample(page, true);
   return { backend, loadMs: { cold, warm }, switchMs: { firstSwitch, revisit, prefetched }, frames: { idle, drawing } };

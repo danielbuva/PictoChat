@@ -64,6 +64,7 @@ async function prepareScene() {
       return (
         <Canvas
           className="stage"
+          frameloop="never"
           shadows
           dpr={[1, 2]}
           camera={{ fov: FOV, position: [0, 30, 20], near: 0.5, far: 400 }}

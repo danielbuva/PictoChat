@@ -1,6 +1,9 @@
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { Group, type Material, type Mesh, type Object3D } from "three";
+import { system } from "../os/System";
+import { trackSceneChanges } from "./sceneChanges";
+import type { ConsoleFrameLoop } from "./useConsoleFrameLoop";
 
 /** Keep temporary materials alive until compilation finishes, even if the user switches models. */
 function compilationScene(root: Object3D) {
@@ -20,10 +23,11 @@ function compilationScene(root: Object3D) {
   return { group, dispose: () => materials.forEach((material) => material.dispose()) };
 }
 
-export function useSceneRenderer(model: string, group: RefObject<Group | null>) {
+export function useSceneRenderer(model: string, group: RefObject<Group | null>, frame: ConsoleFrameLoop) {
   const drawnModel = useRef<string | undefined>(undefined);
   const compiling = useRef(new Map<string, { ready: boolean; dispose?: () => void }>());
   const mounted = useRef(true);
+  const changes = useMemo(trackSceneChanges, []);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -47,7 +51,8 @@ export function useSceneRenderer(model: string, group: RefObject<Group | null>) 
       compiling.current.set(model, pending);
       const finish = () => {
         pending.ready = true;
-        if (!mounted.current) pending.dispose();
+        if (mounted.current) frame.invalidate();
+        else pending.dispose();
       };
       // The scene supplies the real lights and reflection environment to the detached model.
       try {
@@ -58,6 +63,10 @@ export function useSceneRenderer(model: string, group: RefObject<Group | null>) 
       entry = pending;
     }
     if (!entry.ready) return;
+    const moving = changes(gl, scene, camera);
+    frame.moving = moving;
+    if (!frame.dirty && !moving && system.activeAppId !== "game") return;
+    frame.dirty = false;
     gl.render(scene, camera);
     drawnModel.current = model;
     // The renderer now has live owners for the compiled programs.

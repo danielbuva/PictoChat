@@ -1,4 +1,4 @@
-import { Environment, Lightformer, OrbitControls, PerformanceMonitor } from "@react-three/drei";
+import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import * as THREE from "three";
@@ -6,7 +6,6 @@ import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
 import { system } from "../os/System";
 import { getVolume, setVolume } from "../os/sound";
 import { attachTouchBridge } from "../input/touchBridge";
-import { pollGamepads } from "../input/keyboard";
 import { getNet } from "../apps/pictochat/session";
 import { useStore, type Hardware } from "../store/profile";
 import { consoleYaw } from "../orientation";
@@ -23,6 +22,7 @@ import { CartridgeShelf, type CartridgeShelfOptions } from "./cartridge/Cartridg
 import { SCENE_PALETTES, useThemeMode, type ScenePalette } from "../ui/theme";
 import { cacheShadows, MOTION_EPSILON, staticTransform } from "./sceneMotion";
 import { useSceneRenderer } from "./useSceneRenderer";
+import { useConsoleFrameLoop } from "./useConsoleFrameLoop";
 import { disposeModelMaterials } from "./models/modelMaterials";
 
 export { FOV } from "./playPose";
@@ -176,16 +176,21 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
   const controls = useRef<any>(null);
   const cartridgeGrab = useRef(false);
   const { gl, camera, scene, size } = useThree();
+  const frame = useConsoleFrameLoop();
+  useLayoutEffect(() => { frame.invalidate(); });
+  useEffect(() => {
+    motionPreference.addEventListener("change", frame.request);
+    return () => motionPreference.removeEventListener("change", frame.request);
+  }, [frame, motionPreference]);
   const keyLight = useRef<THREE.DirectionalLight>(null);
   useLayoutEffect(() => cacheShadows(gl, scene, () => keyLight.current), [gl, scene]);
   useLayoutEffect(() => () => disposeModelMaterials(gl), [gl]);
-  const { drawnModel, ready: shadersReady } = useSceneRenderer(hw.model, modelGroup);
+  const { drawnModel, ready: shadersReady } = useSceneRenderer(hw.model, modelGroup, frame);
   // Once the console is up, read the other models' stored shapes for instant switching.
   useEffect(() => {
     const timer = setTimeout(() => void prefetchPersistent(Object.keys(DEFAULT_SHELL)), 3000);
     return () => clearTimeout(timer);
   }, []);
-  const setDpr = useThree((s) => s.setDpr);
   // Dev (or a build with VITE_SCENE_HOOK=1): lets scripts/model-views.mjs, load-profile.mjs
   // and scene-fingerprint.mjs frame and inspect the console.
   if (import.meta.env.DEV || import.meta.env.VITE_SCENE_HOOK) (window as any).__scene = {
@@ -260,9 +265,6 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
   }, []);
   const sph = useMemo(() => ({ cur: new THREE.Spherical(), goal: new THREE.Spherical(), off: new THREE.Vector3() }), []);
 
-  const maxDpr = Math.min(2, typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1);
-  const dpr = useRef(maxDpr);
-
   const canvasPointers = useRef(new Set<number>());
   useEffect(() => {
     const canvas = gl.domElement;
@@ -324,11 +326,9 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
     return () => { delete debug.projectScreens; };
   }, [camera, gl, topTexture]);
 
-  useFrame((state, rawDt) => {
+  useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
     const reducedMotion = motionPreference.matches;
-    pollGamepads(system);
-    system.frame(dt, state.clock.elapsedTime * 1000);
 
     // The model can change while the same scene, touch bridge and system keep running.
     if (swapTime.current < 1 && shadersReady()) swapTime.current = Math.min(1, swapTime.current + dt / 0.27);
@@ -428,19 +428,6 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
   return (
     <>
       <color attach="background" args={[palette.background]} />
-      <PerformanceMonitor
-        bounds={(refresh) => (refresh > 90 ? [55, 85] : [40, 55])}
-        onDecline={() => {
-          dpr.current = Math.max(1, dpr.current - 0.5);
-          setDpr(dpr.current);
-        }}
-        onIncline={() => {
-          dpr.current = Math.min(maxDpr, dpr.current + 0.5);
-          setDpr(dpr.current);
-        }}
-        flipflops={4}
-        onFallback={() => setDpr(1)}
-      />
       <hemisphereLight args={[palette.sky, palette.ground, 0.55]} />
       <directionalLight
         ref={keyLight}
@@ -503,6 +490,7 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
       {cartridgeShelf && (
         <CartridgeShelf {...cartridgeShelf} consoleRef={modelGroup} slot={cartridgeSlots.ds}
           consoleWidth={dims?.width ?? W} tableY={TABLE_Y} powered={system.power !== "off"}
+          onMotion={frame.request}
           onGrab={(active) => {
             cartridgeGrab.current = active;
             onGrab(active);
@@ -510,6 +498,7 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
       )}
       <OrbitControls
         ref={controls}
+        onChange={frame.request}
         makeDefault
         // On the canvas itself (drei's default is its parent), so the right/middle-button filter
         // above can keep those drags from R3F's handlers without hiding them from the camera.
