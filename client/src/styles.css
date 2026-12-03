@@ -79,6 +79,11 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
   text-align: center; font-size: 11px; color: var(--muted); pointer-events: none; padding: 0 16px;
 }
 .disclaimer a { color: inherit; pointer-events: auto; }
+.feedback-link {
+  color: inherit; pointer-events: auto; background: none; border: 0;
+  text-decoration: underline; font: inherit; padding: 6px 4px; margin: -6px 0; cursor: pointer;
+}
+.feedback-load-error { display: block; color: var(--ink); }
 .offline-update {
   position: absolute; bottom: max(30px, calc(env(safe-area-inset-bottom) + 22px)); left: 50%; z-index: 3;
   transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); margin: 0;

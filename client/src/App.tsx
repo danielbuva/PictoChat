@@ -1,5 +1,6 @@
 import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import type { CameraMode } from "./hardware/Stage";
+import { noteFeedbackError } from "./feedback/recentErrors";
 import { system } from "./os/System";
 import { useStore } from "./store/profile";
 import { FlatView } from "./ui/FlatView";
@@ -205,6 +206,7 @@ class SceneBoundary extends Component<{ children: ReactNode; onError(): void }> 
   }
 
   componentDidCatch() {
+    noteFeedbackError("renderer");
     this.props.onError();
   }
 

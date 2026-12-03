@@ -42,6 +42,10 @@
       "br": 1889,
       "gzip": 2067
     },
+    "lazy/src/feedback/FeedbackPanel.tsx": {
+      "br": 3492,
+      "gzip": 4069
+    },
     "lazy/src/configurations/ConfigurationPanel.tsx": {
       "br": 3044,
       "gzip": 3500

@@ -24,7 +24,8 @@ These are the account, third-party and physical access steps for PictoChat. Reco
 
 ## GitHub issue submission
 
-- [ ] When the Convex bug-report action is ready, create a fine-grained personal access token restricted to danielbuva/PictoChat with repository Issues read/write permission and an expiration. Set it in Convex deployment environment variables under the key named by the implementation, expected GITHUB_ISSUES_TOKEN. Use a development/preview credential only if it has a separate test target. Complete this step before live issue submission is enabled. [GitHub create issue permission](https://docs.github.com/en/rest/issues/issues#create-an-issue), [Convex environment variables](https://docs.convex.dev/production/environment-variables).
+- [ ] Create an expiring fine-grained token restricted to `danielbuva/PictoChat` with repository Issues write permission. Set it as `GITHUB_ISSUES_TOKEN` in the production Convex deployment only. Leave it unset in previews because the destination is the public repository. Record only the token's non-secret name and expiration. [GitHub permission](https://docs.github.com/en/rest/issues/issues#create-an-issue), [Convex environment variables](https://docs.convex.dev/production/environment-variables).
+- [ ] Generate a new random 32-byte secret as 64 lowercase hex characters. Set the same value as `PICTOCHAT_FEEDBACK_SECRET` in the production relay and Convex. Keep it distinct from the public chat relay and cohort secrets. The relay also needs its existing `CONVEX_SITE_URL` and the correct origin and trusted-proxy settings. Record confirmation that the settings are in place without recording the values. [Feedback setup](FEEDBACK.md#relay-and-github).
 
 ## RetroAchievements
 

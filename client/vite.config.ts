@@ -206,7 +206,7 @@ export default defineConfig({
   plugins: [react(), bakeConsoleGeometry(), precompress(), emuDevRoutes(), forbidGameFiles()],
   server: {
     port: 5173,
-    proxy: { "/ws": { target: "ws://localhost:8787", ws: true }, "/health": "http://localhost:8787" },
+    proxy: { "/ws": { target: "ws://localhost:8787", ws: true }, "/health": "http://localhost:8787", "/api/feedback": "http://localhost:8787" },
   },
   worker: { format: "es" },
   build: { target: "es2022", chunkSizeWarningLimit: 1500 },

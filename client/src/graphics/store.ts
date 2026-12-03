@@ -25,7 +25,11 @@ export function setAutomatic(automatic: Quality, ceiling = useGraphics.getState(
   const { prefs } = useGraphics.getState();
   useGraphics.setState({ automatic, ceiling, ...(prefs.preset === "auto" && { effective: resolve(prefs, automatic) }) });
 }
+let gpuTier: 0 | 1 | 2 | 3 | undefined;
+export function detectedGpuTier() { return gpuTier; }
+
 export function applyGpuTier(tier: number) {
+  if (tier === 0 || tier === 1 || tier === 2 || tier === 3) gpuTier = tier;
   const next = initialQuality(hints, tier);
   const { automatic, ceiling } = useGraphics.getState();
   if (next !== ceiling) setAutomatic(automatic === "low" || (automatic === "medium" && next === "high") ? automatic : next, next);

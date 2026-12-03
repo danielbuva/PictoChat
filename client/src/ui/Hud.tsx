@@ -1,5 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import type { CameraMode } from "../hardware/Stage";
+import { Feedback } from "../feedback/Feedback";
+import { noteFeedbackError } from "../feedback/recentErrors";
 import { MODEL_NAMES, MODEL_SHELLS } from "../hardware/palettes";
 import { system } from "../os/System";
 import { useStore, type ConsoleModel } from "../store/profile";
@@ -59,6 +61,7 @@ export function Hud({
       setGraphicsSettings(() => Settings);
       setGraphicsError(false);
     } catch {
+      noteFeedbackError("graphics");
       setGraphicsError(true);
     }
   }
@@ -161,7 +164,7 @@ export function Hud({
       <footer className="disclaimer">
         <a href="/licenses/index.html" title="Licences and attribution" aria-label="Unofficial fan recreation, licences and attribution">
           Unofficial fan recreation.
-        </a>{" "}Not affiliated with or endorsed by Nintendo.
+        </a>{" "}Not affiliated with or endorsed by Nintendo.{" · "}<Feedback />
       </footer>
     </>
   );
