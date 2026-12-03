@@ -56,6 +56,10 @@ counts exclude textures, programs and driver overhead. Eight fixed-camera High
 views matched the baseline. Low-memory browsers and browsers without a memory
 hint use the remount path. [Physical test checklist](DEVICE_CHECKLIST.md).
 
+Serve a `VITE_SCENE_HOOK=1` production build on port 8997 and run
+`node scripts/retained-model-benchmark.mjs http://localhost:8997 3 4` to
+repeat the 4× run.
+
 ## Runtime benchmarks
 
 From the repository root, with the existing dependencies and Playwright Chromium installed:
