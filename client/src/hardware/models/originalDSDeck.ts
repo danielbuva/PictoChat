@@ -4,6 +4,7 @@ import { DS_DIMENSIONS } from "./dimensions";
 
 const { width, depth, hingeRadius } = DS_DIMENSIONS;
 const baseCentre = depth / 2 - hingeRadius;
+const front = depth - hingeRadius;
 const screenPanelWidth = 7.02;
 const screenPanelRear = 0.20;
 const screenPanelFront = 6.09;
@@ -15,13 +16,12 @@ export const DS_FRONT_CORNER = 0.433;
 export const DS_FRONT_CORNER_DEPTH = 0.755;
 export const DS_TOUCH_WIDTH = 6.238;
 export const DS_TOUCH_HEIGHT = 4.70;
-// The fitted surround covers the rear edge of the digitizer under the knuckles.
-const touchRearLip = 0.280;
+// Keep the hinge-side lip without masking the published 256 × 192 active area.
+const touchRearLip = 0.055;
 const touchFrontLip = 0.025;
-const lcdHeight = DS_TOUCH_HEIGHT - touchRearLip - touchFrontLip - 0.014;
 export const DS_TOUCH_ACTIVE_AREA = {
-  width: lcdHeight * 4 / 3,
-  height: lcdHeight,
+  width: DS_DIMENSIONS.screenWidth,
+  height: DS_DIMENSIONS.screenWidth * 0.75,
   offsetZ: (touchRearLip - touchFrontLip) / 2,
 };
 
@@ -40,7 +40,7 @@ export const DS_CONTROLS = {
   micX: -3.093,
   ledX: 2.66,
   ledSpacing: 0.37,
-  frontZ: 6.77,
+  frontZ: front - 0.52,
   screenX: -0.01,
   screenZ: 2.73,
   screenBorder: 0.018,
@@ -65,14 +65,15 @@ function moldingHeight(x: number, z: number) {
   const endBlend = 0.70 * ramp(endDistance, -0.016, 0.016) + 0.30 * ramp(endDistance, -0.092, 0.092);
   const panel = (x < 0 ? 0.141 : 0.139) * wall * endBlend;
   const sweep = THREE.MathUtils.clamp(x / 3.45, -1, 1);
-  const chinStart = 6.52 + 0.025 * sweep;
-  const t = THREE.MathUtils.clamp((z - chinStart) / (7.48 - chinStart), 0, 1);
+  const fromFront = z - front;
+  const chinStart = -0.77 + 0.025 * sweep;
+  const t = THREE.MathUtils.clamp((fromFront - chinStart) / (0.19 - chinStart), 0, 1);
   const chin = (0.605 - 0.064 * sweep - 0.064 * ramp(side, 5, 6.75)) * (1 - Math.sqrt(1 - t * t))
-    + (0.031 - 0.024 * sweep) * ramp(z, 7.185, 7.285);
+    + (0.031 - 0.024 * sweep) * ramp(fromFront, -0.105, -0.005);
   // Wrap the roll around an elliptical corner. The straight side and front
   // sections already contribute their own curvature along each axis.
   const u = positive(side - 6.45) / 0.645;
-  const v = positive(z - 6.58) / 0.585;
+  const v = positive(fromFront + 0.71) / 0.585;
   const corner = 0.97 * (positive(Math.hypot(u, v) - 1) ** 2 - positive(u - 1) ** 2 - positive(v - 1) ** 2);
   const rearRoll = (0.62 + 0.10 * sweep) * positive(-0.19 - z) ** 2 * ramp(side, 2.8, 3.25);
   const drop = camber + Math.max(shoulder, panel) + sideRoll + chin + corner + rearRoll;
@@ -420,7 +421,7 @@ export function dsDeckGeometry(thickness: number, preview = false) {
       sections: [0, 2.8, 3.04, 3.25, 3.5, 3.80, 3.86, 3.91, 3.93, 3.96, 3.985, 4.006, 4.05, 4.11, 4.17, 4.23, 4.5, 5.0, 5.5, 5.63, 6.0, 6.39,
         6.55, 6.72, 6.88, 7.0, 7.12, 7.19, 7.25, 7.32, 7.38].flatMap(x => x ? [-x, x] : [0]).sort((a, b) => a - b),
       crossSections: [-0.58, -0.49, -0.38, -0.28, -0.19, 0.146, 0.18, 0.205, 0.24, 0.256, 0.275, 0.30, 0.36, 0.43,
-        5.86, 5.91, 5.95, 5.986, 6.015, 6.04, 6.075, 6.10, 6.12, 6.14, 6.16, 6.18, 6.21, 6.24, 6.49, 6.59, 6.69, 6.76, 6.86, 6.96, 7.06, 7.16, 7.21, 7.25, 7.27, 7.28].map(z => z - baseCentre),
+        5.86, 5.91, 5.95, 5.986, 6.015, 6.04, 6.075, 6.10, 6.12, 6.14, 6.16, 6.18, 6.21, 6.24, ...[0.80, 0.70, 0.60, 0.53, 0.43, 0.33, 0.23, 0.13, 0.08, 0.04, 0.02, 0.01].map(inset => front - inset)].map(z => z - baseCentre),
       height: (y, z, x) => {
         const offset = moldingHeight(x, z + baseCentre);
         // Keep the underside of the silver molding seated on the lower tray.
@@ -429,7 +430,7 @@ export function dsDeckGeometry(thickness: number, preview = false) {
         // Preserve the depth of the controls, then let the full sidewall taper
         // across the uninterrupted rim beyond the last apertures.
         const pocketBand = Math.min(0.16, wall * 0.8)
-          * (1 - ramp(Math.abs(x), 7.05, 7.36)) * (1 - ramp(z + baseCentre, 6.96, 7.20));
+          * (1 - ramp(Math.abs(x), 7.05, 7.36)) * (1 - ramp(z + baseCentre, front - 0.33, front - 0.09));
         const weight = THREE.MathUtils.clamp((y + thickness / 2) / (thickness - pocketBand), 0, 1);
         return y - joint + weight * (offset + joint);
       },

@@ -16,11 +16,11 @@ export interface ClamshellDimensions {
   openStops?: readonly number[];
 }
 
-// Centimetres. The original DS depth is fitted to the inner deck photos.
+// Centimetres. External dimensions and LCD references are listed in docs/HARDWARE.md.
 // Screen centres and shell thicknesses are modelled estimates. maxAngle is the
 // interaction travel limit. Only openStops carries sourced physical detents.
 export const DS_DIMENSIONS: ClamshellDimensions = {
-  width: 14.87, depth: 7.91, baseThickness: 1.65, lidThickness: 1.24, hingeRadius: 0.62,
+  width: 14.87, depth: 8.47, baseThickness: 1.65, lidThickness: 1.24, hingeRadius: 0.62,
   screenWidth: 6.144, topScreenZ: 3.47, bottomScreenZ: 2.93,
   playAngle: 150, maxAngle: 180,
 };

@@ -45,6 +45,10 @@ import { geometryPart, persistentCache, useGeometryPart } from "./persistentMemo
 const STYLUS_TRAVEL = 5.2;
 const POWER_TRAVEL = 0.2;
 const VOL_TRAVEL = 0.62;
+// The Lite manual places volume on the front edge, to the left of Slot-2.
+const VOL_X = -W / 2 + 1.75;
+const VOL_Y = BASE_TOP - TB / 2;
+const VOL_Z = FRONT - liteBaseFrontSetback(VOL_X) + 0.004;
 
 /**
  * Procedurally modelled DS Lite–style handheld (original geometry, no extracted assets).
@@ -98,7 +102,7 @@ const D_PAD_INSIDE_RADIUS = 0.058;
 const ACTION_RADIUS = 0.384;
 const SMALL_RADIUS = 0.186;
 const TOUCH_LCD_OFFSET = 0.005;
-const TOUCH_WIDTH = SCREEN_W + 0.095;
+const TOUCH_WIDTH = 6.295; // digitizer surround, wider than the active LCD
 const TOUCH_HEIGHT = TOUCH_WIDTH * SCREEN_H / SCREEN_W;
 const TOUCH_BEZEL_Z = LITE_TOUCH_SEAT.z;
 const TOUCH_BORDER = 0.034;
@@ -462,7 +466,6 @@ export function DSLite(p: ConsoleModelProps) {
   }, [ledMat, chargeMat, glowMat]);
   const ledPanelMaterials = useMemo(() => [knuckleMat, seamMat, chargeMat, ledMat], [knuckleMat, seamMat, chargeMat, ledMat]);
 
-  const VOL_Z = FRONT - 2.1;
   const volKnob = useRef<THREE.Mesh>(null);
   const volShown = useRef(p.volume ?? 0.5);
 
@@ -538,7 +541,7 @@ export function DSLite(p: ConsoleModelProps) {
 
     // Volume knob follows the value (ease so external changes glide).
     volShown.current = approach(volShown.current, lp.volume ?? 0.5, 25, dt);
-    if (volKnob.current) volKnob.current.position.z = VOL_Z + (0.5 - volShown.current) * VOL_TRAVEL;
+    if (volKnob.current) volKnob.current.position.x = (volShown.current - 0.5) * VOL_TRAVEL;
 
     // Stylus slides out of / back into its silo.
     if (!stylusHeld.current) stylusPos.current = approach(stylusPos.current, stylusOut.current ? 1 : 0, 9, dt);
@@ -571,11 +574,11 @@ export function DSLite(p: ConsoleModelProps) {
   };
 
   const onVolDown = (e: ThreeEvent<PointerEvent>) => {
+    if (e.button > 0 || !root.current) return;
     e.stopPropagation();
-    if (!root.current) return;
     latest.current.onGrab?.(true);
     const rootM = root.current.matrixWorld.clone();
-    const pointAt = (v: number) => new THREE.Vector3(-LITE_BASE_WIDTH / 2 - 0.06, BASE_TOP - TB / 2, VOL_Z + (0.5 - v) * VOL_TRAVEL).applyMatrix4(rootM);
+    const pointAt = (v: number) => new THREE.Vector3(VOL_X + (v - 0.5) * VOL_TRAVEL, VOL_Y, VOL_Z + 0.045).applyMatrix4(rootM);
     const update = (ev: PointerEvent) => latest.current.onVolume?.(solveParam(tools, tools.ndc(ev), pointAt, 0, 1));
     followPointer(e.pointerId, update, () => latest.current.onGrab?.(false));
   };
@@ -593,7 +596,7 @@ export function DSLite(p: ConsoleModelProps) {
         <group position={[LITE_TOUCH_SEAT.x, touchBezelY, TOUCH_BEZEL_Z]} rotation-y={LITE_TOUCH_SEAT.yaw}>
           <mesh {...staticTransform} geometry={geo.touchBezel} material={touchBezelMat} receiveShadow />
           <group position={[0, TOUCH_SCREEN_Y, TOUCH_LCD_OFFSET]}>
-            <ScreenAssembly texture={p.bottomTexture} backlight={p.backlight} meshRef={p.bottomScreenRef} frame={frameMat} glass={glassMat} width={TOUCH_WIDTH} height={TOUCH_HEIGHT} border={TOUCH_BORDER} frameRadius={TOUCH_FRAME_RADIUS} />
+            <ScreenAssembly texture={p.bottomTexture} backlight={p.backlight} meshRef={p.bottomScreenRef} frame={frameMat} glass={glassMat} width={TOUCH_WIDTH} height={TOUCH_HEIGHT} activeArea={{ width: SCREEN_W, height: SCREEN_H, offsetZ: 0 }} border={TOUCH_BORDER} frameRadius={TOUCH_FRAME_RADIUS} />
           </group>
         </group>
 
@@ -658,13 +661,13 @@ export function DSLite(p: ConsoleModelProps) {
         </group>
       </group>
 
-      {/* left side: volume slider */}
-      <group position={[-LITE_BASE_WIDTH / 2, sideY, 0]}>
-        <mesh geometry={geo.volumeTrack} material={recessMat} position={[-0.002, 0, VOL_Z]} rotation={[0, -Math.PI / 2, 0]} raycast={NO_RAYCAST} />
+      <group position={[VOL_X, VOL_Y, VOL_Z]}>
+        <mesh geometry={geo.volumeTrack} material={recessMat} raycast={NO_RAYCAST} />
+        <mesh ref={volKnob} position={[(volShown.current - 0.5) * VOL_TRAVEL, 0, 0.012]} material={smallBtnMat}
+          castShadow onPointerDown={onVolDown} userData={{ control: "volume-slider" }}>
+          <boxGeometry args={[0.3, 0.13, 0.065]} />
+        </mesh>
       </group>
-      <mesh ref={volKnob} position={[-LITE_BASE_WIDTH / 2 - 0.009, sideY, VOL_Z]} material={smallBtnMat} castShadow onPointerDown={onVolDown}>
-        <boxGeometry args={[0.065, 0.13, 0.3]} />
-      </mesh>
 
       {/* ================= hinge ================= */}
       <mesh geometry={geo.core} material={holeMat} raycast={NO_RAYCAST} />

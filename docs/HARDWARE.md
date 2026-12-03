@@ -1,6 +1,6 @@
 # Hardware dimensions and lid positions
 
-On the High models at 8639e41, the closed DS Lite and DSi XL meet the project’s ±1.0 mm limit on all three axes. The original DS is 5.27 mm too shallow. Both the DSi’s width and depth exceed the limit. These measurements come from the assembled models in Chromium. Physical hardware checks are pending.
+All four assembled High models meet the project’s ±1.0 mm closed-shell tolerance and ±0.5 mm active LCD tolerance. The largest remaining shell difference is the DSi width at +0.85 mm. These are geometry measurements in desktop Chromium. Physical hardware checks are pending.
 
 ## Closed envelope
 
@@ -8,9 +8,9 @@ Lengths are in millimetres, ordered side-to-side width × front-to-back depth ×
 
 | Model | Nintendo | High geometry | Signed delta | Result |
 | --- | --- | --- | --- | --- |
-| Original DS (NTR-001) | 148.7 × 84.7 × 28.9 | 148.70 × 79.43 × 28.08 | 0.00 / −5.27 / −0.82 | Depth outside tolerance |
-| DS Lite (USG-001) | 133.0 × 73.9 × 21.5 | 133.03 × 73.82 × 22.05 | +0.03 / −0.08 / +0.55 | Pass |
-| DSi (TWL-001) | 137.0 × 74.9 × 18.9 | 138.28 × 76.51 × 18.90 | +1.28 / +1.61 / 0.00 | Width and depth outside tolerance |
+| Original DS (NTR-001) | 148.7 × 84.7 × 28.9 | 148.70 × 85.03 × 28.08 | 0.00 / +0.33 / −0.82 | Pass |
+| DS Lite (USG-001) | 133.0 × 73.9 × 21.5 | 133.00 × 74.09 × 22.05 | 0.00 / +0.19 / +0.55 | Pass |
+| DSi (TWL-001) | 137.0 × 74.9 × 18.9 | 137.85 × 75.23 × 18.90 | +0.85 / +0.33 / 0.00 | Pass |
 | DSi XL (UTL-001) | 161.0 × 91.4 × 21.2 | 161.80 × 91.40 × 21.20 | +0.80 / 0.00 / 0.00 | Pass |
 
 Nintendo lists the dimensions with the lid closed. The project allows one millimetre per axis for the sculpted shell, seated controls and feet. This is a visual-model acceptance limit. Nintendo does not give a manufacturing tolerance or specify caliper contact points in these references. [Nintendo DS and DS Lite comparison](https://www.nintendo.co.jp/ds/spec/index.html), [DSi system specifications](https://assets.nintendo.eu/image/upload/v1635390257/NAL/Support/DSiOperationsManual.pdf#page=56), [DSi XL system specifications](https://assets.nintendo.eu/image/upload/v1631838757/NAL/Support/DSiXLOperationsManual.pdf#page=59).
@@ -21,12 +21,24 @@ The project allows ±0.5 mm per active LCD edge. This corresponds to roughly two
 
 | Model | Reference width × height, mm | High upper, mm | High lower, mm | Result |
 | --- | --- | --- | --- | --- |
-| Original DS | 61.44 × 46.08 | 61.44 × 46.08 | 58.41 × 43.81 | Lower undersized |
-| DS Lite | 61.4 × 46.1 | 62.00 × 46.50 | 62.95 × 47.21 | Upper too wide, lower too wide and tall |
+| Original DS | 61.44 × 46.08 | 61.44 × 46.08 | 61.44 × 46.08 | Both pass |
+| DS Lite | 61.4 × 46.1 | 61.44 × 46.08 | 61.44 × 46.08 | Both pass |
 | DSi | 66.0 × 49.5 | 66.00 × 49.50 | 66.00 × 49.50 | Both pass |
 | DSi XL | 85.25 × 63.94 | 85.25 × 63.94 | 85.25 × 63.94 | Both pass |
 
-For the original DS, multiply the stated pixel counts by the stated pitch. The other manuals specify active width and height directly. The model’s original DS touch plane is shortened at the hinge-side lip and the Lite uses different widths for its two textured planes. Any correction must check the surrounding opening and touch hit area. [Original DS pitch and resolution](https://www.nintendo.co.jp/ds/spec/index.html), [Lite LCD specification](https://www.nintendo.co.jp/ds/support/pdf/dsLitemanual.pdf#page=36), [DSi specification](https://assets.nintendo.eu/image/upload/v1635390257/NAL/Support/DSiOperationsManual.pdf#page=56), [XL specification](https://assets.nintendo.eu/image/upload/v1631838757/NAL/Support/DSiXLOperationsManual.pdf#page=59).
+For the original DS, multiply the stated pixel counts by the stated pitch. The other manuals specify active width and height directly. The original and Lite active planes use that pitch at their native 4:3 aspect ratio. [Original DS pitch and resolution](https://www.nintendo.co.jp/ds/spec/index.html), [Lite LCD specification](https://www.nintendo.co.jp/ds/support/pdf/dsLitemanual.pdf#page=36), [DSi specification](https://assets.nintendo.eu/image/upload/v1635390257/NAL/Support/DSiOperationsManual.pdf#page=56), [XL specification](https://assets.nintendo.eu/image/upload/v1631838757/NAL/Support/DSiXLOperationsManual.pdf#page=59).
+
+## Changes from the previous High geometry
+
+- The original DS measured 79.43 mm deep. The longer case now keeps its existing hinge axis and preserves the front lip profile, LED and microphone inset, corner bumpers and cartridge-slot alignment. The lower LCD grew from 58.41 × 43.81 mm to match the upper LCD. Its molded surround clears the full active area.
+- The Lite’s former 62.00 mm upper and 62.95 mm lower LCD widths now match. The lower digitizer surround still extends past the active pixels. The volume switch moved from the left wall to the front edge, left of Slot-2, as depicted in Nintendo’s manual. Its travel remains 6.2 mm.
+- The DSi’s rear shoulders and side volume caps set the previous 76.51 mm depth and 138.28 mm width. Seating those parts closer to the shell corrects the envelope. The DSi screens retained their published dimensions.
+
+Each row below shows the same camera, crop, lighting, frozen menu clock and Metal renderer before and after the correction. The controls and displays come from this project’s own models and software. For each model, pass its named views and the saved camera file to `scripts/model-views.mjs --gpu --freeze-clock --camera-file docs/benchmarks/hardware-cameras.json`. [Fixed cameras](benchmarks/hardware-cameras.json), [capture script](../scripts/model-views.mjs).
+
+![Paired High renders of the original DS depth and lower LCD, Lite front volume switch and LCDs, and DSi shoulder and volume controls](media/hardware-accuracy.webp)
+
+The desktop Chromium pointer check dragged the Lite knob to both endpoints and read volume 1 at the right and 0 at the left. On both the original and Lite models the input bridge reported the requested logical pixel within 0.001 px at each of (8, 8), (247, 8), (8, 183), (247, 183) and (128, 96). The High mesh Brotli/gzip sizes in bytes were 1,282,771/1,498,155 for original DS, 1,627,786/1,886,039 for Lite, and 418,057/515,294 for DSi. Their preview pairs were 61,624/63,111, 63,529/64,789 and 45,788/46,735 respectively. All stayed within the 5% model budget. [Download baseline](benchmarks/download-baseline.json).
 
 ## Reproduce the measurements
 
@@ -46,7 +58,7 @@ Directions below assume the open system faces the player. Nintendo’s component
 | Model | Layout compared in the builders and component drawings | Evidence |
 | --- | --- | --- |
 | Original DS | D-pad and power on the left, ABXY and START/SELECT on the right. Charge and power windows on the front part of the deck. Front volume, GBA slot and audio connectors. Rear shoulders, card slot, stylus holder and charge connector. | [Nintendo DS component drawings](https://www.nintendo.com/eu/media/downloads/support_1/nintendo_ds_19/NDS_Manual_UK_DE_FR.pdf#page=4), [deck](../client/src/hardware/models/originalDSDeck.ts), [shell and controls](../client/src/hardware/models/Handheld.tsx), [underside](../client/src/hardware/models/originalDSUnderside.tsx) |
-| DS Lite | D-pad left, ABXY and START/SELECT right. Right-side power slider and stylus, front volume slider, two indicators on the right hinge, mic at the hinge. Rear shoulders, DS card and power connector. GBA slot and audio connectors at the front. The model puts its volume slider on the **left side**. | [DS Lite component drawings](https://assets.nintendo.eu/image/upload/v1635390384/NAL/Support/DSLiteInstructionBooklet.pdf#page=4), [Nintendo’s diagram of the volume slider](https://www.nintendo.co.jp/ds/support/pdf/dsLitemanual.pdf#page=13), [Lite body](../client/src/hardware/models/DSLite.tsx), [Lite underside](../client/src/hardware/models/liteUnderside.tsx) |
+| DS Lite | D-pad left, ABXY and START/SELECT right. Right-side power slider and stylus, front volume slider, two indicators on the right hinge, mic at the hinge. Rear shoulders, DS card and power connector. GBA slot and audio connectors at the front. The slider increases volume when dragged to the player’s right. | [DS Lite component drawings](https://assets.nintendo.eu/image/upload/v1635390384/NAL/Support/DSLiteInstructionBooklet.pdf#page=4), [Nintendo’s diagram of the volume slider](https://www.nintendo.co.jp/ds/support/pdf/dsLitemanual.pdf#page=13), [Lite body](../client/src/hardware/models/DSLite.tsx), [Lite underside](../client/src/hardware/models/liteUnderside.tsx) |
 | DSi | D-pad and power left of the touch panel, ABXY and START/SELECT to the right. Left-side volume/brightness control, right-side SD flap and stylus. Three hinge indicators on the left, camera and mic at the hinge, outer camera on the lid. Rear shoulders, DS card and charging port, front audio connector. | [DSi component drawings](https://assets.nintendo.eu/image/upload/v1635390257/NAL/Support/DSiOperationsManual.pdf#page=5), [body](../client/src/hardware/models/Handheld.tsx), [lower shell](../client/src/hardware/models/dsiUnderside.tsx) |
 | DSi XL | The same control, SD, camera and indicator arrangement as DSi, with larger screens and wider button spacing. Rear DS slot and charging port, front audio and no front GBA slot. | [XL component drawings](https://assets.nintendo.eu/image/upload/v1631838757/NAL/Support/DSiXLOperationsManual.pdf#page=6), [XL deck](../client/src/hardware/models/dsiXLDeck.ts), [body](../client/src/hardware/models/Handheld.tsx) |
 

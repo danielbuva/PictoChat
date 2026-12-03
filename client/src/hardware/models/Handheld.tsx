@@ -555,8 +555,8 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
           </>
         ) : (
           <>
-            <SideVolumeButtons position={[-width / 2 + (xl ? 0.006 : 0), sideY + 0.035, dsi ? 1.66 : 2.01]} material={mats.buttons} controls={p}
-              lowProfile projection={xl ? 0.016 : 0.033} spacing={xl ? 0.865 : 0.766} />
+            <SideVolumeButtons position={[-width / 2 + (xl ? 0.006 : 0.010), sideY + 0.035, dsi ? 1.66 : 2.01]} material={mats.buttons} controls={p}
+              lowProfile projection={xl ? 0.016 : 0} spacing={xl ? 0.865 : 0.766} />
             <group position={[width / 2 - (xl ? 0.008 : 0.013), sideY, xl ? depth * 0.325 - r : DSI_FLAP_CENTER_Z]} scale-z={xl ? 0.38 : 0.53} rotation={[0, Math.PI / 2, 0]}>
               <Port position={[0, 0, 0]} width={2.65} height={0.38} />
               <mesh position={[0.07, 0, 0.026]} material={mats.hinge} raycast={NO_RAYCAST}>
@@ -595,7 +595,7 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
         </group>
         {(["L", "R"] as const).map((id, i) => (
           <ShoulderButton key={id} id={id} position={[(i * 2 - 1) * (original ? DS_SHOULDER_X : width / 2 - (xl ? width * 0.065 : 0.99)),
-            sideY - baseThickness * (original ? 0.055 : xl ? 0.10 : 0), original ? DS_SHOULDER_Z : -r + (xl ? 0.36 : 0.165)]} depth={original ? 1.11 : xl ? 0.72 : 0.64}
+            sideY - baseThickness * (original ? 0.055 : xl ? 0.10 : 0), original ? DS_SHOULDER_Z : -r + (xl ? 0.36 : 0.32)]} depth={original ? 1.11 : xl ? 0.72 : 0.64}
             geometry={original ? geo.dsShoulders[i] : geo.shoulder!} material={original ? mats.base : mats.xlShoulder ?? mats.hinge} held={p.held.has(id)} press={press} />
         ))}
 

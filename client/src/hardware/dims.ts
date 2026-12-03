@@ -15,7 +15,7 @@ export const BASE_TOP = -R;
 export const BASE_BOTTOM = -R - TB;
 export const LID_D = FRONT; // lid body spans z ∈ [0, FRONT] in lid space
 
-export const SCREEN_W = 6.2;
+export const SCREEN_W = 6.144; // 256 pixels at the published 0.24 mm pitch
 export const SCREEN_H = SCREEN_W * (192 / 256);
 export const SCREEN_Z = 3.6; // centre of both screens from the hinge (in each half's own frame)
 export const MAX_OPEN = THREE.MathUtils.degToRad(155);

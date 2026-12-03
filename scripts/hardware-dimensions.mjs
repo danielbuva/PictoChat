@@ -3,7 +3,7 @@ import { chromium } from "@playwright/test";
 import { parseArgs } from "node:util";
 
 const { positionals: [base = "http://127.0.0.1:9005"], values } = parseArgs({
-  allowPositionals: true, options: { check: { type: "boolean" } },
+  allowPositionals: true, options: { check: { type: "boolean" }, gpu: { type: "boolean" } },
 });
 // Millimetres in width, depth, thickness order. The LCD pair is width, height.
 const reference = {
@@ -12,7 +12,9 @@ const reference = {
   dsi: { body: [137, 74.9, 18.9], lcd: [66, 49.5] },
   dsixl: { body: [161, 91.4, 21.2], lcd: [85.25, 63.94] },
 };
-const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+const browser = await chromium.launch({ args: values.gpu
+  ? ["--enable-gpu", ...(process.platform === "darwin" ? ["--use-gl=angle", "--use-angle=metal"] : [])]
+  : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 try {
   for (const [model, target] of Object.entries(reference)) {
     const page = await browser.newPage({ viewport: { width: 480, height: 320 }, reducedMotion: "reduce" });

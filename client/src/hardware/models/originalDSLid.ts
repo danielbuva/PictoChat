@@ -44,7 +44,7 @@ export const DS_TOP_LCD_Z = bezelZ;
 export const DS_TOP_BEZEL_Y = -bezelDrop + 0.006;
 export const DS_TOP_LCD_Y = DS_TOP_BEZEL_Y - lcdLipDepth;
 export const DS_LID_BUMPERS = [
-  { x: -4.370, z: 6.578 }, { x: 4.372, z: 6.556 },
+  { x: -4.370, z: DS_LID_FRONT - 0.688 }, { x: 4.372, z: DS_LID_FRONT - 0.710 },
   { x: -4.380, z: 0.496 }, { x: 4.36, z: 0.48 },
 ];
 

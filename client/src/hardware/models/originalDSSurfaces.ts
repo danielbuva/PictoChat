@@ -1,3 +1,4 @@
+import { DS_DIMENSIONS } from "./dimensions";
 import type { FaceHeight } from "../geometry";
 export { dsInnerBottomHeight } from "./originalDSDeck";
 export { dsInnerTopHeight, dsOuterTopHeight } from "./originalDSLid";
@@ -9,8 +10,8 @@ export const dsOuterBottomHeight: FaceHeight = (x, z) => {
   const shoulder = 0.0018 * side ** 2 + 0.0146 * past(side - 4.3) ** 2
     + 0.469 * past(side - 6.20) ** 2 + 0.155 * past(side - 6.45) ** 3
     + 3.83 * past(side - 6.98) ** 3;
-  const frontZ = z - 0.060 * Math.min(1, past(side - 5.1) / 1.55);
-  const front = 0.75 * past(frontZ - 6.49) ** 2 + 0.72 * past(frontZ - 6.76) ** 2;
+  const fromFront = z - (DS_DIMENSIONS.depth - DS_DIMENSIONS.hingeRadius) - 0.060 * Math.min(1, past(side - 5.1) / 1.55);
+  const front = 0.75 * past(fromFront + 0.80) ** 2 + 0.72 * past(fromFront + 0.53) ** 2;
   const smooth = (t: number) => {
     t = Math.min(1, Math.max(0, t));
     return t * t * (3 - 2 * t);
