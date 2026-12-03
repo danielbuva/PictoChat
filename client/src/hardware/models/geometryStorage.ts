@@ -25,7 +25,7 @@ export function isCurrentGeometryKey(key: string) {
   return kind === "baked" && assetDigests.has(digest);
 }
 
-function storedDigests() {
+export function storedDigests() {
   try {
     const digests = (localStorage.getItem(STORAGE_HINT) ?? "").split("|");
     return new Set(digests.filter((digest) => assetDigests.has(digest)));
@@ -135,6 +135,15 @@ function estimateBakedSavings(model: string) {
   return (BAKED_CPU_SAVINGS_MS[model] ?? 50) * cpuScale;
 }
 
+export const estimatedWorkerBuildMs = (model: string) => estimateBakedSavings(model) + 65;
+
+/** A useful sample grants the transfer time to finish, unless it stalls. */
+export function shouldBuildSwitchGeometry(now: number, cacheMissAt: number, remaining: number, buildMs: number, sample?: RateSample) {
+  if (remaining === 0) return false;
+  if (!sample) return now - cacheMissAt >= Math.min(110, buildMs / 2);
+  return (now - sample.at) + remaining / sample.bytesPerMs > buildMs;
+}
+
 interface RateSample {
   at: number;
   bytesPerMs: number;
@@ -183,10 +192,11 @@ async function downloadWithoutWorker(url: string, size: number, signal: AbortSig
 
 export const readStartupGeometry = (model: string, importsReady: Promise<unknown>, onCacheMiss?: () => void, download?: DownloadGeometry) =>
   readGeometry(model, importsReady, onCacheMiss, download);
-export const readSwitchGeometry = (model: string, onCacheMiss?: () => void, download?: DownloadGeometry) =>
-  readGeometry(model, undefined, onCacheMiss, download);
+type BuildGeometry = (signal: AbortSignal) => Promise<Record<string, unknown> | undefined>;
+export const readSwitchGeometry = (model: string, onCacheMiss?: () => void, download?: DownloadGeometry, build?: BuildGeometry) =>
+  readGeometry(model, undefined, onCacheMiss, download, build);
 
-async function readGeometry(model: string, importsReady?: Promise<unknown>, onCacheMiss?: () => void, downloadAsset = downloadWithoutWorker): Promise<StartupGeometry> {
+async function readGeometry(model: string, importsReady?: Promise<unknown>, onCacheMiss?: () => void, downloadAsset = downloadWithoutWorker, build?: BuildGeometry): Promise<StartupGeometry> {
   const assetInfo = bakedAssets[model];
   if (!assetInfo) return;
   const { digest, size } = assetInfo;
@@ -204,6 +214,9 @@ async function readGeometry(model: string, importsReady?: Promise<unknown>, onCa
   let cacheChecked = false;
   let savings: number | undefined;
   let source = "procedural";
+  let reconsider: (() => void) | undefined;
+  let raceTimer: ReturnType<typeof setTimeout> | undefined;
+  let builder: AbortController | undefined;
 
   function armDeadline(next: number, now: number) {
     if (next === deadline) return;
@@ -222,7 +235,7 @@ async function readGeometry(model: string, importsReady?: Promise<unknown>, onCa
 
   function onProgress(bytes: number) {
     received = bytes;
-    if (!importsReady) return;
+    if (!importsReady && !build) return;
     if (bytes === size) {
       updateStartupDeadline();
       return;
@@ -239,6 +252,7 @@ async function readGeometry(model: string, importsReady?: Promise<unknown>, onCa
     if (span < 40 || now - (rate?.at ?? firstAt) < 16 || sampledBytes < Math.min(512 * 1024, size / 10)) return;
     rate = { at: now, bytesPerMs: sampledBytes / span };
     updateStartupDeadline();
+    reconsider?.();
   }
 
   async function download() {
@@ -274,15 +288,53 @@ async function readGeometry(model: string, importsReady?: Promise<unknown>, onCa
     cacheChecked = true;
     if (!likelyStored) onCacheMiss?.();
     updateStartupDeadline();
-    const shapes = await (earlyDownload ?? download());
-    if (shapes) {
-      source = "baked";
-      return { cache, asset: { shapes, digest } };
+    const baked = earlyDownload ?? download();
+    if (build) {
+      const cacheMissAt = performance.now();
+      const buildMs = estimatedWorkerBuildMs(model);
+      let startBuild!: () => void;
+      const procedural = new Promise<Record<string, unknown> | undefined>((resolve) => {
+        startBuild = () => {
+          if (builder) return;
+          builder = new AbortController();
+          void build(builder.signal).then(resolve, () => resolve(undefined));
+        };
+      });
+      reconsider = () => {
+        clearTimeout(raceTimer);
+        if (builder) return;
+        if (shouldBuildSwitchGeometry(performance.now(), cacheMissAt, size - received, buildMs, rate)) startBuild();
+        else raceTimer = setTimeout(() => reconsider?.(), 32);
+      };
+      reconsider();
+      const winner = await Promise.any([
+        baked.then((shapes) => {
+          if (shapes) return { asset: { shapes, digest } };
+          startBuild();
+          throw new Error("Baked console geometry unavailable");
+        }),
+        procedural.then((shapes) => {
+          if (shapes) return { procedural: shapes };
+          throw new Error("Procedural console geometry unavailable");
+        }),
+      ]).catch(() => undefined);
+      if (winner) {
+        source = "asset" in winner ? "baked" : "procedural";
+        return { cache, ...winner };
+      }
+    } else {
+      const shapes = await baked;
+      if (shapes) {
+        source = "baked";
+        return { cache, asset: { shapes, digest } };
+      }
     }
     if (cache) return { cache };
   } finally {
     clearTimeout(storageWait);
     clearTimeout(downloadWait);
+    clearTimeout(raceTimer);
+    builder?.abort();
     controller.abort();
     if (import.meta.env.VITE_SCENE_HOOK) performance.mark("console-geometry-policy", {
       detail: {

@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { CameraMode } from "../hardware/Stage";
+import { clearPickerIntent, warmModelPicker } from "../hardware/loadModel";
 import { MODEL_NAMES, MODEL_SHELLS } from "../hardware/palettes";
 import { system } from "../os/System";
 import { useStore, type ConsoleModel } from "../store/profile";
@@ -94,7 +95,14 @@ export function Hud({
             {view === "3d" ? "Flat view" : "3D view"}
           </button>
         )}
-        <select value={hw.model} onChange={(e) => setHardware({ model: e.target.value as ConsoleModel })} aria-label="Console model">
+        <select value={hw.model} onChange={(e) => setHardware({ model: e.target.value as ConsoleModel })} aria-label="Console model"
+          onPointerEnter={() => { if (view === "3d") warmModelPicker(hw.model); }}
+          onPointerDown={() => { if (view === "3d") warmModelPicker(hw.model); }}
+          onFocus={() => { if (view === "3d") warmModelPicker(hw.model); }}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowUp" && view === "3d") warmModelPicker(hw.model, -1);
+          }}
+          onBlur={clearPickerIntent}>
           {Object.entries(MODEL_NAMES).map(([id, name]) => (
             <option key={id} value={id}>{name}</option>
           ))}

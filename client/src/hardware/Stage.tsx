@@ -13,7 +13,7 @@ import { tableOffset, type ClamshellDimensions } from "./models/dimensions";
 import { BASE_BOTTOM, DEPTH, MAX_OPEN, R, W } from "./dims";
 import { canvasTexture } from "./geometry";
 import { BodyPreview, disposeBodyPreview, setPersistentScope } from "./models/persistentMemo";
-import { prefetchStoredModels } from "./loadModel";
+import { prefetchModelCode, prefetchStoredModels } from "./loadModel";
 import { DEFAULT_SHELL, MODEL_SHELLS } from "./palettes";
 import type { ConsoleModelDefinition, ConsoleModelProps } from "./types";
 import { ConsoleAccessories } from "./accessories/ConsoleAccessories";
@@ -199,7 +199,12 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
   const keyLight = useRef<THREE.DirectionalLight>(null);
   useLayoutEffect(() => cacheShadows(gl, scene, () => keyLight.current), [gl, scene]);
   useLayoutEffect(() => () => disposeModelMaterials(gl), [gl]);
-  const { drawnModel, drawnPreview, ready: shadersReady } = useSceneRenderer(hw.model, Boolean(preview), modelGroup, frame, (canvas) => onFirstDraw(canvas, hw, Boolean(preview)));
+  const codePrefetch = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const { drawnModel, drawnPreview, ready: shadersReady } = useSceneRenderer(hw.model, Boolean(preview), modelGroup, frame, (canvas) => {
+    onFirstDraw(canvas, hw, Boolean(preview));
+    if (!preview) codePrefetch.current = setTimeout(() => prefetchModelCode(useStore.getState().hardware.model), 3000);
+  });
+  useEffect(() => () => clearTimeout(codePrefetch.current), []);
   useEffect(() => () => disposeBodyPreview(preview), [preview]);
   // Once the console is up, read the other models' stored shapes for instant switching.
   useEffect(() => {

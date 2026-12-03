@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { geometryDownloadDeadline } from "../../../client/src/hardware/models/geometryStorage";
+import { geometryDownloadDeadline, shouldBuildSwitchGeometry } from "../../../client/src/hardware/models/geometryStorage";
 
 describe("geometry download deadline", () => {
   it("uses a conservative transfer estimate before the first rate sample", () => {
@@ -26,5 +26,19 @@ describe("geometry download deadline", () => {
     const sample = { at: 500, bytesPerMs: 20 };
     expect(geometryDownloadDeadline(400, 2800, 1024, 8000, sample)).toBe(2900);
     expect(geometryDownloadDeadline(400, 2910, 1024, 8000, sample)).toBe(2900);
+  });
+});
+
+
+describe("switch geometry race", () => {
+  it("gives a new transfer a short head start", () => {
+    expect(shouldBuildSwitchGeometry(170, 100, 600_000, 180)).toBe(false);
+    expect(shouldBuildSwitchGeometry(190, 100, 600_000, 180)).toBe(true);
+  });
+
+  it("starts building on a slow or stalled transfer, and lets a fast one finish", () => {
+    expect(shouldBuildSwitchGeometry(150, 100, 600_000, 180, { at: 150, bytesPerMs: 1000 })).toBe(true);
+    expect(shouldBuildSwitchGeometry(150, 100, 600_000, 180, { at: 150, bytesPerMs: 10000 })).toBe(false);
+    expect(shouldBuildSwitchGeometry(280, 100, 600_000, 180, { at: 150, bytesPerMs: 10000 })).toBe(true);
   });
 });

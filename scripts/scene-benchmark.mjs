@@ -37,6 +37,7 @@ export async function benchmarkPerceived(browser, base, renderBackend, repeats) 
           const fcp = performance.getEntriesByName("first-contentful-paint")[0];
           if (!fcp) throw new Error("No first-contentful-paint entry");
           const poster = marks.poster && marks.poster < marks.firstLive;
+          const policies = performance.getEntriesByName("console-geometry-policy");
           return {
             firstContentfulPaintMs: duration(fcp.startTime),
             firstConsoleMs: duration(poster ? marks.poster : marks.firstLive),
@@ -45,10 +46,12 @@ export async function benchmarkPerceived(browser, base, renderBackend, repeats) 
             firstLiveQuality: marks.firstQuality,
             finalModelMs: duration(marks.firstFinal),
             startupLongTaskMs: longTasks(0, marks.firstFinal),
+            startupGeometry: policies.find((entry) => entry.detail.model === "lite")?.detail.source,
             switchFirstVisualMs: duration(marks.switchVisual - marks.switchStart),
             switchFirstQuality: marks.switchQuality,
             switchFinalModelMs: duration(marks.switchFinal - marks.switchStart),
             switchLongTaskMs: longTasks(marks.switchStart, marks.switchFinal),
+            switchGeometry: policies.find((entry) => entry.detail.model === "phat")?.detail.source,
           };
         });
         console.log(JSON.stringify({ profile, cpu, mbps, rttMs: 30, run, backend, ...metrics }));

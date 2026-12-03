@@ -1,7 +1,7 @@
 import { prepareGeometry, downloadGeometryInWorker } from "./models/geometryWorkerClient";
 import type { ConsoleModel } from "../store/profile";
 import type { ConsoleModelDefinition } from "./types";
-import { HAS_STORAGE, readCachedGeometry, readStartupGeometry, readSwitchGeometry } from "./models/geometryStorage";
+import { bakedGeometry, HAS_STORAGE, readCachedGeometry, readStartupGeometry, readSwitchGeometry, storedDigests, type DownloadGeometry } from "./models/geometryStorage";
 
 const loaders = {
   lite: () => import("./models/DSLite").then(({ DSLite, LITE_STRAP_ATTACHMENT, LITE_CARTRIDGE_SLOTS }) => ({
@@ -21,6 +21,88 @@ export interface AvailableModel {
 const loading = new Map<ConsoleModel, { first: Promise<void>; final: Promise<void> }>();
 const available = new Map<ConsoleModel, AvailableModel>();
 const stored = new Set<ConsoleModel>();
+const codes = new Map<ConsoleModel, Promise<ConsoleModelDefinition>>();
+const models = Object.keys(loaders) as ConsoleModel[];
+
+function loadCode(model: ConsoleModel) {
+  let code = codes.get(model);
+  if (!code) {
+    code = loaders[model]().catch((error: unknown) => { codes.delete(model); throw error; });
+    codes.set(model, code);
+  }
+  return code;
+}
+
+function connection() {
+  return (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+}
+
+export function prefetchModelCode(current: ConsoleModel) {
+  const network = connection();
+  if (!network || network.saveData || (network.effectiveType && network.effectiveType !== "4g")) return;
+  const load = () => {
+    for (const model of models) if (model !== current) void loadCode(model).catch(() => {});
+  };
+  if (typeof requestIdleCallback === "function") requestIdleCallback(load);
+  else load();
+}
+
+interface PickerIntent {
+  model: ConsoleModel;
+  controller: AbortController;
+  download: ReturnType<NonNullable<typeof downloadGeometryInWorker>>;
+  report?: (received: number) => void;
+}
+let intent: PickerIntent | undefined;
+
+export function clearPickerIntent() {
+  intent?.controller.abort();
+  intent = undefined;
+}
+
+/** A native picker generally exposes the next option only after selection. */
+export function warmModelPicker(current: ConsoleModel, direction = 1) {
+  const target = models[(models.indexOf(current) + direction + models.length) % models.length];
+  if (intent?.model === target || loading.has(target) || available.has(target)) return;
+  clearPickerIntent();
+  const code = loadCode(target);
+  for (const other of models) if (other !== current && other !== target) void loadCode(other).catch(() => {});
+  const asset = bakedGeometry(target);
+  if (!asset || !downloadGeometryInWorker || storedDigests().has(asset.digest) || connection()?.saveData) {
+    void code.catch(() => {});
+    return;
+  }
+  const controller = new AbortController();
+  const url = new URL(`${import.meta.env.BASE_URL}assets/console-${target}-${asset.digest}.meshbin`, document.baseURI).href;
+  const entry: PickerIntent = { model: target, controller,
+    download: downloadGeometryInWorker(url, asset.size, controller.signal, (count) => entry.report?.(count)) };
+  intent = entry;
+  const memo = import("./models/persistentMemo");
+  void Promise.all([code, entry.download, memo]).then(([definition, shapes, { installModelGeometry }]) => {
+    if (intent !== entry || loading.has(target)) return;
+    intent = undefined;
+    if (!shapes) return;
+    installModelGeometry({ asset: { digest: asset.digest, shapes } });
+    available.set(target, { definition });
+    const ready = Promise.resolve();
+    loading.set(target, { first: ready, final: ready });
+  }).catch(() => { if (intent === entry) clearPickerIntent(); });
+}
+
+function adoptIntent(model: ConsoleModel): DownloadGeometry | undefined {
+  if (!intent || intent.model !== model) {
+    clearPickerIntent();
+    return downloadGeometryInWorker;
+  }
+  const entry = intent;
+  intent = undefined;
+  return (_url, _size, signal, progress) => {
+    if (signal.aborted) entry.controller.abort();
+    signal.addEventListener("abort", () => entry.controller.abort(), { once: true });
+    entry.report = progress;
+    return entry.download;
+  };
+}
 
 export function loadedModel(model: ConsoleModel) {
   return available.get(model);
@@ -28,8 +110,12 @@ export function loadedModel(model: ConsoleModel) {
 
 export function loadModel(model: ConsoleModel, stageImports?: Promise<unknown>) {
   const existing = loading.get(model);
-  if (existing) return existing;
-  const code = loaders[model]();
+  if (existing) {
+    clearPickerIntent();
+    return existing;
+  }
+  const code = loadCode(model);
+  const download = stageImports ? downloadGeometryInWorker : adoptIntent(model);
   const importsReady = stageImports ? Promise.all([code, stageImports]).then(([definition]) => definition) : code;
   const memo = import("./models/persistentMemo");
   const controller = new AbortController();
@@ -55,13 +141,13 @@ export function loadModel(model: ConsoleModel, stageImports?: Promise<unknown>) 
   const holdPreview = import.meta.env.VITE_SCENE_HOOK && digest && new URLSearchParams(location.search).has("holdPreview");
   if (holdPreview) onCacheMiss?.();
   const geometry = holdPreview ? new Promise<undefined>(() => {}) : stored.has(model) ? undefined
-    : stageImports ? readStartupGeometry(model, importsReady, onCacheMiss, downloadGeometryInWorker)
-      : readSwitchGeometry(model, onCacheMiss, downloadGeometryInWorker);
+    : stageImports ? readStartupGeometry(model, importsReady, onCacheMiss, download)
+      : readSwitchGeometry(model, onCacheMiss, download, (signal) => buildInWorker(model, signal));
   const final = Promise.all([importsReady, geometry, memo]).then(async ([definition, result, { installModelGeometry }]) => {
-    const fallback = !stored.has(model) && !result?.asset && !result?.cache?.hasModelGeometry;
-    const procedural = fallback ? await prepareGeometry({ kind: "procedural", model }, AbortSignal.timeout(8000)) : undefined;
+    const fallback = !stored.has(model) && !result?.asset && !result?.procedural && !result?.cache?.hasModelGeometry;
+    const procedural = fallback ? await buildInWorker(model, AbortSignal.timeout(8000)) : undefined;
     controller.abort();
-    installModelGeometry(procedural ? { ...result, procedural: procedural.shapes } : result);
+    installModelGeometry(procedural ? { ...result, procedural } : result);
     available.set(model, { definition });
   }).catch((error: unknown) => {
     controller.abort();
@@ -71,6 +157,10 @@ export function loadModel(model: ConsoleModel, stageImports?: Promise<unknown>) 
   const task = { first: Promise.race([previewReady, final]), final };
   loading.set(model, task);
   return task;
+}
+
+async function buildInWorker(model: ConsoleModel, signal: AbortSignal) {
+  return (await prepareGeometry({ kind: "procedural", model }, AbortSignal.any([signal, AbortSignal.timeout(8000)])))?.shapes;
 }
 
 /** Read saved shapes off the critical path. Missing models are fetched on selection. */

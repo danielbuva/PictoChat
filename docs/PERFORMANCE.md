@@ -140,3 +140,9 @@ In one sample per cell of the desktop matrix, the original DS preview appeared b
 The fetch, binary unpacking and heavy procedural fallback run in a dedicated worker. The renderer assembles the returned attributes into Three.js buffers. The procedural and baked worker output matched the main-thread bytes for all four models in Chromium 159 and Playwright WebKit 27.2. The isolated preparation check measured zero Chromium long tasks. WebKit exposes frame timestamps for this check, and its longest sampled interval was 19 ms.
 
 In the 6× CPU / 10 Mbps single desktop sample, fresh DS Lite final-model latency went from 3,252 to 2,098 ms. Overlapping main-thread long tasks fell from 2,238 to 875 ms. The remaining app and rendering work still contributes to that number.
+
+### Switch preparation
+
+A picker gesture warms the next native option and starts the other code imports. The arrow-up key hints in the preceding direction. Idle network prefetch covers code when the browser reports a suitable connection, while the existing idle storage prefetch reads local geometry. After a cache miss, a fast transfer gets a short head start. A slow or stalled transfer starts procedural work, and the first valid worker result wins.
+
+At 1× CPU and 10 Mbps, the fresh switch first showed the original DS at 553 ms and reached final geometry in 553 ms from procedural work. The previous build first showed it at 1,369 ms and reached final at 1,919 ms. A separate 300 Mbps run measured 263 ms to final with a direct selection and 188 ms following 650 ms of hover. That cold switch still spends time compiling the model's first shader programs.
