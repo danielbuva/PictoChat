@@ -57,6 +57,7 @@ async function cells(page: Page) {
     const on = (d: Uint8ClampedArray, col: number, row: number) => { const i = at(d, col, row); return Math.max(d[i], d[i + 1], d[i + 2]) > 128; };
     const green = (d: Uint8ClampedArray, col: number, row: number) => { const i = at(d, col, row); return d[i + 1] > 160 && d[i] < 96 && d[i + 2] < 96; };
     const blue = (d: Uint8ClampedArray, col: number, row: number) => { const i = at(d, col, row); return d[i + 2] > 160 && d[i] < 96 && d[i + 1] < 96; };
+    const red = (d: Uint8ClampedArray, col: number, row: number) => { const i = at(d, col, row); return d[i] > 160 && d[i + 1] < 96 && d[i + 2] < 96; };
     const num = (d: Uint8ClampedArray, row: number, col0: number, bits: number) => { let v = 0; for (let b = 0; b < bits; b++) v = (v << 1) | (on(d, col0 + b, row) ? 1 : 0); return v; };
     return {
       frame: num(top, 8, 0, 16),
@@ -67,7 +68,7 @@ async function cells(page: Page) {
       touchX: num(bottom, 1, 0, 8),
       touchY: num(bottom, 1, 8, 8),
       saveCounter: num(bottom, 2, 0, 16),
-      saveAtBoot: green(bottom, 0, 3) ? "valid" : blue(bottom, 0, 3) ? "blank" : "other",
+      saveAtBoot: green(bottom, 0, 3) ? "valid" : blue(bottom, 0, 3) ? "blank" : red(bottom, 0, 3) ? "corrupt" : "other",
     };
   });
 }
@@ -212,10 +213,10 @@ test.describe("native games", () => {
     await importAndInsert(page);
     await launchFromMenu(page);
 
-    // Both screens show the game: the frame counter on the top screen advances.
+    // Wait for the ROM's bottom-screen boot marker before sampling its top-screen counter.
+    await expect.poll(async () => (await cells(page)).saveAtBoot, { timeout: 10_000 }).toBe("blank");
     const f0 = (await cells(page)).frame;
     await expect.poll(async () => (await cells(page)).frame, { timeout: 10_000 }).not.toBe(f0);
-    expect((await cells(page)).saveAtBoot).toBe("blank");
 
     // Touch reaches the game at the right coordinates.
     await page.evaluate(() => (window as any).__pictochat.system.touch({ phase: "down", x: 100, y: 60 }));

@@ -39,8 +39,16 @@ test("switching presets keeps the powered console and session", async ({ page })
   await page.getByTestId("power-on").click();
   await page.getByRole("button", { name: "Graphics", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Graphics" });
-  await dialog.getByRole("combobox", { name: "Preset", exact: true }).selectOption("low");
-  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("pictochat:graphics")!).preset)).toBe("low");
+  const preset = dialog.getByRole("combobox", { name: "Preset", exact: true });
+  await expect(preset).toHaveValue("auto");
+  await preset.selectOption("low");
+  // A software renderer can keep the page busy while the scene changes.
+  await expect.poll(() => page.evaluate(() => {
+    const saved = localStorage.getItem("pictochat:graphics");
+    return saved === null ? null : JSON.parse(saved).preset;
+  }), { timeout: 20_000, message: "the selected Low preset is saved locally" }).toBe("low");
+  await expect(preset).toHaveValue("low");
+  await expect(dialog.getByText(/^Auto is using /)).toHaveCount(0);
   await dialog.getByRole("button", { name: "Close graphics settings" }).click();
   await expect(page.getByTestId("power-on")).toHaveCount(0);
   await expect(page.getByTestId("session-code")).toHaveText("GRAPHICS");

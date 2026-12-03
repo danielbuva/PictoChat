@@ -111,8 +111,11 @@ test("simultaneous sends arrive in the same order for everyone", async ({ page, 
       }),
     ),
   );
-  await expect.poll(async () => (await messages(pages[2])).length).toBe(3);
-  const orders = await Promise.all(pages.map(async (p) => (await messages(p)).map((m) => m.seq + ":" + m.from.nickname)));
+  let orders: string[][] = [];
+  await expect.poll(async () => {
+    orders = await Promise.all(pages.map(async (p) => (await messages(p)).map((m) => m.seq + ":" + m.from.nickname)));
+    return orders.map((order) => order.length);
+  }).toEqual([3, 3, 3]);
   expect(orders[0]).toEqual(orders[1]);
   expect(orders[1]).toEqual(orders[2]);
 });
