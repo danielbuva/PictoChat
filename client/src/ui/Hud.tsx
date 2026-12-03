@@ -161,7 +161,9 @@ export function Hud({
         <button onClick={invite}>{copied ? "Link copied" : "Invite a friend"}</button>
       </div>
       <footer className="disclaimer">
-        Unofficial fan recreation. Not affiliated with or endorsed by Nintendo. <a href="/licenses/index.html">Licences</a>
+        <a href="/licenses/index.html" title="Licences and attribution" aria-label="Unofficial fan recreation, licences and attribution">
+          Unofficial fan recreation.
+        </a>{" "}Not affiliated with or endorsed by Nintendo.
       </footer>
     </>
   );
