@@ -109,7 +109,11 @@ export type StartupGeometry = {
 } | undefined;
 
 const GEOMETRY_STORAGE_WAIT_MS = 150;
-const GEOMETRY_DOWNLOAD_GRACE_MS = 48;
+const STARTUP_DOWNLOAD_LIMIT_MS = 2500;
+const SWITCH_DOWNLOAD_LIMIT_MS = 4000;
+// The stream exposes decoded bytes, including when the server sends Brotli.
+const PRIOR_BYTES_PER_MS = 32 * 1024;
+const PRIOR_FIRST_SAMPLE_MS = 40;
 
 // Main-thread savings from baked shapes on the reference desktop, including their decode.
 const BAKED_CPU_SAVINGS_MS: Readonly<Record<string, number>> = {
@@ -129,16 +133,20 @@ function estimateBakedSavings(model: string) {
   return (BAKED_CPU_SAVINGS_MS[model] ?? 50) * cpuScale;
 }
 
-export function geometryDownloadDeadline(startedAt: number, importsAt: number, now: number, eta: number, savings: number) {
-  const usual = importsAt + GEOMETRY_DOWNLOAD_GRACE_MS;
-  // In the old path a stalled storage lookup could use the full allowance before fetch.
-  const hard = Math.max(startedAt + GEOMETRY_STORAGE_WAIT_MS, importsAt) + GEOMETRY_DOWNLOAD_GRACE_MS;
-  const worthwhile = Math.min(hard, importsAt + savings);
-  if (now + eta <= worthwhile) return worthwhile;
-  // An obviously slow transfer can give up the remaining grace. Leave room for
-  // variation between chunks close to the decision boundary.
-  if (Number.isFinite(eta) && eta > 2 * Math.max(0, worthwhile - now) + 40) return now;
-  return usual;
+interface RateSample {
+  at: number;
+  bytesPerMs: number;
+}
+
+export function geometryDownloadDeadline(importsAt: number, now: number, remaining: number, savings: number, sample?: RateSample) {
+  const ceiling = importsAt + STARTUP_DOWNLOAD_LIMIT_MS;
+  if (remaining === 0) return ceiling;
+  // Waiting without progress uses up the advantage over building now. A fresh
+  // sample moves the deadline as the remaining transfer time changes.
+  const worthwhileUntil = sample
+    ? sample.at + savings - remaining / sample.bytesPerMs
+    : importsAt + savings - (PRIOR_FIRST_SAMPLE_MS + remaining / PRIOR_BYTES_PER_MS);
+  return Math.min(ceiling, Math.max(now, worthwhileUntil));
 }
 
 async function readProgressiveAsset(response: Response, size: number, progress: (received: number) => void) {
@@ -161,7 +169,10 @@ async function readProgressiveAsset(response: Response, size: number, progress: 
   }
 }
 
-export async function readStartupGeometry(model: string, importsReady: Promise<unknown>): Promise<StartupGeometry> {
+export const readStartupGeometry = (model: string, importsReady: Promise<unknown>) => readGeometry(model, importsReady);
+export const readSwitchGeometry = (model: string) => readGeometry(model);
+
+async function readGeometry(model: string, importsReady?: Promise<unknown>): Promise<StartupGeometry> {
   const assetInfo = bakedAssets[model];
   if (!assetInfo) return;
   const { digest, size } = assetInfo;
@@ -175,13 +186,12 @@ export async function readStartupGeometry(model: string, importsReady: Promise<u
   let firstAt: number | undefined;
   let firstBytes = 0;
   let received = 0;
-  let eta = Infinity;
-  let savings = 0;
+  let rate: RateSample | undefined;
+  let cacheChecked = false;
+  let savings: number | undefined;
   let source = "procedural";
 
-  function updateDeadline(now: number) {
-    if (importsAt === undefined || signal.aborted) return;
-    const next = geometryDownloadDeadline(startedAt, importsAt, now, eta, savings);
+  function armDeadline(next: number, now: number) {
     if (next === deadline) return;
     deadline = next;
     clearTimeout(downloadWait);
@@ -189,10 +199,18 @@ export async function readStartupGeometry(model: string, importsReady: Promise<u
     else downloadWait = setTimeout(() => controller.abort(), next - now);
   }
 
+  function updateStartupDeadline() {
+    if (!cacheChecked || importsAt === undefined || signal.aborted) return;
+    savings ??= estimateBakedSavings(model);
+    const now = performance.now();
+    armDeadline(geometryDownloadDeadline(importsAt, now, size - received, savings, rate), now);
+  }
+
   function onProgress(bytes: number) {
     received = bytes;
-    if (bytes >= size) {
-      eta = 0;
+    if (!importsReady) return;
+    if (bytes === size) {
+      updateStartupDeadline();
       return;
     }
     const now = performance.now();
@@ -201,10 +219,12 @@ export async function readStartupGeometry(model: string, importsReady: Promise<u
       firstBytes = bytes;
       return;
     }
-    // Wait for a measurable span across chunks before using the observed rate.
-    if (now - firstAt < 8 || bytes - firstBytes < 64 * 1024) return;
-    eta = (size - bytes) * (now - firstAt) / (bytes - firstBytes);
-    updateDeadline(now);
+    // Early chunks can arrive in bursts while the model's code is still in flight.
+    const span = now - firstAt;
+    const sampledBytes = bytes - firstBytes;
+    if (span < 40 || now - (rate?.at ?? firstAt) < 16 || sampledBytes < Math.min(512 * 1024, size / 10)) return;
+    rate = { at: now, bytesPerMs: sampledBytes / span };
+    updateStartupDeadline();
   }
 
   async function download() {
@@ -218,6 +238,14 @@ export async function readStartupGeometry(model: string, importsReady: Promise<u
 
   // On a cold visit the IndexedDB open can wait behind script evaluation.
   // Start the transfer now when no prior save suggests a storage hit.
+  if (importsReady) {
+    void importsReady.then(() => {
+      importsAt = performance.now();
+      updateStartupDeadline();
+    }, () => controller.abort());
+  } else {
+    armDeadline(startedAt + SWITCH_DOWNLOAD_LIMIT_MS, startedAt);
+  }
   const earlyDownload = storedDigests().has(digest) ? undefined : download();
   try {
     const cache = await Promise.race([
@@ -228,12 +256,8 @@ export async function readStartupGeometry(model: string, importsReady: Promise<u
       source = "indexeddb";
       return { cache };
     }
-    void importsReady.then(() => {
-      if (signal.aborted) return;
-      importsAt = performance.now();
-      savings = estimateBakedSavings(model);
-      updateDeadline(performance.now());
-    }, () => controller.abort());
+    cacheChecked = true;
+    updateStartupDeadline();
     const bytes = await (earlyDownload ?? download());
     if (bytes) {
       source = "baked";
@@ -246,10 +270,10 @@ export async function readStartupGeometry(model: string, importsReady: Promise<u
     controller.abort();
     if (import.meta.env.VITE_SCENE_HOOK) performance.mark("console-geometry-policy", {
       detail: {
-        model, source, received, size, savings: Math.round(savings),
+        model, source, received, size, savings: Math.round(savings ?? 0),
         importsMs: importsAt === undefined ? null : Math.round(importsAt - startedAt),
         budgetMs: deadline === undefined ? null : Math.round(deadline - startedAt),
-        estimateMs: Number.isFinite(eta) ? Math.round(eta) : null,
+        estimateMs: rate ? Math.round((size - received) / rate.bytesPerMs) : null,
         elapsedMs: Math.round(performance.now() - startedAt),
       },
     });

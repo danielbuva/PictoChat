@@ -1,6 +1,6 @@
 import type { ConsoleModel } from "../store/profile";
 import type { ConsoleModelDefinition } from "./types";
-import { HAS_STORAGE, readCachedGeometry, readStartupGeometry } from "./models/geometryStorage";
+import { HAS_STORAGE, readCachedGeometry, readStartupGeometry, readSwitchGeometry } from "./models/geometryStorage";
 
 const loaders = {
   lite: () => import("./models/DSLite").then(({ DSLite, LITE_STRAP_ATTACHMENT, LITE_CARTRIDGE_SLOTS }) => ({
@@ -24,7 +24,10 @@ export function loadModel(model: ConsoleModel, stageImports?: Promise<unknown>) 
   if (!promise) {
     const code = loaders[model]();
     const importsReady = stageImports ? Promise.all([code, stageImports]).then(([definition]) => definition) : code;
-    const geometry = stored.has(model) ? undefined : readStartupGeometry(model, importsReady);
+    let geometry;
+    if (!stored.has(model)) {
+      geometry = stageImports ? readStartupGeometry(model, importsReady) : readSwitchGeometry(model);
+    }
     promise = Promise.all([importsReady, geometry, import("./models/persistentMemo")]).then(([definition, geometry, memo]) => {
       memo.installModelGeometry(geometry);
       loaded.set(model, definition);

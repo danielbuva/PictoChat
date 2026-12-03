@@ -30,7 +30,7 @@ async function prepareScene() {
     const next = loadedModel(requested.model);
     const displayed = next ? { hardware: requested, definition: next } : last.current;
     const [, update] = useState(0);
-    const [failure, setFailure] = useState<Error>();
+    const [failure, setFailure] = useState<{ model: typeof hardware.model; error: Error }>();
     useLayoutEffect(() => { last.current = displayed; }, [displayed.hardware, displayed.definition]);
     useEffect(() => {
       if (next) return;
@@ -38,7 +38,9 @@ async function prepareScene() {
       void loadModel(requested.model).then(() => {
         if (!cancelled) update((value) => value + 1);
       }, (error: unknown) => {
-        if (!cancelled) setFailure(error instanceof Error ? error : new Error(String(error)));
+        if (!cancelled && useStore.getState().hardware.model === requested.model) {
+          setFailure({ model: requested.model, error: error instanceof Error ? error : new Error(String(error)) });
+        }
       });
       return () => { cancelled = true; };
     }, [requested.model, next]);
@@ -52,7 +54,7 @@ async function prepareScene() {
         bottom.dispose();
       };
     }, []);
-    if (failure) throw failure;
+    if (failure && failure.model === requested.model) throw failure.error;
     return textures ? <Stage {...props} {...textures} hardware={displayed.hardware} model={displayed.definition} /> : null;
   }
 

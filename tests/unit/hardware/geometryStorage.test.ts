@@ -2,22 +2,29 @@ import { describe, expect, it } from "vitest";
 import { geometryDownloadDeadline } from "../../../client/src/hardware/models/geometryStorage";
 
 describe("geometry download deadline", () => {
-  it("keeps the usual grace until the transfer has a usable rate estimate", () => {
-    expect(geometryDownloadDeadline(100, 160, 170, Infinity, 240)).toBe(208);
+  it("uses a conservative transfer estimate before the first rate sample", () => {
+    const remaining = 32 * 1024 * 300;
+    expect(geometryDownloadDeadline(100, 100, remaining, 200)).toBe(100);
+    expect(geometryDownloadDeadline(100, 100, remaining, 600)).toBe(360);
   });
 
-  it("spends unused storage time when downloading is cheaper than building", () => {
-    expect(geometryDownloadDeadline(100, 160, 170, 80, 120)).toBe(280);
-    expect(geometryDownloadDeadline(100, 160, 170, 100, 30)).toBe(170);
+  it("keeps a measured transfer on a slow CPU when the same transfer loses to a fast CPU", () => {
+    const sample = { at: 250, bytesPerMs: 10.24 };
+    const remaining = 4 * 1024;
+    expect(geometryDownloadDeadline(220, 250, remaining, 200, sample)).toBe(250);
+    expect(geometryDownloadDeadline(220, 250, remaining, 1000, sample)).toBe(850);
   });
 
-  it("preserves the original worst case for early and late imports", () => {
-    expect(geometryDownloadDeadline(100, 160, 170, 100, 1000)).toBe(298);
-    expect(geometryDownloadDeadline(100, 400, 410, 20, 1000)).toBe(448);
+  it("falls back as a stalled transfer drops below the rate needed to beat building", () => {
+    const sample = { at: 210, bytesPerMs: 5.12 };
+    expect(geometryDownloadDeadline(200, 210, 2 * 1024, 500, sample)).toBe(310);
+    expect(geometryDownloadDeadline(200, 320, 2 * 1024, 500, sample)).toBe(320);
   });
 
-  it("uses the usual grace near the deadline and falls back immediately for a clearly slow transfer", () => {
-    expect(geometryDownloadDeadline(100, 160, 190, 115, 1000)).toBe(208);
-    expect(geometryDownloadDeadline(100, 160, 230, 180, 1000)).toBe(230);
+  it("caps a stalled startup at 2.5 seconds after imports even with a large build saving", () => {
+    expect(geometryDownloadDeadline(400, 400, 16384, 8000)).toBe(2900);
+    const sample = { at: 500, bytesPerMs: 20 };
+    expect(geometryDownloadDeadline(400, 2800, 1024, 8000, sample)).toBe(2900);
+    expect(geometryDownloadDeadline(400, 2910, 1024, 8000, sample)).toBe(2900);
   });
 });
