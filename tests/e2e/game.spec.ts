@@ -1,10 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import type { SaveHead, StoredSave } from "../../client/src/library/backend";
+import type { GameLibrary } from "../../client/src/library/types";
 
 /**
  * The authentic flow on our own homebrew test ROM (tests/fixtures/roms,
  * zlib): import → card → insert → menu → launch → play on the console's
- * screens → saves persist across refresh, eject and power off.
+ * screens → saves persist across refresh, tab closure, eject and power off.
  * Cell layout of the ROM: tests/fixtures/roms/LAYOUT.md.
  */
 const ROM = fileURLToPath(new URL("../fixtures/roms/dist/dual-screen-input.nds", import.meta.url));
@@ -82,18 +85,95 @@ async function pressA(page: Page, times: number) {
   }
 }
 
-async function storedSaveCounter(page: Page): Promise<number | null> {
+async function storedSave(page: Page) {
   return page.evaluate(async () => {
-    const lib = (window as any).__pictochat.library.getState();
-    const gameId = lib.cartridges[0]?.gameId;
+    const app = (window as any).__pictochat;
+    const gameId = app.library.getState().cartridges[0]?.gameId;
     if (!gameId) return null;
-    const rec = await (window as any).__pictochat.getLibrary().readSave(gameId);
+    const library: GameLibrary = app.getLibrary();
+    const rec = await library.readSave(gameId);
     if (!rec) return null;
     const d: Uint8Array = rec.data;
     // "PCT1" + u32 LE counter at offset 0.
-    if (d[0] !== 0x50 || d[1] !== 0x43 || d[2] !== 0x54 || d[3] !== 0x31) return -1;
-    return d[4] | (d[5] << 8) | (d[6] << 16) | (d[7] << 24);
+    const valid = d[0] === 0x50 && d[1] === 0x43 && d[2] === 0x54 && d[3] === 0x31;
+    const counter = valid ? new DataView(d.buffer, d.byteOffset, d.byteLength).getUint32(4, true) : -1;
+    return { gameId: rec.gameId, generation: rec.generation, counter };
   });
+}
+
+async function storedSaveCounter(page: Page) {
+  return (await storedSave(page))?.counter ?? null;
+}
+
+type PendingSave = {
+  priorCounter: number | null;
+  release(): void;
+  result: Promise<{ generation: number; counter: number; checksum: string }>;
+};
+
+async function startConcurrentSave(page: Page, gameId: string, counter: number) {
+  await page.evaluate(async ({ gameId, counter }) => {
+    const library: GameLibrary = (window as any).__pictochat.getLibrary();
+    const original = await library.readSave(gameId);
+    if (!original) throw new Error("Missing committed homebrew save");
+    const data = original.data.slice();
+    new DataView(data.buffer).setUint32(4, counter, true);
+    const digest = crypto.subtle.digest;
+    const expected = await digest.call(crypto.subtle, "SHA-256", data);
+    const checksum = Array.from(new Uint8Array(expected), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    let release!: () => void;
+    let priorCounter: number | null = null;
+    const pause = new Promise<void>((resolve) => { release = resolve; });
+    // Wait at each tab's first checksum, after the real read transaction and before
+    // either tab can start a write. Every digest and IndexedDB operation stays native.
+    crypto.subtle.digest = async function (algorithm, bytes) {
+      crypto.subtle.digest = digest;
+      if (bytes instanceof Uint8Array) {
+        priorCounter = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(4, true);
+      }
+      await pause;
+      return digest.call(crypto.subtle, algorithm, bytes);
+    };
+    const pending: PendingSave = {
+      get priorCounter() { return priorCounter; },
+      release,
+      result: library.writeSave(gameId, data).then((save) => ({ generation: save.generation, counter, checksum })),
+    };
+    (window as any).__pendingSave = pending;
+  }, { gameId, counter });
+}
+
+async function corruptCurrentSave(page: Page, gameId: string) {
+  return page.evaluate(async (gameId) => {
+    const read = <T,>(request: IDBRequest<T>) => new Promise<T>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const database = await read(indexedDB.open("pictochat-library"));
+    try {
+      const tx = database.transaction(["saveHeads", "saves"], "readwrite");
+      const complete = new Promise<void>((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error);
+      });
+      void complete.catch(() => {});
+      const head: SaveHead = await read(tx.objectStore("saveHeads").get(gameId));
+      if (!head?.previous) throw new Error("Missing current or previous save key");
+      const saves = tx.objectStore("saves");
+      const [current, previous, keys]: [StoredSave, StoredSave, IDBValidKey[]] = await Promise.all([
+        read(saves.get(head.current)), read(saves.get(head.previous)), read(saves.getAllKeys()),
+      ]);
+      const snapshot = (record: StoredSave) => ({ ...record, data: Array.from(record.data) });
+      const result = { head, current: snapshot(current), previous: snapshot(previous), keys };
+      current.data[0] ^= 0xff;
+      // Retain the recorded checksum so recovery must reject this payload.
+      await read(saves.put(current, head.current));
+      await complete;
+      return result;
+    } finally {
+      database.close();
+    }
+  }, gameId);
 }
 
 test.describe("native games", () => {
@@ -244,6 +324,70 @@ test.describe("native games", () => {
       expect(line).not.toContain("dual-screen-input");
       expect(line.startsWith("POST") || line.startsWith("PUT")).toBe(false);
     }
+  });
+
+  test("a committed game save survives closing its playing tab", async ({ context, page }) => {
+    await boot(page);
+    await importAndInsert(page);
+    await launchFromMenu(page);
+    await pressA(page, 1);
+    await expect.poll(() => storedSave(page)).toMatchObject({ counter: 1, generation: 1 });
+    const committed = await storedSave(page);
+    expect(await page.evaluate(() => (window as any).__pictochat.app.state.phase)).toBe("running");
+    // Close the tab directly, with no in-app power-off, save flush or eject.
+    await page.close({ runBeforeUnload: false });
+
+    const reopened = await context.newPage();
+    await boot(reopened);
+    await expect.poll(() => storedSave(reopened)).toEqual(committed);
+    await expect.poll(() => reopened.evaluate(() => (window as any).__pictochat.system.cartridge?.label)).toBe(LABEL);
+    await launchFromMenu(reopened);
+    await expect.poll(() => cells(reopened)).toMatchObject({ saveAtBoot: "valid", saveCounter: 1 });
+  });
+
+  test("concurrent saves from two tabs keep both committed versions and recover the previous one", async ({ context, page }) => {
+    await boot(page);
+    await importAndInsert(page);
+    await launchFromMenu(page);
+    await pressA(page, 1);
+    await expect.poll(() => storedSave(page)).toMatchObject({ counter: 1, generation: 1 });
+    const initial = await storedSave(page);
+    expect(initial).not.toBeNull();
+    const gameId = initial!.gameId;
+
+    const other = await context.newPage();
+    await boot(other);
+    const tabs = [page, other];
+    await Promise.all(tabs.map((tab, i) => startConcurrentSave(tab, gameId, 2 + i)));
+    await expect.poll(() => Promise.all(tabs.map((tab) =>
+      tab.evaluate(() => ((window as any).__pendingSave as PendingSave).priorCounter),
+    ))).toEqual([1, 1]);
+    await Promise.all(tabs.map((tab) => tab.evaluate(() => ((window as any).__pendingSave as PendingSave).release())));
+    const writes = await Promise.all(tabs.map((tab) =>
+      tab.evaluate(() => ((window as any).__pendingSave as PendingSave).result),
+    ));
+    const [older, newer] = writes.sort((left, right) => left.generation - right.generation);
+    expect([older.generation, newer.generation]).toEqual([2, 3]);
+    await page.close({ runBeforeUnload: false });
+
+    const { head, current, previous, keys } = await corruptCurrentSave(other, gameId);
+    expect(head.generation).toBe(newer.generation);
+    expect(head.current).not.toBe(head.previous);
+    expect(keys).toHaveLength(2);
+    expect(keys).toEqual(expect.arrayContaining([head.current, head.previous]));
+    for (const [stored, written] of [[current, newer], [previous, older]] as const) {
+      const data = Buffer.from(stored.data);
+      expect(stored.gameId).toBe(gameId);
+      expect(stored.generation).toBe(written.generation);
+      expect(data.toString("ascii", 0, 4)).toBe("PCT1");
+      expect(data.readUInt32LE(4)).toBe(written.counter);
+      expect(stored.checksum).toBe(written.checksum);
+      expect(createHash("sha256").update(data).digest("hex")).toBe(written.checksum);
+    }
+    await expect.poll(() => storedSave(other)).toEqual({ gameId, generation: older.generation, counter: older.counter });
+    await expect.poll(() => other.evaluate(() => (window as any).__pictochat.system.cartridge?.label)).toBe(LABEL);
+    await launchFromMenu(other);
+    await expect.poll(() => cells(other)).toMatchObject({ saveAtBoot: "valid", saveCounter: older.counter });
   });
 
   test("pulling the card mid-game flushes the save, then shows the hardware error", async ({ page }) => {
