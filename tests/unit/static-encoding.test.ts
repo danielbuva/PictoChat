@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({ request: undefined as RequestListener | undefi
 vi.mock("node:http", () => ({
   createServer(request: RequestListener) {
     mocks.request = request;
-    return { listen() {} };
+    return { listen() {}, on() {} };
   },
 }));
 vi.mock("ws", () => ({

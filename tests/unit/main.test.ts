@@ -22,7 +22,7 @@ vi.mock("ws", () => ({
 vi.mock("node:http", () => ({
   createServer: (request: RequestListener) => {
     mocks.request = request;
-    return { listen() {} };
+    return Object.assign(new EventEmitter(), { listen() {} });
   },
 }));
 
