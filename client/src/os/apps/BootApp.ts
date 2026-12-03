@@ -1,8 +1,7 @@
-import type { App, AppContext, Button, TouchEvent } from "../types";
+import { isDSiModel, type App, type AppContext, type Button, type TouchEvent } from "../types";
 import { drawText, measure, FONT_HEIGHT } from "../../screens/font";
 import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
-import { useStore } from "../../store/profile";
-import { isDSiModel } from "./DSiMenuApp";
+import { useStore, type ConsoleModel } from "../../store/profile";
 import { drawDSiNotice } from "../ui/dsiDraw";
 import { drawBold, iconWarning, textCenter, wrapText } from "../ui/draw";
 
@@ -37,9 +36,17 @@ export class BootApp implements App {
   private done = false;
   private drawnWarning = false;
 
+  constructor(model = useStore.getState().hardware.model) {
+    this.setModel(model);
+  }
+
+  setModel(model: ConsoleModel) {
+    this.dsi = isDSiModel(model);
+    this.drawnWarning = false;
+  }
+
   start(ctx: AppContext) {
     this.ctx = ctx;
-    this.dsi = isDSiModel(useStore.getState().hardware.model);
     ctx.sound("boot");
   }
   stop() {}

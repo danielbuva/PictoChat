@@ -17,11 +17,11 @@ import "./styles.css";
 
 preloadSavedScene();
 
-system.register("boot", () => new BootApp());
+system.register("boot", (model) => new BootApp(model));
 system.register("menu", createSystemMenu);
-system.register("settings", () => new SettingsApp("settings"));
-system.register("setup", () => new SettingsApp("setup"));
-system.register("alarm", () => new SettingsApp("alarm"));
+system.register("settings", (model) => new SettingsApp("settings", model));
+system.register("setup", (model) => new SettingsApp("setup", model));
+system.register("alarm", (model) => new SettingsApp("alarm", model));
 system.register("download", () => new DownloadPlayApp());
 system.register("pictochat", () => new PictoChatApp());
 system.register("card-error", () => new CardErrorApp());

@@ -2,6 +2,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { Group, type Material, type Mesh, type Object3D } from "three";
 import { system } from "../os/System";
+import type { ConsoleModel } from "../store/profile";
 import { trackSceneChanges } from "./sceneChanges";
 import type { ConsoleFrameLoop } from "./useConsoleFrameLoop";
 
@@ -23,7 +24,7 @@ function compilationScene(root: Object3D) {
   return { group, dispose: () => materials.forEach((material) => material.dispose()) };
 }
 
-export function useSceneRenderer(model: string, group: RefObject<Group | null>, frame: ConsoleFrameLoop, onFirstDraw: (canvas: HTMLCanvasElement) => void) {
+export function useSceneRenderer(model: ConsoleModel, group: RefObject<Group | null>, frame: ConsoleFrameLoop, onFirstDraw: (canvas: HTMLCanvasElement) => void) {
   const drawnModel = useRef<string | undefined>(undefined);
   const compiling = useRef(new Map<string, { ready: boolean; dispose?: () => void }>());
   const mounted = useRef(true);
@@ -66,6 +67,7 @@ export function useSceneRenderer(model: string, group: RefObject<Group | null>, 
     const moving = changes(gl, scene, camera);
     frame.moving = moving;
     if (!frame.dirty && !moving && system.activeAppId !== "game") return;
+    if (drawnModel.current !== model) system.setDisplayedModel(model);
     frame.dirty = false;
     gl.render(scene, camera);
     const firstDraw = drawnModel.current === undefined;

@@ -1,6 +1,6 @@
 import { FAVORITE_COLORS, SCREEN_H, SCREEN_W } from "@pictochat/shared";
 import { drawText } from "../../screens/font";
-import { useStore, type ConsoleModel, type SystemSettings } from "../../store/profile";
+import { useStore, type SystemSettings } from "../../store/profile";
 import { system } from "../System";
 import { alarmDue, pad2 } from "../time";
 import type { App, AppContext, Button, TouchEvent } from "../types";
@@ -39,10 +39,6 @@ const openingRise = (age: number) => Math.round(24 * Math.max(0, 1 - age / ANIMA
 let lastSelection = 0;
 let lastAlarmKey: string | null = null;
 
-export function isDSiModel(model: ConsoleModel) {
-  return model === "dsi" || model === "dsixl";
-}
-
 interface Gesture {
   area: "row" | "strip" | "start";
   x: number;
@@ -56,6 +52,7 @@ interface Gesture {
 }
 
 export class DSiMenuApp implements App {
+  readonly menuStyle = "dsi";
   readonly id = "menu";
   private ctx!: AppContext;
   private selection = lastSelection;
@@ -94,6 +91,17 @@ export class DSiMenuApp implements App {
   stop() {
     lastSelection = this.selection;
     this.offSystem?.();
+  }
+
+  menuSelection() {
+    return appList()[this.selection]?.id;
+  }
+
+  restoreMenuSelection(id: string | undefined) {
+    const index = appList().findIndex((item) => item.id === id);
+    if (index >= 0) this.selection = index;
+    this.offset = this.selection * SLOT_STEP;
+    this.age = ANIMATION_TIME;
   }
 
   frame(dt: number) {

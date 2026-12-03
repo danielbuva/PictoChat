@@ -5,9 +5,9 @@ import type { Orientation } from "../../client/src/orientation";
 import { system } from "../../client/src/os/System";
 import { FlatView } from "../../client/src/ui/FlatView";
 
-vi.mock("../../client/src/os/System", () => ({ system: { touch: vi.fn(), flushTouch: vi.fn(), screens: {} } }));
-vi.mock("../../client/src/store/profile", () => ({ useStore: (select: (state: { orientation: Orientation }) => unknown) =>
-  select({ orientation: "normal" }),
+vi.mock("../../client/src/os/System", () => ({ system: { touch: vi.fn(), flushTouch: vi.fn(), setDisplayedModel: vi.fn(), screens: {} } }));
+vi.mock("../../client/src/store/profile", () => ({ useStore: (select: (state: { orientation: Orientation; hardware: { model: "lite" } }) => unknown) =>
+  select({ orientation: "normal", hardware: { model: "lite" } }),
 }));
 
 class TouchSurface extends EventTarget {

@@ -12,6 +12,7 @@ import { useStore } from "../store/profile";
  */
 export function FlatView() {
   const orientation = useStore((s) => s.orientation);
+  const model = useStore((s) => s.hardware.model);
   const book = orientation !== "normal";
   const width = book ? SCREEN_H : SCREEN_W;
   const height = book ? SCREEN_W : SCREEN_H;
@@ -51,6 +52,8 @@ export function FlatView() {
     });
     return () => { for (const dispose of unsubscribe) dispose?.(); };
   }, [orientation, width, height]);
+
+  useLayoutEffect(() => { system.setDisplayedModel(model); }, [model]);
 
   useEffect(() => {
     let raf = 0;

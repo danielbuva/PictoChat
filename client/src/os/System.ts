@@ -1,13 +1,13 @@
 import { Screen } from "../screens/Screen";
-import { ScreenChange, type App, type AppContext, type Button, type CartridgeAwareApp, type FrameChanges, type InsertedCartridge, type Screens, type SoundName, type TouchEvent, type TransitionOptions } from "./types";
+import { isDSiModel, ScreenChange, type App, type AppContext, type Button, type CartridgeAwareApp, type FrameChanges, type InsertedCartridge, type Screens, type SoundName, type TouchEvent, type TransitionOptions } from "./types";
 import { sfx } from "./sound";
-import { useStore } from "../store/profile";
+import { useStore, type ConsoleModel } from "../store/profile";
 import { virtualNow } from "./time";
 import { closeNet } from "../apps/pictochat/session";
 
 export type PowerState = "off" | "booting" | "on" | "sleep";
 
-type AppFactory = () => App;
+type AppFactory = (model: ConsoleModel) => App;
 
 /** DS Lite backlight: four levels. */
 export const BRIGHTNESS_LEVELS = 4;
@@ -37,6 +37,7 @@ export class System {
   private registry = new Map<string, AppFactory>();
   private app: App | null = null;
   private appId: string | null = null;
+  private model: ConsoleModel | undefined;
   private listeners = new Set<() => void>();
   private soundListeners = new Set<(n: SoundName) => void>();
 
@@ -184,10 +185,44 @@ export class System {
     this.startApp(id, factory);
   }
 
-  private startApp(id: string, factory: AppFactory) {
+  get displayedModel() {
+    return this.model ?? useStore.getState().hardware.model;
+  }
+
+  /** Commit firmware style in the same render that makes this model visible. */
+  setDisplayedModel(model: ConsoleModel) {
+    const previous = this.model;
+    this.model = model;
+    if (model === previous || this.shuttingDown || !this.app) return;
+    if (previous !== undefined && isDSiModel(previous) === isDSiModel(model)) return;
+    const menu = this.appId === "menu" ? this.registry.get("menu") : undefined;
+    const app = this.app;
+    if (menu) {
+      const selection = app.menuSelection?.();
+      this.startApp("menu", menu, (next) => next.restoreMenuSelection?.(selection));
+    } else if (app.setModel) {
+      app.setModel(model);
+    } else {
+      return;
+    }
+    // Preserve an existing in-app transition without adding another animation.
+    const fade = this.fade;
+    if (fade) this.restoreSnapshot();
+    const changed = this.app.frame(0, this.frameTime);
+    if (fade) {
+      if (changed) this.snapshot();
+      const progress = Math.min(1, fade.t / fade.dur);
+      this.compositeFade(fade.phase === "out" ? progress : 1 - progress);
+    } else {
+      this.presentScreens(changed);
+    }
+  }
+
+  private startApp(id: string, factory: AppFactory, configure?: (app: App) => void) {
     this.cancelTouch();
     this.app?.stop();
-    this.app = factory();
+    this.app = factory(this.displayedModel);
+    configure?.(this.app);
     this.appId = id;
     this.deferredDt = 0;
     this.flushedTouch = false;

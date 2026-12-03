@@ -1,4 +1,9 @@
+import type { ConsoleModel } from "../store/profile";
 import type { Screen } from "../screens/Screen";
+
+export function isDSiModel(model: ConsoleModel) {
+  return model === "dsi" || model === "dsixl";
+}
 
 export type Button =
   | "A"
@@ -47,6 +52,11 @@ export type FrameChanges = boolean | ScreenChange;
 export interface App {
   readonly id: string;
   start(ctx: AppContext): void;
+  /** System screens that keep their state while changing hardware style. */
+  setModel?(model: ConsoleModel): void;
+  /** Routes with an equivalent icon on both home menus. */
+  menuSelection?(): string | undefined;
+  restoreMenuSelection?(id: string | undefined): void;
   stop(): void;
   /** Return the dirty screens, or true when both screens should be presented. */
   frame(dt: number, now: number): FrameChanges;

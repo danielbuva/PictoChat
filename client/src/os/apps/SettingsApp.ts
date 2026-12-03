@@ -1,9 +1,8 @@
 import { FAVORITE_COLORS, NICKNAME_MAX, PROFILE_MESSAGE_MAX, SCREEN_H, SCREEN_W, sanitizeNickname, sanitizeProfileMessage } from "@pictochat/shared";
-import type { App, AppContext, Button, TouchEvent } from "../types";
+import { isDSiModel, type App, type AppContext, type Button, type TouchEvent } from "../types";
 import { drawText, measure } from "../../screens/font";
-import { useStore } from "../../store/profile";
+import { useStore, type ConsoleModel } from "../../store/profile";
 import { BRIGHTNESS_LEVELS, system } from "../System";
-import { isDSiModel } from "./DSiMenuApp";
 import { DSI_BLUE, dsiHeader, dsiSilver } from "../ui/dsiDraw";
 import { daysInMonth, monthGrid, pad2, withDate, withTime, wrap } from "../time";
 import { inRect, spatialNext, type Dir, type Rect } from "../ui/nav";
@@ -140,14 +139,18 @@ export class SettingsApp implements App {
   private dAlarmOn = false;
   private dBrightness = 3;
 
-  constructor(private mode: SettingsMode = "settings") {
+  constructor(private mode: SettingsMode = "settings", model = useStore.getState().hardware.model) {
+    this.setModel(model);
     this.id = mode === "settings" ? "settings" : mode;
     this.page = mode === "setup" ? SETUP_STEPS[0] : mode === "alarm" ? "alarm" : "root";
   }
 
+  setModel(model: ConsoleModel) {
+    this.dsi = isDSiModel(model);
+  }
+
   start(ctx: AppContext) {
     this.ctx = ctx;
-    this.dsi = isDSiModel(useStore.getState().hardware.model);
     this.enter(this.page);
   }
   stop() {}

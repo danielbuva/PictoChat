@@ -1,9 +1,9 @@
-import type { App, AppContext, Button, TouchEvent } from "../types";
+import { isDSiModel, type App, type AppContext, type Button, type TouchEvent } from "../types";
 import { drawText, measure } from "../../screens/font";
 import { FAVORITE_COLORS, SCREEN_H, SCREEN_W } from "@pictochat/shared";
-import { useStore } from "../../store/profile";
+import { useStore, type ConsoleModel } from "../../store/profile";
 import { system } from "../System";
-import { DSiMenuApp, isDSiModel } from "./DSiMenuApp";
+import { DSiMenuApp } from "./DSiMenuApp";
 import { alarmDue, monthGrid, pad2 } from "../time";
 import { inRect, spatialNext, type Dir, type Rect } from "../ui/nav";
 import {
@@ -72,6 +72,7 @@ const GREY_TEXT = "#9a9a9a";
 const BORDER = "#a8a8a8";
 
 export class MenuApp implements App {
+  readonly menuStyle = "ds";
   readonly id = "menu";
   private ctx!: AppContext;
   private sel = lastSel;
@@ -89,6 +90,16 @@ export class MenuApp implements App {
   stop() {
     lastSel = this.sel;
     this.ringing = 0;
+  }
+
+  menuSelection() {
+    const id = ITEMS[this.sel]?.id;
+    return id === "card" && system.cartridge ? "game" : id;
+  }
+
+  restoreMenuSelection(id: string | undefined) {
+    const index = ITEMS.findIndex((item) => item.id === (id === "game" ? "card" : id));
+    if (index >= 0) this.sel = index;
   }
 
   frame(dt: number) {
@@ -352,8 +363,8 @@ export class MenuApp implements App {
 }
 
 /** Resolve the current model on each launch of the shared menu route. */
-export function createSystemMenu(): App {
-  return isDSiModel(useStore.getState().hardware.model) ? new DSiMenuApp() : new MenuApp();
+export function createSystemMenu(model: ConsoleModel = useStore.getState().hardware.model): App {
+  return isDSiModel(model) ? new DSiMenuApp() : new MenuApp();
 }
 
 /** Truncate a card label with an ellipsis so it fits `max` pixels. */
