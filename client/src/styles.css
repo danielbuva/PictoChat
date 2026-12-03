@@ -224,3 +224,9 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
   .app:has(.power-hint) .scrapbook { right: auto; left: max(12px, env(safe-area-inset-left)); bottom: calc(max(8px, env(safe-area-inset-bottom)) + 30px); }
   .app:has(.power-hint) .scrapbook-load-error { left: 0; right: auto; }
 }
+
+/* Kept outside the measured HUD so opening graphics never reframes the camera. */
+.graphics-trigger { position: absolute; right: 108px; bottom: max(28px, calc(env(safe-area-inset-bottom) + 20px)); z-index: 2; font-size: 13px; }
+@media (max-width: 640px) {
+  .graphics-trigger { right: 12px; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 108px); font-size: 12px; }
+}

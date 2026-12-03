@@ -29,7 +29,19 @@ export function trackSceneChanges() {
   function color(value?: Color) {
     compare(value?.r); compare(value?.g); compare(value?.b);
   }
+  const originalFiltering = new WeakMap<Texture, number>();
+  let anisotropyLimit = 8;
   function texture(value?: Texture | null) {
+    if (value && (value.anisotropy > anisotropyLimit || originalFiltering.has(value))) {
+      const original = Math.max(originalFiltering.get(value) ?? 1, value.anisotropy);
+      const next = Math.min(original, anisotropyLimit);
+      if (value.anisotropy !== next) {
+        value.anisotropy = next;
+        value.needsUpdate = true;
+      }
+      if (original > next) originalFiltering.set(value, original);
+      else originalFiltering.delete(value);
+    }
     compare(value);
     compare(value?.version);
   }
@@ -72,7 +84,8 @@ export function trackSceneChanges() {
     if (Array.isArray(mesh.material)) mesh.material.forEach(surface);
     else surface(mesh.material);
   };
-  return (gl: WebGLRenderer, scene: Scene, camera: Camera) => {
+  return (gl: WebGLRenderer, scene: Scene, camera: Camera, anisotropy = 8) => {
+    anisotropyLimit = anisotropy;
     cursor = 0;
     changed = false;
     compare(gl.domElement.width);

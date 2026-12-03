@@ -133,14 +133,14 @@ export class Cord {
     this.remaining = 0;
   }
 
-  advance(dt: number, anchor: Vector3, floor: number, shells: readonly RoundedShell[], pendants = NO_PENDANTS) {
+  advance(dt: number, anchor: Vector3, floor: number, shells: readonly RoundedShell[], pendants = NO_PENDANTS, passes = SOLVER_PASSES) {
     const elapsed = Math.min(dt, MAX_SUBSTEPS * STEP);
     if (!(elapsed > 0)) return;
     this.remaining += elapsed;
     while (this.remaining >= STEP - EPSILON) {
       this.remaining = Math.max(0, this.remaining - STEP);
       this.substepAnchor.lerpVectors(this.frameAnchor, anchor, Math.max(0, 1 - this.remaining / elapsed));
-      this.step(this.substepAnchor, floor, shells, pendants);
+      this.step(this.substepAnchor, floor, shells, pendants, passes);
     }
     this.frameAnchor.copy(anchor);
   }
@@ -151,7 +151,7 @@ export class Cord {
     for (let i = 1; i <= this.links; i++) this.previous[i].sub(this.motion);
   }
 
-  private step(anchor: Vector3, floor: number, shells: readonly RoundedShell[], pendants: readonly Vector3[]) {
+  private step(anchor: Vector3, floor: number, shells: readonly RoundedShell[], pendants: readonly Vector3[], passes: number) {
     this.points[0].copy(anchor);
     for (let i = 1; i <= this.links; i++) {
       const point = this.points[i];
@@ -162,10 +162,10 @@ export class Cord {
       point.y -= GRAVITY * STEP * STEP;
     }
 
-    for (let pass = 0; pass < SOLVER_PASSES; pass++) {
+    for (let pass = 0; pass < passes; pass++) {
       // The final pass works from the pin outwards with no backtracking. It
       // removes stretch under the pendant's weight while respecting contacts.
-      const final = pass === SOLVER_PASSES - 1;
+      const final = pass === passes - 1;
       for (let i = 1; i <= this.links; i++) {
         const a = this.points[i - 1];
         const b = this.points[i];
@@ -186,7 +186,7 @@ export class Cord {
     }
   }
 
-  private collide(i: number, floor: number, shells: readonly RoundedShell[], pendants = NO_PENDANTS) {
+  private collide(i: number, floor: number, shells: readonly RoundedShell[], pendants = NO_PENDANTS, passes = SOLVER_PASSES) {
     const point = this.points[i];
     if (i < this.links || this.pendantOffset === 0) {
       projectContacts(point, this.cordRadius, floor, shells);

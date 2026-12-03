@@ -20,7 +20,8 @@ function BodyPortal({ body, active }: { body: Body; active: boolean }) {
   return createPortal(<ModelActivity active={active}>{body.content}</ModelActivity>, body.root);
 }
 
-export function ModelBodies({ id, View, preview, controls, activeRoot, drawnFinalBodies }: {
+export function ModelBodies({ retain, id, View, preview, controls, activeRoot, drawnFinalBodies }: {
+  retain: boolean;
   id: ConsoleModel;
   View: ConsoleModelDefinition["View"];
   preview?: Readonly<Record<string, unknown>>;
@@ -50,7 +51,7 @@ export function ModelBodies({ id, View, preview, controls, activeRoot, drawnFina
     content: <BodyPreview.Provider value={preview}><View {...controls} bottomScreenRef={bottom} /></BodyPreview.Provider> };
   const hidden = useMemo(() => {
     const pair = previous.current;
-    if (!pair || gl.getContext().isContextLost()) return;
+    if (!retain || !pair || gl.getContext().isContextLost()) return;
     const candidate = pair.active.id !== id && !pair.active.preview && drawnFinalBodies.current.has(pair.active.root)
       ? pair.active : pair.hidden;
     if (!candidate || candidate.id === id) return;
@@ -58,7 +59,7 @@ export function ModelBodies({ id, View, preview, controls, activeRoot, drawnFina
       (performance as Performance & { memory?: Parameters<typeof retentionBudget>[1] }).memory);
     if (budget && bodyMemory(candidate.root, [controls.topTexture, controls.bottomTexture]).estimatedBytes <= budget) return candidate;
     // Reconsider only when a body leaves the foreground or the context is lost.
-  }, [id, generation, gl]);
+  }, [id, generation, gl, retain]);
   useLayoutEffect(() => {
     previous.current = { active, hidden };
     activeRoot.current = root;

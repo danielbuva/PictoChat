@@ -1,3 +1,4 @@
+import { useGraphics } from "../../graphics/store";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
@@ -67,6 +68,8 @@ function StrapHole({ position, outward }: StrapAttachment) {
 }
 
 function HangingAccessories({ consoleRef, attachment, hardware, dims, lid, tableY }: Props) {
+  const quality = useGraphics((s) => s.effective.physics);
+  const passes = { full: 9, balanced: 6, simple: 3 }[quality];
   const worldGroup = useRef<THREE.Group>(null);
   const lines = useRef<THREE.InstancedMesh>(null);
   const { charms, strap } = hardware;
@@ -182,7 +185,7 @@ function HangingAccessories({ consoleRef, attachment, hardware, dims, lid, table
     });
     for (const { cord, mesh, neighbours } of items) {
       if (!mesh) continue;
-      cord.advance(dt, frame.anchor, tableY, frame.shells, neighbours);
+      cord.advance(dt, frame.anchor, tableY, frame.shells, neighbours, passes);
 
       const tip = cord.points[CHAIN_LINKS];
       frame.up.subVectors(cord.points[CHAIN_LINKS - 1], tip).normalize();
@@ -205,7 +208,7 @@ function HangingAccessories({ consoleRef, attachment, hardware, dims, lid, table
         wrist.cord.reset(frame.anchor, frame.fan, tableY, frame.shells);
         wrist.needsReset = false;
       }
-      wrist.cord.advance(dt, frame.anchor, tableY, frame.shells);
+      wrist.cord.advance(dt, frame.anchor, tableY, frame.shells, undefined, passes);
       const shellMoved = frame.wristOpening === undefined || Math.abs(opening - frame.wristOpening) > SHELL_MOTION_TOLERANCE ||
         matrix.elements.some((value, i) => Math.abs(value - frame.wristMatrix.elements[i]) > SHELL_MOTION_TOLERANCE);
       if (shellMoved) {

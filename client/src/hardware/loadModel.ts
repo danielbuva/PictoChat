@@ -1,3 +1,5 @@
+import { useGraphics } from "../graphics/store";
+import type { Graphics } from "../graphics/policy";
 import { prepareGeometry, downloadGeometryInWorker } from "./models/geometryWorkerClient";
 import type { ConsoleModel } from "../store/profile";
 import type { ConsoleModelDefinition } from "./types";
@@ -63,6 +65,7 @@ export function clearPickerIntent() {
 /** A native picker generally exposes the next option only after selection. */
 export function warmModelPicker(current: ConsoleModel, direction = 1) {
   const target = models[(models.indexOf(current) + direction + models.length) % models.length];
+  if (useGraphics.getState().effective.detail === "low") { clearPickerIntent(); return; }
   if (intent?.model === target || loading.has(target) || available.has(target)) return;
   clearPickerIntent();
   const code = loadCode(target);
@@ -104,11 +107,45 @@ function adoptIntent(model: ConsoleModel): DownloadGeometry | undefined {
   };
 }
 
-export function loadedModel(model: ConsoleModel) {
-  return available.get(model);
+const lowAvailable = new Map<ConsoleModel, AvailableModel>();
+const lowLoading = new Map<ConsoleModel, Promise<void>>();
+
+function loadLow(model: ConsoleModel) {
+  clearPickerIntent();
+  let ready = lowLoading.get(model);
+  if (!ready) {
+    ready = Promise.all([loadCode(model), import("./models/persistentMemo"), readLowShapes(model)])
+      .then(([definition, { decodeBodyPreview }, shapes]) => {
+        lowAvailable.set(model, { definition, preview: decodeBodyPreview(shapes) });
+      }).catch((error: unknown) => { lowLoading.delete(model); throw error; });
+    lowLoading.set(model, ready);
+  }
+  return { first: ready, final: ready };
 }
 
-export function loadModel(model: ConsoleModel, stageImports?: Promise<unknown>) {
+async function readLowShapes(model: ConsoleModel) {
+  const digest = previewAssets[model];
+  if (digest) {
+    const url = new URL(`${import.meta.env.BASE_URL}assets/console-preview-${model}-${digest}.meshbin`, document.baseURI).href;
+    const prepared = await prepareGeometry({ kind: "baked", url, size: 0 });
+    if (prepared) return prepared.shapes;
+    // Browsers without workers still use the small asset.
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("Could not load the low-detail console.");
+    const { unpackGeometryAsset } = await import("./models/geometryAsset");
+    return unpackGeometryAsset(await response.arrayBuffer());
+  }
+  // The dev server doesn't bake mesh files.
+  const { makeModelShapes } = await import("./models/modelGeometryParts");
+  return makeModelShapes(model, true);
+}
+
+export function loadedModel(model: ConsoleModel, detail: Graphics["detail"]) {
+  return (detail === "low" ? lowAvailable : available).get(model);
+}
+
+export function loadModel(model: ConsoleModel, detail: Graphics["detail"], stageImports?: Promise<unknown>) {
+  if (detail === "low") return loadLow(model);
   const existing = loading.get(model);
   if (existing) {
     clearPickerIntent();
@@ -165,7 +202,7 @@ async function buildInWorker(model: ConsoleModel, signal: AbortSignal) {
 
 /** Read saved shapes off the critical path. Missing models are fetched on selection. */
 export async function prefetchStoredModels() {
-  if (!HAS_STORAGE) return;
+  if (!HAS_STORAGE || useGraphics.getState().effective.detail === "low") return;
   const { installModelGeometry } = await import("./models/persistentMemo");
   for (const model of Object.keys(loaders) as ConsoleModel[]) {
     if (loading.has(model) || stored.has(model)) continue;

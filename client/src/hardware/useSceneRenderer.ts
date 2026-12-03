@@ -1,6 +1,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import { Group, type Material, type Mesh, type Object3D } from "three";
+import { useGraphics } from "../graphics/store";
 import { system } from "../os/System";
 import type { ConsoleModel } from "../store/profile";
 import { trackSceneChanges } from "./sceneChanges";
@@ -24,10 +25,10 @@ function compilationScene(root: Object3D) {
   return { group, dispose: () => materials.forEach((material) => material.dispose()) };
 }
 
-export function useSceneRenderer(model: ConsoleModel, preview: boolean, group: RefObject<Group | null>, frame: ConsoleFrameLoop, onFirstDraw: (canvas: HTMLCanvasElement) => void) {
+export function useSceneRenderer(model: ConsoleModel, quality: "final" | "low" | "preview", group: RefObject<Group | null>, frame: ConsoleFrameLoop, onFirstDraw: (canvas: HTMLCanvasElement) => void) {
   const drawnModel = useRef<ConsoleModel | undefined>(undefined);
   const drawnPreview = useRef(false);
-  const firstFinal = useRef(false);
+  const lastQuality = useRef<typeof quality | undefined>(undefined);
   const gl = useThree((state) => state.gl);
   const warmed = useRef(new Set<ConsoleModel>());
   const drawnFinalBodies = useRef(new WeakSet<Object3D>());
@@ -74,18 +75,18 @@ export function useSceneRenderer(model: ConsoleModel, preview: boolean, group: R
       }
     }
     if (compiling.current && !compiling.current.ready) return;
-    const moving = changes(gl, scene, camera);
+    const moving = changes(gl, scene, camera, useGraphics.getState().effective.anisotropy);
     frame.moving = moving;
     if (!frame.dirty && !moving && system.activeAppId !== "game") return;
     if (drawnModel.current !== model) system.setDisplayedModel(model);
     frame.dirty = false;
     gl.render(scene, camera);
-    const firstDraw = drawnModel.current === undefined;
+    const firstDraw = drawnModel.current !== model || lastQuality.current !== quality;
     drawnModel.current = model;
-    drawnPreview.current = preview;
-    if (firstDraw || (!preview && !firstFinal.current)) onFirstDraw(gl.domElement);
-    if (!preview) {
-      firstFinal.current = true;
+    drawnPreview.current = quality === "preview";
+    lastQuality.current = quality;
+    if (firstDraw) onFirstDraw(gl.domElement);
+    if (quality === "final") {
       drawnFinalBodies.current.add(root);
     }
     // The renderer now has live owners for the compiled programs.

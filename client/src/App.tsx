@@ -10,6 +10,8 @@ import { Scrapbook } from "./ui/Scrapbook";
 import { Games, type InsertRequest } from "./ui/Games";
 import { useLibrary } from "./library/useLibrary";
 import type { CartridgeControls } from "./hardware/cartridge/CartridgeShelf";
+import { useGraphics } from "./graphics/store";
+import { PROFILES, type Graphics } from "./graphics/policy";
 import { loadedModel, loadModel, type AvailableModel } from "./hardware/loadModel";
 import { bakedGeometry, storedDigests } from "./hardware/models/geometryStorage";
 import { readStartupPoster, saveStartupPoster, startupPosterSpec } from "./hardware/startupPoster";
@@ -24,23 +26,24 @@ async function prepareScene() {
     import("three"),
   ]);
   const [[{ Canvas }, { FOV, Stage }, three]] = await Promise.all([
-    imports, loadModel(hardware.model, imports).first,
+    imports, loadModel(hardware.model, useGraphics.getState().effective.detail, imports).first,
   ]);
   type Textures = Pick<ComponentProps<typeof Stage>, "topTexture" | "bottomTexture">;
-  type SceneProps = Omit<ComponentProps<typeof Stage>, keyof Textures | "model" | "hardware" | "preview">;
+  type SceneProps = Omit<ComponentProps<typeof Stage>, keyof Textures | "model" | "hardware" | "preview" | "detail">;
 
   function TexturedStage(props: SceneProps) {
     const requested = useStore((s) => s.hardware);
-    const last = useRef<AvailableModel & { hardware: Hardware }>(null);
-    const next = loadedModel(requested.model);
-    const displayed = next ? { hardware: requested, ...next } : last.current;
+    const detail = useGraphics((s) => s.effective.detail);
+    const last = useRef<AvailableModel & { hardware: Hardware; detail: Graphics["detail"] }>(null);
+    const next = loadedModel(requested.model, detail);
+    const displayed = next ? { hardware: requested, detail, ...next } : last.current;
     const [, update] = useState(0);
     const [failure, setFailure] = useState<{ model: typeof hardware.model; error: Error }>();
     useLayoutEffect(() => { last.current = displayed; });
     useEffect(() => {
-      if (next && !next.preview) return;
+      if (next && (detail === "low" || !next.preview)) return;
       let cancelled = false;
-      const task = loadModel(requested.model);
+      const task = loadModel(requested.model, detail);
       const refresh = () => { if (!cancelled) update((value) => value + 1); };
       void task.first.then(refresh, () => {});
       void task.final.then(refresh, (error: unknown) => {
@@ -49,7 +52,7 @@ async function prepareScene() {
         }
       });
       return () => { cancelled = true; };
-    }, [requested.model, next]);
+    }, [requested.model, detail, next]);
     const [textures, setTextures] = useState<Textures>();
     useLayoutEffect(() => {
       const top = system.screens.top.enableTexture(three);
@@ -61,18 +64,21 @@ async function prepareScene() {
       };
     }, []);
     if (failure && failure.model === requested.model) throw failure.error;
-    return textures && displayed ? <Stage {...props} {...textures} hardware={displayed.hardware} model={displayed.definition} preview={displayed.preview} /> : null;
+    return textures && displayed ? <Stage {...props} {...textures} hardware={displayed.hardware} model={displayed.definition} preview={displayed.preview} detail={displayed.detail} /> : null;
   }
 
   return function ConsoleScene(props: SceneProps) {
+    const graphics = useGraphics((s) => s.effective);
+    // WebGL context attributes are immutable. Keep the current game and camera alive.
+    const [antialias] = useState(graphics.antialias);
     return (
       <Canvas
         className="stage"
         frameloop="never"
-        shadows
-        dpr={[1, 2]}
+        shadows={graphics.shadows === "dynamic"}
+        dpr={[1, graphics.dpr]}
         camera={{ fov: FOV, position: [0, 30, 20], near: 0.5, far: 400 }}
-        gl={{ antialias: true, powerPreference: "high-performance" }}
+        gl={{ antialias, powerPreference: "high-performance" }}
       >
         <Suspense fallback={null}>
           <TexturedStage {...props} />
@@ -150,15 +156,18 @@ function StartupScene({ canRender, ...props }: Omit<ComponentProps<PreparedScene
     const timer = setTimeout(() => setKeepPoster(false), 150);
     return () => clearTimeout(timer);
   }, [live]);
-  function onFirstDraw(canvas: HTMLCanvasElement, shown: Hardware, preview: boolean) {
+  function onFirstDraw(canvas: HTMLCanvasElement, shown: Hardware, quality: "preview" | Graphics["detail"]) {
     if (!liveRef.current) {
       liveRef.current = true;
       setLive(true);
     }
-    if (!preview) prepareOfflineConsole(shown.model);
-    if (preview || !canShowPoster || system.power !== "off" || system.cartridge || shown !== hardware || mode !== "play") return;
+    if (quality === "final") prepareOfflineConsole(shown.model);
+    if (quality !== "final" || !canShowPoster || system.power !== "off" || system.cartridge || shown !== hardware || mode !== "play") return;
     // Capture is opportunistic. Skip it if IndexedDB has not confirmed a miss yet.
     if (storedPosterKey.current === undefined) return;
+    const graphics = useGraphics.getState().effective;
+    if (graphics.shadows !== PROFILES.high.shadows || graphics.reflections !== PROFILES.high.reflections ||
+      graphics.anisotropy !== PROFILES.high.anisotropy || !canvas.getContext("webgl2")?.getContextAttributes()?.antialias) return;
     const current = startupPosterSpec(hardware, orientation, theme, lidOpen, mode);
     if (storedPosterKey.current === current.key) return;
     if (canvas.width === Math.floor(current.width * current.dpr) && canvas.height === Math.floor(current.height * current.dpr)) {

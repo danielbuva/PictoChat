@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import type { CameraMode } from "../hardware/Stage";
 import { clearPickerIntent, warmModelPicker } from "../hardware/loadModel";
 import { MODEL_NAMES, MODEL_SHELLS } from "../hardware/palettes";
@@ -8,6 +8,8 @@ import { currentSessionCode, inviteUrl } from "../apps/pictochat/session";
 import { AccessoryPicker } from "../hardware/accessories/AccessoryPicker";
 import type { Orientation } from "../orientation";
 import { useThemeMode, type Appearance } from "./theme";
+
+const GraphicsSettings = lazy(() => import("./GraphicsSettings"));
 
 const ORIENTATIONS = [
   { id: "normal", text: "Normal", label: "Normal orientation" },
@@ -47,6 +49,7 @@ export function Hud({
   const oled = useStore((s) => s.oled);
   const setOled = useStore((s) => s.setOled);
   const themeMode = useThemeMode();
+  const [graphicsOpen, setGraphicsOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const code = currentSessionCode();
 
@@ -154,6 +157,11 @@ export function Hud({
           OLED
         </button>
       </div>
+      {view === "3d" && webgl && <>
+        <button type="button" className="graphics-trigger games-chip" aria-haspopup="dialog" onClick={() => setGraphicsOpen(true)}
+          onKeyDown={(event) => event.stopPropagation()}>Graphics</button>
+        {graphicsOpen && <Suspense fallback={null}><GraphicsSettings close={() => setGraphicsOpen(false)} /></Suspense>}
+      </>}
       <div className="session">
         <span title="Private session — only people with the link can join">
           🔒 <span className="session-label">Private session </span><b data-testid="session-code">{code}</b>

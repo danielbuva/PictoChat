@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { frameGovernor, initialQuality, readPreferences } from "../client/src/graphics/policy";
+import { frameGovernor, initialQuality, readPreferences } from "../../client/src/graphics/policy";
 
 describe("graphics policy", () => {
   it("preserves only supported local settings", () => {

@@ -1,3 +1,5 @@
+import { useGraphics } from "../graphics/store";
+import type { Graphics } from "../graphics/policy";
 import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import { flushSync, useFrame, useThree } from "@react-three/fiber";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -47,7 +49,7 @@ const studioLights = (
   </>
 );
 
-const StudioEnvironment = memo(function StudioEnvironment({ invalidate }: { invalidate: () => void }) {
+const StudioEnvironment = memo(function StudioEnvironment({ invalidate, resolution }: { invalidate: () => void; resolution: number }) {
   const canvas = useThree((state) => state.gl.domElement);
   const [capture, setCapture] = useState(0);
   useLayoutEffect(() => {
@@ -56,8 +58,8 @@ const StudioEnvironment = memo(function StudioEnvironment({ invalidate }: { inva
     canvas.addEventListener("webglcontextrestored", restore);
     return () => canvas.removeEventListener("webglcontextrestored", restore);
   }, [canvas]);
-  useLayoutEffect(() => { invalidate(); }, [capture, invalidate]);
-  return <Environment key={capture} resolution={256} environmentIntensity={0.75}>{studioLights}</Environment>;
+  useLayoutEffect(() => { invalidate(); }, [capture, resolution, invalidate]);
+  return <Environment key={`${capture}-${resolution}`} resolution={resolution} environmentIntensity={0.75}>{studioLights}</Environment>;
 });
 
 export function useSystemSnapshot() {
@@ -108,7 +110,7 @@ function Table({ palette }: { palette: ScenePalette }) {
  * shadow-catcher that receives the key light's real shadow (the lid's shadow moves as it opens).
  * Cheaper and steadier than re-rendering the scene for a contact-shadow pass every frame.
  */
-function GroundShadows({ dims, palette }: { dims?: ClamshellDimensions; palette: ScenePalette }) {
+function GroundShadows({ dims, palette, dynamic }: { dims?: ClamshellDimensions; palette: ScenePalette; dynamic: boolean }) {
   const pad = 1.6;
   const width = dims?.width ?? W;
   const depth = dims?.depth ?? DEPTH;
@@ -138,30 +140,33 @@ function GroundShadows({ dims, palette }: { dims?: ClamshellDimensions; palette:
         <planeGeometry args={[width + pad * 2, depth + pad * 2]} />
         <meshBasicMaterial map={tex} transparent depthWrite={false} toneMapped={false} />
       </mesh>
-      <mesh {...staticTransform} name="Console ground shadow" rotation={[-Math.PI / 2, 0, 0]} position={[0, TABLE_Y + 0.006, 0]} receiveShadow raycast={() => null} renderOrder={1}>
+      {dynamic && <mesh {...staticTransform} name="Console ground shadow" rotation={[-Math.PI / 2, 0, 0]} position={[0, TABLE_Y + 0.006, 0]} receiveShadow raycast={() => null} renderOrder={1}>
         <planeGeometry args={[40, 40]} />
         <shadowMaterial transparent opacity={palette.shadowOpacity} color={palette.shadowColor} depthWrite={false} />
-      </mesh>
+      </mesh>}
     </>
   );
 }
 
 /** The 3D scene: console, lighting, camera rig and the screen-input bridge. */
-export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTexture, cartridgeShelf, viewKey = 0, hardware: hw, model, preview }: {
+export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTexture, cartridgeShelf, viewKey = 0, hardware: hw, model, preview, detail }: {
   mode: CameraMode;
   /** Bumped by the Play button: drop any manual camera move and glide back to the framed view. */
   viewKey?: number;
   lidOpen: boolean;
   onLidToggle(): void;
-  onFirstDraw(canvas: HTMLCanvasElement, hardware: Hardware, preview: boolean): void;
+  onFirstDraw(canvas: HTMLCanvasElement, hardware: Hardware, quality: "preview" | Graphics["detail"]): void;
   topTexture: THREE.CanvasTexture;
   bottomTexture: THREE.CanvasTexture;
   cartridgeShelf?: CartridgeShelfOptions;
   hardware: Hardware;
   model: ConsoleModelDefinition;
   preview?: Readonly<Record<string, unknown>>;
+  detail: Graphics["detail"];
 }) {
   useSystemSnapshot();
+  const graphics = useGraphics((state) => state.effective);
+  const quality = preview && detail === "final" ? "preview" : detail;
   setPersistentScope(hw.model);
   const orientation = useStore((s) => s.orientation);
   const yaw = consoleYaw(orientation);
@@ -199,12 +204,13 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
     return () => motionPreference.removeEventListener("change", frame.request);
   }, [frame, motionPreference]);
   const keyLight = useRef<THREE.DirectionalLight>(null);
-  useLayoutEffect(() => cacheShadows(gl, scene, () => keyLight.current), [gl, scene]);
+  useLayoutEffect(() => graphics.shadows === "dynamic" ? cacheShadows(gl, scene, () => keyLight.current) : undefined, [gl, scene, graphics.shadows]);
   useLayoutEffect(() => () => disposeModelMaterials(gl), [gl]);
   const codePrefetch = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const { drawnModel, drawnPreview, drawnFinalBodies, ready: shadersReady } = useSceneRenderer(hw.model, Boolean(preview), activeBody, frame, (canvas) => {
-    onFirstDraw(canvas, hw, Boolean(preview));
-    if (!preview) codePrefetch.current = setTimeout(() => prefetchModelCode(useStore.getState().hardware.model), 3000);
+  const { drawnModel, drawnPreview, drawnFinalBodies, ready: shadersReady } = useSceneRenderer(hw.model, quality, activeBody, frame, (canvas) => {
+    onFirstDraw(canvas, hw, quality);
+    clearTimeout(codePrefetch.current);
+    if (quality === "final") codePrefetch.current = setTimeout(() => prefetchModelCode(useStore.getState().hardware.model), 3000);
   });
   useEffect(() => () => clearTimeout(codePrefetch.current), []);
   useEffect(() => () => disposeBodyPreview(preview), [preview]);
@@ -219,9 +225,9 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
     scene, camera, gl,
     get controls() { return controls.current; },
     get model() { return modelGroup.current; },
-    get rendered() { return drawnModel.current === hw.model && !preview && !drawnPreview.current; },
-    get quality() { return preview ? "preview" : "final"; },
-    get previewRendered() { return drawnModel.current === hw.model && Boolean(preview) && drawnPreview.current; },
+    get rendered() { return drawnModel.current === hw.model && quality !== "preview" && !drawnPreview.current; },
+    get quality() { return quality; },
+    get previewRendered() { return drawnModel.current === hw.model && quality === "preview" && drawnPreview.current; },
     get posterInsets() { return hudInsets(); },
   };
   const lid = useRef(lidOpen ? (flatterLid ? 1 : normalOpening) : 0);
@@ -459,7 +465,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
         position={[5, 16, 9]}
         intensity={1.9}
         color="#fff6ec"
-        castShadow
+        castShadow={graphics.shadows === "dynamic"}
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0004}
         shadow-normalBias={0.025}
@@ -472,11 +478,11 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
       />
       <directionalLight position={[-9, 7, 3]} intensity={0.45} color="#e8efff" />
       <directionalLight position={[0, 6, -12]} intensity={0.5} />
-      <StudioEnvironment invalidate={frame.invalidate} />
+      <StudioEnvironment invalidate={frame.invalidate} resolution={graphics.reflections} />
       <Table palette={palette} />
       <group ref={orientationGroup} rotation-y={initialYaw}>
         <group ref={modelGroup} position={[0, atTable, 0]}>
-          <ModelBodies activeRoot={activeBody} id={hw.model} View={View} preview={preview}
+          <ModelBodies retain={detail === "final"} activeRoot={activeBody} id={hw.model} View={View} preview={preview}
             drawnFinalBodies={drawnFinalBodies}
             controls={{
               topTexture, bottomTexture, lid, backlight, bottomScreenRef: bottomRef,
@@ -489,7 +495,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
             }} />
           <ConsoleAccessories consoleRef={modelGroup} attachment={strapAttachment} hardware={hw} dims={dims} lid={lid} tableY={TABLE_Y} />
         </group>
-        <GroundShadows dims={dims} palette={palette} />
+        {graphics.shadows !== "off" && <GroundShadows dims={dims} palette={palette} dynamic={graphics.shadows === "dynamic"} />}
       </group>
       {cartridgeShelf && (
         <CartridgeShelf {...cartridgeShelf} consoleRef={modelGroup} slot={cartridgeSlots.ds}
