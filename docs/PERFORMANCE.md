@@ -89,6 +89,18 @@ The touch bridge presents after applying the coalesced samples in each pointer b
 1. Benchmark a lower render DPR and cheaper shadows for software rendering. Profile screen uploads while drawing and test updating only the screen whose pixels changed.
 2. Compare RLE with a packed 4-bit palette representation for high-entropy drawings. The two-colour checkerboard exercises short runs, which inflate both the RLE and Base64 sizes.
 
+## Touch and reconnect checkpoint (2026-12-03)
+
+`node scripts/bench/run.mjs` on `c32fdaf`, Apple M2 Pro, Node 26, headless Chromium. The 390 × 844 viewport and software renderer runs are desktop simulations. The 200 WebSocket clients shared a loopback connection to one production Node process.
+
+| Workload | Samples | Median | p95 |
+| --- | ---: | ---: | ---: |
+| Flat-view pointer move to ink | 60 | 31.40 ms | 51.20 ms |
+| Browser-to-browser message delivery | 50 | 0.60 ms | 0.80 ms |
+| Complete fanout across 52 rooms | 600 | 0.35 ms | 0.95 ms |
+
+The server averaged 31.89 MiB RSS and 0.58% of one CPU core. Both Metal viewports measured 16.70 ms p95 frame intervals at idle. Software WebGL remained slow at 616.70 ms desktop and 766.60 ms at the emulated phone viewport. This sample characterises the touch and relay changes. Startup and software rendering still need the equivalent paired measurements tracked in [STATUS.md](STATUS.md).
+
 ## 3D perceived loading baseline
 
 Measure the production build with `VITE_SCENE_HOOK=1` and `node scripts/load-profile.mjs <local-url> --gpu --perceived`. Each condition uses three independent profiles. The returning case primes the DS Lite, waits for its IndexedDB geometry, and navigates from a new tab in the same browser context. Both cases then switch to the original DS for the first time.
