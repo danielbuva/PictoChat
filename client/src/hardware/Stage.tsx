@@ -1,6 +1,6 @@
 import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
-import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync, useFrame, useThree } from "@react-three/fiber";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import * as THREE from "three";
 import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
 import { system } from "../os/System";
@@ -30,6 +30,32 @@ export { FOV } from "./playPose";
 export type CameraMode = "play" | "inspect";
 
 const TABLE_Y = BASE_BOTTOM;
+
+// These lights form the reflection map. Scene lighting and the page theme are separate.
+const studioLights = (
+  <>
+    <Lightformer form="rect" intensity={2.4} position={[0, 14, 3]} rotation-x={Math.PI / 2} scale={[20, 8, 1]} />
+    <Lightformer form="rect" intensity={1.4} position={[-13, 5, 5]} rotation-y={Math.PI / 2} scale={[12, 3, 1]} color="#fff2e2" />
+    <Lightformer form="rect" intensity={0.9} position={[13, 4, -2]} rotation-y={-Math.PI / 2} scale={[9, 2.5, 1]} color="#e6efff" />
+    <Lightformer form="rect" intensity={0.7} position={[0, 3, 16]} scale={[14, 2, 1]} />
+    <Lightformer form="ring" intensity={0.5} position={[6, 9, 12]} scale={3} />
+    {/* Broad, dim back softbox: gives the glossy faces a gentle reflected gradient. */}
+    <Lightformer form="rect" intensity={0.55} position={[0, 10, -9]} rotation-x={Math.PI / 4} scale={[26, 7, 1]} color="#f4f0ea" />
+  </>
+);
+
+const StudioEnvironment = memo(function StudioEnvironment({ invalidate }: { invalidate: () => void }) {
+  const canvas = useThree((state) => state.gl.domElement);
+  const [capture, setCapture] = useState(0);
+  useLayoutEffect(() => {
+    // The existing cube render target loses its pixels with the WebGL context.
+    const restore = () => flushSync(() => setCapture((value) => value + 1));
+    canvas.addEventListener("webglcontextrestored", restore);
+    return () => canvas.removeEventListener("webglcontextrestored", restore);
+  }, [canvas]);
+  useLayoutEffect(() => { invalidate(); }, [capture, invalidate]);
+  return <Environment key={capture} resolution={256} environmentIntensity={0.75}>{studioLights}</Environment>;
+});
 
 export function useSystemSnapshot() {
   return useSyncExternalStore(
@@ -447,16 +473,7 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
       />
       <directionalLight position={[-9, 7, 3]} intensity={0.45} color="#e8efff" />
       <directionalLight position={[0, 6, -12]} intensity={0.5} />
-      {/* Procedural studio environment: soft overhead box + window strips. No network fetch. */}
-      <Environment resolution={256} environmentIntensity={0.75}>
-        <Lightformer form="rect" intensity={2.4} position={[0, 14, 3]} rotation-x={Math.PI / 2} scale={[20, 8, 1]} />
-        <Lightformer form="rect" intensity={1.4} position={[-13, 5, 5]} rotation-y={Math.PI / 2} scale={[12, 3, 1]} color="#fff2e2" />
-        <Lightformer form="rect" intensity={0.9} position={[13, 4, -2]} rotation-y={-Math.PI / 2} scale={[9, 2.5, 1]} color="#e6efff" />
-        <Lightformer form="rect" intensity={0.7} position={[0, 3, 16]} scale={[14, 2, 1]} />
-        <Lightformer form="ring" intensity={0.5} position={[6, 9, 12]} scale={3} />
-        {/* Broad, dim back softbox: gives the glossy faces a gentle reflected gradient. */}
-        <Lightformer form="rect" intensity={0.55} position={[0, 10, -9]} rotation-x={Math.PI / 4} scale={[26, 7, 1]} color="#f4f0ea" />
-      </Environment>
+      <StudioEnvironment invalidate={frame.invalidate} />
       <Table palette={palette} />
       <group ref={orientationGroup} rotation-y={initialYaw}>
         <group ref={modelGroup} position={[0, atTable, 0]}>
