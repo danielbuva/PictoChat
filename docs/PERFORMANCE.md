@@ -301,3 +301,29 @@ To rerun the returning-visit slice, serve a production build made with
 ```sh
 node scripts/load-profile.mjs http://localhost:8798/ --gpu --perceived --cpu=4 --profile=returning
 ```
+
+### Service worker repeat visits
+
+Build with `VITE_SCENE_HOOK=1 npm run build`, start with `npm start`, and run
+`node scripts/pwa-benchmark.mjs http://localhost:8787/`. The harness primes
+three independent profiles per arm and alternates worker-enabled and
+worker-blocked runs on the same build. Both arms keep their HTTP cache and saved
+DS Lite geometry. The worker-enabled arm also waits for the selected geometry
+in Cache Storage. The second tab uses 4× CPU throttling, 25 Mbps and 30 ms RTT.
+
+Desktop simulation on Chromium 159 and Apple M2 Pro Metal, 1100 × 760 CSS pixels
+at DPR 1. Times are medians with the observed ranges in parentheses.
+
+| Measure | Worker blocked | Worker enabled |
+| --- | ---: | ---: |
+| First contentful paint | 272 ms (224–284) | 192 ms (188–260) |
+| First final DS Lite frame | 1215 ms (780–1232) | 1175 ms (1142–1208) |
+| HTML transfer on repeat navigation | 1586 B | 0 B |
+
+The worker served all three enabled navigations. The wide final-frame range
+shows how much shader and rendering time still varies on this sample. The
+normal build's worker measured 3776 B Brotli, and the manifest and icons
+totaled 9456 B raw. Registration starts after the first usable console view.
+Chromium and WebKit offline reloads are covered by `tests/e2e/offline.spec.ts`
+and `tests/e2e/game.spec.ts`. Physical installation and offline checks are
+pending in [the device checklist](DEVICE_CHECKLIST.md).

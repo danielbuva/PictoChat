@@ -71,13 +71,14 @@ export async function benchmarkPerceived(browser, base, renderBackend, repeats, 
   }
 }
 
-async function openConsole(page, base) {
+export async function openConsole(page, base) {
   const response = await page.goto(new URL("?s=PERF", base).href, { waitUntil: "commit" });
   if (!response?.ok()) throw new Error(`Scene navigation returned ${response?.status()}`);
   await page.waitForFunction(() => window.__perceived.firstFinal > 0, null, { timeout });
+  return response;
 }
 
-function observePerceivedPaints() {
+export function observePerceivedPaints() {
   const marks = window.__perceived = { tasks: [] };
   new PerformanceObserver((list) => marks.tasks.push(...list.getEntries())).observe({ type: "longtask", buffered: true });
   if (PerformanceObserver.supportedEntryTypes.includes("element")) {
@@ -195,7 +196,7 @@ async function switchModels(page) {
   return results;
 }
 
-async function waitForSavedModels(page, models = switches) {
+export async function waitForSavedModels(page, models = switches) {
   await page.waitForFunction(async (models) => {
     if (!(await indexedDB.databases()).some(({ name }) => name === "pictochat-shapes")) return false;
     const db = await new Promise((resolve, reject) => {
