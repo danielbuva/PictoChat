@@ -1,3 +1,4 @@
+import { registerPhotoSource } from "../photography/source";
 import { useGraphics } from "../graphics/store";
 import type { Graphics } from "../graphics/policy";
 import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
@@ -337,6 +338,11 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
       }),
     [gl, camera],
   );
+
+  useLayoutEffect(() => registerPhotoSource(() => {
+    if (!modelGroup.current || !controls.current || !(camera instanceof THREE.PerspectiveCamera)) return;
+    return { gl, console: modelGroup.current, camera, target: controls.current.target, lcd: [topTexture, bottomTexture], environment: scene.environment };
+  }), [gl, camera, scene, topTexture, bottomTexture]);
 
   useEffect(() => {
     // Extend the existing Playwright hook with projections of the actual LCD meshes.

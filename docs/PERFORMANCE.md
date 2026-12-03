@@ -433,3 +433,9 @@ pending in [the device checklist](DEVICE_CHECKLIST.md).
 The configuration panel is fetched on opening **Accessories → Saved consoles**. Its JavaScript and CSS total 3,044 B Brotli or 3,500 B gzip. Against `1bee75e` on Node 22, the flat first view changed by +36 B Brotli / +202 B gzip and the default 3D DS Lite view by −105 B / +205 B. Both totals include the existing shell and shared dependencies.
 
 Five alternating cold desktop Chromium/Metal pairs after one warmup pair used a 1100 × 760 viewport, 4× CPU slowdown, 30 ms latency and 20 Mbps download. Median first contentful paint was 376 ms before and 368 ms after. Median first live console was 1,165 ms before and 1,147 ms after. None requested the configuration panel on startup. These local timings are descriptive desktop simulations.
+
+### Console photography
+
+Opening **Accessories → Photograph console** loads 7,313 B Brotli or 8,201 B gzip of optional JavaScript and CSS. Relative to `d621fc4` on Node 22, the flat first view increased by 79 B Brotli / 145 B gzip. The default DS Lite 3D first view increased by 263 B / 340 B. The desktop Chromium and WebKit capture tests recorded no photo-panel request on startup.
+
+The studio uses the existing WebGL renderer and original console geometry. It redraws its preview when the composition changes, with the long edge capped at 960 pixels. Capturing renders the selected dimensions separately, up to 1920 × 1080 or 1080 × 1920. [Capture implementation](../client/src/photography/studio.ts), [browser tests](../tests/e2e/photography.spec.ts).

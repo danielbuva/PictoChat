@@ -9,6 +9,9 @@ export function AccessoryPicker() {
   const [open, setOpen] = useState(false);
   const [Configurations, setConfigurations] = useState<typeof import("../../configurations/ConfigurationPanel").ConfigurationPanel>();
   const [loadError, setLoadError] = useState(false);
+  const [Photography, setPhotography] = useState<typeof import("../../photography/PhotoPanel").PhotoPanel>();
+  const [photoError, setPhotoError] = useState(false);
+  const photoButton = useRef<HTMLButtonElement>(null);
   const configButton = useRef<HTMLButtonElement>(null);
   const panelId = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -84,9 +87,19 @@ export function AccessoryPicker() {
             );
           }}>Saved consoles</button>
           {loadError && <p role="alert">Couldn’t open saved consoles. Reconnect and try again.</p>}
+          <button type="button" ref={photoButton} aria-haspopup="dialog" onClick={() => {
+            const button = photoButton.current;
+            setPhotoError(false);
+            void import("../../photography/PhotoPanel").then(
+              ({ PhotoPanel }) => { if (button === photoButton.current) setPhotography(() => PhotoPanel); },
+              () => { if (button === photoButton.current) setPhotoError(true); },
+            );
+          }}>Photograph console</button>
+          {photoError && <p role="alert">Couldn’t open photography. Reconnect and try again.</p>}
           <p className="accessory-hint">Rotate in Inspect to see the back of the lid.</p>
         </section>
       )}
+      {Photography && <Photography close={() => { setPhotography(undefined); photoButton.current?.focus(); }} />}
       {Configurations && <Configurations close={() => { setConfigurations(undefined); configButton.current?.focus(); }} />}
     </div>
   );

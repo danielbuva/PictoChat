@@ -1,0 +1,17 @@
+.photo-panel[open] { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; padding: 0; display: flex; flex-direction: column; overflow: auto; color: var(--ink); background: var(--panel); }
+.photo-panel::backdrop { background: #202126; }
+.photo-panel header, .photo-panel footer { padding: 10px max(18px, env(safe-area-inset-right)) 10px max(18px, env(safe-area-inset-left)); flex: none; }
+.photo-panel header { padding-top: max(10px, env(safe-area-inset-top)); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.photo-panel footer { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+.photo-panel [hidden] { display: none; }
+.photo-panel h2 { margin: 0; font-size: 1.25rem; }
+.photo-panel p, .photo-panel [role="status"] { font-size: 13px; line-height: 1.35; margin: 5px 0; }
+.photo-viewport { flex: 1 1 0; min-height: 80px; display: grid; place-items: center; overflow: hidden; background: #202126; }
+.photo-viewport canvas { display: block; touch-action: none; cursor: grab; }
+.photo-viewport canvas:active { cursor: grabbing; }
+.photo-options, .photo-actions, .photo-options label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hud .photo-panel :is(button, select) { font: inherit; font-size: 14px; border-radius: 8px; padding: 7px 10px; min-height: 36px; }
+.photo-options label { font-size: 13px; }
+.photo-actions button:first-child { background: var(--chip-on); color: var(--chip-on-ink); }
+.photo-panel[data-clean="true"] .photo-viewport { min-height: 100%; }
+@media(max-height: 480px) { .photo-panel header p, .photo-panel footer #photo-movement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
