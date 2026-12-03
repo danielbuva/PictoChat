@@ -2,8 +2,13 @@ import { expect, test, type Page } from "@playwright/test";
 import type { ConsoleModel } from "../../client/src/store/profile";
 import type { System } from "../../client/src/os/System";
 import { FAVORITE_COLORS } from "@pictochat/shared";
+import { useLowGraphics } from "./helpers";
+
+// The held response must reach Playwright's route even on repeat requests.
+test.use({ serviceWorkers: "block" });
 
 async function openConsole(page: Page, model: ConsoleModel) {
+  await useLowGraphics(page);
   await page.addInitScript((selected) => {
     localStorage.setItem("pictochat:v1", JSON.stringify({ state: {
       profile: { nickname: "Tester", color: 4, message: "", birthMonth: 1, birthDay: 1, configured: true },
@@ -11,7 +16,8 @@ async function openConsole(page: Page, model: ConsoleModel) {
     }, version: 4 }));
   }, model);
   await page.goto("/?s=SCREENS");
-  await expect(page.locator(".startup-scene.live")).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator(".startup-scene.live .stage canvas")).toBeVisible({ timeout: 60_000 });
+  await expect.poll(() => readScreen(page), { timeout: 30_000 }).toMatchObject({ model });
 }
 
 async function readScreen(page: Page) {
@@ -36,10 +42,12 @@ function colorPixel(hex: string) {
 }
 
 test("the visible console and its home menu switch together in both directions", async ({ page }) => {
-  test.setTimeout(180_000); // Software WebGL can compile each model slowly on shared runners.
+  test.setTimeout(180_000);
+  let blocked = false;
   let release!: () => void;
   const hold = new Promise<void>((resolve) => { release = resolve; });
-  await page.route("**/assets/DSLite-*.js", async (route) => {
+  await page.route("**/assets/console-preview-lite-*.meshbin", async (route) => {
+    blocked = true;
     await hold;
     await route.continue();
   });
@@ -47,28 +55,33 @@ test("the visible console and its home menu switch together in both directions",
   await page.evaluate(() => {
     const debug = (window as any).__pictochat;
     debug.system.powerOn("menu");
-    debug.system.frame(0.3, 0);
     debug.modelScreenSounds = [];
     debug.system.onSound((sound: string) => debug.modelScreenSounds.push(sound));
-    debug.system.button("RIGHT", true);
-    debug.system.button("RIGHT", false);
   });
   const read = () => readScreen(page);
-  await expect.poll(read).toMatchObject({ model: "dsi", style: "dsi", selection: "settings", border: [169, 181, 192, 255] });
+  const dsi = { model: "dsi", style: "dsi", border: [169, 181, 192, 255], transitioning: false };
+  await expect.poll(read, { timeout: 30_000 }).toMatchObject(dsi);
+  // Finish the firmware entrance before navigating, independent of draw cadence.
+  await page.evaluate(() => (window as any).__pictochat.system.frame(0.3, performance.now()));
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(read, { timeout: 30_000 }).toMatchObject({ ...dsi, selection: "settings" });
   const model = page.getByLabel("Console model");
-  await model.selectOption("lite");
-  expect(await read()).toMatchObject({ model: "dsi", style: "dsi", selection: "settings" });
-  release();
+  try {
+    await model.selectOption("lite");
+    await expect.poll(() => blocked).toBe(true);
+    expect(await read()).toMatchObject({ ...dsi, selection: "settings" });
+  } finally {
+    release();
+  }
   await expect.poll(read, { timeout: 60_000 }).toMatchObject({ model: "lite", style: "ds", selection: "settings",
     bar: colorPixel(FAVORITE_COLORS[4]), transitioning: false });
   await model.selectOption("dsi");
-  await expect.poll(read, { timeout: 60_000 }).toMatchObject({ model: "dsi", style: "dsi", selection: "settings",
-    border: [169, 181, 192, 255], transitioning: false });
+  await expect.poll(read, { timeout: 60_000 }).toMatchObject({ ...dsi, selection: "settings" });
   expect(await page.evaluate(() => (window as any).__pictochat.modelScreenSounds)).not.toContain("boot");
 });
 
 test("PictoChat remains the same open app across a model switch", async ({ page }) => {
-  test.setTimeout(180_000); // Software WebGL can compile each model slowly on shared runners.
+  test.setTimeout(180_000);
   await openConsole(page, "lite");
   await page.evaluate(() => {
     const debug = (window as any).__pictochat;

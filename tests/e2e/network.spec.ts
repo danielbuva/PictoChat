@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./peers";
 import { ROOM_EXIT } from "../../client/src/apps/pictochat/layout";
 import {
   RawClient,
@@ -63,13 +64,12 @@ for (const exit of [false, true]) {
   });
 }
 
-test("the 17th member cannot join a full room", async ({ browser, baseURL }) => {
+test("the 17th member cannot join a full room", async ({ page, baseURL }) => {
   const session = newSession();
   // 16 occupants as lightweight protocol clients from Node.
   raws = await Promise.all(Array.from({ length: 16 }, (_, i) => RawClient.connect(baseURL!, session, "Bot" + i, i % 16)));
   for (const r of raws) expect((await r.join(0)).t).toBe("joined");
 
-  const page = await (await browser.newContext()).newPage();
   await bootIntoPictoChat(page, session, "Late", 4);
   await recordEvents(page);
   await expect.poll(() => netState(page, "net.counts[0]")).toBe(16);
@@ -94,13 +94,20 @@ test("the 17th member cannot join a full room", async ({ browser, baseURL }) => 
   await raws[1].next((m) => m.t === "member_join" && m.member.nickname === "Late");
 });
 
-test("dropping offline and back keeps the seat and delivers missed messages", async ({ browser, baseURL, browserName }) => {
-  // WebKit's offline emulation leaves already-open WebSockets working, so there
-  // is nothing to recover from; the resume path is covered in Chromium.
-  test.skip(browserName === "webkit", "context.setOffline does not affect open WebSockets in WebKit");
+test("dropping offline and back keeps the seat and delivers missed messages", async ({ page: alice, baseURL, browserName }) => {
   const session = newSession();
-  const ctx = await browser.newContext();
-  const alice = await ctx.newPage();
+  const emulateRelay = browserName === "webkit";
+  let relayAvailable = true;
+  let dropRelay: (() => Promise<void[]>) | undefined;
+  if (emulateRelay) {
+    // WebKit offline emulation leaves established WebSockets connected.
+    const close = { code: 1012, reason: "Simulated relay outage" };
+    await alice.routeWebSocket("**/ws", (socket) => {
+      if (!relayAvailable) return socket.close(close);
+      const server = socket.connectToServer();
+      dropRelay = () => Promise.all([server.close(close), socket.close(close)]);
+    });
+  }
   await bootIntoPictoChat(alice, session, "Alice", 2);
   await recordEvents(alice);
   await collectMessages(alice);
@@ -116,8 +123,14 @@ test("dropping offline and back keeps the seat and delivers missed messages", as
   bob.send({ t: "send", id: "bobmsg000001", w: 228, h: 16, data: oneLinePayload() });
   await expect.poll(async () => (await messages(alice)).length).toBe(1);
 
-  await ctx.setOffline(true);
-  // The client notices (offline event + ping probe) rather than waiting for TCP.
+  if (emulateRelay) {
+    relayAvailable = false;
+    expect(dropRelay).toBeDefined();
+    await dropRelay!();
+  } else {
+    await alice.context().setOffline(true);
+  }
+  // Chromium still exercises the browser offline event and ping probe.
   await expect.poll(() => netState(alice, "net.status"), { timeout: 15_000 }).not.toBe("online");
 
   // Messages sent while Alice is away...
@@ -126,8 +139,11 @@ test("dropping offline and back keeps the seat and delivers missed messages", as
   await bob.next((m) => m.t === "ack" && m.id === "bobmsg000003");
   // ...and one she composes while offline (queued, retried after resume).
   const pendingId = await sendFrom(alice);
+  expect(await netState(alice, "net.pendingCount")).toBe(1);
+  expect(bob.inbox.some((m) => m.t === "message" && m.msg.id === pendingId)).toBe(false);
 
-  await ctx.setOffline(false);
+  if (emulateRelay) relayAvailable = true;
+  else await alice.context().setOffline(false);
   await expect.poll(() => netState(alice, "net.status"), { timeout: 15_000 }).toBe("online");
 
   // Same seat: same member id, still in room A, nobody saw her leave.
@@ -151,10 +167,9 @@ test("dropping offline and back keeps the seat and delivers missed messages", as
   expect(seqs).toEqual([...seqs].sort((a, b) => a - b));
 });
 
-test("switching rooms updates counts and members for everyone", async ({ browser, baseURL }) => {
+test("switching rooms updates counts and members for everyone", async ({ page: a, newPeer, baseURL }) => {
   const session = newSession();
-  const a = await (await browser.newContext()).newPage();
-  const b = await (await browser.newContext()).newPage();
+  const b = await newPeer();
   await bootIntoPictoChat(a, session, "Ann", 5);
   await bootIntoPictoChat(b, session, "Ben", 9);
   const watcher = await RawClient.connect(baseURL!, session, "Watch", 1);
@@ -184,10 +199,9 @@ test("switching rooms updates counts and members for everyone", async ({ browser
   await expect.poll(() => netState(b, "net.counts.join()")).toBe("1,0,0,0");
 });
 
-test("invalid payloads from a browser are rejected without affecting others", async ({ browser }) => {
+test("invalid payloads from a browser are rejected without affecting others", async ({ page: alice, newPeer }) => {
   const session = newSession();
-  const alice = await (await browser.newContext()).newPage();
-  const bob = await (await browser.newContext()).newPage();
+  const bob = await newPeer();
   await bootIntoPictoChat(alice, session, "Alice", 2);
   await bootIntoPictoChat(bob, session, "Bob", 11);
   for (const p of [alice, bob]) {
@@ -197,7 +211,7 @@ test("invalid payloads from a browser are rejected without affecting others", as
   await expect.poll(() => netState(alice, "net.members.length")).toBe(2);
 
   // An attacker page opens its own raw socket in the same session and misbehaves.
-  const attacker = await (await browser.newContext()).newPage();
+  const attacker = await newPeer();
   await attacker.goto("/health");
   const result = await attacker.evaluate(async (session) => {
     const ws = new WebSocket(location.origin.replace(/^http/, "ws") + "/ws");
@@ -241,10 +255,8 @@ test("invalid payloads from a browser are rejected without affecting others", as
   expect(health.ok).toBe(true);
 });
 
-test("an offline room switch clears the visible log and never delivers the old room's drawing", async ({ browser, baseURL }) => {
+test("an offline room switch clears the visible log and never delivers the old room's drawing", async ({ page: alice, baseURL }) => {
   const session = newSession();
-  const ctx = await browser.newContext();
-  const alice = await ctx.newPage();
   await bootIntoPictoChat(alice, session, "Alice");
   await collectMessages(alice);
   await alice.evaluate(() => (window as any).__pictochat.getNet().join(0));

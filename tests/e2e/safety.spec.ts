@@ -1,11 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./peers";
 import { bootIntoPictoChat, collectMessages, messages, oneLinePayload } from "./helpers";
 
-test("muting a member from the people panel hides their new messages on that device only", async ({ browser }) => {
+test("muting a member from the people panel hides their new messages on that device only", async ({ page: alice, newPeer }) => {
   const session = "SAFE" + Math.random().toString(36).slice(2, 8).toUpperCase();
-  const alice = await (await browser.newContext()).newPage();
-  const bob = await (await browser.newContext()).newPage();
-  const carol = await (await browser.newContext()).newPage();
+  const bob = await newPeer();
+  const carol = await newPeer();
   for (const [p, n, c] of [[alice, "Alice", 2], [bob, "Bob", 11], [carol, "Carol", 7]] as const) {
     await bootIntoPictoChat(p, session, n, c);
     await p.evaluate(() => (window as any).__pictochat.getNet().join(0));

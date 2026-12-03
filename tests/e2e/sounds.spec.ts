@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./peers";
 import { INK_AREA, SIDE_BTNS, TOOLS } from "../../client/src/apps/pictochat/layout";
 import { bootIntoPictoChat, center, tap } from "./helpers";
 
@@ -28,10 +29,9 @@ function payload(ink: number) {
   return Buffer.from(runs).toString("base64");
 }
 
-test("PictoChat plays distinct sounds for entering, drawing, clear, copy, scroll and rainbow messages", async ({ browser }) => {
+test("PictoChat plays distinct sounds for entering, drawing, clear, copy, scroll and rainbow messages", async ({ page: ami, newPeer }) => {
   const session = "SND" + Math.random().toString(36).slice(2, 8).toUpperCase();
-  const ami = await (await browser.newContext()).newPage();
-  const bob = await (await browser.newContext()).newPage();
+  const bob = await newPeer();
   await bootIntoPictoChat(ami, session, "Ami", 3);
   await bootIntoPictoChat(bob, session, "Bob", 11);
   await recordSounds(ami);

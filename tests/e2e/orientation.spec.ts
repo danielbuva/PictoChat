@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { System } from "../../client/src/os/System";
 import type { TouchEvent } from "../../client/src/os/types";
+import { useLowGraphics } from "./helpers";
 
 async function openConsole(page: Page, view: "3d" | "flat") {
   await page.addInitScript((view) => {
@@ -121,15 +122,13 @@ function projectScreens(page: Page, point?: { x: number; y: number }): Promise<P
   return page.evaluate((point) => (window as any).__pictochat.projectScreens?.(point) ?? null, point);
 }
 
-test("3D Play frames both book orientations and its touch bridge follows the LCD plane", async ({ page, browserName }) => {
-  test.skip(browserName !== "chromium", "The Chromium project enables software WebGL in CI");
-  // CI draws the detailed console shells on a software GPU (SwiftShader), where the first
-  // frames take tens of seconds; on real GPUs this is well under a second.
+test("3D Play frames both book orientations and its touch bridge follows the LCD plane", async ({ page }) => {
   test.setTimeout(120_000);
+  await useLowGraphics(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1080, height: 720 });
   await openConsole(page, "3d");
-  await expect(page.locator(".stage canvas")).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator(".startup-scene.live .stage canvas")).toBeVisible({ timeout: 60_000 });
   await expect.poll(() => projectScreens(page), { timeout: 60_000 }).not.toBeNull();
   await startTouchProbe(page);
   const pixel = { x: 100.5, y: 66.5 };

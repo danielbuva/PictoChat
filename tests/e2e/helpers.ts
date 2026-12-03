@@ -1,6 +1,15 @@
 import type { Page } from "@playwright/test";
 import { INK_AREA, type Rect } from "../../client/src/apps/pictochat/layout";
 
+/** Use the product's Low preset for 3D interaction checks on software renderers. */
+export async function useLowGraphics(page: Page) {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("pictochat:graphics")) {
+      localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "low", overrides: {} }));
+    }
+  });
+}
+
 export function center({ x, y, w, h }: Rect) {
   return { x: x + Math.floor(w / 2), y: y + Math.floor(h / 2) };
 }

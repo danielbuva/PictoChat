@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { syntheticNds } from "./fixtures";
+import { useLowGraphics } from "./helpers";
 
 /** Boot to the system menu in flat view (deterministic, no WebGL needed). */
 async function bootToMenu(page: Page, view: "flat" | "3d" = "flat") {
@@ -81,11 +82,11 @@ test("importing the same file twice shares one game and its save", async ({ page
   expect(new Set(ids).size).toBe(1);
 });
 
-test("in 3D, a second insert while a card is still moving doesn't take the slot from it", async ({ page, browserName }) => {
-  test.skip(browserName !== "chromium", "The Chromium project enables software WebGL in CI");
-  test.setTimeout(120_000); // software GL in CI
+test("in 3D, a second insert while a card is still moving doesn't take the slot from it", async ({ page }) => {
+  test.setTimeout(120_000);
+  await useLowGraphics(page);
   await bootToMenu(page, "3d");
-  await expect(page.locator(".stage canvas")).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator(".startup-scene.live .stage canvas")).toBeVisible({ timeout: 60_000 });
   await page.getByTestId("games-chip").click();
   await page.getByTestId("games-file").setInputFiles([
     { name: "a.nds", mimeType: "application/octet-stream", buffer: syntheticNds("FIRSTCARD", "ZFC1", 256 * 1024, 1) },

@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./peers";
 import { INK_AREA, MEMBER_CHIPS, PROFILE_CLOSE, SEND, roomRect } from "../../client/src/apps/pictochat/layout";
 import { bootIntoPictoChat, center, collectMessages, messages, netState, stroke, tap } from "./helpers";
 
@@ -6,35 +7,30 @@ const ROOM_A = center(roomRect(0));
 const SEND_POINT = center(SEND);
 const CLOSE_PROFILE = center(PROFILE_CLOSE);
 
-test("tapping a member displays their personal message on the top screen", async ({ browser, page }) => {
+test("tapping a member displays their personal message on the top screen", async ({ page, newPeer }) => {
   const session = "PROFILE" + Math.random().toString(36).slice(2, 8).toUpperCase();
-  const guest = await (await browser.newContext()).newPage();
-  try {
-    await bootIntoPictoChat(page, session, "A");
-    await tap(page, ROOM_A.x, ROOM_A.y);
-    await expect.poll(() => netState(page, "net.room")).toBe(0);
-    await bootIntoPictoChat(guest, session, "B", 2, "Hello from B!");
-    await tap(guest, ROOM_A.x, ROOM_A.y);
-    await expect.poll(() => netState(page, "net.members[1]?.message")).toBe("Hello from B!");
+  const guest = await newPeer();
+  await bootIntoPictoChat(page, session, "A");
+  await tap(page, ROOM_A.x, ROOM_A.y);
+  await expect.poll(() => netState(page, "net.room")).toBe(0);
+  await bootIntoPictoChat(guest, session, "B", 2, "Hello from B!");
+  await tap(guest, ROOM_A.x, ROOM_A.y);
+  await expect.poll(() => netState(page, "net.members[1]?.message")).toBe("Hello from B!");
 
-    const messagePixel = () => page.evaluate(() => {
-      const { top } = (window as any).__pictochat.system.screens;
-      return Array.from(top.ctx.getImageData(30, 89, 1, 1).data);
-    });
-    const before = await messagePixel();
-    await tap(page, MEMBER_CHIPS.x + 20, center(MEMBER_CHIPS).y); // second chip for the one-letter names A and B
-    await expect.poll(messagePixel).toEqual([40, 48, 56, 255]); // first ink pixel of "H"
-    await tap(page, CLOSE_PROFILE.x, CLOSE_PROFILE.y);
-    await expect.poll(messagePixel).toEqual(before);
-  } finally {
-    await guest.context().close();
-  }
+  const messagePixel = () => page.evaluate(() => {
+    const { top } = (window as any).__pictochat.system.screens;
+    return Array.from(top.ctx.getImageData(30, 89, 1, 1).data);
+  });
+  const before = await messagePixel();
+  await tap(page, MEMBER_CHIPS.x + 20, center(MEMBER_CHIPS).y); // second chip for the one-letter names A and B
+  await expect.poll(messagePixel).toEqual([40, 48, 56, 255]); // first ink pixel of "H"
+  await tap(page, CLOSE_PROFILE.x, CLOSE_PROFILE.y);
+  await expect.poll(messagePixel).toEqual(before);
 });
 
-test("two independent browsers exchange a drawing in the same room", async ({ browser }) => {
+test("two independent browsers exchange a drawing in the same room", async ({ page: alice, newPeer }) => {
   const session = "E2E" + Math.random().toString(36).slice(2, 8).toUpperCase();
-  const alice = await (await browser.newContext()).newPage();
-  const bob = await (await browser.newContext()).newPage();
+  const bob = await newPeer();
   await bootIntoPictoChat(alice, session, "Alice", 2);
   await bootIntoPictoChat(bob, session, "Bob", 11);
 
@@ -86,9 +82,9 @@ test("two independent browsers exchange a drawing in the same room", async ({ br
   void topHash;
 });
 
-test("simultaneous sends arrive in the same order for everyone", async ({ browser }) => {
+test("simultaneous sends arrive in the same order for everyone", async ({ page, newPeer }) => {
   const session = "E2E" + Math.random().toString(36).slice(2, 8).toUpperCase();
-  const pages = await Promise.all([0, 1, 2].map(async () => (await browser.newContext()).newPage()));
+  const pages = [page, await newPeer(), await newPeer()];
   await Promise.all(pages.map((p, i) => bootIntoPictoChat(p, session, "P" + i, i)));
   for (const p of pages) {
     await p.evaluate(() => (window as any).__pictochat.getNet().join(1));

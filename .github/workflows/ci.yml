@@ -32,7 +32,8 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium webkit
       - name: End-to-end tests (Chromium + WebKit, production build)
-        run: npm run test:e2e
+        # Software-rendered Chromium scenes share CPU with the other test worker.
+        run: npm run test:e2e -- --workers=1
         env:
           CI: "1"
           E2E_PORT: "8991"
