@@ -40,6 +40,19 @@ Each row below shows the same camera, crop, lighting, frozen menu clock and Meta
 
 The desktop Chromium pointer check dragged the Lite knob to both endpoints and read volume 1 at the right and 0 at the left. On both the original and Lite models the input bridge reported the requested logical pixel within 0.001 px at each of (8, 8), (247, 8), (8, 183), (247, 183) and (128, 96). The High mesh Brotli/gzip sizes in bytes were 1,282,771/1,498,155 for original DS, 1,627,786/1,886,039 for Lite, and 418,057/515,294 for DSi. Their preview pairs were 61,624/63,111, 63,529/64,789 and 45,788/46,735 respectively. All stayed within the 5% model budget. [Download baseline](benchmarks/download-baseline.json).
 
+### Startup posters
+
+The stock generator captured the corrected High models from the integrated HUD in Chromium/Metal and desktop WebKit at 1100 × 760, 1440 × 900 and 390 × 635. Fourteen of the 24 WebP files changed. Four DSi captures and all six XL captures reproduced their prior bytes exactly. All 24 retain their previous HUD insets and fit both the 40 KiB generator cap and their individual download budgets. [Stock capture tool](../scripts/console-posters.mjs), [recorded layouts](../client/src/hardware/consolePosters.json).
+
+| Model | Smallest stock WebP, bytes | Largest stock WebP, bytes | Largest increase over its individual budget baseline |
+| --- | ---: | ---: | ---: |
+| Original DS | 18,078 | 26,150 | +1.59% |
+| DS Lite | 16,310 | 25,098 | +1.66% |
+| DSi | 12,592 | 19,296 | +0.19% |
+| DSi XL | 15,260 | 22,202 | 0.00% |
+
+A locally saved poster now includes the model-builder source revision in its lookup key. Returning visitors get a fresh frame when those sources change, including updates to part placement that leave the baked mesh bytes identical. [Poster selection](../client/src/hardware/startupPoster.ts), [revision regression test](../tests/unit/hardware/startupPoster.test.ts).
+
 ## Reproduce the measurements
 
 With workspace dependencies and Playwright Chromium installed, run the client and the check in separate terminals.

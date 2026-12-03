@@ -6,6 +6,8 @@ import type { Orientation } from "../orientation";
 import type { ThemeMode } from "../ui/theme";
 import type { CameraMode } from "./Stage";
 
+declare const __GEOMETRY_SOURCE__: string;
+
 type Insets = ReturnType<typeof hudInsets>;
 interface StaticPoster {
   model: ConsoleModel;
@@ -24,7 +26,8 @@ export function startupPosterSpec(hardware: Hardware, orientation: Orientation, 
   const width = innerWidth;
   const height = innerHeight;
   const dpr = Math.max(1, Math.min(2, devicePixelRatio));
-  const key = JSON.stringify([model, shell, buttons, stylus, charms, strap, stickers, orientation, theme, lidOpen, mode,
+  // Builder revisions include part placement even when the baked mesh buffers stay identical.
+  const key = JSON.stringify([__GEOMETRY_SOURCE__, model, shell, buttons, stylus, charms, strap, stickers, orientation, theme, lidOpen, mode,
     width, height, dpr, insets.top, insets.bottom, insets.side]);
   // The stock assets show this exact play framing and contain no personal accessories.
   const plain = shell === DEFAULT_SHELL[model] && buttons === "default" && stylus === "default" &&
