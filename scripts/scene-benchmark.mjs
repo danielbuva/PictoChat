@@ -2,10 +2,12 @@
 const switches = ["phat", "dsi", "dsixl", "lite"];
 const timeout = 120_000;
 
-/** Measure one first navigation and one return with the same profile, per sample. */
-export async function benchmarkPerceived(browser, base, renderBackend, repeats) {
-  for (const cpu of [1, 4, 6]) for (const mbps of [300, 25, 10]) for (let run = 1; run <= repeats; run++) {
-    for (const profile of ["fresh", "returning"]) {
+/** Measure a fresh navigation or a return after priming the profile. */
+export async function benchmarkPerceived(browser, base, renderBackend, repeats, {
+  cpus = [1, 4, 6], profiles = ["fresh", "returning"], throughputs = [300, 25, 10],
+} = {}) {
+  for (const cpu of cpus) for (const mbps of throughputs) for (let run = 1; run <= repeats; run++) {
+    for (const profile of profiles) {
       const context = await browser.newContext({ viewport: { width: 1100, height: 760 }, deviceScaleFactor: 1 });
       try {
         await context.addInitScript(observePerceivedPaints);

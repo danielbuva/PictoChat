@@ -238,3 +238,42 @@ All 27 fresh samples displayed a stock poster first, and all 27 returning sample
 The production index preloads the saved 3D Stage, model and dependencies. It starts the selected geometry with an early same-origin fetch at the worker's usual low priority. The page hands that response to the worker for decoding. With transferable streams the worker consumes the response directly. Other browsers transfer the response bytes. The index skips the geometry request when the current digest is already indicated in local storage. A saved flat view starts no 3D preloads.
 
 In the Chromium 300 Mbps / 30 ms RTT desktop trace with saved 3D settings and an empty geometry cache, the index transferred from 49 to 103 ms after navigation. Stage, Three.js, DS Lite and the meshbin started at 57, 58, 58 and 59 ms. The loopback server saw one meshbin request and the loader used baked geometry in both Chromium and desktop WebKit. Both flat-view traces showed no 3D preloads or meshbin requests. Desktop WebKit duplicated the earlier link-preload implementation, so the early fetch now hands off the original response explicitly.
+
+### Paint scheduling on cached returns
+
+The head still fetches the chosen code in parallel. When the selected
+model's shapes are cached, the app waits for a paint opportunity before
+creating a WebGL context and evaluating the 3D modules. Poster lookup starts
+independently of the renderer. The app mounts the prepared scene directly
+after its code and shapes are ready, avoiding a Suspense retry delay on the
+live canvas. First visits still start scene preparation from the entry.
+
+The first WebGL context call took 7–12 ms. Deferring only that probe produced
+inconsistent FCP results. Starting the warm 3D work after the initial render
+and taking the poster lookup off that path brought FCP within one 16.7 ms
+frame of the earlier 4× CPU reference in all three network conditions.
+
+The paired desktop simulation alternated production builds after the
+preload and poster changes in `0b4ba3e`. Three returning profiles per cell
+loaded on Chromium 159 with ANGLE Metal on an M2 Pro, 4× CPU slowdown,
+30 ms RTT, and a 1100 × 760 viewport at DPR 1. Each profile primed its DS Lite
+geometry and powered-off poster. The median timings below are in ms.
+
+| Mbps | FCP before → after | Poster before → after | Final model before → after | Original DS switch before → after |
+| ---: | ---: | ---: | ---: | ---: |
+| 300 | 272 → 204 | 336 → 296 | 1164 → 812 | 594 → 576 |
+| 25 | 256 → 200 | 316 → 292 | 778 → 807 | 906 → 920 |
+| 10 | 216 → 200 | 320 → 284 | 764 → 780 | 1062 → 1039 |
+
+All nine new-build return samples used IndexedDB geometry. The control used
+IndexedDB in four of nine, with baked responses after the storage wait in
+the remaining cases. Eight final-model PNGs across the four models (open
+plan and closed underside, frozen clock, shared camera file) matched byte
+for byte. Phone coverage remains in [DEVICE_CHECKLIST.md](DEVICE_CHECKLIST.md).
+
+To rerun the returning-visit slice, serve a production build made with
+`VITE_SCENE_HOOK=1` and run:
+
+```sh
+node scripts/load-profile.mjs http://localhost:8798/ --gpu --perceived --cpu=4 --profile=returning
+```

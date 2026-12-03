@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
+import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import type { CameraMode } from "./hardware/Stage";
 import { system } from "./os/System";
 import { useStore } from "./store/profile";
@@ -11,6 +11,7 @@ import { Games, type InsertRequest } from "./ui/Games";
 import { useLibrary } from "./library/useLibrary";
 import type { CartridgeControls } from "./hardware/cartridge/CartridgeShelf";
 import { loadedModel, loadModel, type AvailableModel } from "./hardware/loadModel";
+import { bakedGeometry, storedDigests } from "./hardware/models/geometryStorage";
 import { readStartupPoster, saveStartupPoster, startupPosterSpec } from "./hardware/startupPoster";
 import type { Hardware } from "./store/profile";
 import { hasOfflineUpdate, prepareOfflineConsole, subscribeOfflineUpdate } from "./offline";
@@ -63,31 +64,29 @@ async function prepareScene() {
     return textures && displayed ? <Stage {...props} {...textures} hardware={displayed.hardware} model={displayed.definition} preview={displayed.preview} /> : null;
   }
 
-  return {
-    default: function ConsoleScene(props: SceneProps) {
-      return (
-        <Canvas
-          className="stage"
-          frameloop="never"
-          shadows
-          dpr={[1, 2]}
-          camera={{ fov: FOV, position: [0, 30, 20], near: 0.5, far: 400 }}
-          gl={{ antialias: true, powerPreference: "high-performance" }}
-        >
-          <Suspense fallback={null}>
-            <TexturedStage {...props} />
-          </Suspense>
-        </Canvas>
-      );
-    },
+  return function ConsoleScene(props: SceneProps) {
+    return (
+      <Canvas
+        className="stage"
+        frameloop="never"
+        shadows
+        dpr={[1, 2]}
+        camera={{ fov: FOV, position: [0, 30, 20], near: 0.5, far: 400 }}
+        gl={{ antialias: true, powerPreference: "high-performance" }}
+      >
+        <Suspense fallback={null}>
+          <TexturedStage {...props} />
+        </Suspense>
+      </Canvas>
+    );
   };
 }
 
 let scenePreparation: ReturnType<typeof prepareScene> | undefined;
 const loadScene = () => scenePreparation ??= prepareScene();
-const Scene = lazy(loadScene);
+type PreparedScene = Awaited<ReturnType<typeof prepareScene>>;
 
-function StartupScene({ canRender, ...props }: Omit<ComponentProps<typeof Scene>, "onFirstDraw"> & { canRender: boolean }) {
+function StartupScene({ canRender, ...props }: Omit<ComponentProps<PreparedScene>, "onFirstDraw"> & { canRender: boolean }) {
   const hardware = useStore((s) => s.hardware);
   const orientation = useStore((s) => s.orientation);
   const theme = useThemeMode();
@@ -96,9 +95,21 @@ function StartupScene({ canRender, ...props }: Omit<ComponentProps<typeof Scene>
   const [keepPoster, setKeepPoster] = useState(true);
   const [spec, setSpec] = useState<ReturnType<typeof startupPosterSpec>>();
   const [poster, setPoster] = useState<{ key: string; url: string }>();
+  const [prepared, setPrepared] = useState<{ scene: PreparedScene } | { error: Error }>();
   const { mode, lidOpen } = props;
+  useEffect(() => {
+    if (!canRender) return;
+    let active = true;
+    // Wait for the scene off the render path. Suspending an already visible
+    // shell can delay the first live frame after the geometry is ready.
+    void loadScene().then(
+      (scene) => { if (active) setPrepared({ scene }); },
+      (error: unknown) => { if (active) setPrepared({ error: error instanceof Error ? error : new Error(String(error)) }); },
+    );
+    return () => { active = false; };
+  }, [canRender]);
   useLayoutEffect(() => {
-    if (!canShowPoster || !canRender || !keepPoster || mode !== "play") {
+    if (!canShowPoster || !keepPoster || mode !== "play") {
       setSpec(undefined);
       return;
     }
@@ -114,7 +125,7 @@ function StartupScene({ canRender, ...props }: Omit<ComponentProps<typeof Scene>
       observer.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [canRender, canShowPoster, hardware, keepPoster, lidOpen, mode, orientation, theme]);
+  }, [canShowPoster, hardware, keepPoster, lidOpen, mode, orientation, theme]);
   const liveRef = useRef(false);
   const storedPosterKey = useRef<string | null | undefined>(undefined);
   useEffect(() => {
@@ -154,24 +165,27 @@ function StartupScene({ canRender, ...props }: Omit<ComponentProps<typeof Scene>
       saveStartupPoster(canvas, current.key);
     }
   }
+  if (prepared && "error" in prepared) throw prepared.error;
+  const Scene = prepared?.scene;
   return (
     <div className={`startup-scene${live ? " live" : ""}`}>
       {keepPoster && poster && poster.key === spec?.key && (
         <img className="scene-poster" ref={(img) => img?.setAttribute("elementtiming", "console-poster")}
           src={poster.url} alt="" aria-hidden="true" decoding="async" fetchPriority="low" />
       )}
-      {canRender && (
-        <Suspense fallback={null}>
-          <Scene {...props} onFirstDraw={onFirstDraw} />
-        </Suspense>
-      )}
+      {canRender && Scene && <Scene {...props} onFirstDraw={onFirstDraw} />}
     </div>
   );
 }
 
 export function preloadSavedScene() {
   // Zustand's local-storage settings have hydrated before React or WebGL mounts.
-  if (useStore.getState().view === "3d") void loadScene().catch(() => {});
+  const { view, hardware } = useStore.getState();
+  if (view !== "3d") return;
+  const asset = bakedGeometry(hardware.model);
+  // The HTML already warms the module graph. Let the app paint its controls
+  // before evaluating a returning visitor's cached 3D chunks.
+  if (!asset || !storedDigests().has(asset.digest)) void loadScene().catch(() => {});
 }
 
 class SceneBoundary extends Component<{ children: ReactNode; onError(): void }> {
@@ -211,8 +225,17 @@ export default function App() {
   const [webgl, setWebGL] = useState<boolean>();
   const flat = view === "flat" || webgl === false;
   const waitingUpdate = useSyncExternalStore(subscribeOfflineUpdate, hasOfflineUpdate);
-  // Probe after mounting so creating a GL context does not block flat view's first render.
-  useEffect(() => { setWebGL(hasWebGL()); }, []);
+  // Give the browser a paint before synchronously creating a GL context.
+  useEffect(() => {
+    let probe = 0;
+    const first = requestAnimationFrame(() => {
+      probe = requestAnimationFrame(() => setWebGL(hasWebGL()));
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(probe);
+    };
+  }, []);
 
   useEffect(() => {
     if (webgl === false) setView("flat");
