@@ -11,7 +11,7 @@ async function openConsole(page: Page, model: ConsoleModel) {
     }, version: 4 }));
   }, model);
   await page.goto("/?s=SCREENS");
-  await expect(page.locator(".startup-scene.live")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".startup-scene.live")).toBeVisible({ timeout: 60_000 });
 }
 
 async function readScreen(page: Page) {
@@ -36,6 +36,7 @@ function colorPixel(hex: string) {
 }
 
 test("the visible console and its home menu switch together in both directions", async ({ page }) => {
+  test.setTimeout(180_000); // Software WebGL can compile each model slowly on shared runners.
   let release!: () => void;
   const hold = new Promise<void>((resolve) => { release = resolve; });
   await page.route("**/assets/DSLite-*.js", async (route) => {
@@ -58,15 +59,16 @@ test("the visible console and its home menu switch together in both directions",
   await model.selectOption("lite");
   expect(await read()).toMatchObject({ model: "dsi", style: "dsi", selection: "settings" });
   release();
-  await expect.poll(read, { timeout: 30_000 }).toMatchObject({ model: "lite", style: "ds", selection: "settings",
+  await expect.poll(read, { timeout: 60_000 }).toMatchObject({ model: "lite", style: "ds", selection: "settings",
     bar: colorPixel(FAVORITE_COLORS[4]), transitioning: false });
   await model.selectOption("dsi");
-  await expect.poll(read, { timeout: 30_000 }).toMatchObject({ model: "dsi", style: "dsi", selection: "settings",
+  await expect.poll(read, { timeout: 60_000 }).toMatchObject({ model: "dsi", style: "dsi", selection: "settings",
     border: [169, 181, 192, 255], transitioning: false });
   expect(await page.evaluate(() => (window as any).__pictochat.modelScreenSounds)).not.toContain("boot");
 });
 
 test("PictoChat remains the same open app across a model switch", async ({ page }) => {
+  test.setTimeout(180_000); // Software WebGL can compile each model slowly on shared runners.
   await openConsole(page, "lite");
   await page.evaluate(() => {
     const debug = (window as any).__pictochat;
@@ -81,7 +83,7 @@ test("PictoChat remains the same open app across a model switch", async ({ page 
   });
   await page.waitForFunction(() => (window as any).__pictochat.currentNet().room === 0);
   await page.getByLabel("Console model").selectOption("dsi");
-  await expect.poll(() => readScreen(page), { timeout: 30_000 }).toMatchObject({ model: "dsi", route: "pictochat" });
+  await expect.poll(() => readScreen(page), { timeout: 60_000 }).toMatchObject({ model: "dsi", route: "pictochat" });
   expect(await page.evaluate(() => {
     const debug = (window as any).__pictochat;
     return [debug.app === debug.originalChat, debug.currentNet().room];

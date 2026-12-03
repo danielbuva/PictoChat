@@ -1,7 +1,9 @@
-import { useEffect, useReducer, useState } from "react";
+import { useEffect, useReducer, useState, useSyncExternalStore } from "react";
 import { FAVORITE_COLORS, ROOM_NAMES, type Member } from "@pictochat/shared";
 import { currentNet } from "../apps/pictochat/session";
 import { system } from "../os/System";
+
+const subscribeToConsole = (listener: () => void) => system.subscribe(listener);
 
 /**
  * Modern safety controls, deliberately kept OFF the console: a small chip that
@@ -14,14 +16,8 @@ export function People() {
   const [reported, setReported] = useState<Set<string>>(new Set());
   // Report errors carry no request ID, so keep one outstanding report at a time.
   const [pending, setPending] = useState<string | null>(null);
-  // The connection is created/destroyed by PictoChat (and power-off); re-check on OS changes.
-  const [net, setNet] = useState(currentNet);
-  useEffect(() => {
-    const off = system.subscribe(() => setNet(currentNet()));
-    return () => {
-      off();
-    };
-  }, []);
+  // A connection can open between the first render and the console subscription.
+  const net = useSyncExternalStore(subscribeToConsole, currentNet);
   useEffect(() => {
     setPending(null);
     if (!net) return;
@@ -35,9 +31,9 @@ export function People() {
       }
       bump();
     });
-    return () => {
-      off();
-    };
+    // Read any room or roster update that arrived before the listener was installed.
+    bump();
+    return () => { off(); };
   }, [net]);
 
   if (!net || net.room === null) return null;
