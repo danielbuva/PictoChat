@@ -219,6 +219,18 @@ The touch bridge presents after applying the coalesced samples in each pointer b
 
 The server averaged 31.89 MiB RSS and 0.58% of one CPU core. Both Metal viewports measured 16.70 ms p95 frame intervals at idle. Software WebGL remained slow at 616.70 ms desktop and 766.60 ms at the emulated phone viewport. This sample characterises the touch and relay changes. Startup and software rendering still need the equivalent paired measurements tracked in [STATUS.md](STATUS.md).
 
+### Public relay integration checkpoint
+
+`node scripts/bench/run.mjs` on `d621fc4`, Apple M2 Pro, Node 22.23.5 and headless Chromium. The public route was gated off. The private relay carried synthetic drawings with 200 concurrent clients in 52 rooms on loopback.
+
+| Workload | Samples | Median | p95 |
+| --- | ---: | ---: | ---: |
+| Flat-view pointer move to ink | 60 | 31.60 ms | 47.30 ms |
+| Browser-to-browser message delivery | 50 | 0.60 ms | 1.90 ms |
+| Complete fanout | 600 | 0.38 ms | 1.14 ms |
+
+Relay CPU averaged 0.79% of one core, and RSS averaged 74.97 MiB under load from a 70.22 MiB idle baseline. Both Metal viewports measured 16.80 ms p95 frame intervals at idle. These are single-machine samples with a different Node major version from the touch checkpoint. Paired runtime CI and real-device checks remain open.
+
 ## 3D perceived loading baseline
 
 Measure the production build with `VITE_SCENE_HOOK=1` and `node scripts/load-profile.mjs <local-url> --gpu --perceived`. Each condition uses three independent profiles. The returning case primes the DS Lite, waits for its IndexedDB geometry, and navigates from a new tab in the same browser context. Both cases then switch to the original DS for the first time.
