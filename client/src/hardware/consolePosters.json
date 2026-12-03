@@ -1,0 +1,266 @@
+[
+  {
+    "model": "lite",
+    "file": "lite-1100x760.webp",
+    "width": 1100,
+    "height": 760,
+    "insets": {
+      "top": 90,
+      "bottom": 29,
+      "side": 14
+    }
+  },
+  {
+    "model": "lite",
+    "file": "lite-1440x900.webp",
+    "width": 1440,
+    "height": 900,
+    "insets": {
+      "top": 54,
+      "bottom": 29,
+      "side": 14
+    }
+  },
+  {
+    "model": "lite",
+    "file": "lite-390x635.webp",
+    "width": 390,
+    "height": 635,
+    "insets": {
+      "top": 147,
+      "bottom": 76,
+      "side": 14
+    }
+  },
+  {
+    "model": "phat",
+    "file": "phat-1100x760.webp",
+    "width": 1100,
+    "height": 760,
+    "insets": {
+      "top": 90,
+      "bottom": 29,
+      "side": 14
+    }
+  },
+  {
+    "model": "phat",
+    "file": "phat-1440x900.webp",
+    "width": 1440,
+    "height": 900,
+    "insets": {
+      "top": 54,
+      "bottom": 29,
+      "side": 14
+    }
+  },
+  {
+    "model": "phat",
+    "file": "phat-390x635.webp",
+    "width": 390,
+    "height": 635,
+    "insets": {
+      "top": 147,
+      "bottom": 76,
+      "side": 14
+    }
+  },
+  {
+    "model": "dsi",
+    "file": "dsi-1100x760.webp",
+    "width": 1100,
+    "height": 760,
+    "insets": {
+      "top": 90,
+      "bottom": 29,
+      "side": 14
+    }
+  },
+  {
+    "model": "dsi",
+    "file": "dsi-1440x900.webp",
+    "width": 1440,
+    "height": 900,
+    "insets": {
+      "top": 54,
+      "bottom": 29,
+      "side": 14
+    }
+  },
+  {
+    "model": "dsi",
+    "file": "dsi-390x635.webp",
+    "width": 390,
+    "height": 635,
+    "insets": {
+      "top": 147,
+      "bottom": 76,
+      "side": 14
+    }
+  },
+  {
+    "model": "dsixl",
+    "file": "dsixl-1100x760.webp",
+    "width": 1100,
+    "height": 760,
+    "insets": {
+      "top": 90,
+      "bottom": 29,
+      "side": 14
+    }
+  },
+  {
+    "model": "dsixl",
+    "file": "dsixl-1440x900.webp",
+    "width": 1440,
+    "height": 900,
+    "insets": {
+      "top": 54,
+      "bottom": 29,
+      "side": 14
+    }
+  },
+  {
+    "model": "dsixl",
+    "file": "dsixl-390x635.webp",
+    "width": 390,
+    "height": 635,
+    "insets": {
+      "top": 147,
+      "bottom": 76,
+      "side": 14
+    }
+  },
+  {
+    "model": "lite",
+    "file": "lite-1100x760-wk.webp",
+    "width": 1100,
+    "height": 760,
+    "insets": {
+      "top": 88,
+      "bottom": 29,
+      "side": 14
+    }
+  },
+  {
+    "model": "lite",
+    "file": "lite-1440x900-wk.webp",
+    "width": 1440,
+    "height": 900,
+    "insets": {
+      "top": 52,
+      "bottom": 29,
+      "side": 14
+    }
+  },
+  {
+    "model": "lite",
+    "file": "lite-390x635-wk.webp",
+    "width": 390,
+    "height": 635,
+    "insets": {
+      "top": 145,
+      "bottom": 76,
+      "side": 14
+    }
+  },
+  {
+    "model": "phat",
+    "file": "phat-1100x760-wk.webp",
+    "width": 1100,
+    "height": 760,
+    "insets": {
+      "top": 88,
+      "bottom": 29,
+      "side": 14
+    }
+  },
+  {
+    "model": "phat",
+    "file": "phat-1440x900-wk.webp",
+    "width": 1440,
+    "height": 900,
+    "insets": {
+      "top": 52,
+      "bottom": 29,
+      "side": 14
+    }
+  },
+  {
+    "model": "phat",
+    "file": "phat-390x635-wk.webp",
+    "width": 390,
+    "height": 635,
+    "insets": {
+      "top": 145,
+      "bottom": 76,
+      "side": 14
+    }
+  },
+  {
+    "model": "dsi",
+    "file": "dsi-1100x760-wk.webp",
+    "width": 1100,
+    "height": 760,
+    "insets": {
+      "top": 88,
+      "bottom": 29,
+      "side": 14
+    }
+  },
+  {
+    "model": "dsi",
+    "file": "dsi-1440x900-wk.webp",
+    "width": 1440,
+    "height": 900,
+    "insets": {
+      "top": 52,
+      "bottom": 29,
+      "side": 14
+    }
+  },
+  {
+    "model": "dsi",
+    "file": "dsi-390x635-wk.webp",
+    "width": 390,
+    "height": 635,
+    "insets": {
+      "top": 145,
+      "bottom": 76,
+      "side": 14
+    }
+  },
+  {
+    "model": "dsixl",
+    "file": "dsixl-1100x760-wk.webp",
+    "width": 1100,
+    "height": 760,
+    "insets": {
+      "top": 88,
+      "bottom": 29,
+      "side": 14
+    }
+  },
+  {
+    "model": "dsixl",
+    "file": "dsixl-1440x900-wk.webp",
+    "width": 1440,
+    "height": 900,
+    "insets": {
+      "top": 52,
+      "bottom": 29,
+      "side": 14
+    }
+  },
+  {
+    "model": "dsixl",
+    "file": "dsixl-390x635-wk.webp",
+    "width": 390,
+    "height": 635,
+    "insets": {
+      "top": 145,
+      "bottom": 76,
+      "side": 14
+    }
+  }
+]

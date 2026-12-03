@@ -25,6 +25,7 @@ import { cacheShadows, MOTION_EPSILON, staticTransform } from "./sceneMotion";
 import { useSceneRenderer } from "./useSceneRenderer";
 import { useConsoleFrameLoop } from "./useConsoleFrameLoop";
 import { disposeModelMaterials } from "./models/modelMaterials";
+import { hudInsets } from "./posterLayout";
 
 export { FOV } from "./playPose";
 
@@ -63,22 +64,6 @@ export function useSystemSnapshot() {
     (cb) => system.subscribe(cb),
     () => `${system.power}|${system.lidOpen}|${system.activeAppId}|${[...system.heldButtons].join(",")}`,
   );
-}
-
-/** Pixels the HUD occupies at the top / bottom edge, so the console is framed in the free area. */
-function hudInsets() {
-  const h = window.innerHeight;
-  let top = 12;
-  let bottom = 20;
-  for (const sel of [".hud", ".session", ".disclaimer"]) {
-    const el = document.querySelector(sel);
-    if (!el) continue;
-    const r = el.getBoundingClientRect();
-    if (r.height === 0) continue;
-    if (r.top + r.height / 2 < h / 2) top = Math.max(top, r.bottom);
-    else bottom = Math.max(bottom, h - r.top);
-  }
-  return { top: top + 10, bottom: bottom + 8, side: 14 };
 }
 
 /** Soft radial "table" that fades into the page background. */
@@ -161,12 +146,13 @@ function GroundShadows({ dims, palette }: { dims?: ClamshellDimensions; palette:
 }
 
 /** The 3D scene: console, lighting, camera rig and the screen-input bridge. */
-export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, cartridgeShelf, viewKey = 0, hardware: hw, model }: {
+export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTexture, cartridgeShelf, viewKey = 0, hardware: hw, model }: {
   mode: CameraMode;
   /** Bumped by the Play button: drop any manual camera move and glide back to the framed view. */
   viewKey?: number;
   lidOpen: boolean;
   onLidToggle(): void;
+  onFirstDraw(canvas: HTMLCanvasElement, hardware: Hardware): void;
   topTexture: THREE.CanvasTexture;
   bottomTexture: THREE.CanvasTexture;
   cartridgeShelf?: CartridgeShelfOptions;
@@ -212,7 +198,7 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
   const keyLight = useRef<THREE.DirectionalLight>(null);
   useLayoutEffect(() => cacheShadows(gl, scene, () => keyLight.current), [gl, scene]);
   useLayoutEffect(() => () => disposeModelMaterials(gl), [gl]);
-  const { drawnModel, ready: shadersReady } = useSceneRenderer(hw.model, modelGroup, frame);
+  const { drawnModel, ready: shadersReady } = useSceneRenderer(hw.model, modelGroup, frame, (canvas) => onFirstDraw(canvas, hw));
   // Once the console is up, read the other models' stored shapes for instant switching.
   useEffect(() => {
     const timer = setTimeout(() => void prefetchStoredModels(), 3000);
@@ -225,6 +211,7 @@ export function Stage({ mode, lidOpen, onLidToggle, topTexture, bottomTexture, c
     get controls() { return controls.current; },
     get model() { return modelGroup.current; },
     get rendered() { return drawnModel.current === hw.model; },
+    get posterInsets() { return hudInsets(); },
   };
   const lid = useRef(lidOpen ? (flatterLid ? 1 : normalOpening) : 0);
   const lidVel = useRef(0);

@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@jsquash/webp": "1.5.0",
     "@pictochat/shared": "*",
     "@react-three/drei": "^10.7.0",
     "@react-three/fiber": "^9.4.0",

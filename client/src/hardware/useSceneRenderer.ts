@@ -23,7 +23,7 @@ function compilationScene(root: Object3D) {
   return { group, dispose: () => materials.forEach((material) => material.dispose()) };
 }
 
-export function useSceneRenderer(model: string, group: RefObject<Group | null>, frame: ConsoleFrameLoop) {
+export function useSceneRenderer(model: string, group: RefObject<Group | null>, frame: ConsoleFrameLoop, onFirstDraw: (canvas: HTMLCanvasElement) => void) {
   const drawnModel = useRef<string | undefined>(undefined);
   const compiling = useRef(new Map<string, { ready: boolean; dispose?: () => void }>());
   const mounted = useRef(true);
@@ -68,7 +68,9 @@ export function useSceneRenderer(model: string, group: RefObject<Group | null>, 
     if (!frame.dirty && !moving && system.activeAppId !== "game") return;
     frame.dirty = false;
     gl.render(scene, camera);
+    const firstDraw = drawnModel.current === undefined;
     drawnModel.current = model;
+    if (firstDraw) onFirstDraw(gl.domElement);
     // The renderer now has live owners for the compiled programs.
     entry.dispose?.();
     entry.dispose = undefined;

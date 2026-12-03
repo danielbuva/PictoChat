@@ -1,0 +1,83 @@
+// Regenerate the public WebP assets from a production build made with VITE_SCENE_HOOK=1.
+// node scripts/console-posters.mjs http://127.0.0.1:8798/ [--gpu]
+import { mkdir, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { chromium, webkit } from "@playwright/test";
+
+const base = process.argv[2];
+if (!base) throw new Error("Pass the URL of an instrumented production build");
+const gpu = process.argv.includes("--gpu");
+const sizes = [[1100, 760, 1], [1440, 900, 1], [390, 635, 2]];
+const models = { lite: "polar-white", phat: "platinum-silver", dsi: "matte-black", dsixl: "burgundy" };
+const output = new URL("../client/public/console-posters/", import.meta.url);
+const manifest = [];
+await mkdir(fileURLToPath(output), { recursive: true });
+const chrome = await chromium.launch({ args: gpu
+  ? ["--enable-gpu", ...(process.platform === "darwin" ? ["--use-gl=angle", "--use-angle=metal"] : [])]
+  : ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+const safari = await webkit.launch();
+try {
+  const encoder = await chrome.newPage();
+  for (const [native, browser] of [[true, chrome], [false, safari]]) {
+    for (const [model, shell] of Object.entries(models)) for (const [width, height, deviceScaleFactor] of sizes) {
+      const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor, colorScheme: "light" });
+      try {
+        const { insets, type, bytes } = await capture(page, model, shell);
+        if (manifest.some((poster) => poster.model === model && poster.width === width && poster.height === height &&
+          poster.insets.top === insets.top && poster.insets.bottom === insets.bottom && poster.insets.side === insets.side)) continue;
+        const webp = type === "image/webp" ? bytes : await encoder.evaluate(async (input) => {
+          const image = await createImageBitmap(new Blob([Uint8Array.from(input)]));
+          const canvas = new OffscreenCanvas(image.width, image.height);
+          canvas.getContext("2d").drawImage(image, 0, 0);
+          const blob = await canvas.convertToBlob({ type: "image/webp", quality: 0.87 });
+          if (blob.type !== "image/webp") throw new Error("WebP encoding unavailable");
+          return [...new Uint8Array(await blob.arrayBuffer())];
+        }, bytes);
+        const file = `${model}-${width}x${height}${native ? "" : "-wk"}.webp`;
+        if (webp.length >= 40 * 1024) throw new Error(`${file} is ${webp.length} bytes`);
+        await writeFile(new URL(file, output), Uint8Array.from(webp));
+        manifest.push({ model, file, width, height, insets });
+        console.log(`${file} ${webp.length} bytes`);
+      } finally {
+        await page.close();
+      }
+    }
+  }
+  const path = new URL("../client/src/hardware/consolePosters.json", import.meta.url);
+  await writeFile(path, JSON.stringify(manifest, null, 2) + "\n");
+} finally {
+  await Promise.all([chrome.close(), safari.close()]);
+}
+
+async function capture(page, model, shell) {
+  await page.addInitScript(({ model, shell }) => {
+    localStorage.setItem("pictochat:v1", JSON.stringify({ state: { hardware: { model, shell } }, version: 4 }));
+    let scene;
+    const seen = new WeakSet();
+    Object.defineProperty(window, "__scene", {
+      get: () => scene,
+      set(value) {
+        scene = value;
+        if (seen.has(value.gl)) return;
+        seen.add(value.gl);
+        const render = value.gl.render;
+        value.gl.render = function (root, ...args) {
+          render.call(this, root, ...args);
+          if (root !== scene.scene || !scene.model?.getObjectByName("Console lid") || window.posterCapture) return;
+          if (window.__pictochat.system.power !== "off") throw new Error("The console must be powered off");
+          const insets = scene.posterInsets;
+          if (!insets) throw new Error("The build is missing the poster layout hook");
+          window.posterCapture = new Promise((resolve, reject) => {
+            this.domElement.toBlob(async (blob) => {
+              if (!blob) return reject(new Error("Canvas encoding unavailable"));
+              resolve({ insets, type: blob.type, bytes: [...new Uint8Array(await blob.arrayBuffer())] });
+            }, "image/webp", 0.87);
+          });
+        };
+      },
+    });
+  }, { model, shell });
+  await page.goto(new URL("?s=POSTER01", base).href);
+  await page.waitForFunction(() => window.posterCapture, null, { timeout: 120_000 });
+  return page.evaluate(() => window.posterCapture);
+}

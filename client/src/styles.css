@@ -46,6 +46,13 @@ html, body, #root { margin: 0; height: 100%; overflow: hidden; overscroll-behavi
 body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
 .app { position: fixed; inset: 0; }
 .stage { position: absolute; inset: 0; touch-action: none; }
+.startup-scene { position: absolute; inset: 0; }
+.scene-poster { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.startup-scene > .stage { opacity: 0; transition: opacity 150ms ease; }
+.startup-scene.live > .stage { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .startup-scene > .stage { transition: none; }
+}
 
 .hud, .session {
   position: absolute; display: flex; gap: 6px; align-items: center; flex-wrap: wrap;

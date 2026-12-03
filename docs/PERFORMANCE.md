@@ -108,3 +108,23 @@ These are desktop simulations on an Apple M2 Pro MacBook Pro using Chromium 159,
 | 6× | 10 | 352 / 2932 / 2932 / 1987 | 264 / 1013 / 1013 / 2000 |
 
 Two independent HEAD runs of `model-views.mjs` with a frozen clock and shared camera file yielded 72 pixel-identical views across the four models. The HEAD scene fingerprint SHA-256 is `68d0eed25d4776a238b127a7c55b4d77bbb33eec8e89a42ab70baefab7299e2e` in Chromium with SwiftShader.
+
+### Powered-off startup posters
+
+The paired run repeated HEAD with the same 750 ms dwell after the returning profile's first visit. This gives the local WebP encoding and storage write time to finish. All 27 fresh samples showed a stock poster first. All 27 returning samples showed the saved frame first.
+
+| CPU | Mbps | HEAD fresh | Posters fresh | HEAD returning | Posters returning |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1× | 300 | 136 / 709 / 709 / 253 | 132 / 196 / 722 / 268 | 100 / 343 / 343 / 270 | 100 / 128 / 340 / 269 |
+| 1× | 25 | 164 / 978 / 978 / 721 | 164 / 280 / 986 / 720 | 100 / 326 / 326 / 721 | 104 / 132 / 326 / 719 |
+| 1× | 10 | 220 / 1210 / 1210 / 1488 | 224 / 488 / 1210 / 1486 | 104 / 345 / 345 / 1504 | 104 / 132 / 344 / 1502 |
+| 4× | 300 | 208 / 1078 / 1078 / 566 | 208 / 432 / 1096 / 558 | 196 / 746 / 746 / 551 | 200 / 396 / 942 / 560 |
+| 4× | 25 | 236 / 1562 / 1562 / 999 | 244 / 372 / 1596 / 1008 | 196 / 745 / 745 / 1000 | 196 / 396 / 926 / 1026 |
+| 4× | 10 | 300 / 2262 / 2262 / 1771 | 292 / 520 / 2248 / 1764 | 200 / 731 / 731 / 1766 | 196 / 316 / 730 / 1776 |
+| 6× | 300 | 272 / 1298 / 1298 / 774 | 276 / 620 / 1331 / 790 | 268 / 1414 / 1414 / 797 | 372 / 560 / 1310 / 825 |
+| 6× | 25 | 300 / 1830 / 1830 / 1214 | 300 / 524 / 1861 / 1217 | 372 / 1432 / 1432 / 1258 | 368 / 588 / 1315 / 1250 |
+| 6× | 10 | 356 / 2949 / 2949 / 1984 | 356 / 552 / 2958 / 1995 | 372 / 1430 / 1430 / 2028 | 376 / 572 / 1314 / 2040 |
+
+At 4× CPU the returning final-model time rose by 196 ms at 300 Mbps and 181 ms at 25 Mbps. The poster still appeared 350 and 349 ms earlier at those two settings. See [physical-device checks](DEVICE_CHECKLIST.md) for the corresponding phone checks.
+
+To regenerate the stock assets, serve a `VITE_SCENE_HOOK=1` production build and run `node scripts/console-posters.mjs <local-url> --gpu` with Playwright Chromium and WebKit installed. The generator records the exact HUD insets with each artboard. The regular build packages these locally generated WebPs.

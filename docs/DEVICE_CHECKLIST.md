@@ -1,10 +1,13 @@
 # Deferred physical-device checklist
 
-Only scenarios that automation in this repo **cannot** verify. Headless desktop browsers (Chromium, WebKit) cover everything else; their results are not evidence of phone performance. Nothing here has been verified on a physical device yet.
+These checks need physical hardware. Use physical-device runs to measure phone performance.
 
 Record results inline: date, device, OS, browser, pass/fail, notes.
 
 ## Phones and tablets
+- [ ] Fresh 3D visit on iPhone Safari and Android Chrome over Wi-Fi and cellular. Record whether a stock poster appears, the visible wait for the live console, and any jump when it appears.
+- [ ] Return at the same viewport and appearance after a powered-off loading frame. Check that the saved frame appears and aligns with the live console. Rotate the phone and change the shell or theme to check that an out-of-date image is skipped.
+- [ ] Repeat with Low Power Mode, a warm device, and private browsing. Note poster storage, visible pauses, and any browser memory reloads.
 - [ ] iPhone (Safari): 3D console renders, close-up play camera readable, drawing in PictoChat feels immediate (no visible lag behind the finger)
 - [ ] Android (Chrome): same as above
 - [ ] Touch: drawing never rotates the camera; two-finger gestures don't zoom the page

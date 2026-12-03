@@ -10,6 +10,8 @@ import { Games, type InsertRequest } from "./ui/Games";
 import { useLibrary } from "./library/useLibrary";
 import type { CartridgeControls } from "./hardware/cartridge/CartridgeShelf";
 import { loadedModel, loadModel } from "./hardware/loadModel";
+import { readStartupPoster, saveStartupPoster, startupPosterSpec } from "./hardware/startupPoster";
+import type { Hardware } from "./store/profile";
 
 async function prepareScene() {
   const hardware = useStore.getState().hardware;
@@ -81,6 +83,80 @@ async function prepareScene() {
 let scenePreparation: ReturnType<typeof prepareScene> | undefined;
 const loadScene = () => scenePreparation ??= prepareScene();
 const Scene = lazy(loadScene);
+
+function StartupScene({ canRender, ...props }: Omit<ComponentProps<typeof Scene>, "onFirstDraw"> & { canRender: boolean }) {
+  const hardware = useStore((s) => s.hardware);
+  const orientation = useStore((s) => s.orientation);
+  const theme = useThemeMode();
+  const canShowPoster = useLibrary((s) => s.loaded && !s.error && s.cartridges.length === 0 && !s.insertedId);
+  const [live, setLive] = useState(false);
+  const [keepPoster, setKeepPoster] = useState(true);
+  const [spec, setSpec] = useState<ReturnType<typeof startupPosterSpec>>();
+  const [poster, setPoster] = useState<{ key: string; url: string }>();
+  const { mode, lidOpen } = props;
+  useLayoutEffect(() => {
+    if (!canShowPoster || !canRender || !keepPoster || mode !== "play") {
+      setSpec(undefined);
+      return;
+    }
+    const measure = () => {
+      const next = startupPosterSpec(hardware, orientation, theme, lidOpen, mode);
+      setSpec((previous) => previous?.key === next.key ? previous : next);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    for (const element of document.querySelectorAll(".app, .hud, .session, .disclaimer")) observer.observe(element);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [canRender, canShowPoster, hardware, keepPoster, lidOpen, mode, orientation, theme]);
+  const liveRef = useRef(false);
+  useEffect(() => {
+    if (!spec || liveRef.current) return;
+    let cancelled = false;
+    let objectUrl: string | undefined;
+    void readStartupPoster(spec.key).then((blob) => {
+      if (cancelled || liveRef.current) return;
+      if (blob) objectUrl = URL.createObjectURL(blob);
+      const url = objectUrl ?? spec.stock;
+      if (url) setPoster({ key: spec.key, url });
+    });
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [spec]);
+  useEffect(() => {
+    if (!live) return;
+    const timer = setTimeout(() => setKeepPoster(false), 150);
+    return () => clearTimeout(timer);
+  }, [live]);
+  function onFirstDraw(canvas: HTMLCanvasElement, shown: Hardware) {
+    if (liveRef.current) return;
+    liveRef.current = true;
+    setLive(true);
+    if (!canShowPoster || system.power !== "off" || system.cartridge || shown !== hardware || mode !== "play") return;
+    const current = startupPosterSpec(hardware, orientation, theme, lidOpen, mode);
+    if (canvas.width === Math.floor(current.width * current.dpr) && canvas.height === Math.floor(current.height * current.dpr)) {
+      saveStartupPoster(canvas, current.key);
+    }
+  }
+  return (
+    <div className={`startup-scene${live ? " live" : ""}`}>
+      {keepPoster && poster && poster.key === spec?.key && (
+        <img className="scene-poster" ref={(img) => img?.setAttribute("elementtiming", "console-poster")}
+          src={poster.url} alt="" aria-hidden="true" decoding="async" fetchPriority="low" />
+      )}
+      {canRender && (
+        <Suspense fallback={null}>
+          <Scene {...props} onFirstDraw={onFirstDraw} />
+        </Suspense>
+      )}
+    </div>
+  );
+}
 
 export function preloadSavedScene() {
   // Zustand's local-storage settings have hydrated before React or WebGL mounts.
@@ -159,11 +235,10 @@ export default function App() {
     <div className="app">
       {flat ? (
         <FlatView />
-      ) : webgl && (
+      ) : (
         <SceneBoundary onError={() => setWebGL(false)}>
-          <Suspense fallback={null}>
-            <Scene mode={mode} viewKey={viewKey} lidOpen={lidOpen} onLidToggle={() => setLidOpen((o) => !o)} cartridgeShelf={cartridgeShelf} />
-          </Suspense>
+          <StartupScene canRender={webgl === true} mode={mode} viewKey={viewKey} lidOpen={lidOpen}
+            onLidToggle={() => setLidOpen((o) => !o)} cartridgeShelf={cartridgeShelf} />
         </SceneBoundary>
       )}
       <People />

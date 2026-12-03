@@ -13,6 +13,7 @@
 | @react-three/drei | 10.7.9 | MIT |
 | zustand | 5.1.0 | MIT |
 | ws (server) | 8.23.1 | MIT |
+| @jsquash/webp (encoder fallback) | 1.5.0 | Apache-2.0 and libwebp BSD-3-Clause. Both texts ship in `client/public/licenses/jsquash-webp/`. |
 
 ## Emulator core
 | Component | Where | Licence | Notes |

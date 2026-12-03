@@ -13,6 +13,9 @@ export async function benchmarkPerceived(browser, base, renderBackend, repeats) 
           const prime = await context.newPage();
           await openConsole(prime, base);
           await waitForSavedModels(prime, ["lite"]);
+          // Returning users have stayed past the first draw. Give the optional
+          // poster encoder and storage transaction time to finish too.
+          await prime.waitForTimeout(750);
           await prime.close();
         }
         const page = await context.newPage();
