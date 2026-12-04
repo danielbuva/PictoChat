@@ -91,6 +91,11 @@ warning glyph. In Chromium and WebKit the warning measured 6.26:1 in Light,
 7.85:1 in Dark and 9.93:1 in OLED. The test also verifies that the saved game
 can still be recovered. [Save recovery test](../tests/e2e/game.spec.ts)
 
+The `b33774a` build repeated the original 1280 × 800 and 320 × 568 matrix
+in desktop Chromium and WebKit. All 60 scans returned zero automated
+violations and zero bypass review flags. Axe identified 46 scans for further
+manual color-contrast review. [Audit runner](../scripts/audit-accessibility.mjs)
+
 ## Open verification
 
 The assessment remains partial. The LCD contents, the rest of the retro firmware, other app features and unsampled errors were outside this audit. Real iPhone and Android runs, VoiceOver, TalkBack, NVDA or JAWS, and switch access remain pending. Browser zoom and text-spacing overrides, bypass of repeated content, focus obscuration and focus order across all routes, nontext contrast, real touch target spacing, and live announcement behavior still need manual evaluation. [Physical device checklist](DEVICE_CHECKLIST.md) · [WCAG 2.2 conformance requirements](https://www.w3.org/TR/WCAG22/#conformance)

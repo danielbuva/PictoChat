@@ -1,0 +1,2657 @@
+{
+  "kind": "Returning client traces in headless desktop Chromium SwiftShader",
+  "reference": "b990c3c client",
+  "candidate": "65d8125 client",
+  "pairs": [
+    {
+      "pair": 1,
+      "reference": {
+        "fcp": 108,
+        "paint": 120,
+        "navigation": {
+          "responseStart": 30.900000005960464,
+          "responseEnd": 39.29999998211861,
+          "domInteractive": 46.29999998211861
+        },
+        "entry": [
+          {
+            "asset": "index-DRWa_Stc.js",
+            "startTime": 40.900000005960464,
+            "responseEnd": 43.29999998211861,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-PFxk6FEG.css",
+            "startTime": 41.099999994039536,
+            "responseEnd": 43.5,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [],
+        "events": [
+          [
+            68.59999999403954,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            69.59999999403954,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            69.69999998807907,
+            "poster get",
+            null
+          ],
+          [
+            84.59999999403954,
+            "pictochat-library open",
+            null
+          ],
+          [
+            84.59999999403954,
+            "storage estimate",
+            null
+          ],
+          [
+            84.59999999403954,
+            "storage persisted",
+            null
+          ],
+          [
+            85.19999998807907,
+            "HUD inserted",
+            null
+          ],
+          [
+            86.5,
+            "storage persisted result",
+            null
+          ],
+          [
+            86.59999999403954,
+            "storage estimate result",
+            null
+          ],
+          [
+            86.69999998807907,
+            "poster result",
+            14522
+          ],
+          [
+            86.90000000596046,
+            "poster object URL",
+            14522
+          ],
+          [
+            87,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            87,
+            "cartridges getAll",
+            null
+          ],
+          [
+            87.09999999403954,
+            "poster transaction complete",
+            null
+          ],
+          [
+            87.40000000596046,
+            "cartridges result",
+            0
+          ],
+          [
+            87.90000000596046,
+            "library available",
+            null
+          ],
+          [
+            88.40000000596046,
+            "poster inserted",
+            true
+          ],
+          [
+            88.5,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            89.09999999403954,
+            "poster load",
+            null
+          ],
+          [
+            93,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            106.90000000596046,
+            "GL context returns",
+            "webgl2"
+          ]
+        ]
+      },
+      "candidate": {
+        "fcp": 96,
+        "paint": 104,
+        "navigation": {
+          "responseStart": 30.799999982118607,
+          "responseEnd": 37.5,
+          "domInteractive": 42.89999997615814
+        },
+        "entry": [
+          {
+            "asset": "index-CDZh9FG8.js",
+            "startTime": 38.89999997615814,
+            "responseEnd": 40.89999997615814,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-CkeqMF4p.css",
+            "startTime": 39.099999994039536,
+            "responseEnd": 41.099999994039536,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [],
+        "events": [
+          [
+            63.69999998807907,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            64.59999999403954,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            64.69999998807907,
+            "poster get",
+            null
+          ],
+          [
+            78.59999999403954,
+            "pictochat-library open",
+            null
+          ],
+          [
+            78.59999999403954,
+            "storage estimate",
+            null
+          ],
+          [
+            78.69999998807907,
+            "storage persisted",
+            null
+          ],
+          [
+            79.2999999821186,
+            "HUD inserted",
+            null
+          ],
+          [
+            80.5,
+            "storage persisted result",
+            null
+          ],
+          [
+            80.5,
+            "storage estimate result",
+            null
+          ],
+          [
+            80.69999998807907,
+            "poster result",
+            14522
+          ],
+          [
+            81,
+            "poster object URL",
+            14522
+          ],
+          [
+            81.09999999403954,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            81.09999999403954,
+            "cartridges getAll",
+            null
+          ],
+          [
+            81.2999999821186,
+            "poster transaction complete",
+            null
+          ],
+          [
+            81.2999999821186,
+            "cartridges result",
+            0
+          ],
+          [
+            81.7999999821186,
+            "library available",
+            null
+          ],
+          [
+            82.39999997615814,
+            "poster inserted",
+            true
+          ],
+          [
+            82.39999997615814,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            83.19999998807907,
+            "poster load",
+            null
+          ],
+          [
+            108.39999997615814,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            111.39999997615814,
+            "GL context returns",
+            "webgl2"
+          ]
+        ]
+      }
+    },
+    {
+      "pair": 2,
+      "candidate": {
+        "fcp": 104,
+        "paint": 112,
+        "navigation": {
+          "responseStart": 30.400000005960464,
+          "responseEnd": 40.900000005960464,
+          "domInteractive": 46.19999998807907
+        },
+        "entry": [
+          {
+            "asset": "index-CDZh9FG8.js",
+            "startTime": 42.099999994039536,
+            "responseEnd": 44.19999998807907,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-CkeqMF4p.css",
+            "startTime": 42.19999998807907,
+            "responseEnd": 44.400000005960464,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [],
+        "events": [
+          [
+            68.09999999403954,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            69.09999999403954,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            69.19999998807907,
+            "poster get",
+            null
+          ],
+          [
+            83.40000000596046,
+            "pictochat-library open",
+            null
+          ],
+          [
+            83.40000000596046,
+            "storage estimate",
+            null
+          ],
+          [
+            83.40000000596046,
+            "storage persisted",
+            null
+          ],
+          [
+            84.19999998807907,
+            "HUD inserted",
+            null
+          ],
+          [
+            85.40000000596046,
+            "storage persisted result",
+            null
+          ],
+          [
+            85.40000000596046,
+            "storage estimate result",
+            null
+          ],
+          [
+            85.59999999403954,
+            "poster result",
+            14522
+          ],
+          [
+            85.7999999821186,
+            "poster object URL",
+            14522
+          ],
+          [
+            85.7999999821186,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            86,
+            "cartridges getAll",
+            null
+          ],
+          [
+            86.09999999403954,
+            "poster transaction complete",
+            null
+          ],
+          [
+            86.09999999403954,
+            "cartridges result",
+            0
+          ],
+          [
+            86.69999998807907,
+            "library available",
+            null
+          ],
+          [
+            87.19999998807907,
+            "poster inserted",
+            true
+          ],
+          [
+            87.19999998807907,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            87.90000000596046,
+            "poster load",
+            null
+          ],
+          [
+            112,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            115,
+            "GL context returns",
+            "webgl2"
+          ]
+        ]
+      },
+      "reference": {
+        "fcp": 104,
+        "paint": 112,
+        "navigation": {
+          "responseStart": 30.400000005960464,
+          "responseEnd": 41.400000005960464,
+          "domInteractive": 46.5
+        },
+        "entry": [
+          {
+            "asset": "index-DRWa_Stc.js",
+            "startTime": 42.69999998807907,
+            "responseEnd": 44.599999994039536,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-PFxk6FEG.css",
+            "startTime": 42.79999998211861,
+            "responseEnd": 44.69999998807907,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [],
+        "events": [
+          [
+            67.5,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            68.5,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            68.5,
+            "poster get",
+            null
+          ],
+          [
+            82.7999999821186,
+            "pictochat-library open",
+            null
+          ],
+          [
+            82.90000000596046,
+            "storage estimate",
+            null
+          ],
+          [
+            82.90000000596046,
+            "storage persisted",
+            null
+          ],
+          [
+            83.5,
+            "HUD inserted",
+            null
+          ],
+          [
+            84.7999999821186,
+            "storage persisted result",
+            null
+          ],
+          [
+            84.7999999821186,
+            "storage estimate result",
+            null
+          ],
+          [
+            85,
+            "poster result",
+            14522
+          ],
+          [
+            85.09999999403954,
+            "poster object URL",
+            14522
+          ],
+          [
+            85.2999999821186,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            85.2999999821186,
+            "cartridges getAll",
+            null
+          ],
+          [
+            85.5,
+            "poster transaction complete",
+            null
+          ],
+          [
+            85.59999999403954,
+            "cartridges result",
+            0
+          ],
+          [
+            86,
+            "library available",
+            null
+          ],
+          [
+            86.59999999403954,
+            "poster inserted",
+            true
+          ],
+          [
+            86.69999998807907,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            87.2999999821186,
+            "poster load",
+            null
+          ],
+          [
+            95.69999998807907,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            102.5,
+            "GL context returns",
+            "webgl2"
+          ]
+        ]
+      }
+    },
+    {
+      "pair": 3,
+      "reference": {
+        "fcp": 104,
+        "paint": 112,
+        "navigation": {
+          "responseStart": 30.400000005960464,
+          "responseEnd": 41,
+          "domInteractive": 46.20000001788139
+        },
+        "entry": [
+          {
+            "asset": "index-PFxk6FEG.css",
+            "startTime": 42.30000001192093,
+            "responseEnd": 44.400000005960464,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-DRWa_Stc.js",
+            "startTime": 42.30000001192093,
+            "responseEnd": 44.20000001788139,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [],
+        "events": [
+          [
+            67.7000000178814,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            68.30000001192093,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            68.5,
+            "poster get",
+            null
+          ],
+          [
+            82.80000001192093,
+            "pictochat-library open",
+            null
+          ],
+          [
+            82.90000000596046,
+            "storage estimate",
+            null
+          ],
+          [
+            82.90000000596046,
+            "storage persisted",
+            null
+          ],
+          [
+            83.40000000596046,
+            "HUD inserted",
+            null
+          ],
+          [
+            84.7000000178814,
+            "storage persisted result",
+            null
+          ],
+          [
+            84.7000000178814,
+            "storage estimate result",
+            null
+          ],
+          [
+            84.90000000596046,
+            "poster result",
+            14522
+          ],
+          [
+            85.09999999403954,
+            "poster object URL",
+            14522
+          ],
+          [
+            85.2000000178814,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            85.30000001192093,
+            "cartridges getAll",
+            null
+          ],
+          [
+            85.40000000596046,
+            "poster transaction complete",
+            null
+          ],
+          [
+            85.5,
+            "cartridges result",
+            0
+          ],
+          [
+            85.90000000596046,
+            "library available",
+            null
+          ],
+          [
+            86.40000000596046,
+            "poster inserted",
+            true
+          ],
+          [
+            86.59999999403954,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            87.09999999403954,
+            "poster load",
+            null
+          ],
+          [
+            95.30000001192093,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            102.59999999403954,
+            "GL context returns",
+            "webgl2"
+          ]
+        ]
+      },
+      "candidate": {
+        "fcp": 100,
+        "paint": 112,
+        "navigation": {
+          "responseStart": 30.400000005960464,
+          "responseEnd": 40,
+          "domInteractive": 45.5
+        },
+        "entry": [
+          {
+            "asset": "index-CkeqMF4p.css",
+            "startTime": 41.5,
+            "responseEnd": 43.599999994039536,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-CDZh9FG8.js",
+            "startTime": 41.5,
+            "responseEnd": 43.400000005960464,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [],
+        "events": [
+          [
+            67.30000001192093,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            68.30000001192093,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            68.40000000596046,
+            "poster get",
+            null
+          ],
+          [
+            82.7000000178814,
+            "pictochat-library open",
+            null
+          ],
+          [
+            82.7000000178814,
+            "storage estimate",
+            null
+          ],
+          [
+            82.80000001192093,
+            "storage persisted",
+            null
+          ],
+          [
+            83.40000000596046,
+            "HUD inserted",
+            null
+          ],
+          [
+            84.59999999403954,
+            "storage persisted result",
+            null
+          ],
+          [
+            84.7000000178814,
+            "storage estimate result",
+            null
+          ],
+          [
+            84.90000000596046,
+            "poster result",
+            14522
+          ],
+          [
+            85.09999999403954,
+            "poster object URL",
+            14522
+          ],
+          [
+            85.2000000178814,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            85.2000000178814,
+            "cartridges getAll",
+            null
+          ],
+          [
+            85.30000001192093,
+            "poster transaction complete",
+            null
+          ],
+          [
+            85.40000000596046,
+            "cartridges result",
+            0
+          ],
+          [
+            85.90000000596046,
+            "library available",
+            null
+          ],
+          [
+            86.5,
+            "poster inserted",
+            true
+          ],
+          [
+            86.59999999403954,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            87.30000001192093,
+            "poster load",
+            null
+          ],
+          [
+            109.80000001192093,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            112.80000001192093,
+            "GL context returns",
+            "webgl2"
+          ]
+        ]
+      }
+    },
+    {
+      "pair": 4,
+      "candidate": {
+        "fcp": 100,
+        "paint": 108,
+        "navigation": {
+          "responseStart": 30.400000005960464,
+          "responseEnd": 39.5,
+          "domInteractive": 45
+        },
+        "entry": [
+          {
+            "asset": "index-CDZh9FG8.js",
+            "startTime": 40.900000005960464,
+            "responseEnd": 42.80000001192093,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-CkeqMF4p.css",
+            "startTime": 41,
+            "responseEnd": 43,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [],
+        "events": [
+          [
+            66,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            67,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            67.09999999403954,
+            "poster get",
+            null
+          ],
+          [
+            81.2000000178814,
+            "pictochat-library open",
+            null
+          ],
+          [
+            81.2000000178814,
+            "storage estimate",
+            null
+          ],
+          [
+            81.30000001192093,
+            "storage persisted",
+            null
+          ],
+          [
+            81.90000000596046,
+            "HUD inserted",
+            null
+          ],
+          [
+            83.09999999403954,
+            "storage persisted result",
+            null
+          ],
+          [
+            83.09999999403954,
+            "storage estimate result",
+            null
+          ],
+          [
+            83.30000001192093,
+            "poster result",
+            14522
+          ],
+          [
+            83.5,
+            "poster object URL",
+            14522
+          ],
+          [
+            83.59999999403954,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            83.7000000178814,
+            "cartridges getAll",
+            null
+          ],
+          [
+            83.80000001192093,
+            "poster transaction complete",
+            null
+          ],
+          [
+            83.90000000596046,
+            "cartridges result",
+            0
+          ],
+          [
+            84.40000000596046,
+            "library available",
+            null
+          ],
+          [
+            84.90000000596046,
+            "poster inserted",
+            true
+          ],
+          [
+            85,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            85.59999999403954,
+            "poster load",
+            null
+          ],
+          [
+            108.59999999403954,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            111.5,
+            "GL context returns",
+            "webgl2"
+          ]
+        ]
+      },
+      "reference": {
+        "fcp": 100,
+        "paint": 112,
+        "navigation": {
+          "responseStart": 30.400000005960464,
+          "responseEnd": 39.400000005960464,
+          "domInteractive": 45.10000002384186
+        },
+        "entry": [
+          {
+            "asset": "index-DRWa_Stc.js",
+            "startTime": 41,
+            "responseEnd": 42.900000005960464,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-PFxk6FEG.css",
+            "startTime": 41.10000002384186,
+            "responseEnd": 43.20000001788139,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [],
+        "events": [
+          [
+            66.10000002384186,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            67,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            67.10000002384186,
+            "poster get",
+            null
+          ],
+          [
+            81.40000000596046,
+            "pictochat-library open",
+            null
+          ],
+          [
+            81.5,
+            "storage estimate",
+            null
+          ],
+          [
+            81.5,
+            "storage persisted",
+            null
+          ],
+          [
+            82.10000002384186,
+            "HUD inserted",
+            null
+          ],
+          [
+            83.30000001192093,
+            "storage persisted result",
+            null
+          ],
+          [
+            83.30000001192093,
+            "storage estimate result",
+            null
+          ],
+          [
+            83.5,
+            "poster result",
+            14522
+          ],
+          [
+            83.7000000178814,
+            "poster object URL",
+            14522
+          ],
+          [
+            83.80000001192093,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            83.90000000596046,
+            "cartridges getAll",
+            null
+          ],
+          [
+            84,
+            "poster transaction complete",
+            null
+          ],
+          [
+            84,
+            "cartridges result",
+            0
+          ],
+          [
+            84.5,
+            "library available",
+            null
+          ],
+          [
+            85.10000002384186,
+            "poster inserted",
+            true
+          ],
+          [
+            85.2000000178814,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            85.90000000596046,
+            "poster load",
+            null
+          ],
+          [
+            94.10000002384186,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            100.90000000596046,
+            "GL context returns",
+            "webgl2"
+          ]
+        ]
+      }
+    },
+    {
+      "pair": 5,
+      "reference": {
+        "fcp": 104,
+        "paint": 112,
+        "navigation": {
+          "responseStart": 30.400000005960464,
+          "responseEnd": 41.400000005960464,
+          "domInteractive": 46.900000005960464
+        },
+        "entry": [
+          {
+            "asset": "index-DRWa_Stc.js",
+            "startTime": 42.599999994039536,
+            "responseEnd": 44.599999994039536,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-PFxk6FEG.css",
+            "startTime": 42.80000001192093,
+            "responseEnd": 44.900000005960464,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [],
+        "events": [
+          [
+            68,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            68.90000000596046,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            69,
+            "poster get",
+            null
+          ],
+          [
+            83.5,
+            "pictochat-library open",
+            null
+          ],
+          [
+            83.5,
+            "storage estimate",
+            null
+          ],
+          [
+            83.5,
+            "storage persisted",
+            null
+          ],
+          [
+            84.2000000178814,
+            "HUD inserted",
+            null
+          ],
+          [
+            85.40000000596046,
+            "storage persisted result",
+            null
+          ],
+          [
+            85.40000000596046,
+            "storage estimate result",
+            null
+          ],
+          [
+            85.59999999403954,
+            "poster result",
+            14522
+          ],
+          [
+            85.80000001192093,
+            "poster object URL",
+            14522
+          ],
+          [
+            85.90000000596046,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            86,
+            "cartridges getAll",
+            null
+          ],
+          [
+            86.09999999403954,
+            "poster transaction complete",
+            null
+          ],
+          [
+            86.2000000178814,
+            "cartridges result",
+            0
+          ],
+          [
+            86.59999999403954,
+            "library available",
+            null
+          ],
+          [
+            87.2000000178814,
+            "poster inserted",
+            true
+          ],
+          [
+            87.30000001192093,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            87.90000000596046,
+            "poster load",
+            null
+          ],
+          [
+            94.59999999403954,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            103.2000000178814,
+            "GL context returns",
+            "webgl2"
+          ]
+        ]
+      },
+      "candidate": {
+        "fcp": 100,
+        "paint": 108,
+        "navigation": {
+          "responseStart": 30.400000005960464,
+          "responseEnd": 39,
+          "domInteractive": 44.70000001788139
+        },
+        "entry": [
+          {
+            "asset": "index-CDZh9FG8.js",
+            "startTime": 40.30000001192093,
+            "responseEnd": 42.099999994039536,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-CkeqMF4p.css",
+            "startTime": 40.400000005960464,
+            "responseEnd": 42.400000005960464,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [],
+        "events": [
+          [
+            65.7000000178814,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            66.30000001192093,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            66.40000000596046,
+            "poster get",
+            null
+          ],
+          [
+            80.59999999403954,
+            "pictochat-library open",
+            null
+          ],
+          [
+            80.7000000178814,
+            "storage estimate",
+            null
+          ],
+          [
+            80.7000000178814,
+            "storage persisted",
+            null
+          ],
+          [
+            81.40000000596046,
+            "HUD inserted",
+            null
+          ],
+          [
+            82.5,
+            "storage persisted result",
+            null
+          ],
+          [
+            82.59999999403954,
+            "storage estimate result",
+            null
+          ],
+          [
+            82.80000001192093,
+            "poster result",
+            14522
+          ],
+          [
+            83,
+            "poster object URL",
+            14522
+          ],
+          [
+            83,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            83.09999999403954,
+            "cartridges getAll",
+            null
+          ],
+          [
+            83.30000001192093,
+            "poster transaction complete",
+            null
+          ],
+          [
+            83.30000001192093,
+            "cartridges result",
+            0
+          ],
+          [
+            83.90000000596046,
+            "library available",
+            null
+          ],
+          [
+            84.5,
+            "poster inserted",
+            true
+          ],
+          [
+            84.59999999403954,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            85.2000000178814,
+            "poster load",
+            null
+          ],
+          [
+            109.30000001192093,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            112.30000001192093,
+            "GL context returns",
+            "webgl2"
+          ]
+        ]
+      }
+    },
+    {
+      "pair": 6,
+      "candidate": {
+        "fcp": 100,
+        "paint": 108,
+        "navigation": {
+          "responseStart": 30.400000005960464,
+          "responseEnd": 40,
+          "domInteractive": 45.099999994039536
+        },
+        "entry": [
+          {
+            "asset": "index-CDZh9FG8.js",
+            "startTime": 41.29999998211861,
+            "responseEnd": 43.19999998807907,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-CkeqMF4p.css",
+            "startTime": 41.400000005960464,
+            "responseEnd": 43.400000005960464,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [],
+        "events": [
+          [
+            66.5,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            67.5,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            67.69999998807907,
+            "poster get",
+            null
+          ],
+          [
+            81.90000000596046,
+            "pictochat-library open",
+            null
+          ],
+          [
+            82,
+            "storage estimate",
+            null
+          ],
+          [
+            82,
+            "storage persisted",
+            null
+          ],
+          [
+            82.59999999403954,
+            "HUD inserted",
+            null
+          ],
+          [
+            83.90000000596046,
+            "storage persisted result",
+            null
+          ],
+          [
+            83.90000000596046,
+            "storage estimate result",
+            null
+          ],
+          [
+            84.09999999403954,
+            "poster result",
+            14522
+          ],
+          [
+            84.19999998807907,
+            "poster object URL",
+            14522
+          ],
+          [
+            84.40000000596046,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            84.40000000596046,
+            "cartridges getAll",
+            null
+          ],
+          [
+            84.5,
+            "poster transaction complete",
+            null
+          ],
+          [
+            84.59999999403954,
+            "cartridges result",
+            0
+          ],
+          [
+            85.09999999403954,
+            "library available",
+            null
+          ],
+          [
+            85.69999998807907,
+            "poster inserted",
+            true
+          ],
+          [
+            85.69999998807907,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            86.40000000596046,
+            "poster load",
+            null
+          ],
+          [
+            110.2999999821186,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            113.2999999821186,
+            "GL context returns",
+            "webgl2"
+          ]
+        ]
+      },
+      "reference": {
+        "fcp": 100,
+        "paint": 108,
+        "navigation": {
+          "responseStart": 30.400000005960464,
+          "responseEnd": 38.5,
+          "domInteractive": 43.69999998807907
+        },
+        "entry": [
+          {
+            "asset": "index-DRWa_Stc.js",
+            "startTime": 39.69999998807907,
+            "responseEnd": 41.69999998807907,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-PFxk6FEG.css",
+            "startTime": 39.79999998211861,
+            "responseEnd": 41.79999998211861,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [],
+        "events": [
+          [
+            64.7999999821186,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            65.7999999821186,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            65.90000000596046,
+            "poster get",
+            null
+          ],
+          [
+            80,
+            "pictochat-library open",
+            null
+          ],
+          [
+            80,
+            "storage estimate",
+            null
+          ],
+          [
+            80,
+            "storage persisted",
+            null
+          ],
+          [
+            80.7999999821186,
+            "HUD inserted",
+            null
+          ],
+          [
+            82,
+            "storage persisted result",
+            null
+          ],
+          [
+            82,
+            "storage estimate result",
+            null
+          ],
+          [
+            82.19999998807907,
+            "poster result",
+            14522
+          ],
+          [
+            82.5,
+            "poster object URL",
+            14522
+          ],
+          [
+            82.5,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            82.59999999403954,
+            "cartridges getAll",
+            null
+          ],
+          [
+            82.7999999821186,
+            "poster transaction complete",
+            null
+          ],
+          [
+            82.7999999821186,
+            "cartridges result",
+            0
+          ],
+          [
+            83.19999998807907,
+            "library available",
+            null
+          ],
+          [
+            83.7999999821186,
+            "poster inserted",
+            true
+          ],
+          [
+            83.90000000596046,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            84.59999999403954,
+            "poster load",
+            null
+          ],
+          [
+            93,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            99.90000000596046,
+            "GL context returns",
+            "webgl2"
+          ]
+        ]
+      }
+    },
+    {
+      "pair": 7,
+      "reference": {
+        "fcp": 100,
+        "paint": 108,
+        "navigation": {
+          "responseStart": 30.299999982118607,
+          "responseEnd": 38,
+          "domInteractive": 43.5
+        },
+        "entry": [
+          {
+            "asset": "index-DRWa_Stc.js",
+            "startTime": 39.29999998211861,
+            "responseEnd": 41.19999998807907,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-PFxk6FEG.css",
+            "startTime": 39.5,
+            "responseEnd": 41.5,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [],
+        "events": [
+          [
+            64.69999998807907,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            65.59999999403954,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            65.69999998807907,
+            "poster get",
+            null
+          ],
+          [
+            79.69999998807907,
+            "pictochat-library open",
+            null
+          ],
+          [
+            79.69999998807907,
+            "storage estimate",
+            null
+          ],
+          [
+            79.69999998807907,
+            "storage persisted",
+            null
+          ],
+          [
+            80.40000000596046,
+            "HUD inserted",
+            null
+          ],
+          [
+            81.59999999403954,
+            "storage persisted result",
+            null
+          ],
+          [
+            81.59999999403954,
+            "storage estimate result",
+            null
+          ],
+          [
+            81.90000000596046,
+            "poster result",
+            14522
+          ],
+          [
+            82,
+            "poster object URL",
+            14522
+          ],
+          [
+            82.09999999403954,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            82.19999998807907,
+            "cartridges getAll",
+            null
+          ],
+          [
+            82.2999999821186,
+            "poster transaction complete",
+            null
+          ],
+          [
+            82.40000000596046,
+            "cartridges result",
+            0
+          ],
+          [
+            82.7999999821186,
+            "library available",
+            null
+          ],
+          [
+            83.40000000596046,
+            "poster inserted",
+            true
+          ],
+          [
+            83.40000000596046,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            84.09999999403954,
+            "poster load",
+            null
+          ],
+          [
+            91.90000000596046,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            99.2999999821186,
+            "GL context returns",
+            "webgl2"
+          ]
+        ]
+      },
+      "candidate": {
+        "fcp": 104,
+        "paint": 112,
+        "navigation": {
+          "responseStart": 30.5,
+          "responseEnd": 41.5,
+          "domInteractive": 47
+        },
+        "entry": [
+          {
+            "asset": "index-CDZh9FG8.js",
+            "startTime": 42.900000005960464,
+            "responseEnd": 44.900000005960464,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-CkeqMF4p.css",
+            "startTime": 43,
+            "responseEnd": 45.20000001788139,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [],
+        "events": [
+          [
+            68.10000002384186,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            68.80000001192093,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            68.90000000596046,
+            "poster get",
+            null
+          ],
+          [
+            83.2000000178814,
+            "pictochat-library open",
+            null
+          ],
+          [
+            83.2000000178814,
+            "storage estimate",
+            null
+          ],
+          [
+            83.2000000178814,
+            "storage persisted",
+            null
+          ],
+          [
+            83.90000000596046,
+            "HUD inserted",
+            null
+          ],
+          [
+            85,
+            "storage persisted result",
+            null
+          ],
+          [
+            85.10000002384186,
+            "storage estimate result",
+            null
+          ],
+          [
+            85.2000000178814,
+            "poster result",
+            14522
+          ],
+          [
+            85.5,
+            "poster object URL",
+            14522
+          ],
+          [
+            85.60000002384186,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            85.60000002384186,
+            "cartridges getAll",
+            null
+          ],
+          [
+            85.7000000178814,
+            "poster transaction complete",
+            null
+          ],
+          [
+            85.80000001192093,
+            "cartridges result",
+            0
+          ],
+          [
+            86.30000001192093,
+            "library available",
+            null
+          ],
+          [
+            86.80000001192093,
+            "poster inserted",
+            true
+          ],
+          [
+            86.90000000596046,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            87.60000002384186,
+            "poster load",
+            null
+          ],
+          [
+            112.5,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            115.5,
+            "GL context returns",
+            "webgl2"
+          ]
+        ]
+      }
+    },
+    {
+      "pair": 8,
+      "candidate": {
+        "fcp": 100,
+        "paint": 108,
+        "navigation": {
+          "responseStart": 30.400000005960464,
+          "responseEnd": 40.69999998807907,
+          "domInteractive": 46
+        },
+        "entry": [
+          {
+            "asset": "index-CDZh9FG8.js",
+            "startTime": 42,
+            "responseEnd": 44,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-CkeqMF4p.css",
+            "startTime": 42.19999998807907,
+            "responseEnd": 44.099999994039536,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [],
+        "events": [
+          [
+            67,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            67.90000000596046,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            68,
+            "poster get",
+            null
+          ],
+          [
+            82,
+            "pictochat-library open",
+            null
+          ],
+          [
+            82.09999999403954,
+            "storage estimate",
+            null
+          ],
+          [
+            82.09999999403954,
+            "storage persisted",
+            null
+          ],
+          [
+            82.7999999821186,
+            "HUD inserted",
+            null
+          ],
+          [
+            83.90000000596046,
+            "storage persisted result",
+            null
+          ],
+          [
+            83.90000000596046,
+            "storage estimate result",
+            null
+          ],
+          [
+            84.19999998807907,
+            "poster result",
+            14522
+          ],
+          [
+            84.40000000596046,
+            "poster object URL",
+            14522
+          ],
+          [
+            84.5,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            84.5,
+            "cartridges getAll",
+            null
+          ],
+          [
+            84.69999998807907,
+            "poster transaction complete",
+            null
+          ],
+          [
+            84.69999998807907,
+            "cartridges result",
+            0
+          ],
+          [
+            85.19999998807907,
+            "library available",
+            null
+          ],
+          [
+            85.7999999821186,
+            "poster inserted",
+            true
+          ],
+          [
+            85.7999999821186,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            86.5,
+            "poster load",
+            null
+          ],
+          [
+            111.09999999403954,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            114,
+            "GL context returns",
+            "webgl2"
+          ]
+        ]
+      },
+      "reference": {
+        "fcp": 100,
+        "paint": 112,
+        "navigation": {
+          "responseStart": 30.400000005960464,
+          "responseEnd": 39.60000002384186,
+          "domInteractive": 44.70000001788139
+        },
+        "entry": [
+          {
+            "asset": "index-DRWa_Stc.js",
+            "startTime": 40.70000001788139,
+            "responseEnd": 42.70000001788139,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-PFxk6FEG.css",
+            "startTime": 40.900000005960464,
+            "responseEnd": 42.80000001192093,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [],
+        "events": [
+          [
+            65.90000000596046,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            66.90000000596046,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            67.10000002384186,
+            "poster get",
+            null
+          ],
+          [
+            81.30000001192093,
+            "pictochat-library open",
+            null
+          ],
+          [
+            81.30000001192093,
+            "storage estimate",
+            null
+          ],
+          [
+            81.30000001192093,
+            "storage persisted",
+            null
+          ],
+          [
+            82,
+            "HUD inserted",
+            null
+          ],
+          [
+            83.2000000178814,
+            "storage persisted result",
+            null
+          ],
+          [
+            83.2000000178814,
+            "storage estimate result",
+            null
+          ],
+          [
+            83.5,
+            "poster result",
+            14522
+          ],
+          [
+            83.7000000178814,
+            "poster object URL",
+            14522
+          ],
+          [
+            83.7000000178814,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            83.80000001192093,
+            "cartridges getAll",
+            null
+          ],
+          [
+            84,
+            "poster transaction complete",
+            null
+          ],
+          [
+            84,
+            "cartridges result",
+            0
+          ],
+          [
+            84.40000000596046,
+            "library available",
+            null
+          ],
+          [
+            85,
+            "poster inserted",
+            true
+          ],
+          [
+            85.10000002384186,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            85.80000001192093,
+            "poster load",
+            null
+          ],
+          [
+            93.80000001192093,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            100.90000000596046,
+            "GL context returns",
+            "webgl2"
+          ]
+        ]
+      }
+    },
+    {
+      "pair": 9,
+      "reference": {
+        "fcp": 100,
+        "paint": 108,
+        "navigation": {
+          "responseStart": 30.400000005960464,
+          "responseEnd": 38.5,
+          "domInteractive": 43.80000001192093
+        },
+        "entry": [
+          {
+            "asset": "index-DRWa_Stc.js",
+            "startTime": 39.70000001788139,
+            "responseEnd": 41.70000001788139,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-PFxk6FEG.css",
+            "startTime": 39.900000005960464,
+            "responseEnd": 41.900000005960464,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [],
+        "events": [
+          [
+            65,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            66,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            66,
+            "poster get",
+            null
+          ],
+          [
+            80.30000001192093,
+            "pictochat-library open",
+            null
+          ],
+          [
+            80.30000001192093,
+            "storage estimate",
+            null
+          ],
+          [
+            80.30000001192093,
+            "storage persisted",
+            null
+          ],
+          [
+            81,
+            "HUD inserted",
+            null
+          ],
+          [
+            82.2000000178814,
+            "storage persisted result",
+            null
+          ],
+          [
+            82.30000001192093,
+            "storage estimate result",
+            null
+          ],
+          [
+            82.5,
+            "poster result",
+            14522
+          ],
+          [
+            82.7000000178814,
+            "poster object URL",
+            14522
+          ],
+          [
+            82.7000000178814,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            82.80000001192093,
+            "cartridges getAll",
+            null
+          ],
+          [
+            82.90000000596046,
+            "poster transaction complete",
+            null
+          ],
+          [
+            83,
+            "cartridges result",
+            0
+          ],
+          [
+            83.5,
+            "library available",
+            null
+          ],
+          [
+            84.10000002384186,
+            "poster inserted",
+            true
+          ],
+          [
+            84.10000002384186,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            84.80000001192093,
+            "poster load",
+            null
+          ],
+          [
+            91.80000001192093,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            99.90000000596046,
+            "GL context returns",
+            "webgl2"
+          ]
+        ]
+      },
+      "candidate": {
+        "fcp": 100,
+        "paint": 108,
+        "navigation": {
+          "responseStart": 30.400000005960464,
+          "responseEnd": 39.5,
+          "domInteractive": 45
+        },
+        "entry": [
+          {
+            "asset": "index-CDZh9FG8.js",
+            "startTime": 40.900000005960464,
+            "responseEnd": 42.900000005960464,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-CkeqMF4p.css",
+            "startTime": 41.099999994039536,
+            "responseEnd": 43.099999994039536,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [],
+        "events": [
+          [
+            67.19999998807907,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            68.19999998807907,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            68.2999999821186,
+            "poster get",
+            null
+          ],
+          [
+            82.5,
+            "pictochat-library open",
+            null
+          ],
+          [
+            82.59999999403954,
+            "storage estimate",
+            null
+          ],
+          [
+            82.59999999403954,
+            "storage persisted",
+            null
+          ],
+          [
+            83.19999998807907,
+            "HUD inserted",
+            null
+          ],
+          [
+            84.5,
+            "storage persisted result",
+            null
+          ],
+          [
+            84.5,
+            "storage estimate result",
+            null
+          ],
+          [
+            84.69999998807907,
+            "poster result",
+            14522
+          ],
+          [
+            84.90000000596046,
+            "poster object URL",
+            14522
+          ],
+          [
+            85,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            85,
+            "cartridges getAll",
+            null
+          ],
+          [
+            85.2999999821186,
+            "poster transaction complete",
+            null
+          ],
+          [
+            85.2999999821186,
+            "cartridges result",
+            0
+          ],
+          [
+            85.69999998807907,
+            "library available",
+            null
+          ],
+          [
+            86.19999998807907,
+            "poster inserted",
+            true
+          ],
+          [
+            86.2999999821186,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            87,
+            "poster load",
+            null
+          ],
+          [
+            110.59999999403954,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            113.69999998807907,
+            "GL context returns",
+            "webgl2"
+          ]
+        ]
+      }
+    },
+    {
+      "pair": 10,
+      "candidate": {
+        "fcp": 100,
+        "paint": 108,
+        "navigation": {
+          "responseStart": 30.5,
+          "responseEnd": 39.099999994039536,
+          "domInteractive": 44.69999998807907
+        },
+        "entry": [
+          {
+            "asset": "index-CDZh9FG8.js",
+            "startTime": 40.5,
+            "responseEnd": 42.400000005960464,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-CkeqMF4p.css",
+            "startTime": 40.599999994039536,
+            "responseEnd": 42.69999998807907,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [],
+        "events": [
+          [
+            65.90000000596046,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            66.90000000596046,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            67,
+            "poster get",
+            null
+          ],
+          [
+            80.90000000596046,
+            "pictochat-library open",
+            null
+          ],
+          [
+            80.90000000596046,
+            "storage estimate",
+            null
+          ],
+          [
+            80.90000000596046,
+            "storage persisted",
+            null
+          ],
+          [
+            81.5,
+            "HUD inserted",
+            null
+          ],
+          [
+            82.80000001192093,
+            "storage persisted result",
+            null
+          ],
+          [
+            82.80000001192093,
+            "storage estimate result",
+            null
+          ],
+          [
+            82.90000000596046,
+            "poster result",
+            14522
+          ],
+          [
+            83.09999999403954,
+            "poster object URL",
+            14522
+          ],
+          [
+            83.19999998807907,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            83.30000001192093,
+            "cartridges getAll",
+            null
+          ],
+          [
+            83.5,
+            "poster transaction complete",
+            null
+          ],
+          [
+            83.5,
+            "cartridges result",
+            0
+          ],
+          [
+            84,
+            "library available",
+            null
+          ],
+          [
+            84.5,
+            "poster inserted",
+            true
+          ],
+          [
+            84.59999999403954,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            85.19999998807907,
+            "poster load",
+            null
+          ],
+          [
+            110.09999999403954,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            113,
+            "GL context returns",
+            "webgl2"
+          ]
+        ]
+      },
+      "reference": {
+        "fcp": 104,
+        "paint": 112,
+        "navigation": {
+          "responseStart": 30.299999982118607,
+          "responseEnd": 41.29999998211861,
+          "domInteractive": 46.79999998211861
+        },
+        "entry": [
+          {
+            "asset": "index-DRWa_Stc.js",
+            "startTime": 42.69999998807907,
+            "responseEnd": 44.599999994039536,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-PFxk6FEG.css",
+            "startTime": 42.79999998211861,
+            "responseEnd": 44.69999998807907,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [],
+        "events": [
+          [
+            67.7999999821186,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            68.69999998807907,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            68.90000000596046,
+            "poster get",
+            null
+          ],
+          [
+            83.19999998807907,
+            "pictochat-library open",
+            null
+          ],
+          [
+            83.19999998807907,
+            "storage estimate",
+            null
+          ],
+          [
+            83.19999998807907,
+            "storage persisted",
+            null
+          ],
+          [
+            83.90000000596046,
+            "HUD inserted",
+            null
+          ],
+          [
+            85.09999999403954,
+            "storage persisted result",
+            null
+          ],
+          [
+            85.09999999403954,
+            "storage estimate result",
+            null
+          ],
+          [
+            85.40000000596046,
+            "poster result",
+            14522
+          ],
+          [
+            85.5,
+            "poster object URL",
+            14522
+          ],
+          [
+            85.59999999403954,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            85.59999999403954,
+            "cartridges getAll",
+            null
+          ],
+          [
+            85.7999999821186,
+            "poster transaction complete",
+            null
+          ],
+          [
+            85.90000000596046,
+            "cartridges result",
+            0
+          ],
+          [
+            86.2999999821186,
+            "library available",
+            null
+          ],
+          [
+            86.90000000596046,
+            "poster inserted",
+            true
+          ],
+          [
+            87,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            87.59999999403954,
+            "poster load",
+            null
+          ],
+          [
+            95.69999998807907,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            102.59999999403954,
+            "GL context returns",
+            "webgl2"
+          ]
+        ]
+      }
+    }
+  ]
+}

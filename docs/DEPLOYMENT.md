@@ -165,12 +165,14 @@ rehearsal, recovery gates and procedure for prior guest deletions.
 
 ## Verification status
 
-The HTTP/1.1 loopback smoke passed on port 9006 against the built Node server.
-The HTTPS path passed through a local TLS proxy with a temporary trusted
-certificate, negotiated HTTP/2, and opened secure WebSockets to the same build.
+The `b33774a` build passed HTTP/1.1 loopback and the same checks through a
+local HTTPS proxy with a temporary trusted certificate. The proxy negotiated
+HTTP/2 and opened secure WebSockets to the Node relay. It served the manifest
+as 396 B identity, 206 B Brotli and 233 B gzip with identical decoded content.
+[Local HTTPS receipt](benchmarks/release-loopback-h2-b33774a.json)
 The local rollback rehearsal replaced build `b9d24f9` (cache ID
 `7ead8a466417554701b2b4a2`) with `8639e41` (`3af1ec33d4be3ea423ff8e51`), then
 restored `b9d24f9`. The expected cache ID and private chat passed at each step.
 Public TLS, edge headers and ALPN, the hosted rollback drill and hosted Convex
-recovery await the selected host and owner access. The local Docker daemon was
-unavailable for a container run.
+recovery await the selected host and owner access. Hosted CI passed both
+container variants for `d906680`. [Container verification](https://github.com/danielbuva/PictoChat/actions/runs/47266850311/job/144819475291)

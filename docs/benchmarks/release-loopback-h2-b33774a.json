@@ -1,0 +1,14 @@
+{
+  "origin": "https://localhost:9132",
+  "transport": "HTTPS / HTTP/2",
+  "release": "96f0189b8a9ef4c2175d4cae",
+  "preloadHash": "sha256-xoFhvv284QMGaJ8TLLfJiy3yyMBUynD3sw7NQhLDg0E=",
+  "compressedEntryBytes": {
+    "br": 114514,
+    "gzip": 134673
+  },
+  "workerCacheControl": "no-cache",
+  "privateChat": "passed",
+  "originRejections": "passed",
+  "publicRoomsClosed": "passed"
+}

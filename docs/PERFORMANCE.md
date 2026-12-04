@@ -51,6 +51,12 @@ The larger opt-in `12daf7a` package measures 121,808 B Brotli and 142,993 B
 gzip for Flat, and 137,259 B Brotli and 159,676 B gzip for the offline shell.
 Both build configurations use these measured limits. [Download budgets](benchmarks/download-baseline.json)
 
+The opt-in `b33774a` guard changes those groups to 121,981 B Brotli and
+143,032 B gzip for Flat, and 137,442 B Brotli and 159,719 B gzip for the
+offline shell. This adds 173 B and 183 B Brotli to the two groups and saves
+about 1.54 MB of cold mesh transfer in the measured software-renderer case
+below.
+
 ## Retained console models
 
 `node scripts/retained-model-benchmark.mjs` compares a profile that permits one
@@ -211,6 +217,23 @@ and 17 uploads on each LCD while playing. The comparison took 16 minutes
 
 Paired change is the median of each pair's percentage change. The measured
 renderer and network profile are desktop simulations. [Hosted job](https://github.com/danielbuva/PictoChat/actions/runs/47258028608/job/144797665506) · [Raw report](benchmarks/runtime-hosted-b990c3c.json)
+
+The `65d8125` hosted comparison completed ten pairs under the same limits.
+Twelve metrics passed. Returning FCP (+7.28%), returning first console
+(+15.78%) and the gameplay animation callback median (+7.13%) exceeded 5%
+with mixed paired results. Every observation completed 20 actual drawing and
+20 gameplay renders. The paired gameplay render-submission median changed
++4.86% and time to finish the 20-render sample changed −2.67%. Those trace
+measurements describe frame submission and callback timing. The three
+inconclusive metrics keep this run's gate open. [Hosted job](https://github.com/danielbuva/PictoChat/actions/runs/47263684040/job/144809037600) · [Raw report](benchmarks/runtime-hosted-65d8125.json)
+
+Each of the 20 hosted returning visits showed its saved image first. The
+paired FCP delay was 8 ms and the FCP-to-poster gap grew by 16 ms. Ten local
+SwiftShader pairs comparing the `b990c3c` and `65d8125` clients measured zero
+paired change in both intervals and a 2 ms improvement in first console.
+The candidate let the saved image paint before the synchronous WebGL probe
+in nine of ten local returns. The hosted paint endpoints leave the source
+of the delays unresolved. [Local phase trace](benchmarks/runtime-swiftshader-warm-65d8125.json)
 
 ### Painting the saved console before the WebGL probe
 
@@ -665,6 +688,29 @@ stopped, two offline reloads restored the Low shell and preview from the
 worker, including one after clearing the browser HTTP cache. Real Power and
 LCD pointers reached setup. The trace observed only loopback requests and
 zero WebSocket connections. [Offline Auto trace](benchmarks/offline-auto-low-d906680.json)
+
+The capability check now cancels the final mesh fetch if Auto resolves to
+Low while the request still belongs to the inline preload. An early startup
+request remains available for explicit final detail and for loaders that
+already took ownership. A paired desktop SwiftShader test used normal
+builds at 4 Mbps and 60 ms RTT and held the loader until the capability check
+in both arms. The original request received 1,600,547 encoded body bytes.
+The candidate canceled at 58,754 bytes and completed one Low preview decode.
+An independent trial canceled at 67,754 bytes. Explicit final detail kept
+the request available for the normal loader. [Paired request trace](benchmarks/startup-cancel-high-b33774a.json)
+
+An unseeded test with the candidate's normal loader also saw Chromium and
+the origin abort the cold High transfer. The worker cache still contained
+all 23 selected Low files and only the preview mesh. After the origin stopped
+and the HTTP cache was cleared, real Power and LCD input reached setup from
+the restored Low console. [Candidate offline trace](benchmarks/offline-auto-low-b33774a.json)
+
+Six local Chromium Metal pairs compared accelerated startup on `d906680`
+and `b33774a`. First visible console medians were 330 and 328 ms cold and
+112 ms on both returning profiles. The largest paired timing increase was
+2.08% for returning FCP, and returning final geometry changed +0.35%.
+Both revisions used the 800 × 600 desktop profile, 25 Mbps and 30 ms RTT.
+[Raw Metal comparison](benchmarks/startup-metal-b33774a.json)
 
 ### Throttled desktop comparison, 2026-12-03
 
