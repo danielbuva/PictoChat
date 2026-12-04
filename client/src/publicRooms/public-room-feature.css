@@ -1,0 +1,27 @@
+.public-layout section[aria-labelledby="public-recent-heading"] { margin-block-start: 20px; }
+.public-challenge { margin-block: 12px; }
+.public-appeal textarea {
+  inline-size: min(100%, 38em);
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border: 1px solid var(--chip-border);
+  border-radius: 8px;
+  background: var(--panel-button);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+.public-compose-options { margin-block-end: 14px; }
+.public-compose-options [aria-pressed="true"] { border-color: var(--public-accent); }
+.public-text-draft, .public-text {
+  display: block;
+  padding: 8px 10px;
+  border-radius: 5px;
+  background: var(--paper);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.public-text-draft { min-block-size: 2.6em; max-block-size: 10em; overflow: auto; }
+.public-keys { display: grid; gap: 3px; margin-block: 8px 12px; }
+.public-key-row { display: flex; gap: 3px; }
+.public-key-row button { flex-basis: 0; min-inline-size: 0; padding-inline: 0; font-size: clamp(.7rem, 3vw, .95rem); }

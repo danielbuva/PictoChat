@@ -134,6 +134,10 @@
       "br": 7313,
       "gzip": 8201
     },
+    "lazy/src/publicRooms/PublicAppeal.tsx": {
+      "br": 1156,
+      "gzip": 1417
+    },
     "lazy/src/publicRooms/PublicGuestDataPanel.tsx": {
       "br": 2007,
       "gzip": 2397
@@ -145,6 +149,14 @@
     "lazy/src/publicRooms/PublicRoomPanel.tsx": {
       "br": 5365,
       "gzip": 6183
+    },
+    "lazy/src/publicRooms/PublicTextPad.tsx": {
+      "br": 1289,
+      "gzip": 1459
+    },
+    "lazy/src/publicRooms/TurnstileCheck.tsx": {
+      "br": 768,
+      "gzip": 914
     },
     "lazy/src/ui/Controls.tsx": {
       "br": 1352,
@@ -449,13 +461,13 @@
   },
   "exceptions": {
     "model/lite/code": {
-      "br": 20336,
-      "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. Generated import references in the default 0fff5ab build add 12 B to its measured Brotli ceiling."
+      "br": 20360,
+      "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. Generated import references in the moderated public package measured 20,347 B Brotli."
     },
     "feature/offline-shell": {
       "br": 148167,
-      "gzip": 171955,
-      "reason": "The v1 offline shell includes the compact layout, backup guidance and diagnostic sample guard. Production import references changed with early shader preparation and set both measured caps."
+      "gzip": 172000,
+      "reason": "The v1 offline shell includes the compact layout, backup guidance and diagnostic sample guard. Generated import references in the analytics build of the moderated-room candidate measured 171,966 B gzip."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1680,
@@ -463,9 +475,9 @@
       "reason": "The Accessories dialog keeps the keyboard stylus entry. The branded builds change shared import references. The private and opt-in public builds set the gzip cap."
     },
     "first-view/flat": {
-      "br": 124336,
-      "gzip": 145512,
-      "reason": "The v1 entry includes compact console layout, desktop invite reflow and telemetry guards. The production build with feedback and isolated analytics sets both measured caps."
+      "br": 124420,
+      "gzip": 145800,
+      "reason": "The v1 entry includes compact console layout, desktop invite reflow and telemetry guards. Generated references in the public opt-in build measured 124,377 B Brotli and 145,777 B gzip. Turnstile, the public keyboard and the appeal form load on demand."
     },
     "lazy/src/diagnostics/report.ts": {
       "br": 1160,
@@ -474,8 +486,8 @@
     },
     "lazy/src/ui/SetupPanel.tsx": {
       "br": 1571,
-      "gzip": 1865,
-      "reason": "The lazy native setup notice uses the public brand and preserves offline access. The three exact release builds set these caps."
+      "gzip": 1871,
+      "reason": "The lazy native setup notice uses the public brand and preserves offline access. Generated references in the moderated public package measured 1,866 B gzip."
     },
     "lazy/src/ui/DeviceData.tsx": {
       "br": 7250,
@@ -523,9 +535,19 @@
       "reason": "The loader cancels speculative High geometry on software Auto. The Worker client build changes generated import references, adding 17 B Brotli in the default package."
     },
     "lazy/src/ui/GameCards.tsx": {
-      "br": 2556,
-      "gzip": 2888,
-      "reason": "Games adds a local backup route when persistent storage is unconfirmed. The private build sets the Brotli cap and the public fixture sets the gzip cap."
+      "br": 2600,
+      "gzip": 2940,
+      "reason": "Games adds a local backup route when persistent storage is unconfirmed. Generated import references in the moderated public package measured 2,579 B Brotli and 2,915 B gzip."
+    },
+    "lazy/src/publicRooms/PublicRoomDiscovery.tsx": {
+      "br": 880,
+      "gzip": 1010,
+      "reason": "Public discovery checks the Turnstile site key before offering the opt-in room dialog. The build measured 858 B Brotli and 985 B gzip."
+    },
+    "lazy/src/publicRooms/PublicRoomPanel.tsx": {
+      "br": 6550,
+      "gzip": 7500,
+      "reason": "The public room dialog adds 13+ consent, posting cooldown, immediate report hiding and an appeal entry. It measured 6,506 B Brotli and 7,429 B gzip. Turnstile, typing and the appeal form have independent lazy budgets."
     },
     "lazy/src/environments/EnvironmentControls.tsx": {
       "br": 381,
@@ -545,8 +567,8 @@
     },
     "lazy/src/ui/ChatControlsPanel.tsx": {
       "br": 1905,
-      "gzip": 2204,
-      "reason": "The lazy chat dialog exposes private room selection, readable history and visible validation. The branded private entry sets the gzip cap."
+      "gzip": 2210,
+      "reason": "The lazy chat dialog exposes private room selection, readable history and visible validation. Generated references in the moderated public package measured 2,205 B gzip."
     },
     "lazy/src/ui/InvitePanel.tsx": {
       "br": 2247,

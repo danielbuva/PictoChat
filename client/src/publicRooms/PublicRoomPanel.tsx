@@ -5,6 +5,7 @@ import { GuestDataControls } from "./GuestDataControls";
 import { PublicAppealEntry } from "./PublicAppealEntry";
 import { reasons, usePublicRoom, type Discovery, type Preference, type PublicGuest, type Reason, type RoomId } from "./usePublicRoom";
 import "./public-room.css";
+import "./public-room-feature.css";
 
 type Report = { guest: PublicGuest; drawingId?: string };
 const PublicTextPad = lazy(() => import("./PublicTextPad").catch(() => ({
@@ -177,6 +178,7 @@ export default function PublicRoomPanel({ discovery, close }: { discovery: Disco
         <p>{report.drawingId && reason !== "inappropriate_name"
           ? "The report includes a copy of this message."
           : "The report includes this guest’s nickname."}</p>
+        <p><a href="/legal/copyright.html" target="_blank" rel="noopener noreferrer">Copyright takedown and counter-notices</a></p>
         <label>Reason
           <select required value={reason} onChange={(event) => setReason(event.currentTarget.value as Reason | "")} autoFocus>
             <option value="" disabled>Choose a reason</option>

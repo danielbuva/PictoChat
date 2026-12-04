@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import "./public-room-feature.css";
 
 export default function PublicAppeal({ credential, disabled }: { credential: string; disabled?: boolean }) {
   const [message, setMessage] = useState("");

@@ -18,6 +18,17 @@ it("adds only the fixed frame URL to the token-enabled top-page policy", () => {
   expect(enabled["x-frame-options"]).toBe("DENY");
 });
 
+it("allows the challenge origin only for scripts and frames in public-room builds", () => {
+  const origin = "https://challenges.cloudflare.com";
+  const privatePolicy = staticSecurityHeaders("/does-not-exist", undefined, true)(undefined)["content-security-policy"];
+  const publicPolicy = staticSecurityHeaders("/does-not-exist", undefined, true, true)(undefined)["content-security-policy"];
+  expect(privatePolicy).not.toContain(origin);
+  expect(publicPolicy.split("; ").filter((rule) => rule.includes(origin))).toEqual([
+    `script-src 'self' 'wasm-unsafe-eval' ${origin}`,
+    `frame-src ${url} ${origin}`,
+  ]);
+});
+
 it.each([
   [url + "?s=PRIVATE-INVITE", "GET", ANALYTICS_ORIGIN],
   [url.replace("dualscreen.space", "preview.dualscreen.space"), "GET", ANALYTICS_ORIGIN],
