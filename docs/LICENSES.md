@@ -33,7 +33,7 @@ Requirements we follow for any GPL core compiled to WebAssembly:
 - Compiling to WebAssembly does not change these obligations.
 
 ## Things the app never ships
-- Commercial game ROMs, proprietary BIOS or firmware, commercial artwork, extracted Nintendo assets, or links to unauthorized downloads.
+- Commercial game ROMs, proprietary BIOS or firmware, commercial artwork, extracted console assets, or links to unauthorized downloads.
 - Users import their own game files and (if a core needs them) BIOS/firmware locally; these stay in their browser's storage.
 - Test ROMs under `tests/fixtures/` are our own homebrew (or clearly licensed homebrew, recorded below) and are excluded from production builds.
 
@@ -42,4 +42,4 @@ Requirements we follow for any GPL core compiled to WebAssembly:
 | --- | --- | --- |
 | `tests/fixtures/roms/dist/dual-screen-input.nds`, `stress-3d.nds` | our own, `tests/fixtures/roms/src/` (built with BlocksDS v1.25.0 in Docker) | zlib; statically linked BlocksDS libnds/crt0/ARM7 core are zlib, MIT and CC0-1.0 |
 
-This is an unofficial, independently developed fan recreation, not affiliated with or endorsed by Nintendo.
+DualScreen Space is independently developed. Unofficial. Not affiliated with or endorsed by Nintendo.

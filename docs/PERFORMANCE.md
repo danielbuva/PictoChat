@@ -642,7 +642,7 @@ The server processed **600 sends and 2,328 deliveries** in 30.00 s. RSS was **21
 | Empty one-liner | 228 × 16 | 30 | 40 | 109 |
 | Zigzag scribble | 228 × 64 | 768 | 1,024 | 1,093 |
 | Dense two-colour checkerboard | 228 × 80 | 36,322 | 48,432 | 48,501 |
-| Typed `Hello PictoChat!` | 228 × 16 | 568 | 760 | 829 |
+| Typed sample greeting | 228 × 16 | 568 | 760 | 829 |
 
 JavaScript made up 99.7% of the initial transfer. Metal held roughly 60 fps at both sizes. SwiftShader struggled at both sizes and yielded only 15 frames in the mobile sample, so its p95 is sensitive to individual stalls. Ink had a wider tail than loopback delivery. The network and server figures describe this local workload with small messages and 3–4 clients per room.
 

@@ -1,10 +1,6 @@
-Virtual Handheld — Complete Product Vision and Feature Specification
+# DualScreen Space product vision
 
-Product vision
-
-Create the most faithful, polished, customizable virtual Nintendo DS experience available on the web.
-
-The product should recreate the feeling of owning, personalizing, playing, and sharing a physical handheld console. It should evoke the nostalgia of growing up with a Nintendo DS while providing modern conveniences that complement, rather than undermine, the original experience.
+DualScreen Space recreates the experience of owning, personalizing, playing and sharing a dual-screen handheld console. The virtual hardware, original artwork and modern web controls make that experience accessible in a browser. See the [v1 launch scope](V1_GOAL.md) for the active release.
 
 This is not simply an emulator, a messaging application, or an interactive 3D demonstration. It is a complete virtual handheld ecosystem.
 
@@ -12,10 +8,10 @@ Review the existing project and roadmap against this specification. Identify com
 
 1. Virtual hardware
 
-* Original Nintendo DS
-* Nintendo DS Lite
-* Nintendo DSi
-* Nintendo DSi XL
+* DualScreen
+* DualScreen Lite
+* DualScreen Camera
+* DualScreen Camera XL
 * Faithful hardware proportions and appearance
 * Model-specific materials and physical characteristics
 * Interactive hinges and lids
@@ -89,7 +85,7 @@ Keep the core PictureChat experience faithful. Expanded social functionality sho
 
 4. Game emulation
 
-* Play user-provided Nintendo DS games
+* Play user-provided games in the DS file format
 * Play user-provided Game Boy Advance games on compatible console models
 * Accurate dual-screen gameplay
 * Faithful physical button input
@@ -295,7 +291,7 @@ Flipnote Studio
 * Animation export
 * Optional sharing of original animations with friends
 
-Nintendo DSi Camera
+Camera application
 
 * Faithful camera application experience
 * User-device camera access
@@ -305,7 +301,7 @@ Nintendo DSi Camera
 * Local photo storage
 * Photo export
 
-Nintendo DSi Sound
+Sound application
 
 * Local audio imports
 * Audio playback

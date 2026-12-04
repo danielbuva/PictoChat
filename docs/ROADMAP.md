@@ -10,7 +10,7 @@ The distinguishing feature is **physical ownership**: you collect virtual cartri
 
 Hard boundaries (apply to every milestone):
 
-- The app never distributes commercial ROMs, proprietary BIOS/firmware, commercial artwork, extracted Nintendo assets, or links to unauthorized downloads.
+- The app excludes commercial ROMs, proprietary BIOS and firmware, commercial artwork, extracted console assets and links to unauthorized downloads.
 - Game files, saves, artwork and metadata stay in the user's browser (IndexedDB / OPFS). Nothing is uploaded, scraped, logged, or sent over the multiplayer connection — enforced by an automated network-capture test.
 - BIOS/firmware, if a core needs them, are imported locally by the user and never bundled.
 - PictureChat keeps working with no game, BIOS or firmware present.
