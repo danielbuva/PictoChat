@@ -750,6 +750,8 @@ At 4× CPU the returning final-model time rose by 196 ms at 300 Mbps and 181 ms 
 
 To regenerate the stock assets, serve a `VITE_SCENE_HOOK=1` production build and run `node scripts/console-posters.mjs <local-url> --gpu` with Playwright Chromium and WebKit installed. The generator records the exact HUD insets with each artboard. The regular build packages these locally generated WebPs.
 
+The DualScreen Space footer and model labels changed three 390 × 635 WebKit artboards. Those views now use a 138 px top inset, and the Camera model retains its 145 px inset. The other 30 captured WebPs matched their committed bytes. The retained variants for other browser layouts stay available. These are desktop WebKit and Chromium captures. [Poster manifest](../client/src/hardware/consolePosters.json)
+
 On the hosted Linux runner, the wide private-session test found that neither engine selected a stock frame when native control or font metrics changed the HUD edges. At 1,400 px and wider the line boxes, select height and chip padding now keep the wide framing stable. Chromium and macOS WebKit decoded the same 1,440 × 900 stock frame with their default fonts and an Arial fallback. The WebKit High live model moved about 2 px at its upper edge after the inset adjustment. The lower edge stayed at 872.1 px, and the stock LCD masks overlapped the live masks by 99.96% on both screens. [Font and decode assertions](../tests/e2e/startup-preload.spec.ts)
 
 ### Compact landscape startup frames

@@ -116,15 +116,27 @@
     "height": 635,
     "suffix": "-wk",
     "insets": {
+      "top": 138,
+      "bottom": 76,
+      "side": 14
+    },
+    "minWidth": {
+      "lite": 254,
+      "phat": 274,
+      "dsixl": 274
+    }
+  },
+  {
+    "width": 390,
+    "height": 635,
+    "suffix": "-wk",
+    "insets": {
       "top": 145,
       "bottom": 76,
       "side": 14
     },
     "minWidth": {
-      "lite": 250,
-      "phat": 270,
-      "dsi": 262,
-      "dsixl": 269
+      "dsi": 262
     }
   },
   {

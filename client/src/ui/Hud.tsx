@@ -1,4 +1,5 @@
 import { useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { PRODUCT_NAME } from "../brand";
 import type { CameraMode } from "../hardware/Stage";
 import { Feedback } from "../feedback/Feedback";
 import { noteFeedbackError } from "../feedback/recentErrors";
@@ -180,8 +181,8 @@ export function Hud({
         setLidOpen(true);
       }} />
       <footer className="disclaimer">
-        <a href="/licenses/index.html" title="Licences and attribution" aria-label="DualScreen Space licences and attribution">
-          DualScreen Space
+        <a href="/licenses/index.html" title="Licences and attribution" aria-label={`${PRODUCT_NAME} licences and attribution`}>
+          {PRODUCT_NAME}
         </a>{" · "}Unofficial. Not affiliated with or endorsed by Nintendo.{" · "}<Feedback />
       </footer>
     </>
