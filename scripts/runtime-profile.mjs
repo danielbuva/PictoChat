@@ -93,9 +93,11 @@ export async function openProfile(page, base, cpu) {
   return cdp;
 }
 
-async function openChat(page) {
+async function openChat(page, progress) {
+  progress("connecting to private relay");
   await page.evaluate(() => window.__pictochat.system.powerOn("pictochat"));
   await page.waitForFunction(() => window.__pictochat.getNet().status === "online", null, { timeout });
+  progress("joining private room");
   await page.evaluate(() => {
     const { system } = window.__pictochat;
     system.button("A", true);
@@ -104,12 +106,14 @@ async function openChat(page) {
   await page.waitForFunction(() => window.__pictochat.getNet().room === 0 && window.__pictochat.system.wantsText, null, { timeout });
 }
 
-async function bootHomebrew(page) {
+async function bootHomebrew(page, progress) {
+  progress("inserting homebrew cartridge");
   await page.evaluate(() => window.__pictochat.system.launch("menu"));
   await page.getByTestId("games-chip").click();
   await page.getByTestId("games-file").setInputFiles(homebrew);
   await page.getByTestId("games-insert").click();
   await page.waitForFunction(() => Boolean(window.__pictochat.system.cartridge), null, { timeout });
+  progress("starting homebrew");
   await page.getByTestId("games-chip").click();
   await page.evaluate(() => window.__pictochat.system.launch("game"));
   await page.waitForFunction(() => window.__pictochat.app?.state?.phase === "running" && window.__pictochat.app.core.stats().frames >= 30, null, { timeout });
@@ -134,7 +138,8 @@ async function coreThroughput(page, durationMs) {
   }, durationMs);
 }
 
-async function sceneMetrics(page, cdp, durationMs) {
+async function sceneMetrics(page, cdp, durationMs, progress) {
+  progress("checking renderer and retained memory");
   const renderer = await page.evaluate(() => {
     const gl = window.__scene.gl.getContext();
     const debug = gl.getExtension("WEBGL_debug_renderer_info");
@@ -142,19 +147,24 @@ async function sceneMetrics(page, cdp, durationMs) {
   });
   if (!renderer) throw new Error("No WebGL renderer identifier");
   const memory = await readMemory(page, cdp);
+  progress("sampling idle frames");
   const idle = await frameSample(page, false, durationMs);
-  await openChat(page);
+  await openChat(page, progress);
   // Let the room's initial screen presentation settle before timing drawing.
   await page.waitForTimeout(1500);
+  progress("sampling drawing frames");
   const drawing = await frameSample(page, true, durationMs, runtimeWorkload);
   if (drawing.renders < runtimeWorkload.minRenders || drawing.uploads.bottom === 0) {
     throw new Error(`Insufficient drawing workload: ${drawing.renders} renders, ${drawing.uploads.bottom} touch-screen uploads in ${Math.round(drawing.elapsedMs)} ms`);
   }
-  await bootHomebrew(page);
+  await bootHomebrew(page, progress);
+  progress("sampling gameplay frames");
   const gameplay = await frameSample(page, false, durationMs, runtimeWorkload);
   if (gameplay.renders < runtimeWorkload.minRenders || gameplay.uploads.top === 0 || gameplay.uploads.bottom === 0) {
     throw new Error(`Insufficient gameplay workload: ${gameplay.renders} renders, ${JSON.stringify(gameplay.uploads)} screen uploads in ${Math.round(gameplay.elapsedMs)} ms`);
   }
+  progress("measuring emulator throughput");
+  const unthrottledFps = await coreThroughput(page, durationMs);
   return {
     renderer, memory,
     frames: {
@@ -170,12 +180,13 @@ async function sceneMetrics(page, cdp, durationMs) {
       trianglesPerFrame: drawing.trianglesPerFrame,
     },
     gameplayWorkload: { elapsedMs: gameplay.elapsedMs, renders: gameplay.renders, uploads: gameplay.uploads },
-    core: { unthrottledFps: await coreThroughput(page, durationMs) },
+    core: { unthrottledFps },
   };
 }
 
 /** One fresh default and one returning profile, followed by fixed-High scene workloads. */
-export async function measureRuntime(browser, base, { cpu, durationMs }) {
+export async function measureRuntime(browser, base, { cpu, durationMs }, progress) {
+  progress("opening browser context");
   const context = await browser.newContext({
     viewport: runtimeEnvironment.viewport, deviceScaleFactor: runtimeEnvironment.deviceScaleFactor, colorScheme: "light",
     serviceWorkers: "block", reducedMotion: "reduce",
@@ -183,9 +194,11 @@ export async function measureRuntime(browser, base, { cpu, durationMs }) {
   try {
     await context.addInitScript(observePerceivedPaints);
     await context.addInitScript(observeGeometryMemory);
+    progress("loading fresh console");
     const fresh = await context.newPage();
     await openProfile(fresh, base, cpu);
     const cold = await startupMetrics(fresh);
+    progress("priming returning profile");
     const freshQuality = await fresh.evaluate(() => window.__scene.quality);
     await fresh.evaluate(() => {
       const key = "pictochat:v1";
@@ -202,12 +215,14 @@ export async function measureRuntime(browser, base, { cpu, durationMs }) {
     await fresh.waitForTimeout(750);
     await fresh.close();
 
+    progress("loading returning console");
     const returning = await context.newPage();
     const cdp = await openProfile(returning, base, cpu);
     const warm = await startupMetrics(returning);
     if (await returning.evaluate(() => window.__scene.quality) !== "final") {
       throw new Error("The returning profile did not load the final High model");
     }
+    progress("switching to original DS");
     await returning.getByLabel("Console model").selectOption("phat");
     await returning.waitForFunction(() => window.__perceived.switchFinal > 0, null, { timeout });
     const modelSwitch = await returning.evaluate(() => {
@@ -216,7 +231,8 @@ export async function measureRuntime(browser, base, { cpu, durationMs }) {
     });
     // Test retained memory at the same phase, after queued buffer disposals and model work.
     await returning.waitForTimeout(4500);
-    const { renderer, ...scene } = await sceneMetrics(returning, cdp, durationMs);
+    const { renderer, ...scene } = await sceneMetrics(returning, cdp, durationMs, progress);
+    progress("closing browser context");
     return { renderer, cold, warm, modelSwitch, ...scene };
   } finally {
     await context.close();

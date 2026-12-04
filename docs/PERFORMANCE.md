@@ -109,11 +109,11 @@ The [physical-device checklist](DEVICE_CHECKLIST.md) remains separate.
   uploads. Both revisions collect at least 20 actual scene renders in each
   active sample, extending the default 3-second window up to 40 seconds on
   slow runners. A sample that exhausts its window before completing the workload
-  fails the comparison. Two maximum windows leave 40 seconds of the 120-second
-  per-variant deadline for setup and the other measurements. The comparison as
-  a whole still has a 35-minute deadline. Emulator throughput uses that same
-  game and the production melonDS worker in unthrottled mode after the normal
-  paced sample.
+  fails the comparison. The harness gives each variant up to 180 seconds to
+  finish setup and deliver its measurements, within the 35-minute comparison
+  deadline and 45-minute CI job. Incomplete reports identify the last phase
+  reached and when it started. Emulator throughput uses that same game and
+  the production melonDS worker in unthrottled mode after the normal paced sample.
 
 The gate fails when the median per-pair regression exceeds 5%. For emulator
 throughput a decrease is a regression. A failing first batch adds four more

@@ -10,6 +10,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { chromium } from "@playwright/test";
 import { compareRuntime, readRuntimePolicy } from "./runtime-budget.mjs";
+import { observeRuntimeVariant, runtimeObservation } from "./runtime-observation.mjs";
 import { measureRuntime, runtimeEnvironment, runtimeWorkload } from "./runtime-profile.mjs";
 
 const { values, positionals } = parseArgs({
@@ -42,12 +43,13 @@ const [referenceIndexSha256, candidateIndexSha256] = await Promise.all(positiona
   return createHash("sha256").update(await readFile(resolve(root, "client/dist/index.html"))).digest("hex");
 }));
 const running = new Set();
-async function start(root) {
+async function start(root, signal) {
   const cwd = resolve(root);
   const url = `http://localhost:${port}`;
   const probe = createServer().listen(port);
   await once(probe, "listening");
   await new Promise((resolve, reject) => probe.close((error) => error ? reject(error) : resolve()));
+  signal.throwIfAborted();
   const child = spawn(process.execPath, ["server/dist/main.js"], {
     cwd,
     env: { ...process.env, PORT: String(port), STATIC_DIR: resolve(cwd, "client/dist"), ALLOWED_ORIGINS: url },
@@ -57,9 +59,11 @@ async function start(root) {
   running.add(server);
   for (let i = 0; i < 120; i++) {
     if (child.exitCode !== null || child.signalCode !== null) throw new Error(`Server stopped for ${cwd}`);
-    const ready = await fetch(`${url}/health`, { signal: AbortSignal.timeout(1000) }).then((res) => res.ok, () => false);
+    const ready = await fetch(`${url}/health`, { signal: AbortSignal.any([signal, AbortSignal.timeout(1000)]) })
+      .then((res) => res.ok, () => false);
+    signal.throwIfAborted();
     if (ready && child.exitCode === null) return server;
-    await sleep(250);
+    await sleep(250, undefined, { signal });
   }
   throw new Error(`Production server did not become healthy for ${cwd}`);
 }
@@ -73,14 +77,14 @@ async function stop(server) {
 let browser;
 try {
   const [reference, candidate] = positionals;
+  const deadline = performance.now() + runtimeObservation.comparisonTimeoutMs;
   browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
-  const settings = { ...runtimeEnvironment, cpu, durationMs, workload: runtimeWorkload };
+  const settings = { ...runtimeEnvironment, cpu, durationMs, workload: runtimeWorkload, observation: runtimeObservation };
   const pairs = [];
   const runner = {
     cpu: os.cpus()[0]?.model, logicalCores: os.cpus().length, platform: os.platform(), release: os.release(),
     architecture: os.arch(), memoryBytes: os.totalmem(), node: process.version,
   };
-  const deadline = performance.now() + 35 * 60_000;
   let renderer;
   let measuring;
   let results;
@@ -98,23 +102,29 @@ try {
       const variants = pairs.length % 2 === 0 ? [["reference", reference], ["candidate", candidate]]
         : [["candidate", candidate], ["reference", reference]];
       for (const [name, root] of variants) {
-        measuring = { pair: pairs.length + 1, variant: name };
-        console.log(`Runtime pair ${pairs.length + 1}: ${name}`);
-        const availableMs = Math.min(120_000, deadline - performance.now());
-        if (availableMs <= 0) throw new Error("Runtime comparison exceeded 35 minutes before all pairs completed");
-        const server = await start(root);
+        const observation = { pair: pairs.length + 1, variant: name, lastPhase: "before observation", phaseStartedAtMs: 0 };
+        measuring = observation;
+        const label = `Runtime pair ${observation.pair}: ${name}`;
+        let server;
         try {
-          const measured = await Promise.race([
-            measureRuntime(browser, server.url, settings),
-            sleep(availableMs, undefined, { ref: false }).then(() => {
-              throw new Error(`Runtime pair ${pairs.length + 1} ${name} did not complete within its measurement deadline`);
-            }),
-          ]);
+          const measured = await observeRuntimeVariant({
+            label, deadline,
+            onProgress(phase, elapsedMs) {
+              observation.lastPhase = phase;
+              observation.phaseStartedAtMs = elapsedMs;
+              console.log(`${label}: ${phase} (+${elapsedMs} ms)`);
+            },
+          }, async ({ progress, signal }) => {
+            progress("starting production server");
+            server = await start(root, signal);
+            signal.throwIfAborted();
+            return measureRuntime(browser, server.url, settings, progress);
+          });
           renderer ??= measured.renderer;
           if (renderer !== measured.renderer || !/swiftshader/i.test(renderer)) throw new Error("Runtime samples used different or unexpected renderers");
           pair[name] = measured;
         } finally {
-          await stop(server);
+          if (server) await stop(server);
         }
       }
       measuring = undefined;
@@ -132,6 +142,9 @@ try {
       await measurePairs(confirm);
     }
   } catch (error) {
+    if (measuring) {
+      console.error(`Runtime pair ${measuring.pair}: ${measuring.variant} incomplete during ${measuring.lastPhase} (began at +${measuring.phaseStartedAtMs} ms)`);
+    }
     await saveReport(results ?? [], "incomplete", { ...measuring, message: error.message });
     throw error;
   }
