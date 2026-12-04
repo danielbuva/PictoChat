@@ -25,3 +25,26 @@
   .controls-panel select { min-width: max-content; }
   .controls-panel th { overflow-wrap: anywhere; }
 }
+
+@media (max-height: 360px) {
+  .games-panel.controls-panel[open] {
+    --controls-top: max(8px, env(safe-area-inset-top));
+    --controls-bottom: max(8px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    inset-block: auto var(--controls-bottom);
+    max-height: calc(100dvh - var(--controls-top) - var(--controls-bottom));
+    overflow: hidden;
+    padding: 10px 0 4lh;
+  }
+  .controls-panel .games-head { flex: none; padding-inline: 12px; }
+  .controls-body { overflow: auto; padding: 4px 12px; scroll-padding-block: 4px; }
+  /* The dialog owns the notice position and reserves its space outside the scrolling bindings. */
+  .controls-notice {
+    position: absolute;
+    inset: auto 12px 8px;
+    margin: 0;
+    min-height: 0;
+    overflow-wrap: anywhere;
+  }
+}

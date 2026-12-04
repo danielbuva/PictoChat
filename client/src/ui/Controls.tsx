@@ -54,7 +54,7 @@ export default function Controls() {
   );
 
   return (
-    <>
+    <div className="controls-body">
       <label className="games-note"><input type="checkbox" defaultChecked={hardwareFeedbackEnabled()}
         onChange={e => setHardwareFeedback(e.currentTarget.checked)} /> Hardware sounds and vibration</label>
       <p className="games-note">Choose a binding to change it. If it is already in use, the two controls swap bindings.</p>
@@ -88,6 +88,6 @@ export default function Controls() {
         reset();
         setNotice("Default controls restored.");
       }}>Reset to defaults</button>
-    </>
+    </div>
   );
 }

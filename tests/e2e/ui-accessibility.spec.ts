@@ -70,6 +70,12 @@ test("compact Controls shows the full controller binding and keyboard focus", as
   await page.getByTestId("games-chip").press("Enter");
   await page.getByRole("button", { name: "Controls", exact: true }).press("Enter");
   const panel = page.getByRole("dialog", { name: "Controls", exact: true });
+  const body = panel.locator(".controls-body");
+  await body.evaluate((el: HTMLElement) => {
+    // Model a classic scrollbar gutter even on systems with overlay scrollbars.
+    el.style.scrollbarWidth = "none";
+    el.style.borderInlineEnd = "17px solid transparent";
+  });
   const key = panel.getByRole("button", { name: /^Keyboard B,/ });
   await key.press("Enter");
   await expect(key).toBeFocused();
@@ -90,7 +96,62 @@ test("compact Controls shows the full controller binding and keyboard focus", as
     return { actual: el.getBoundingClientRect().width, required };
   });
   expect(widths.actual).toBeGreaterThanOrEqual(widths.required);
-  expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  expect(await body.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
+test("short Controls keeps rebind feedback and every focused binding exposed", async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 320, height: 256 });
+  await page.goto("/?s=A11Y234");
+  await page.getByTestId("games-chip").press("Enter");
+  const trigger = page.getByRole("button", { name: "Controls", exact: true });
+  await trigger.press("Enter");
+  const panel = page.getByRole("dialog", { name: "Controls", exact: true });
+  const heading = panel.getByRole("heading", { name: "Controls" });
+  const back = panel.getByRole("button", { name: "Back to game cards" });
+  const controls = panel.locator("button, input, select");
+  const status = panel.getByRole("status");
+  const tab = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+
+  const exposed = async (locator: typeof status) => {
+    await expect.poll(() => locator.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      const bounds = el.closest("[role=status]") ? el.closest("dialog") : el.closest(".controls-body, dialog");
+      const container = bounds!.getBoundingClientRect();
+      return el.contains(hit) && rect.top >= container.top && rect.bottom <= container.bottom;
+    })).toBe(true);
+  };
+  const checkStatus = async (text: string) => {
+    await expect(status).toHaveText(text);
+    await exposed(status);
+  };
+  await expect(heading).toBeFocused();
+  await expect(controls).toHaveCount(28);
+  for (let i = 0; i < 28; i++) {
+    await page.keyboard.press(tab);
+    const control = controls.nth(i);
+    await expect(control).toBeFocused();
+    await exposed(control);
+    if (await control.getAttribute("aria-label") !== "Keyboard A, X") continue;
+
+    await page.keyboard.press("Enter");
+    await checkStatus("Press a key for A, or Escape to cancel.");
+    await exposed(control);
+    await page.keyboard.press("j");
+    await expect(control).toHaveAccessibleName("Keyboard A, J");
+    await expect(control).toBeFocused();
+    await checkStatus("A now uses J.");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Escape");
+    await expect(control).toBeFocused();
+    await checkStatus("Key change canceled.");
+  }
+  await expect(controls.last()).toHaveText("Reset to defaults");
+  await exposed(back);
+  await checkStatus("Key change canceled.");
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(trigger).toBeFocused();
 });
 
 test.describe("short landscape viewport", () => {
@@ -110,6 +171,33 @@ test.describe("short landscape viewport", () => {
     const { x, y, width, height } = (await back.boundingBox())!;
     await page.touchscreen.tap(x + width / 2, y + height / 2);
     await expect(controls).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+  });
+});
+
+test.describe("short touch viewport", () => {
+  test.use({ viewport: { width: 320, height: 256 }, hasTouch: true });
+
+  test("Controls accepts a binding tap and keeps Back reachable", async ({ page }) => {
+    await page.goto("/?s=A11Y234");
+    await page.getByTestId("games-chip").tap();
+    const trigger = page.getByRole("button", { name: "Controls", exact: true });
+    await trigger.tap();
+    const panel = page.getByRole("dialog", { name: "Controls", exact: true });
+    const binding = panel.getByRole("button", { name: /^Keyboard Up,/ });
+    const back = panel.getByRole("button", { name: "Back to game cards" });
+    const tapCenter = async (control: typeof binding) => {
+      const { x, y, width, height } = (await control.boundingBox())!;
+      await page.touchscreen.tap(x + width / 2, y + height / 2);
+    };
+    await expect(panel.getByRole("heading", { name: "Controls" })).toBeFocused();
+    await binding.scrollIntoViewIfNeeded();
+    await tapCenter(binding);
+    await expect(binding).toBeFocused();
+    await expect(binding).toHaveAttribute("aria-pressed", "true");
+    await expect(panel.getByRole("status")).toHaveText("Press a key for Up, or Escape to cancel.");
+    await tapCenter(back);
+    await expect(panel).toHaveCount(0);
     await expect(trigger).toBeFocused();
   });
 });
