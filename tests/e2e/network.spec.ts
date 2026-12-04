@@ -251,8 +251,10 @@ test("invalid payloads from a browser are rejected without affecting others", as
 
   // Legit users are unaffected and still chatting.
   await sendFrom(alice);
-  await expect.poll(async () => (await messages(bob)).length).toBe(1);
-  expect((await messages(alice)).length).toBe(1);
+  await expect.poll(async () => {
+    const [echo, delivered] = await Promise.all([messages(alice), messages(bob)]);
+    return [echo.length, delivered.length];
+  }).toEqual([1, 1]);
   expect(await netState(bob, "net.status")).toBe("online");
   const health = await (await attacker.request.get("/health")).json();
   expect(health.ok).toBe(true);
