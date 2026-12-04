@@ -41,6 +41,10 @@ AXE_SOURCE="$audit_dir/package/axe.min.js" E2E_PORT=9018 node scripts/audit-acce
 E2E_PORT=9018 E2E_PREBUILT=1 npx playwright test --workers=1 tests/e2e/ui-accessibility.spec.ts
 ```
 
+## Release candidate follow-up
+
+The build at `8a5b075` repeated all 60 scoped axe scans in headless Chromium and WebKit, with zero automated violations. A separate Device Data check at 320 × 568 CSS pixels applied the WCAG text-spacing overrides. The dialog fit horizontally in both desktop engines and both themes. In Chromium, returning focus to Prepare backup after the lower controls put the center of the button under the sticky heading. A follow-up is required for this focus path. The keyboard restore flow focuses Reload PictoChat when the backup has finished. [Text spacing guidance](https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html) · [Device data tests](../tests/e2e/device-data.spec.ts)
+
 ## Open verification
 
 The assessment remains partial. The LCD contents, the rest of the retro firmware, other app features and unsampled errors were outside this audit. Real iPhone and Android runs, VoiceOver, TalkBack, NVDA or JAWS, and switch access remain pending. Browser zoom and text-spacing overrides, bypass of repeated content, focus obscuration and focus order across all routes, nontext contrast, real touch target spacing, and live announcement behavior still need manual evaluation. [Physical device checklist](DEVICE_CHECKLIST.md) · [WCAG 2.2 conformance requirements](https://www.w3.org/TR/WCAG22/#conformance)
