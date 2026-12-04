@@ -135,7 +135,13 @@ test("joins public chat only after consent and keeps it separate from private in
   await expect.poll(() => page.evaluate(() => (window as any).__pictochat.currentNet()?.room)).toBe(0);
   expect(trace.paths).toEqual(["/ws"]);
 
-  await page.getByRole("button", { name: "Invite a friend", exact: true }).click({ trial: true });
+  const invite = page.getByRole("button", { name: "Invite a friend", exact: true });
+  await invite.click({ trial: true });
+  const compact = page.viewportSize()!;
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await invite.click({ trial: true });
+  await page.getByRole("button", { name: "Public rooms", exact: true }).click({ trial: true });
+  await page.setViewportSize(compact);
   const dialog = await openPublic(page);
   await dialog.getByRole("combobox", { name: "Public room", exact: true }).selectOption(sketch);
   await dialog.getByRole("textbox", { name: "Public nickname", exact: true }).fill(named("Opt"));

@@ -55,14 +55,15 @@ test("an explicit low detail override suppresses the final mesh preload", async 
   expect(await page.evaluate(() => Object.hasOwn(window, "__pictochatGeometryPreload"))).toBe(false);
 });
 
-for (const font of ["system", "Arial"]) {
+for (const font of ["system", "Arial", "wider Arial"]) {
   test(`the wide stock poster aligns behind the private invite strip with ${font} fonts`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ colorScheme: "light" });
-    if (font === "Arial") {
+    if (font !== "system") {
       await page.route("**/assets/index-*.css", async (route) => {
         const css = await route.fetch();
-        await route.fulfill({ contentType: "text/css", body: await css.text() + "\n:root { font-family: Arial, sans-serif; }" });
+        const wider = font === "wider Arial" ? ".hud :is(button, select) { letter-spacing: 1px; }" : "";
+        await route.fulfill({ contentType: "text/css", body: await css.text() + `\n:root { font-family: Arial, sans-serif; } ${wider}` });
       });
     }
     let resumeScene!: () => void;
@@ -79,6 +80,8 @@ for (const font of ["system", "Arial"]) {
         inviteBottom: document.querySelector(".session")!.getBoundingClientRect().bottom,
         disclaimerTop: document.querySelector(".disclaimer")!.getBoundingClientRect().top,
       }))).toEqual({ hudBottom: 44, inviteBottom: 44, disclaimerTop: 879 });
+      expect(await page.evaluate(() =>
+        document.querySelector(".hud")!.getBoundingClientRect().right <= document.querySelector(".session")!.getBoundingClientRect().left)).toBe(true);
       const poster = page.locator(".scene-poster");
       await expect(poster).toHaveAttribute("src", "/console-posters/lite-1440x900.webp");
       await expect.poll(() => poster.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1440);
@@ -87,3 +90,24 @@ for (const font of ["system", "Arial"]) {
     }
   });
 }
+
+test("a long private code leaves the wide HUD and phone invite controls reachable", async ({ page }) => {
+  const code = "W".repeat(32);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/?s=${code}`);
+  const invite = page.getByRole("button", { name: "Invite a friend", exact: true });
+  const consoleModel = page.getByRole("combobox", { name: "Console model" });
+  await expect(page.getByTestId("session-code")).toHaveText(code);
+  expect(await page.locator(".session").evaluate((strip) => {
+    const box = strip.getBoundingClientRect();
+    return box.width <= 300 && box.left >= document.querySelector(".hud")!.getBoundingClientRect().right;
+  })).toBe(true);
+  await invite.click({ trial: true });
+  await consoleModel.click({ trial: true });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.locator(".session").evaluate((strip) =>
+    strip.getBoundingClientRect().top > innerHeight / 2)).toBe(true);
+  await invite.click({ trial: true });
+  await consoleModel.click({ trial: true });
+});
