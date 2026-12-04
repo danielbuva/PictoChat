@@ -191,11 +191,11 @@ The [physical-device checklist](DEVICE_CHECKLIST.md) remains separate.
   Desktop SwiftShader A/A pair, drawing p95 differed by 37% even after fixing
   the viewport and origin. Drawing and gameplay must produce real screen-texture
   uploads. Both revisions collect at least 20 actual scene renders in each
-  active sample, extending the default 3-second window up to 40 seconds on
+  active sample, extending the default 3-second window up to 50 seconds on
   slow runners. A sample that exhausts its window before completing the workload
   fails the comparison. The harness gives each variant up to 180 seconds to
-  finish setup and deliver its measurements, within the 35-minute comparison
-  deadline and 45-minute CI job. Incomplete reports identify the last phase
+  finish setup and deliver its measurements, within the 60-minute comparison
+  deadline and 70-minute CI job. Incomplete reports identify the last phase
   reached and when it started. Emulator throughput uses that same game and
   the production melonDS worker in unthrottled mode after the normal paced sample.
 
@@ -229,7 +229,7 @@ node scripts/check-runtime.mjs "$reference" "$PWD" --out /tmp/pictochat-runtime.
 
 GitHub Actions passed all 15 runtime metrics for PR head `1d88f24` (CI merge `864b571`) against `e58d1f6`. The first six alternating pairs were within the 5% limits, so the workflow did not extend to ten. Median paired change was −11.20% cold and −4.42% returning for the first visible console. Drawing frame interval changed −1.93%, gameplay +0.44%, and core speed −0.49%. The renderer was headless Linux Chromium with SwiftShader. [GitHub run](https://github.com/danielbuva/PictoChat/actions/runs/47236329461) · [Full report](benchmarks/runtime-hosted-1d88f24.json)
 
-The first hosted runtime job for `6636750` stopped on its pinned reference before opening a candidate tab. The reference produced 18 renders and 17 touch-screen uploads in 30 seconds. Active samples now have 40 seconds to collect the same 20 real renders. A deterministic test reproduces this cadence and reaches 20 renders at 33.4 seconds. The retry completed the reference, then the candidate reached the old measurement deadline before the first pair finished. The follow-up allowed up to 180 seconds per revision within a 35-minute comparison. Incomplete reports identify the pair, revision and last phase reached. [Hosted workload failure](https://github.com/danielbuva/PictoChat/actions/runs/47242143358/job/144735473176) · [Sampler regression](../tests/unit/runtime-workload.test.ts)
+The first hosted runtime job for `6636750` stopped on its pinned reference before opening a candidate tab. The reference produced 18 renders and 17 touch-screen uploads in 30 seconds. The follow-up gave active samples 40 seconds to collect the same 20 real renders. A deterministic test reproduces this cadence and reaches 20 renders at 33.4 seconds. The retry completed the reference, then the candidate reached the old measurement deadline before the first pair finished. The follow-up allowed up to 180 seconds per revision within a 35-minute comparison. Incomplete reports identify the pair, revision and last phase reached. [Hosted workload failure](https://github.com/danielbuva/PictoChat/actions/runs/47242143358/job/144735473176) · [Sampler regression](../tests/unit/runtime-workload.test.ts)
 
 The hosted run for PR head `0f144ac` completed ten pairs. Thirteen metrics met
 the limit. Returning first-console time rose 11.04% by paired median
@@ -243,8 +243,7 @@ The run for `d5e2aa5` completed eight pairs. The 35-minute comparison
 deadline expired during gameplay on the ninth reference arm. Fourteen
 metrics were within range in the partial report. Returning first-console
 time was inconclusive at +15.54% by paired median, with standalone medians
-of 128 and 148 ms. The comparison can now run up to 50 minutes within a
-60-minute job. A test fits all 20 observations at the recent hosted cadence.
+of 128 and 148 ms. The follow-up raised the comparison limit to 50 minutes within a 60-minute job.
 Each variant has up to 180 seconds, and the sample still requires 20 real
 renders and the LCD uploads in both active workloads. [Hosted job](https://github.com/danielbuva/PictoChat/actions/runs/47255463373/job/144782142752) · [Partial report](benchmarks/runtime-hosted-d5e2aa5-incomplete.json)
 

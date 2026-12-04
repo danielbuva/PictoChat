@@ -16,7 +16,7 @@ concurrency:
 jobs:
   paired-runtime:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
         with:

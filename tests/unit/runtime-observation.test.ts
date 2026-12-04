@@ -4,9 +4,9 @@ import { measureRuntime } from "../../scripts/runtime-profile.mjs";
 
 afterEach(() => vi.useRealTimers());
 
-it("fits ten pairs at the recent hosted cadence within the comparison deadline", async () => {
+it("fits ten pairs at the slower hosted cadence within the comparison deadline", async () => {
   vi.useFakeTimers({ toFake: ["performance", "setTimeout", "clearTimeout"] });
-  const sampleMs = 123_000;
+  const sampleMs = 156_000;
   const deadline = performance.now() + runtimeObservation.comparisonTimeoutMs;
   const measured = vi.fn(() => new Promise(resolve => setTimeout(resolve, sampleMs)));
   const run = async () => {

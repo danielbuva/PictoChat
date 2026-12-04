@@ -1,4 +1,4 @@
-export const runtimeObservation = { variantTimeoutMs: 180_000, comparisonTimeoutMs: 50 * 60_000 };
+export const runtimeObservation = { variantTimeoutMs: 180_000, comparisonTimeoutMs: 60 * 60_000 };
 
 export async function observeRuntimeVariant({ label, deadline, onProgress }, measure) {
   const startedAt = performance.now();

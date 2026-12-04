@@ -49,10 +49,17 @@ it("continues the stroke beyond the old window with 18 renders and 17 uploads", 
   expect(sample).toMatchObject({ elapsedMs: 33_400, renders: 20, uploads: { top: 0, bottom: 19 } });
 });
 
+it("waits for the twentieth render after the old 40-second deadline", async () => {
+  const draws = Array.from({ length: 19 }, (_, index) => ({ now: 2000 + index * 2100, render: true, uploadBottom: true }));
+  const frames = [{ now: 0 }, ...draws, { now: 40_282 }, { now: 42_000, render: true, uploadBottom: true }];
+  const sample = await sampleFrames(true, frames);
+  expect(sample).toMatchObject({ elapsedMs: 42_000, renders: 20, uploads: { top: 0, bottom: 20 } });
+});
+
 it("ends the active sample at the extended limit when animation ticks outnumber actual renders", async () => {
-  const frames = Array.from({ length: 42 }, (_, second) => ({ now: second * 1000, render: second > 0 && second <= 18 }));
+  const frames = Array.from({ length: 52 }, (_, second) => ({ now: second * 1000, render: second > 0 && second <= 18 }));
   const sample = await sampleFrames(false, frames);
-  expect(sample).toMatchObject({ elapsedMs: 40_000, renders: 18, uploads: { top: 0, bottom: 0 } });
+  expect(sample).toMatchObject({ elapsedMs: 50_000, renders: 18, uploads: { top: 0, bottom: 0 } });
 });
 
 it("records empty animation callbacks separately from actual draws and LCD uploads", async () => {

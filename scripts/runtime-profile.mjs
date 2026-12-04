@@ -3,7 +3,7 @@ import { frameSample, observePerceivedPaints, openConsole, waitForSavedModels } 
 
 const timeout = 90_000;
 export const runtimeEnvironment = { viewport: { width: 800, height: 600 }, deviceScaleFactor: 1, downloadMbps: 25, rttMs: 30 };
-export const runtimeWorkload = { minRenders: 20, maxDurationMs: 40_000 };
+export const runtimeWorkload = { minRenders: 20, maxDurationMs: 50_000 };
 const homebrew = fileURLToPath(new URL("../tests/fixtures/roms/dist/stress-3d.nds", import.meta.url));
 
 /** Count allocated vertex and index buffer bytes without synchronous GPU readbacks. */
