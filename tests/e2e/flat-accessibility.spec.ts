@@ -138,15 +138,24 @@ test.describe("small Flat viewport with touch", () => {
     const system = trigger(page);
     const panel = dialog(page);
     const close = panel.getByRole("button", { name: "Close system controls" });
+    const top = page.getByTestId("flat-top");
     const bottom = page.getByTestId("flat-bottom");
+    // Reproduce the width consumed by a classic scrollbar on browsers with overlay scrollbars.
+    await shell.evaluate((element) => { element.style.borderInlineEnd = "17px solid transparent"; });
+    const pad = page.getByRole("group", { name: "Console buttons" });
+    const padBox = (await pad.boundingBox())!;
+    expect(padBox.x).toBeGreaterThanOrEqual(5);
+    expect(padBox.x + padBox.width).toBeLessThanOrEqual(await shell.evaluate((element) => element.clientWidth - 5));
     const hitCenter = () => system.evaluate((button) => {
       const { x, y, width, height } = button.getBoundingClientRect();
       return document.elementFromPoint(x + width / 2, y + height / 2) === button;
     });
     const scrollTop = () => shell.evaluate((element) => element.scrollTop);
     expect(await shell.evaluate((element) => element.scrollWidth)).toBe(await shell.evaluate((element) => element.clientWidth));
-    await expect(page.getByTestId("flat-top")).toBeVisible();
+    await expect(top).toBeVisible();
     await expect(bottom).toBeVisible();
+    await expect(top).toHaveCSS("touch-action", "pan-y");
+    await expect(bottom).toHaveCSS("touch-action", "none");
 
     // On macOS, Option+Tab includes native buttons in WebKit's sequential navigation.
     const tab = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";

@@ -21,6 +21,9 @@
   /* Keep the narrow console layout usable when the viewport can only show part of it. */
   #root:has(.flat) { overflow-y: auto; }
   .app:has(.flat) { --flat-height: 568px; position: relative; min-height: var(--flat-height); }
+  .flat:not(.flat-book) { container-type: inline-size; }
+  .flat:not(.flat-book) .flat-controls { --flat-pad-size: clamp(28px, (100cqw - 88px) / 6, 44px); }
+  .flat-screen:not(.touch) { touch-action: pan-y; }
 }
 
 @media (prefers-reduced-motion: reduce) {
