@@ -64,6 +64,35 @@ test("the feedback diagnostic preview can be reached and scrolled by keyboard", 
   await expect(trigger).toBeFocused();
 });
 
+test("compact Controls shows the full controller binding and keyboard focus", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 256 });
+  await page.goto("/?s=A11Y234");
+  await page.getByTestId("games-chip").press("Enter");
+  await page.getByRole("button", { name: "Controls", exact: true }).press("Enter");
+  const panel = page.getByRole("dialog", { name: "Controls", exact: true });
+  const key = panel.getByRole("button", { name: /^Keyboard B,/ });
+  await key.press("Enter");
+  await expect(key).toBeFocused();
+  await expect(key).toHaveText("Press a key…");
+  await expect(key).toHaveCSS("outline-style", "solid");
+  await expect(key).toHaveCSS("outline-color", await key.evaluate(el => getComputedStyle(el).color));
+  await expect(key).toHaveCSS("outline-width", "2px");
+
+  const select = panel.getByRole("combobox", { name: "Controller B", exact: true });
+  const widths = await select.evaluate(el => {
+    // Measure all option text plus this engine's native arrow and padding.
+    const intrinsic = el.cloneNode(true) as HTMLSelectElement;
+    intrinsic.style.position = "absolute";
+    intrinsic.style.width = "max-content";
+    el.after(intrinsic);
+    const required = intrinsic.getBoundingClientRect().width;
+    intrinsic.remove();
+    return { actual: el.getBoundingClientRect().width, required };
+  });
+  expect(widths.actual).toBeGreaterThanOrEqual(widths.required);
+  expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
 test.describe("short landscape viewport", () => {
   test.use({ viewport: { width: 568, height: 280 }, hasTouch: true });
 

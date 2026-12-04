@@ -18,3 +18,10 @@
 .controls-panel td :is(button, select) { min-height: 24px; }
 .controls-panel td button { overflow-wrap: anywhere; }
 .controls-notice { min-height: 2.6em; margin: 6px 0; font-size: 12px; }
+.controls-panel :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+@media (max-width: 372px) {
+  /* Reserve the native arrow and the widest option before wrapping the other columns. */
+  .controls-panel select { min-width: max-content; }
+  .controls-panel th { overflow-wrap: anywhere; }
+}
