@@ -173,6 +173,14 @@ as 396 B identity, 206 B Brotli and 233 B gzip with identical decoded content.
 The local rollback rehearsal replaced build `b9d24f9` (cache ID
 `7ead8a466417554701b2b4a2`) with `8639e41` (`3af1ec33d4be3ea423ff8e51`), then
 restored `b9d24f9`. The expected cache ID and private chat passed at each step.
+
+The follow-up served `f9a2403` → `ad412ee` → `f9a2403` behind one loopback
+origin. Chromium and WebKit verified the original entry and stylesheet
+while two open tabs held the previous worker. After the last tab closed,
+each browser reopened offline with the expected cache and matching asset
+hashes. The two guests exchanged 12 matching pointer-drawn messages across
+the initial, deploy and rollback stages. [Local rehearsal trace](benchmarks/rollback-loopback-ad412ee.json)
+
 Public TLS, edge headers and ALPN, the hosted rollback drill and hosted Convex
 recovery await the selected host and owner access. Hosted CI passed both
 container variants for `d906680`. [Container verification](https://github.com/danielbuva/PictoChat/actions/runs/47266850311/job/144819475291)
