@@ -347,6 +347,17 @@ WebKit checked saved and stock framing at changing viewport sizes. A separate
 Chromium run froze and resumed the document with a viewport change. Phone
 lifecycle and timing remain pending. [Local traces](benchmarks/startup-layout-164036c.json)
 
+Six local Chromium SwiftShader pairs of exact normal `7753669` against the
+pinned reference both measured 104 ms median returning FCP at native CPU
+speed. Six 4× pairs measured FCP 10 ms later and the saved console poster
+56 ms earlier by paired median. At 4×, cached entry response to root lookup
+shifted +9.45 ms. The difference before entry evaluation was +8.05 ms, and
+entry evaluation to root lookup was +1.07 ms. The device lease had resolved
+before the root lookup, and storage reads and 2D context creation showed
+little change. All 24 visits painted the matching saved poster. This trace
+covers navigation through the poster, and the hosted comparison measures
+live geometry and the active workloads. [Trace reductions](benchmarks/runtime-entry-7753669.json)
+
 ### Painting the saved console before the WebGL probe
 
 A returning 3D visit schedules the synchronous WebGL probe one frame later

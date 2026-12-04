@@ -1,0 +1,405 @@
+{
+  "referenceRevision": "e58d1f61ea792cecf193e50bde9ce0cbc37ca8fe",
+  "candidateRevision": "7753669db0c94379cc064da85b59aafa301354f1",
+  "environment": "Normal production builds on loopback, headless desktop Chromium with ANGLE SwiftShader on macOS",
+  "unthrottled": {
+    "pairs": 6,
+    "columns": [
+      "reference median ms",
+      "candidate median ms",
+      "paired delta median ms"
+    ],
+    "landmarks": {
+      "entry": [
+        43.95,
+        40.65,
+        -2.15
+      ],
+      "root": [
+        66.05,
+        63.7,
+        -0.95
+      ],
+      "hud": [
+        72.1,
+        69.55,
+        -1.0
+      ],
+      "dcl": [
+        67.25,
+        64.65,
+        -1.15
+      ],
+      "fcp": [
+        104.0,
+        104.0,
+        0.0
+      ],
+      "poster": [
+        112.0,
+        114.0,
+        4.0
+      ],
+      "2d before root": [
+        0.1,
+        0.0,
+        -0.05
+      ],
+      "webgl start": [
+        94.7,
+        108.1,
+        14.9
+      ]
+    },
+    "phases": {
+      "navigation to entry": {
+        "wall": [
+          43.95,
+          40.65,
+          -2.15
+        ],
+        "task": [
+          4.25,
+          3.97,
+          -0.25
+        ],
+        "main compile": [
+          1.64,
+          1.57,
+          -0.06
+        ],
+        "background compile": [
+          1.04,
+          0.98,
+          -0.12
+        ],
+        "evaluate": [
+          0.18,
+          0.06,
+          -0.1
+        ],
+        "layout/style": [
+          0.08,
+          0.08,
+          -0.01
+        ]
+      },
+      "entry to root": {
+        "wall": [
+          21.9,
+          23.05,
+          1.0
+        ],
+        "task": [
+          20.21,
+          21.95,
+          1.75
+        ],
+        "main compile": [
+          0.15,
+          0.29,
+          0.11
+        ],
+        "background compile": [
+          8.6,
+          9.49,
+          0.82
+        ],
+        "evaluate": [
+          16.88,
+          17.36,
+          0.53
+        ],
+        "layout/style": [
+          0.23,
+          0.23,
+          -0.0
+        ]
+      },
+      "root to HUD": {
+        "wall": [
+          5.95,
+          5.95,
+          0.0
+        ],
+        "task": [
+          5.94,
+          5.94,
+          -0.0
+        ],
+        "main compile": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "background compile": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "evaluate": [
+          4.71,
+          4.65,
+          -0.05
+        ],
+        "layout/style": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "HUD to FCP": {
+        "wall": [
+          31.9,
+          34.25,
+          2.5
+        ],
+        "task": [
+          24.08,
+          14.53,
+          -9.6
+        ],
+        "main compile": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "background compile": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "evaluate": [
+          21.25,
+          2.52,
+          -18.76
+        ],
+        "layout/style": [
+          9.6,
+          9.66,
+          0.04
+        ]
+      }
+    },
+    "main trace events": [
+      "DecodedDataDocumentParser::AppendBytes",
+      "DocumentLoader::CreateParserPostCommit",
+      "EvaluateScript",
+      "HTMLDocumentParser::DocumentElementAvailable",
+      "HTMLDocumentParser::MaybeFetchQueuedPreloads",
+      "Layout",
+      "ParseAuthorStyleSheet",
+      "ParseHTML",
+      "RunTask",
+      "UpdateLayoutTree",
+      "v8.compile",
+      "v8.compileModule",
+      "v8.evaluateModule"
+    ],
+    "background compile events": [
+      "v8.parseOnBackground",
+      "v8.parseOnBackgroundParsing",
+      "v8.parseOnBackgroundWaiting"
+    ]
+  },
+  "cpuThrottled4x": {
+    "pairs": 6,
+    "columns": [
+      "reference median ms",
+      "candidate median ms",
+      "paired delta median ms"
+    ],
+    "landmarks": {
+      "entry": [
+        45.4,
+        45.75,
+        0.65
+      ],
+      "root": [
+        123.4,
+        134.3,
+        10.45
+      ],
+      "hud": [
+        147.5,
+        157.3,
+        10.25
+      ],
+      "dcl": [
+        128.0,
+        138.05,
+        8.85
+      ],
+      "fcp": [
+        204.0,
+        212.0,
+        10.0
+      ],
+      "poster": [
+        298.0,
+        242.0,
+        -56.0
+      ],
+      "2d before root": [
+        0.6,
+        0.4,
+        -0.05
+      ],
+      "webgl start": [
+        200.35,
+        228.65,
+        27.95
+      ]
+    },
+    "phases": {
+      "navigation to entry": {
+        "wall": [
+          45.4,
+          45.75,
+          0.65
+        ],
+        "task": [
+          9.63,
+          9.41,
+          0.07
+        ],
+        "main compile": [
+          2.77,
+          2.62,
+          -0.47
+        ],
+        "background compile": [
+          0.84,
+          0.83,
+          -0.03
+        ],
+        "evaluate": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "layout/style": [
+          0.02,
+          0.02,
+          0.0
+        ]
+      },
+      "entry to root": {
+        "wall": [
+          78.45,
+          87.85,
+          9.45
+        ],
+        "task": [
+          78.37,
+          87.73,
+          9.4
+        ],
+        "main compile": [
+          2.74,
+          4.11,
+          0.82
+        ],
+        "background compile": [
+          12.13,
+          12.91,
+          1.03
+        ],
+        "evaluate": [
+          62.1,
+          65.65,
+          3.21
+        ],
+        "layout/style": [
+          0.98,
+          1.02,
+          0.15
+        ]
+      },
+      "root to HUD": {
+        "wall": [
+          23.3,
+          22.75,
+          -0.7
+        ],
+        "task": [
+          23.28,
+          22.73,
+          -0.69
+        ],
+        "main compile": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "background compile": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "evaluate": [
+          19.27,
+          18.21,
+          -0.62
+        ],
+        "layout/style": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "HUD to FCP": {
+        "wall": [
+          57.35,
+          56.25,
+          -1.9
+        ],
+        "task": [
+          56.78,
+          55.75,
+          -2.34
+        ],
+        "main compile": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "background compile": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "evaluate": [
+          15.03,
+          10.06,
+          -4.5
+        ],
+        "layout/style": [
+          35.94,
+          36.99,
+          0.97
+        ]
+      }
+    },
+    "main trace events": [
+      "DecodedDataDocumentParser::AppendBytes",
+      "DocumentLoader::CreateParserPostCommit",
+      "EvaluateScript",
+      "HTMLDocumentParser::DocumentElementAvailable",
+      "HTMLDocumentParser::MaybeFetchQueuedPreloads",
+      "Layout",
+      "ParseAuthorStyleSheet",
+      "ParseHTML",
+      "RunTask",
+      "UpdateLayoutTree",
+      "v8.compile",
+      "v8.compileModule",
+      "v8.evaluateModule"
+    ],
+    "background compile events": [
+      "v8.parseOnBackground",
+      "v8.parseOnBackgroundParsing",
+      "v8.parseOnBackgroundWaiting"
+    ]
+  }
+}

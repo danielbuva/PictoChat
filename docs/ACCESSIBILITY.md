@@ -142,7 +142,9 @@ checkbox. Giving the native select its intrinsic width at compact sizes
 kept binding names readable with zero horizontal scrolling. The author
 focus outline measured 12.83:1 against the Light panel in WebKit. The
 paired 1280 × 800 layouts kept the same measured widths. Native popup-list
-paint and screen-reader announcements remain unverified.
+paint and screen-reader announcements remain unverified. The integrated
+`aa7a2d4` build returned zero automated violations across all 60 scans and
+42 colour contrast review requests.
 [Compact controls test](../tests/e2e/ui-accessibility.spec.ts) · [Paint and layout evidence](benchmarks/controls-compact-965046d.json)
 
 At 320 × 256, WebKit hit Export save at the center of the focused Keep my
