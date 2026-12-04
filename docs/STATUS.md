@@ -25,11 +25,11 @@ DualScreen Space v1 ships private PictureChat invitations, the four consoles, lo
 
 | Gate | Status | Evidence or remaining check |
 | --- | --- | --- |
-| Unit, typecheck, build, Worker and browser tests | Hard gates | 575 unit and 20 Workerd tests pass locally. Chromium and WebKit must pass on the exact release SHA. [CI](../.github/workflows/ci.yml) |
+| Unit, typecheck, build, Worker and browser tests | Hard gates | 575 unit and 21 Workerd tests pass locally. Chromium and WebKit must pass on the exact release SHA. [CI](../.github/workflows/ci.yml) |
 | Compressed bytes | Hard gates | 112 private, feedback and production groups apiece. 117 opt-in public groups. [Caps](benchmarks/download-baseline.json) |
 | Runtime | Reference desktop measurement | Hosted pairs are manual and advisory. [Performance](PERFORMANCE.md#runtime-budgets) |
 | Security and recovery | Local security review passed | The local Convex restore verified 12 application tables, the rate limiter and prior erasure replay. Hosted headers, report logs, Worker rollback and hosted restore remain. [Deployment](DEPLOYMENT.md#local-verification) |
-| Preview and production | Pending owner inputs | Cloudflare secret names are configured. Confirm remaining access, retention and later approval on both real phones. [Owner actions](OWNER_ACTIONS.md#needed-for-v1-launch) |
+| Preview and production | Private preview deployed | The approved preview at `382812a` passed hosted HTTPS and a synthetic private drawing exchange. The strict smoke found a guest-erasure response mismatch. The fix passes the full smoke on the local preview configuration. A replacement preview, hosted feedback, retention checks, two real phones and production approval still need receipts. [Deployment run](https://github.com/danielbuva/dualscreen-space/actions/runs/47432558854) · [Owner actions](OWNER_ACTIONS.md#needed-for-v1-launch) |
 | Error reports, analytics and monitoring | Done on fixtures | 30-day errors, isolated visit counts and scheduled health email. Verify hosted service. [Monitoring](DEPLOYMENT.md#production-monitoring-and-limits) |
 | Domain and security policy | Ready for owner setup | Attach the apex, then verify the www redirect, HSTS, security contact and mail DNS. [Dashboard steps](OWNER_ACTIONS.md#production-domain-and-monitoring) |
 

@@ -144,8 +144,8 @@ async function routePublic(request: Request, url: URL, env: RelayEnvironment) {
     return json({ outcome: "unconfirmed" }, 400);
   }
   if (discovery && !active) return json({ rooms: [] }, 404);
+  if (erasure && (!env.PUBLIC_ROOMS || !env.PICTOCHAT_PUBLIC_CONVEX_SITE_URL)) return json({ outcome: "unconfirmed" }, 503);
   if (!env.PUBLIC_ROOMS || !active && !erasure && path !== "/api/public-rooms/appeal") return json({ error: "not found" }, 404);
-  if (erasure && !env.PICTOCHAT_PUBLIC_CONVEX_SITE_URL) return json({ outcome: "unconfirmed" }, 503);
 
   if (!operator && env.PUBLIC_IP_LIMIT) {
     const result = await env.PUBLIC_IP_LIMIT.limit({ key: publicNetwork(request) });

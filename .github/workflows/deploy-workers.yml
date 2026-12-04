@@ -104,6 +104,7 @@ jobs:
           else
             [[ "${APP_ORIGIN%/}" == "$PREVIEW_ORIGIN" ]]
           fi
+          curl --fail --silent --show-error --max-time 5 --retry 10 --retry-delay 3 --retry-max-time 45 --retry-all-errors "${APP_ORIGIN%/}/health" > /dev/null
           node scripts/check-release.mjs "${args[@]}" "$APP_ORIGIN"
           if [[ "$WORKERS_ENV" == production ]]; then node scripts/check-production-domain.mjs "$APP_ORIGIN"; fi
 
@@ -147,4 +148,5 @@ jobs:
         run: |
           args=(--expect-private-only)
           if [[ "$WORKERS_ENV" == production ]]; then args+=(--expect-hosted-feedback); fi
+          curl --fail --silent --show-error --max-time 5 --retry 10 --retry-delay 3 --retry-max-time 45 --retry-all-errors "${APP_ORIGIN%/}/health" > /dev/null
           node scripts/check-release.mjs "${args[@]}" "$APP_ORIGIN"

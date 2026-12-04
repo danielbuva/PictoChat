@@ -1,7 +1,7 @@
 import { env, exports } from "cloudflare:workers";
 import { evictDurableObject, runInDurableObject } from "cloudflare:test";
 import { afterEach, expect, test } from "vitest";
-import { allowOrigin } from "../../worker/src/index";
+import worker, { allowOrigin } from "../../worker/src/index";
 import {
   COMPOSE_LINE_H, COMPOSE_W, PROTOCOL_VERSION, RESUME_GRACE_MS, createBitmap, encodeBitmap,
   type ClientMsg, type ServerMsg,
@@ -76,6 +76,16 @@ test("private invitation admission rejects a foreign origin and a missing room",
   expect(foreign.status).toBe(403);
   const noInvitation = await request("/ws", { headers: { Origin: ORIGIN, Upgrade: "websocket" } });
   expect(noInvitation.status).toBe(400);
+});
+
+test("the private preview returns an unconfirmed erasure without a public room binding", async () => {
+  const previewEnv = { ...env, PUBLIC_ROOMS: undefined } as Parameters<typeof worker.fetch>[1];
+  const response = await worker.fetch(new Request(new URL("/api/public-rooms/delete", ORIGIN), {
+    method: "POST",
+    headers: { Origin: ORIGIN, "Content-Length": "0" },
+  }), previewEnv);
+  expect(response.status).toBe(503);
+  expect(await response.json()).toEqual({ outcome: "unconfirmed" });
 });
 
 test("the production relay requires the apex while preview remains same-origin", () => {
