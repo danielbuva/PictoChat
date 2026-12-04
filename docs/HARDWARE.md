@@ -142,6 +142,14 @@ With the console awake, hold SELECT and press the left-side volume rocker. Plus 
 
 Existing settings and backups retain their light output on every model. The extra dim DSi step uses an app-rendered intensity of 0.25. The other four remain 0.42, 0.60, 0.80 and 1.00. Original DS and Lite retain their four existing app settings. Physical luminance and rocker repeat timing remain unmeasured. [Physical rocker regression](../tests/e2e/hardware-feedback.spec.ts) · [Flat keyboard controls](../tests/e2e/flat-accessibility.spec.ts)
 
+On a touch screen, use Inspect to expose both controls, hold Select with one
+finger and press the rocker with a second. The second contact must hit an
+exposed rocker cap. The camera still handles a second contact on the LCD
+or elsewhere. A desktop Chromium simulation exercised the chord at 390 × 844
+and 844 × 390 with trusted touch input. It checked both release orders, a
+third contact and a return after window blur. A portrait run at the existing
+zoom-out limit exposed both controls by viewing the left side from above. [Touch regression](../tests/e2e/hardware-feedback.spec.ts) · [Phone checks](DEVICE_CHECKLIST.md)
+
 ## Mechanical sounds and vibration
 
 The 3D console synthesizes brief filtered-noise and sine transients through the existing volume control. The original DS and XL have a lower shell resonance than the Lite and DSi. These are original acoustic design choices. No recording or physical measurement was used to tune them.

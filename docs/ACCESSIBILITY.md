@@ -127,6 +127,17 @@ against the dialog surface at 320 × 568. On `30a2199`, five focused Firefox
 cases passed. Its 60 Chromium and WebKit axe scans produced zero automated
 violations and 42 color-contrast review requests. [Feedback regression](../tests/e2e/feedback.spec.ts)
 
+The 42 contrast review flags repeat 258 node instances across 56 targets.
+The same 32 Controls dialog targets account for 128 of those instances.
+Browser measurements cover idle Flat pad glyphs, the Power prompt, System
+values, visible Games menu text, Feedback text and the incoming invitation’s
+Join button. Source colours bound the authored Controls text, visible
+Scrapbook text and the dark Photo Exit button. Rendered native Controls
+states and focus indicators, the desktop Scrapbook’s overlap and obscured
+Flat pads underneath Games remain open. An earlier short WebKit Games walk
+also observed that the More card menu obscured most of the focused Keep my
+library button while both elements were displayed.
+
 ## Open verification
 
 The assessment remains partial. The LCD contents, the rest of the retro firmware, other app features and unsampled errors were outside this audit. Real iPhone and Android runs, VoiceOver, TalkBack, NVDA or JAWS, and switch access remain pending. Browser zoom and text-spacing overrides, bypass of repeated content, focus obscuration and focus order across all routes, nontext contrast, real touch target spacing, and live announcement behavior still need manual evaluation. [Physical device checklist](DEVICE_CHECKLIST.md) · [WCAG 2.2 conformance requirements](https://www.w3.org/TR/WCAG22/#conformance)

@@ -86,6 +86,21 @@ sample recorded 182 actual WebGL renders each for drawing and gameplay. The
 median callback interval was 16.7 ms in both, and the homebrew core ran at
 88.17 fps unthrottled. [Combined startup comparison](benchmarks/startup-metal-30a2199.json) · [Workload trace](benchmarks/runtime-metal-30a2199.json)
 
+The `95a48a8` touch and layout build measures at most 122,213 B Brotli and
+143,308 B gzip for Flat, and 137,692 B and 160,023 B for the offline shell.
+The opt-in DSi code measures 25,596 B Brotli. The lazy environment controls
+return below their standard limit. The verified maxima from the two builds
+set the revised limits. [Download limits](benchmarks/download-baseline.json)
+
+The same combined build reproduced the startup improvement in another six
+local 4× Chromium SwiftShader pairs. Returning FCP moved from 220 to 216 ms,
+and the saved poster from 304 to 242 ms. The first inset measurement went
+from 35.7 ms to near zero. In six native Metal pairs, the returning visible
+console stayed at 112 ms and the returning final model rose by 4.72% by
+paired median. All measured startup changes stayed within 5% in the native
+profile. Drawing and gameplay each completed 182 actual WebGL renders with
+16.7 ms median callback intervals. [Paired startup trace](benchmarks/startup-touch-layout-95a48a8.json) · [Metal workload](benchmarks/runtime-metal-95a48a8.json)
+
 ## Retained console models
 
 `node scripts/retained-model-benchmark.mjs` compares a profile that permits one

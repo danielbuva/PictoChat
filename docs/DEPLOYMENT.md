@@ -187,6 +187,9 @@ secure WebSocket to the relay. Both runs verified the worker version and
 literal preload hash, both compressed entry encodings, peer delivery,
 origin rejection and closed public routes. [Local HTTP receipt](benchmarks/release-loopback-30a2199.json) · [Local HTTPS receipt](benchmarks/release-loopback-h2-30a2199.json)
 
+The `95a48a8` touch and startup build passed the same HTTPS/HTTP/2 and secure
+WebSocket smoke with the new worker version and preload hash. [Local HTTPS receipt](benchmarks/release-loopback-h2-95a48a8.json)
+
 Public TLS, edge headers and ALPN, the hosted rollback drill and hosted Convex
 recovery await the selected host and owner access. Hosted CI passed both
 container variants for `ad412ee`. [Container verification](https://github.com/danielbuva/PictoChat/actions/runs/47273034708/job/144840008572)
