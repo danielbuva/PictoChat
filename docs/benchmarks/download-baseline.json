@@ -2,6 +2,10 @@
   "revision": "963aff79f71ad611be444bd35c34dbce4311f346",
   "node": "v22.23.5",
   "bytes": {
+    "feature/controller-page": {
+      "br": 2349,
+      "gzip": 2720
+    },
     "feature/environment-bedroom": {
       "br": 3013,
       "gzip": 3384
@@ -117,6 +121,10 @@
     "lazy/src/hardware/models/geometryAsset.ts": {
       "br": 481,
       "gzip": 545
+    },
+    "lazy/src/input/controllerPage.ts": {
+      "br": 2225,
+      "gzip": 2561
     },
     "lazy/src/photography/PhotoPanel.tsx": {
       "br": 7313,

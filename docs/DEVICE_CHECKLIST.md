@@ -40,7 +40,7 @@ Record results inline: date, device, OS, browser, pass/fail, notes.
 - [ ] Same with one of your own games (representative gameplay) — note which kind (2D/3D), not the title
 - [ ] Audio stays in sync without crackle for 5 minutes
 - [ ] Touch-screen input in a game lands where you touch
-- [ ] Physical controller (Bluetooth gamepad) controls the game
+- [ ] A physical Bluetooth controller powers on the console, browses the 3D HUD and Flat system dialog, and returns to the game with every held action released. Remap the right stick click to a DS button and check the announced spare button and right-stick hold.
 - [ ] Save in a game, close the tab, reopen: the save is there
 - [ ] Storage: the browser doesn't evict your library after a week (check the storage panel says "persistent")
 

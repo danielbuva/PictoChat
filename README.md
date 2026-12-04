@@ -52,6 +52,10 @@ npm run build && npm start   # http://localhost:8787
 | L / R | Q / W | shoulders |
 | Start / Select | Enter / Right Shift | Start / Select |
 
+With a standard controller connected, press the mapped A button on **Power on**. During play, click the spare button named on connection (normally the right stick) or hold the right stick up for a moment. Up/down moves focus through the page or the open dialog. Left/right adjusts a focused setting. Your mapped A selects and B goes back. Release held buttons before returning to play. Games → Controls shows your mappings.
+
+Text entry and browser-protected actions such as file pickers, clipboard access and system sharing can require a keyboard, pointer or touch. Connect the controller once while online to make its page controls available on an offline reload.
+
 While composing in PictoChat the physical keyboard types into the message box (Enter sends; leave with the Exit button on the touch screen). **Inspect** lets you orbit and zoom; touching the screen never moves the camera. **Flat view** shows both screens large and flat — for small phones, accessibility, or devices without WebGL.
 
 ## Tests

@@ -1,0 +1,166 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { fileURLToPath } from "node:url";
+
+const rom = fileURLToPath(new URL("../fixtures/roms/dist/dual-screen-input.nds", import.meta.url));
+
+async function setup(page: Page, compact = false) {
+  await page.addInitScript((compact) => {
+    localStorage.setItem("pictochat:v1", JSON.stringify({ version: 4, state: {
+      view: compact ? "3d" : "flat", profile: { nickname: "Tester", color: 4, message: "", birthMonth: 1, birthDay: 1, configured: true },
+    } }));
+    // Right stick click belongs to the user's A mapping. Left stick click is the next spare.
+    localStorage.setItem("pictochat:controls", JSON.stringify({ version: 1, gamepad: { A: compact ? 1 : 11 } }));
+    localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "low", overrides: {} }));
+    const pad = { connected: false, id: "", buttons: Array.from({ length: compact ? 6 : 17 }, () => ({ pressed: false })), axes: [0, 0, 0, 0] };
+    (window as any).testPad = pad;
+    Object.defineProperty(navigator, "getGamepads", { configurable: true, value: () => pad.connected ? [pad] : [] });
+  }, compact);
+  await page.goto("/?s=PADPAGE");
+  await expect(page.getByTestId("power-on")).toBeVisible();
+}
+
+async function setPressed(page: Page, button: number, pressed: boolean) {
+  await page.evaluate(async ({ button, pressed }) => {
+    (window as any).testPad.buttons[button].pressed = pressed;
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+  }, { button, pressed });
+}
+
+async function press(page: Page, button: number) {
+  await setPressed(page, button, true);
+  await setPressed(page, button, false);
+}
+
+async function focusWithPad(page: Page, target: Locator) {
+  for (let i = 0; i < 40; i++) {
+    if (await target.evaluate(el => el === document.activeElement)) return;
+    await press(page, 13);
+  }
+  await expect(target).toBeFocused();
+}
+
+async function powerOn(page: Page) {
+  await page.evaluate(() => { (window as any).testPad.connected = true; });
+  await expect(page.getByTestId("power-on")).toBeFocused();
+  await expect(page.locator(".controller-hint")).toContainText("Left stick click");
+  await setPressed(page, 11, true);
+  await expect(page.getByTestId("power-on")).toHaveCount(0);
+  await expect.poll(() => held(page)).toEqual([]);
+  await setPressed(page, 11, false);
+}
+
+function held(page: Page) {
+  return page.evaluate(() => Array.from((window as any).__pictochat.system.heldButtons).sort());
+}
+
+test("controller powers on, adjusts a native dialog, restores focus and preserves keyboard activation", async ({ page, context, request }) => {
+  await setup(page);
+  expect(await page.evaluate(() => performance.getEntriesByType("resource").some(r => r.name.includes("/controllerPage-")))).toBe(false);
+  await powerOn(page);
+  await press(page, 10);
+  const system = page.getByRole("button", { name: "System controls" });
+  await focusWithPad(page, system);
+  await press(page, 11);
+  const dialog = page.getByRole("dialog", { name: "System controls" });
+  const volume = dialog.getByRole("slider", { name: /Volume/ });
+  await expect(dialog).toBeVisible();
+  await focusWithPad(page, volume);
+  const before = Number(await volume.inputValue());
+  const direction = before === 0 ? 1 : -1;
+  await press(page, direction === -1 ? 14 : 15);
+  await expect(volume).toHaveAttribute("aria-valuetext", `${before + direction}%`);
+  await press(page, 0);
+  await expect(dialog).toHaveCount(0);
+  await expect(system).toBeFocused();
+  await press(page, 0);
+  await expect(page.locator("html")).not.toHaveAttribute("data-controller-navigation", "");
+  await page.keyboard.press("Enter");
+  await expect(dialog).toBeVisible();
+  // Safari's native Tab stop sequence depends on its keyboard navigation preference.
+  await volume.focus();
+  const keyboardValue = Number(await volume.inputValue());
+  await page.keyboard.press("ArrowRight");
+  await expect(volume).toHaveAttribute("aria-valuetext", `${keyboardValue + 1}%`);
+  await page.keyboard.press("Escape");
+  await expect(system).toBeFocused();
+
+  // Even this first, uncontrolled document must prepare the lazy modules for an offline reload.
+  const worker = await (await request.get("/service-worker.js")).text();
+  const release = worker.match(/^const RELEASE = (.*);$/m)?.[1];
+  if (!release) throw new Error("Missing offline release");
+  const expected = JSON.parse(release).controller as string[];
+  await expect.poll(() => page.evaluate(async files => {
+    const names = (await caches.keys()).filter(key => key.startsWith("pictochat:offline:"));
+    const assets = (await Promise.all(names.map(async name => (await caches.open(name)).keys()))).flat();
+    const cached = new Set(assets.map(r => new URL(r.url).pathname));
+    return files.filter(file => !cached.has("/" + file));
+  }, expected)).toEqual([]);
+  await context.setOffline(true);
+  await page.reload();
+  await powerOn(page);
+});
+
+test("page controls isolate a running homebrew game and preserve independently held keys", async ({ page }) => {
+  await setup(page);
+  await powerOn(page);
+  await page.evaluate(() => (window as any).__pictochat.system.launch("menu"));
+  await page.getByTestId("games-chip").click();
+  await page.getByTestId("games-file").setInputFiles(rom);
+  await page.getByTestId("games-insert").click();
+  await page.getByTestId("games-chip").click();
+  await page.evaluate(() => {
+    const s = (window as any).__pictochat.system;
+    for (const phase of ["down", "up"]) s.touch({ phase, x: 128, y: 30 });
+  });
+  await expect.poll(() => page.evaluate(() => (window as any).__pictochat.app?.state?.phase), { timeout: 20_000 }).toBe("running");
+  await setPressed(page, 11, true);
+  await expect.poll(() => held(page)).toEqual(["A"]);
+  await page.keyboard.down("q");
+  await setPressed(page, 10, true);
+  await expect.poll(() => held(page)).toEqual(["L"]);
+  await setPressed(page, 11, false);
+  await setPressed(page, 10, false);
+  const games = page.getByTestId("games-chip");
+  await focusWithPad(page, games);
+  await press(page, 11);
+  const dialog = page.getByRole("dialog", { name: /Game cards/i });
+  await expect(dialog).toBeVisible();
+  await expect.poll(() => held(page)).toEqual(["L"]);
+  await press(page, 0);
+  await expect(dialog).toHaveCount(0);
+  await setPressed(page, 0, true);
+  await expect.poll(() => held(page)).toEqual(["L"]);
+  await setPressed(page, 0, false);
+  await setPressed(page, 0, true);
+  await expect.poll(() => held(page)).toEqual(["B", "L"]);
+  await page.evaluate(() => { (window as any).testPad.connected = false; });
+  await expect.poll(() => held(page)).toEqual(["L"]);
+  await page.keyboard.up("q");
+  await expect.poll(() => held(page)).toEqual([]);
+  expect(await page.evaluate(() => (window as any).__pictochat.app?.state?.phase)).toBe("running");
+});
+
+test("a controller with no spare button reaches the 3D HUD using the right stick", async ({ page }) => {
+  await setup(page, true);
+  const inspect = page.getByRole("button", { name: "Inspect", exact: true });
+  await expect(inspect).toBeVisible();
+  await page.evaluate(() => { (window as any).testPad.connected = true; });
+  await expect(page.getByTestId("power-on")).toBeFocused();
+  await expect(page.locator(".controller-hint")).toContainText("Hold the right stick up");
+  await press(page, 1);
+  await expect(page.getByTestId("power-on")).toHaveCount(0);
+  await page.evaluate(() => { (window as any).testPad.axes[3] = -1; });
+  await expect(page.getByRole("button", { name: "Play", exact: true })).toBeFocused();
+  await page.evaluate(async () => {
+    const pad = (window as any).testPad;
+    pad.axes[3] = 0;
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+    pad.axes[1] = 1;
+  });
+  await expect(inspect).toBeFocused();
+  await page.evaluate(() => { (window as any).testPad.axes[1] = 0; });
+  await press(page, 1);
+  await expect(inspect).toHaveClass("on");
+  await press(page, 0);
+  await expect(page.locator("html")).not.toHaveAttribute("data-controller-navigation", "");
+});

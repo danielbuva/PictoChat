@@ -74,6 +74,10 @@ interface PadState {
 }
 const padState = new WeakMap<System, { pads: Map<number, PadState>; pressed: Set<Button> }>();
 
+type PageRouter = ReturnType<typeof import("./controllerPage").createPageRouter>;
+let pageRouter: PageRouter | undefined;
+let loadRouter: Promise<void> | undefined;
+
 export function pollGamepads(system: System) {
   const pads = navigator.getGamepads?.() ?? [];
   let state = padState.get(system);
@@ -82,6 +86,19 @@ export function pollGamepads(system: System) {
     state = { pads: new Map(), pressed: new Set() };
     padState.set(system, state);
   }
+  if (!loadRouter && typeof document !== "undefined") {
+    loadRouter = import("./controllerPage").then(({ createPageRouter }) => {
+      pageRouter = createPageRouter(() => {
+        const current = padState.get(system);
+        for (const button of current?.pressed ?? []) system.button(button, false, GAMEPADS);
+        current?.pressed.clear();
+      });
+    }).catch(() => {
+      window.addEventListener("online", () => { loadRouter = undefined; }, { once: true });
+    });
+  }
+  const consume = pageRouter ? pageRouter(pads, system.power === "off")
+    : typeof document !== "undefined" && (system.power === "off" || !!document.querySelector("dialog[open], [role=dialog], .accessory-panel"));
   const { byGamepadIndex } = useControls.getState();
   const now = new Set<Button>();
   for (const [padIndex, pad] of pads.entries()) {
@@ -109,6 +126,7 @@ export function pollGamepads(system: System) {
     if (ay > 0.5) now.add("DOWN");
   }
   for (const i of state.pads.keys()) if (!pads[i]?.connected) state.pads.delete(i);
+  if (consume) now.clear();
   for (const b of PAD_BUTTONS) {
     const is = now.has(b);
     if (is !== state.pressed.has(b)) system.button(b, is, GAMEPADS);

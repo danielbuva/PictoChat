@@ -3,13 +3,7 @@ import { BUTTON_LABELS, DS_BUTTONS, isBindableKey, useControls, type KeyboardSlo
 import { hardwareFeedbackEnabled, setHardwareFeedback } from "../hardware/feedback";
 import "./controls.css";
 
-// Index order follows the Gamepad API's standard layout.
-const GAMEPAD_NAMES = [
-  "Bottom face button", "Right face button", "Left face button", "Top face button",
-  "Left bumper", "Right bumper", "Left trigger", "Right trigger",
-  "Center left", "Center right", "Left stick click", "Right stick click",
-  "D-pad up", "D-pad down", "D-pad left", "D-pad right", "Center button",
-];
+import { GAMEPAD_NAMES } from "../input/padNames";
 
 function keyName(code: string) {
   if (code === "ShiftRight") return "Right Shift";
@@ -66,12 +60,12 @@ export default function Controls({ back }: { back: () => void }) {
     <div className="games-panel controls-panel" role="dialog" aria-labelledby="controls-title">
       <div className="games-head">
         <h2 id="controls-title" ref={heading} tabIndex={-1}>Controls</h2>
-        <button type="button" onClick={back}>Back to game cards</button>
+        <button type="button" data-controller-back onClick={back}>Back to game cards</button>
       </div>
       <label className="games-note"><input type="checkbox" defaultChecked={hardwareFeedbackEnabled()}
         onChange={e => setHardwareFeedback(e.currentTarget.checked)} /> Hardware sounds and vibration</label>
       <p className="games-note">Choose a binding to change it. If it is already in use, the two controls swap bindings.</p>
-      <p className="games-note">In PictoChat, typing and arrow keys work as usual. The controller’s left stick moves the D-pad.</p>
+      <p className="games-note">The left stick moves the D-pad. To browse page controls, press the spare button named when you connect or hold the right stick up. Move with up/down, adjust with left/right, and use your mapped A/B to select or go back.</p>
       <p className="controls-notice" role="status">{notice}</p>
       <table>
         <thead><tr><th scope="col">DS button</th><th scope="col">Keyboard</th><th scope="col">Controller</th></tr></thead>

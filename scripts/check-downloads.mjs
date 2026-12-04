@@ -91,6 +91,9 @@ function measureDownloads(dist) {
     groups[`first-view/3d/${model}`] = bytes;
   }
 
+  const controller = staticFiles(entry("src/input/controllerPage.ts"));
+  groups["feature/controller-page"] = size(controller.filter(file => !flat.includes(file)));
+
   const roomUI = entry("src/environments/EnvironmentControls.tsx");
   for (const room of ["Desk", "Bedroom"]) {
     const selected = staticFiles(roomUI, entry(`src/environments/${room}.tsx`));

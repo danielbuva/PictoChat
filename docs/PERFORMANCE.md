@@ -523,3 +523,7 @@ The studio uses the existing WebGL renderer and original console geometry. It re
 Opening **Accessories → Design shell** adds 2,649 B Brotli or 3,038 B gzip of editor JavaScript and CSS to a loaded 3D view. The editor and its stylesheet stay off the initial request path. Compared with `12476f8` on Node 22, the flat first view increased by 472 B Brotli / 504 B gzip and default DS Lite 3D by 973 B / 898 B. All eight production meshes and 24 stock posters matched byte for byte.
 
 A Chromium/Metal comparison used a 900 × 700 viewport, High detail, reduced motion and the same camera. Both the factory DS Lite and a v4 profile with two stickers matched the baseline pixel for pixel in the 3D scene and the 800 × 600 photo export. The scene comparison hid the pulsing power hint. The editor test uses a 390 × 844 touch viewport in Chromium and WebKit. [Mobile workflow](../tests/e2e/shell-design.spec.ts), [editor and closed lid](media/shell-design.webp).
+
+### Controller page controls
+
+On Node 22 the production Flat first view measured 120,335 B Brotli and 141,067 B gzip, up 17 B and 214 B from `1d88f24`. Connecting a gamepad loads another 2,349 B Brotli or 2,719 B gzip for page navigation, including styles and button names. The worker caches those files after connection for offline use. The opt-in public build measured 120,457 B Brotli and 141,298 B gzip for Flat. [Download checks](../scripts/check-downloads.mjs), [controller workflows](../tests/e2e/controller-page.spec.ts).

@@ -43,6 +43,7 @@ export function buildOfflineWorker(root: string, bundle: OutputBundle, stage: st
   const scenes = Object.fromEntries(Object.entries(models).map(([id, model]) => [
     id, { shared: chunks([...scene, ...model.imports, chunk("ui/GraphicsSettings.tsx")]), final: model.geometry, low: model.low },
   ]));
+  const controller = chunks([chunk("input/controllerPage.ts")]);
   const emulator = chunks([chunk("emu/GameHost.ts"), chunk("emu/melonds/index.ts")]);
   const cores = Object.fromEntries(["standard", "simd"].map((variant) => {
     const stem = variant === "simd" ? "melonds-simd" : "melonds";
@@ -67,7 +68,7 @@ export function buildOfflineWorker(root: string, bundle: OutputBundle, stage: st
 
   const { code: source, errors } = minifySync("service-worker.js", readFileSync(join(root, "build/service-worker.js"), "utf8"), { module: false });
   if (errors.length) throw new Error("Unable to minify the offline worker", { cause: errors });
-  const data = JSON.stringify({ shell, scenes, emulator, cores, files });
+  const data = JSON.stringify({ shell, scenes, controller, emulator, cores, files });
   const version = createHash("sha256").update(source).update(data).digest("hex").slice(0, 24);
   return `const VERSION = ${JSON.stringify(version)};\nconst RELEASE = ${data};\n${source}`;
 }

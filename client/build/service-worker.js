@@ -6,6 +6,7 @@ const fileUrl = (path) => new URL(path, scope).href;
 const find = (cache, path) => cache.match(fileUrl(path), { ignoreVary: true });
 const inventoryPath = "_offline-inventory";
 const groups = Object.fromEntries([
+  ["controller", RELEASE.controller],
   ...Object.entries(RELEASE.scenes).flatMap(([model, { shared, low, final }]) => [
     [model + "/low", [...shared, low]], [model + "/final", [...shared, final]],
   ]),
@@ -78,7 +79,7 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("message", (event) => {
   const message = event.data;
   if (!message || !event.source?.url?.startsWith(scope)) return;
-  const key = message.type === "warm-console" && Object.hasOwn(RELEASE.scenes, message.model)
+  const key = message.type === "warm-controller" ? "controller" : message.type === "warm-console" && Object.hasOwn(RELEASE.scenes, message.model)
     ? message.model + (message.detail === "low" ? "/low" : "/final")
     : message.type === "warm-emulator" && Object.hasOwn(RELEASE.cores, message.variant) ? message.variant : "";
   if (!key) return;

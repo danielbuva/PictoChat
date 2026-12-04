@@ -145,7 +145,7 @@ export default function GameCards({ physical, open }: { physical: React.RefObjec
     }}>
       {open && showControls && (ControlsPanel ? <ControlsPanel back={returnToCards} /> : (
         <div className="games-panel" role="dialog" aria-label="Controls">
-          <button type="button" onClick={returnToCards}>Back to game cards</button>
+          <button type="button" data-controller-back onClick={returnToCards}>Back to game cards</button>
           {controlsError ? <p role="alert">Couldn’t load controls. Reconnect and reload to try again.</p> : <p role="status">Loading controls…</p>}
         </div>
       ))}
