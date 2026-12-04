@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { execFile, execFileSync, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, statSync, symlinkSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -13,10 +13,13 @@ import { ConvexHttpClient } from "convex/browser";
 import { makeFunctionReference } from "convex/server";
 
 const repo = fileURLToPath(new URL("../", import.meta.url));
-const cli = join(repo, "node_modules/convex/bin/main.js");
+const cli = ["--import", join(repo, "scripts/transport-probe/local-convex.mjs"), join(repo, "node_modules/convex/bin/main.js")];
+const legacyState = join(homedir(), ".convex/anonymous-convex-backend-state/anonymous-agent");
+assert(!existsSync(legacyState), "Run the rehearsal under a fresh OS user to preserve existing anonymous Convex state.");
 const fixtures = mkdtempSync(join(tmpdir(), "pictochat-convex-recovery-"));
 const environment = {
-  ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("CONVEX_"))),
+  ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(CONVEX_|PICTOCHAT_|VITE_|GITHUB_ISSUES_TOKEN$|NODE_OPTIONS$)/.test(key))),
+  CI: "1",
   CONVEX_AGENT_MODE: "anonymous",
 };
 const exec = promisify(execFile);
@@ -59,7 +62,7 @@ async function launch(name, port, sitePort) {
   const origin = `http://127.0.0.1:${port}`;
   const site = `http://127.0.0.1:${sitePort}`;
   const child = spawn(process.execPath, [
-    cli, "dev", "--local-cloud-port", String(port), "--local-site-port", String(sitePort), "--typecheck", "enable",
+    ...cli, "dev", "--local-cloud-port", String(port), "--local-site-port", String(sitePort), "--typecheck", "disable", "--codegen", "disable", "--tail-logs", "disable",
   ], { cwd, env: environment, stdio: ["ignore", "pipe", "pipe"] });
   processes.push(child);
   await new Promise((resolve, reject) => {
@@ -85,11 +88,18 @@ async function launch(name, port, sitePort) {
   assert(local.includes("CONVEX_DEPLOYMENT=anonymous:anonymous-agent"));
   assert(local.includes(`CONVEX_URL=${origin}`));
   assert(local.includes(`CONVEX_SITE_URL=${site}`));
+  assert(existsSync(join(cwd, ".convex/local/default/config.json")), "Expected a disposable project-local Convex deployment.");
   const options = { cwd, env: environment, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 30_000 };
-  const command = (...args) => execFileSync(process.execPath, [cli, ...args], options).trim();
+  const command = (...args) => execFileSync(process.execPath, [...cli, ...args], options).trim();
   const json = (...args) => JSON.parse(command(...args) || "null");
   const bearer = secret();
-  command("env", "set", "PICTOCHAT_RELAY_SECRET", bearer);
+  const secretFile = join(cwd, "relay-secret");
+  writeFileSync(secretFile, bearer, { mode: 0o600 });
+  try {
+    command("env", "set", "PICTOCHAT_RELAY_SECRET", "--from-file", secretFile);
+  } finally {
+    rmSync(secretFile);
+  }
   return {
     origin, site, bearer, command,
     run: (fn, args) => json("run", fn, JSON.stringify(args)),
@@ -97,7 +107,7 @@ async function launch(name, port, sitePort) {
       `return Object.fromEntries(await Promise.all(${JSON.stringify(tables)}.map(async name => [name, await ctx.db.query(name).take(32)])));`),
     rateLimits: () => json("data", "rateLimits", "--component", "rateLimiter", "--format", "json", "--limit", "32"),
     client: new ConvexHttpClient(origin),
-    restore: (archive) => exec(process.execPath, [cli, "import", "--replace-all", "--yes", archive], options),
+    restore: (archive) => exec(process.execPath, [...cli, "import", "--replace-all", "--yes", archive], options),
   };
 }
 
@@ -151,9 +161,10 @@ async function assertClosed(destination, oldGuest) {
 
 try {
   const ports = await reservePorts();
-  const [source, target] = await Promise.all([
-    launch("source", ports[0], ports[1]), launch("target", ports[2], ports[3]),
-  ]);
+  const source = await launch("source", ports[0], ports[1]);
+  console.log("Source Convex fixture ready on loopback");
+  const target = await launch("target", ports[2], ports[3]);
+  console.log("Restore Convex fixture ready on loopback");
   assert.notEqual(source.origin, target.origin);
   assert.notEqual(source.site, target.site);
   assert.notEqual(source.bearer, target.bearer);
