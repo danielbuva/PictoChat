@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { MathUtils, type Group } from "three";
 import { MOTION_EPSILON } from "../sceneMotion";
 
@@ -9,11 +9,11 @@ interface OrbitAngles {
 }
 
 /** Tiny reaction to orbiting and lid movement while the console sits on the table. */
-export function useConsoleSway() {
-  const [reduced] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+export function useConsoleSway(preference: MediaQueryList) {
   const motion = useRef<{ azimuth: number; polar: number; lid: number; orbiting: boolean } | null>(null);
 
   return (console: Group, orbit: OrbitAngles | null, inspect: boolean, lid: number, tableY: number, width: number, depth: number, dt: number) => {
+    const reduced = preference.matches;
     const azimuth = orbit?.getAzimuthalAngle() ?? 0;
     const polar = orbit?.getPolarAngle() ?? 0;
     const orbiting = inspect && !!orbit?.enabled;
@@ -35,7 +35,7 @@ export function useConsoleSway() {
       if (position.y !== tableY) position.y = tableY;
       return;
     }
-    const ease = 1 - Math.exp(-dt * 14);
+    const ease = reduced ? 1 : 1 - Math.exp(-dt * 14);
     const move = (current: number, target: number, limit: number) => {
       const clamped = MathUtils.clamp(target, -limit, limit);
       return Math.abs(current - clamped) < MOTION_EPSILON ? clamped : MathUtils.lerp(current, clamped, ease);

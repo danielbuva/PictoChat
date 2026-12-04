@@ -209,7 +209,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
   const activeBody = useRef<THREE.Group>(null);
   const modelGroup = useRef<THREE.Group>(null);
   const orientationGroup = useRef<THREE.Group>(null);
-  const moveConsole = useConsoleSway();
+  const moveConsole = useConsoleSway(motionPreference);
   const maxOpening = dims?.maxAngle ?? THREE.MathUtils.radToDeg(MAX_OPEN);
   const lastModel = useRef({ model: hw.model, maxOpening });
   const swapTime = useRef(1);
@@ -294,8 +294,8 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
     lid.current = Math.min(lid.current * angleRatio, 1);
     lidVel.current *= angleRatio;
     lastModel.current = { model: hw.model, maxOpening };
-    swapTime.current = motionPreference.matches ? 1 : 0;
-  }, [hw.model, maxOpening, motionPreference]);
+    swapTime.current = 0;
+  }, [hw.model, maxOpening]);
   const snapped = useRef(false);
   // Set once the player moves the camera themselves (right-drag, pan, wheel); play mode then stops framing.
   const userCamera = useRef(false);
@@ -396,7 +396,8 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
     const reducedMotion = motionPreference.matches;
 
     // The model can change while the same scene, touch bridge and system keep running.
-    if (swapTime.current < 1 && shadersReady()) swapTime.current = Math.min(1, swapTime.current + dt / 0.27);
+    if (reducedMotion) swapTime.current = 1;
+    else if (swapTime.current < 1 && shadersReady()) swapTime.current = Math.min(1, swapTime.current + dt / 0.27);
     const interacting = canvasPointers.current.size > 0 || cartridgeGrab.current;
     const oriented = orientationGroup.current;
     if (oriented && !interacting && oriented.rotation.y !== yaw) {
