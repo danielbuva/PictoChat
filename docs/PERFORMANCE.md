@@ -375,6 +375,16 @@ with four of seven pairs above each limit. Every complete warm visit used
 its saved poster, and the paired median first visible time moved 4 ms
 earlier. [Hosted job](https://github.com/danielbuva/PictoChat/actions/runs/47280220515/job/144868170511) · [Partial report](benchmarks/runtime-hosted-7753669-incomplete.json)
 
+The next hosted run for `92cfa87` archived nine complete pairs. It reached
+the older 50-minute comparison deadline as the pinned reference entered
+the drawing sample for pair ten. Each complete observation recorded
+20 scene renders in both active workloads. Returning FCP was the only
+metric with an inconclusive result above its limit (+6.06%, five pairs
+above 5%). Its paired median changed +8 ms. Cached entry response end moved
++0.9 ms and the interval from that response to first paint grew +6.6 ms.
+All returning visits showed their saved poster and paired first visible
+time moved +4 ms. [Hosted job](https://github.com/danielbuva/PictoChat/actions/runs/47284750517/job/144886278215) · [Partial report](benchmarks/runtime-hosted-92cfa87-incomplete.json)
+
 A local Chromium trace comparing `8f21e05` with the pinned reference
 reproduced the frame delay at 4× CPU throttling. The candidate’s initial
 HUD inset read forced roughly 35 ms of layout. Its resize observer then
