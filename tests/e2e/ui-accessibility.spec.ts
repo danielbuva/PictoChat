@@ -173,6 +173,7 @@ test("Games exposes a covered Flat pad when keyboard focus reaches it", async ({
   await page.getByTestId("power-on").press("Enter");
   const games = page.getByTestId("games-chip");
   await games.press("Enter");
+  const cards = page.getByRole("dialog", { name: "Your game cards", exact: true });
   await page.getByTestId("games-file").setInputFiles("tests/fixtures/roms/dist/dual-screen-input.nds");
   await page.getByTestId("games-card").waitFor();
   const macWebKit = browserName === "webkit" && process.platform === "darwin";
@@ -181,9 +182,25 @@ test("Games exposes a covered Flat pad when keyboard focus reaches it", async ({
   const focusedPad = page.locator(".flat-controls .pad:focus-visible");
 
   await page.keyboard.press(next);
+  const nativeScrollStop = await cards.evaluate(el => el === document.activeElement);
+  if (nativeScrollStop) {
+    // Firefox can focus the overflowing Games viewport ahead of Import.
+    expect(await cards.evaluate(el => el.matches(":focus-visible"))).toBe(true);
+    await expect(games).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("PageDown");
+    await expect.poll(() => cards.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+    await page.keyboard.press("PageUp");
+    await expect.poll(() => cards.evaluate(el => el.scrollTop)).toBe(0);
+    await expect(cards).toBeFocused();
+    await page.keyboard.press(next);
+  }
   await expect(page.getByTestId("games-import")).toBeFocused();
   await expect(games).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press(previous);
+  if (nativeScrollStop) {
+    await expect(cards).toBeFocused();
+    await page.keyboard.press(previous);
+  }
   await expect(games).toBeFocused();
 
   for (const direction of [previous, next]) {
