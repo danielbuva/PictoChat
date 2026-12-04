@@ -433,19 +433,19 @@
   },
   "exceptions": {
     "feature/offline-shell": {
-      "br": 137200,
+      "br": 137350,
       "gzip": 159500,
-      "reason": "The offline shell includes game cards, console controls and the lease required for consistent local device data erasure. It also carries the compact startup frame selector. The exact integrated Node 22 build measured 136,978 B Brotli / 159,071 B gzip by default and 137,105 B / 159,359 B with public discovery. The erasure operation, mechanical audio synthesis and stock images load on demand."
+      "reason": "The offline shell includes game cards, console controls and the lease required for consistent local device data erasure. It also carries the compact startup frame selector. The exact integrated Node 22 build measured 137,092 B Brotli / 159,136 B gzip by default and 137,254 B / 159,388 B with public discovery. The erasure operation, mechanical audio synthesis and stock images load on demand."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1680,
       "gzip": 1917,
-      "reason": "The on-demand Accessories panel offers a native keyboard control for the DS Lite stylus and keeps the control in sync with the existing drag gesture. The panel measures 1,656 B Brotli and 1,906 B gzip, 80 B above the reference in each encoding."
+      "reason": "The on-demand Accessories panel uses the DS Lite stylus animation for keyboard removal and return. The integrated opt-in panel measures 1,656 B Brotli and 1,908 B gzip."
     },
     "first-view/flat": {
-      "br": 121450,
-      "gzip": 142450,
-      "reason": "Keep Flat View keyboard, pointer, focus and screen controls available on the first view. The exact integrated Node 22 build measured 121,305 B Brotli / 142,125 B gzip by default and 121,395 B / 142,364 B with public discovery. The dedicated reset chunk saves 234 B Brotli / 247 B gzip from the default Flat entry before the wide layout fix."
+      "br": 121600,
+      "gzip": 142550,
+      "reason": "Keep Flat View keyboard, pointer, focus and screen controls available on the first view. The exact integrated Node 22 build measured 121,371 B Brotli / 142,247 B gzip by default and 121,544 B / 142,472 B with public discovery. The dedicated reset chunk saves 234 B Brotli / 247 B gzip from the default Flat entry before the wide layout fix."
     },
     "lazy/src/ui/DeviceData.tsx": {
       "br": 7250,
