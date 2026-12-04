@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { parseSettings, snapshotSettings, writeSettings } from "../../client/src/backup/settings";
+import { HARDWARE_FEEDBACK_KEY } from "../../client/src/device/keys";
 import { ROOM_PREFERENCE_KEY } from "../../client/src/environments/preference";
 import { GRAPHICS_KEY } from "../../client/src/graphics/policy";
 import { readBindings } from "../../client/src/input/bindings";
@@ -58,10 +59,11 @@ it("writes the active app storage formats without touching unrelated data and ca
   const { values, storage } = useStorage([["pictochat:unrelated", "unchanged"]]);
   const settings = snapshotSettings();
   writeSettings(settings);
-  const { controls, graphics, environment, ...state } = settings;
+  const { controls, graphics, environment, hardwareFeedback, ...state } = settings;
   expect(JSON.parse(values.get(PROFILE_KEY)!)).toEqual({ version: useStore.persist.getOptions().version, state });
   expect(readBindings()).toEqual(controls);
   expect(JSON.parse(values.get(ROOM_PREFERENCE_KEY)!)).toEqual(environment);
+  expect(values.get(HARDWARE_FEEDBACK_KEY)).toBe(hardwareFeedback);
   expect(JSON.parse(values.get(GRAPHICS_KEY)!)).toEqual(graphics);
   expect(values.get("pictochat:unrelated")).toBe("unchanged");
   storage.setItem.mockClear();
@@ -100,8 +102,10 @@ it("preserves custom shells, valid sticker placements and environment choices", 
 it("preserves the environment preference when restoring an earlier archive", () => {
   const earlier = snapshotSettings();
   delete earlier.environment;
+  delete earlier.hardwareFeedback;
   const room = JSON.stringify({ room: "bedroom", daylight: "night" });
-  const { values } = useStorage([[ROOM_PREFERENCE_KEY, room]]);
+  const { values } = useStorage([[ROOM_PREFERENCE_KEY, room], [HARDWARE_FEEDBACK_KEY, "off"]]);
   writeSettings(earlier);
   expect(values.get(ROOM_PREFERENCE_KEY)).toBe(room);
+  expect(values.get(HARDWARE_FEEDBACK_KEY)).toBe("off");
 });

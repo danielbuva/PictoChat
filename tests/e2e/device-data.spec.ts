@@ -2,6 +2,8 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 
+test.use({ serviceWorkers: "block" });
+
 const ROM = fileURLToPath(new URL("../fixtures/roms/dist/dual-screen-input.nds", import.meta.url));
 const EXTENSION = ".pictochat-backup";
 const PROFILE = "BackedUp";
@@ -22,6 +24,7 @@ async function boot(page: Page, source = false) {
     }));
     if (source) {
       localStorage.setItem("pictochat:environment", JSON.stringify({ room: "desk", daylight: "sunset" }));
+      localStorage.setItem("pictochat:hardware-feedback", "off");
       localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "low", overrides: { fps: 60 } }));
       localStorage.setItem("pictochat:public-guest", guest);
       sessionStorage.setItem("chat-transient", "transient-chat-never-backs-up");
@@ -94,6 +97,7 @@ async function restoredCollections(page: Page) {
       graphics: JSON.parse(localStorage.getItem("pictochat:graphics")!),
       environment: JSON.parse(localStorage.getItem("pictochat:environment")!),
       hardware: JSON.parse(localStorage.getItem("pictochat:v1")!).state.hardware,
+      hardwareFeedback: localStorage.getItem("pictochat:hardware-feedback"),
       guest: localStorage.getItem("pictochat:public-guest"),
       card: { label: card.label, labelColor: card.labelColor, lastPlayedAt: card.lastPlayedAt },
       previous: (await read("pictochat-library", "saves", head.previous)).data[0],
@@ -166,7 +170,7 @@ test("prepares a local backup lazily and restores it without replacing an existi
     await expect(panel).toBeHidden();
     expect(await restoredCollections(destination)).toMatchObject({
       nickname: PROFILE, graphics: { preset: "low", overrides: { fps: 60 } }, guest: null,
-      environment: { room: "desk", daylight: "sunset" },
+      environment: { room: "desk", daylight: "sunset" }, hardwareFeedback: "off",
       hardware: { shell: "#1a5276", stickerPlacement: { orbit: { x: 0.2, y: 0.5, rotation: -18, scale: 1.25 } } },
       card: { label: "Archive cart", labelColor: "#a1b2c3", lastPlayedAt: 123 },
       previous: 2, current: 3, drawings: [png], consoles: [{ name: "My spare console", appearance: {
@@ -195,4 +199,102 @@ test("prepares a local backup lazily and restores it without replacing an existi
   } finally {
     await recipient.close();
   }
+});
+
+test("device erase requires confirmation and exclusive access, then clears local personal data", async ({ context, page }) => {
+  await boot(page, true);
+  await page.getByTestId("games-file").setInputFiles(ROM);
+  await expect(page.getByTestId("games-card")).toHaveCount(1);
+  await seedLocalCollections(page);
+  await page.evaluate(() => {
+    sessionStorage.setItem("pc:resume:TEST", "private-room-seat");
+    localStorage.setItem("unrelated", "keep");
+  });
+
+  const other = await context.newPage();
+  await other.goto(new URL("/", page.url()).href);
+  await other.getByTestId("games-chip").click();
+  const otherPanel = await openData(other);
+  await otherPanel.getByRole("textbox", { name: "Type DELETE to confirm" }).fill("DELETE");
+
+  const panel = await openData(page);
+  const confirm = panel.getByRole("textbox", { name: "Type DELETE to confirm" });
+  const erase = panel.getByRole("button", { name: "Erase device data" });
+  await expect(erase).toBeDisabled();
+  await confirm.fill("Delete");
+  await expect(erase).toBeDisabled();
+  await confirm.fill("DELETE");
+  await Promise.all([erase.click(), otherPanel.getByRole("button", { name: "Erase device data" }).click()]);
+  for (const activePanel of [panel, otherPanel]) {
+    await expect(activePanel.getByRole("alert")).toHaveText("Close the other PictoChat tabs and try again.");
+  }
+  expect(await page.evaluate(() => (window as any).__pictochat.getLibrary().list())).toHaveLength(1);
+
+  await other.close();
+  await erase.click();
+  await expect(page.getByRole("main").getByRole("status")).toHaveText("Device data erased.");
+  const cleared = await page.evaluate(async () => {
+    const personal = ["pictochat:v1", "pictochat:controls", "pictochat:graphics", "pictochat:environment", "pictochat:hardware-feedback", "pc:slot"];
+    const databases = (await indexedDB.databases()).map(({ name }) => name);
+    let hasRomDirectory = false;
+    if (navigator.storage?.getDirectory) {
+      const root = await navigator.storage.getDirectory().catch(() => null);
+      if (root) hasRomDirectory = await root.getDirectoryHandle("pictochat-roms").then(() => true, () => false);
+    }
+    return {
+      settings: personal.map((key) => localStorage.getItem(key)),
+      hasPersonalDatabase: databases.some((name) => /^pictochat-(library|scrapbook|console-)/.test(name ?? "")),
+      hasRomDirectory,
+      guest: localStorage.getItem("pictochat:public-guest"),
+      privateSeat: sessionStorage.getItem("pc:resume:TEST"),
+      unrelated: localStorage.getItem("unrelated"),
+    };
+  });
+  expect(cleared).toEqual({
+    settings: [null, null, null, null, null, null], hasPersonalDatabase: false, hasRomDirectory: false,
+    guest: GUEST, privateSeat: null, unrelated: "keep",
+  });
+  await page.getByRole("link", { name: "Open PictoChat" }).click();
+  await page.getByTestId("games-chip").click();
+  await expect(page.getByText("No cards yet.", { exact: false })).toBeVisible();
+});
+
+test("device erase reports blocked storage and retries after that connection closes", async ({ context, page }) => {
+  await boot(page, true);
+  await page.getByTestId("games-file").setInputFiles(ROM);
+  await expect(page.getByTestId("games-card")).toHaveCount(1);
+
+  const old = await context.newPage();
+  const url = new URL("/older-tab", page.url()).href;
+  await old.route(url, (route) => route.fulfill({ contentType: "text/html", body: "<p>Old release fixture</p>" }));
+  await old.goto(url);
+  await expect(old.getByText("Old release fixture")).toBeVisible();
+  await old.evaluate(() => new Promise<void>((resolve, reject) => {
+    const open = indexedDB.open("pictochat-library", 1);
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      (window as any).__holdDatabase = open.result;
+      resolve();
+    };
+  }));
+
+  const panel = await openData(page);
+  await panel.getByRole("textbox", { name: "Type DELETE to confirm" }).fill("DELETE");
+  await panel.getByRole("button", { name: "Erase device data" }).click();
+  const alert = page.getByRole("main").getByRole("alert");
+  await expect(alert).toHaveText("Couldn’t erase games and saves, game files.");
+  await page.reload();
+  await expect(alert).toHaveText("Couldn’t erase games and saves, game files.");
+
+  const opening = await context.newPage();
+  await opening.goto(new URL("/", page.url()).href);
+  await opening.waitForFunction(() => !!(window as any).__pictochat);
+  await expect(opening.getByTestId("games-chip")).toBeHidden();
+  await expect(page.getByTestId("games-chip")).toBeHidden();
+  await old.close();
+  await page.getByRole("button", { name: "Retry erasure" }).click();
+  await expect(page.getByRole("main").getByRole("status")).toHaveText("Device data erased.");
+  await expect(opening.getByTestId("games-chip")).toBeVisible();
+  await expect(opening.getByTestId("games-chip")).toHaveText("Games");
+  await opening.close();
 });

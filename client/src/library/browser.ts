@@ -1,8 +1,9 @@
+import { OPFS_ROM_HINT } from "../device/keys";
 import { hasErrorName } from "./backend";
 import type { LibraryBackend, LibraryStore, LibraryStores, LibraryTransaction } from "./backend";
 
-const DATABASE_NAME = "pictochat-library";
-const ROM_DIRECTORY = "pictochat-roms";
+export const DATABASE_NAME = "pictochat-library";
+export const ROM_DIRECTORY = "pictochat-roms";
 const STORES = ["cartridges", "games", "roms", "artwork", "saves", "saveHeads", "opfsGarbage"] as const;
 
 function requestResult<T>(request: IDBRequest<T>): Promise<T> {
@@ -112,6 +113,8 @@ export function createBrowserBackend(): LibraryBackend {
       try {
         directory = await romDirectory(true);
         if (!directory) return false;
+        // Record possible files even if this tab stops before publishing the library record.
+        try { localStorage.setItem(OPFS_ROM_HINT, "1"); } catch { /* The library can still work without localStorage. */ }
         const file = await directory.getFileHandle(key, { create: true });
         stream = await file.createWritable();
         await stream.write(blob);

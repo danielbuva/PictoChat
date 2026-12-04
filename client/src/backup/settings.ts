@@ -1,5 +1,6 @@
 import { sanitizeNickname, sanitizeProfileMessage, validColor } from "@pictochat/shared";
 import { readAppearance } from "../configurations/format";
+import { HARDWARE_FEEDBACK_KEY } from "../device/keys";
 import { ROOM_PREFERENCE_KEY, useRoom, type RoomPreference } from "../environments/preference";
 import { GRAPHICS_KEY, OPTIONS, PRESETS, readPreferences, type Preferences } from "../graphics/policy";
 import { useGraphics } from "../graphics/store";
@@ -23,6 +24,7 @@ export interface BackupSettings {
   graphics: Preferences;
   /** Archives from before environments keep the current room on restore. */
   environment?: RoomPreference;
+  hardwareFeedback?: "on" | "off";
 }
 
 function record(value: unknown, label: string): Record<string, unknown> {
@@ -126,6 +128,9 @@ export function parseSettings(value: unknown): BackupSettings {
   const raw = record(value, "device settings");
   const environment = raw.environment === undefined ? undefined : record(raw.environment, "environment");
   return {
+    ...(raw.hardwareFeedback === undefined ? {} : {
+      hardwareFeedback: option(raw.hardwareFeedback, ["on", "off"] as const, "hardware feedback"),
+    }),
     ...(environment ? { environment: {
       room: option(environment.room, ["minimal", "desk", "bedroom"], "room"),
       daylight: option(environment.daylight, ["day", "sunset", "night"], "room lighting"),
@@ -144,13 +149,14 @@ export function snapshotSettings(): BackupSettings {
   return parseSettings({ ...active,
     profile: { ...initial.profile, ...active.profile },
     settings: { ...initial.settings, ...active.settings, alarm: { ...initial.settings.alarm, ...active.settings.alarm } },
+    hardwareFeedback: globalThis.localStorage?.getItem(HARDWARE_FEEDBACK_KEY) === "off" ? "off" : "on",
     controls: useControls.getState(), graphics: useGraphics.getState().prefs, environment: useRoom.getState(),
   });
 }
 
 /** Save the active store formats for the next reload, or throw if storage rejects the update. */
 export function writeSettings(settings: BackupSettings): void {
-  const { controls, graphics, environment, ...state } = parseSettings(settings);
+  const { controls, graphics, environment, hardwareFeedback, ...state } = parseSettings(settings);
   const profileStore = useStore.persist.getOptions();
   const entries: [string, string][] = [
     [profileStore.name ?? "pictochat:v1", JSON.stringify({ state, version: profileStore.version })],
@@ -158,6 +164,7 @@ export function writeSettings(settings: BackupSettings): void {
     [GRAPHICS_KEY, JSON.stringify(graphics)],
   ];
   if (environment) entries.push([ROOM_PREFERENCE_KEY, JSON.stringify(environment)]);
+  if (hardwareFeedback) entries.push([HARDWARE_FEEDBACK_KEY, hardwareFeedback]);
   const written: { key: string; value: string; previous: string | null }[] = [];
   try {
     for (const [key, value] of entries) {

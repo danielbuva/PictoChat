@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BACKUP_EXTENSION, BackupError } from "../backup/binary";
 import { createBackup, inspectBackup } from "../backup";
+import { canEraseDeviceData, DeviceResetError, scheduleDeviceReset } from "../device/session";
 import { useLibrary } from "../library/useLibrary";
 import { system } from "../os/System";
 import "./device-data.css";
@@ -17,6 +18,7 @@ export default function DeviceData({ close }: { close(): void }) {
   const [preview, setPreview] = useState<Awaited<ReturnType<typeof inspectBackup>>>();
   const [busy, setBusy] = useState<string>();
   const [error, setError] = useState<string>();
+  const [confirm, setConfirm] = useState("");
   const [keptSaves, setKeptSaves] = useState<number>();
   const complete = keptSaves !== undefined;
   const locked = !!busy || complete;
@@ -77,6 +79,23 @@ export default function DeviceData({ close }: { close(): void }) {
     }
   }
 
+  async function erase() {
+    if (confirm !== "DELETE") return;
+    setError(undefined);
+    setBusy("Preparing to erase…");
+    try {
+      // Cache the small recovery view before navigating away from this app.
+      await import("./DeviceResetRecovery");
+      await scheduleDeviceReset(async () => {
+        const app = system.activeApp as { flush?(): Promise<void> } | null;
+        await app?.flush?.();
+      });
+    } catch (failure) {
+      setError(failure instanceof DeviceResetError ? failure.message : "Couldn’t start the erase. Check browser storage and try again.");
+      setBusy(undefined);
+    }
+  }
+
   return (
     <dialog ref={dialog} className="device-data" aria-labelledby="device-data-title" onClose={close}
       onCancel={(event) => { if (locked) event.preventDefault(); }}
@@ -119,6 +138,16 @@ export default function DeviceData({ close }: { close(): void }) {
               </div>
             )}
           </section>
+          {canEraseDeviceData() && (
+            <section aria-labelledby="erase-heading">
+              <h3 id="erase-heading">Erase device data</h3>
+              <p>Permanently remove this browser’s profile, settings, saved consoles, drawings, games, and saves. Use Public rooms to erase public room data.</p>
+              <label>Type DELETE to confirm{" "}
+                <input value={confirm} disabled={locked} autoComplete="off" onChange={(event) => setConfirm(event.target.value)} />
+              </label>
+              <button type="button" disabled={locked || confirm !== "DELETE"} onClick={() => void erase()}>Erase device data</button>
+            </section>
+          )}
         </>
       )}
       {busy && <p role="status">{busy}</p>}

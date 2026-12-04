@@ -41,3 +41,7 @@
   cursor: pointer;
 }
 .device-data button:disabled { opacity: 0.55; cursor: default; }
+.device-data label { display: block; margin: 8px 0; }
+.device-data input { font: inherit; }
+.device-reset-recovery { margin: 32px auto; padding: 16px; }
+.device-reset-recovery h1 { margin: 0; font-size: 18px; }

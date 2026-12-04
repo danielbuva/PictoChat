@@ -13,9 +13,10 @@ import { currentNet, getNet } from "./apps/pictochat/session";
 import { useLibrary } from "./library/useLibrary";
 import { createGameApp } from "./apps/game";
 import { getLibrary } from "./library";
+import { deviceResetPending, openDeviceSession } from "./device/session";
 import "./styles.css";
 
-preloadSavedScene();
+if (!deviceResetPending()) preloadSavedScene();
 
 system.register("boot", (model) => new BootApp(model));
 system.register("menu", createSystemMenu);
@@ -26,7 +27,6 @@ system.register("download", () => new DownloadPlayApp());
 system.register("pictochat", () => new PictoChatApp());
 system.register("card-error", () => new CardErrorApp());
 system.register("game", createGameApp);
-attachKeyboard(system);
 
 // Test/debug hook (used by Playwright e2e). Exposes the virtual console only.
 (window as any).__pictochat = { system, getNet, currentNet, library: useLibrary, getLibrary, get app() { return system.activeApp; } };
@@ -37,8 +37,15 @@ if (import.meta.env.VITE_SCENE_HOOK) (window as any).__checkGeometryWorker = asy
 // Dev-only emulator hook for the benchmark harness (scripts/emu-bench); not in production builds.
 if (import.meta.env.DEV) void import("./emu/dev").then((m) => m.installEmuDev(system));
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+const root = createRoot(document.getElementById("root")!);
+openDeviceSession(() => {
+  attachKeyboard(system);
+  root.render(<StrictMode><App /></StrictMode>);
+}, async (canClear) => {
+  try {
+    const { default: Recovery } = await import("./ui/DeviceResetRecovery");
+    await new Promise<void>((complete) => root.render(<Recovery complete={complete} canClear={canClear} />));
+  } catch {
+    root.render(<p role="alert">Reconnect and reload to finish erasing device data.</p>);
+  }
+});

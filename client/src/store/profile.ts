@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { canPersistDeviceProfile, deviceResetPending } from "../device/session";
 import { CHARMS, MAX_CHARMS, STICKERS, STRAPS, accessoryIds, isAccessoryId, type CharmId, type StickerId, type StrapId } from "../hardware/accessories/catalog";
 import { savedPlacement, type StickerPlacement } from "../hardware/accessories/placement";
 import { DEFAULT_SHELL, isShellForModel } from "../hardware/palettes";
@@ -150,6 +151,7 @@ export const useStore = create<Store>()(
       },
       storage: {
         getItem: (k) => {
+          if (deviceResetPending()) return null;
           try {
             const v = localStorage.getItem(k);
             return v ? JSON.parse(v) : null;
@@ -158,6 +160,7 @@ export const useStore = create<Store>()(
           }
         },
         setItem: (k, v) => {
+          if (!canPersistDeviceProfile()) return;
           try {
             localStorage.setItem(k, JSON.stringify(v));
           } catch {}

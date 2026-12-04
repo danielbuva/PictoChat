@@ -142,6 +142,10 @@
       "br": 6542,
       "gzip": 7295
     },
+    "lazy/src/ui/DeviceResetRecovery.tsx": {
+      "br": 1720,
+      "gzip": 1997
+    },
     "lazy/src/ui/FlatSystemControls.tsx": {
       "br": 1182,
       "gzip": 1432
@@ -368,6 +372,11 @@
       "br": 121400,
       "gzip": 142200,
       "reason": "Keep the Flat View keyboard, pointer, focus and screen controls available in the initial interface. Loading the dialog on demand from the versioned offline shell cut 549 gzip bytes from the combined build. The measured default Flat view is 120,969 B Brotli and 141,585 B gzip. The opt-in public build is 142,073 B gzip."
+    },
+    "lazy/src/ui/DeviceData.tsx": {
+      "br": 7250,
+      "gzip": 8100,
+      "reason": "The lazy Device data panel adds typed confirmation, cross-tab lock feedback, and the recovery entry for local erasure. The measured panel rose by 486 B Brotli and 527 B gzip to 7,028 and 7,822 B. Erasure itself loads in a separate recovery view."
     },
     "lazy/src/hardware/models/geometryAsset.ts": {
       "br": 764,
