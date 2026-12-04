@@ -2,7 +2,7 @@ name: Deploy Workers
 
 on:
   pull_request:
-    types: [labeled]
+    types: [labeled, synchronize]
   workflow_dispatch:
     inputs:
       production_sha:
@@ -28,7 +28,9 @@ jobs:
   deploy:
     if: >-
       (github.event_name == 'pull_request' &&
-       github.event.label.name == 'cloudflare-preview' &&
+       github.event.pull_request.number == 1 &&
+       contains(github.event.pull_request.labels.*.name, 'cloudflare-preview') &&
+       (github.event.action == 'synchronize' || github.event.label.name == 'cloudflare-preview') &&
        github.event.pull_request.head.repo.full_name == github.repository &&
        github.event.pull_request.head.ref == 'revive/vertical-slice' &&
        github.event.pull_request.base.ref == 'main') ||
@@ -66,11 +68,23 @@ jobs:
           ref: ${{ env.RELEASE_SHA }}
           persist-credentials: false
       - name: Verify standard CI for the candidate
+        timeout-minutes: 45
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_EVENT: ${{ github.event_name }}
         run: |
-          gh run list --workflow ci.yml --commit "$RELEASE_SHA" --json status,conclusion |
-            jq -e 'any(.[]; .status == "completed" and .conclusion == "success")'
+          while true; do
+            runs=$(gh run list --workflow ci.yml --commit "$RELEASE_SHA" --json status,conclusion)
+            if jq -e 'any(.[]; .status == "completed" and .conclusion == "success")' <<< "$runs"; then
+              break
+            fi
+            if [[ "$RELEASE_EVENT" != pull_request ]] ||
+              jq -e 'length > 0 and all(.[]; .status == "completed")' <<< "$runs" > /dev/null; then
+              echo "Standard CI has no successful run for $RELEASE_SHA."
+              exit 1
+            fi
+            sleep 30
+          done
       - uses: actions/setup-node@v4
         with:
           node-version: "22.23.5"
