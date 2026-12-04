@@ -145,6 +145,8 @@ node scripts/check-runtime.mjs "$reference" "$PWD" --out /tmp/pictochat-runtime.
 
 GitHub Actions passed all 15 runtime metrics for PR head `1d88f24` (CI merge `864b571`) against `e58d1f6`. The first six alternating pairs were within the 5% limits, so the workflow did not extend to ten. Median paired change was −11.20% cold and −4.42% returning for the first visible console. Drawing frame interval changed −1.93%, gameplay +0.44%, and core speed −0.49%. The renderer was headless Linux Chromium with SwiftShader. [GitHub run](https://github.com/danielbuva/PictoChat/actions/runs/47236329461) · [Full report](benchmarks/runtime-hosted-1d88f24.json)
 
+The first hosted runtime job for `6636750` stopped on its pinned reference before opening a candidate tab. The reference produced 18 renders and 17 touch-screen uploads in 30 seconds. Active samples now have 40 seconds to collect the same 20 real renders. A deterministic test reproduces this cadence and reaches 20 renders at 33.4 seconds. Incomplete reports identify the failing pair and revision. The pinned reference, upload requirements and 5% runtime limits remain in force. [Hosted workload failure](https://github.com/danielbuva/PictoChat/actions/runs/47242143358/job/144735473176) · [Sampler regression](../tests/unit/runtime-workload.test.ts)
+
 ### Device erasure startup lease
 
 The production preload acquires the shared device data lease while the entry module downloads. Both Flat View and 3D reuse it before mounting the console. An exclusive reset can finish before another console opens a private database.
