@@ -243,9 +243,14 @@ export default function App() {
   const waitingUpdate = useSyncExternalStore(subscribeOfflineUpdate, hasOfflineUpdate);
   // Give the browser a paint before synchronously creating a GL context.
   useEffect(() => {
+    const check = () => setWebGL(hasWebGL());
     let probe = 0;
     const first = requestAnimationFrame(() => {
-      probe = requestAnimationFrame(() => setWebGL(hasWebGL()));
+      probe = requestAnimationFrame(() => {
+        // Let a returning console show its matched saved frame before the GL probe.
+        if (document.querySelector('.scene-poster[src^="blob:"]')) probe = requestAnimationFrame(check);
+        else check();
+      });
     });
     return () => {
       cancelAnimationFrame(first);
