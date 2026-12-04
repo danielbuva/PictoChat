@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { brotliCompressSync, gzipSync } from "node:zlib";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,8 +16,38 @@ function dist(files: Record<string, Uint8Array | string>) {
 }
 
 describe("check-dist", () => {
-  it("accepts the app and the shipped core", () => {
-    expect(checkDist(dist({ "index.html": "<html>", "assets/a.js": "x", "cores/melonds/melonds.wasm": new Uint8Array(1000), "cores/melonds/COPYING": "GPL" }))).toEqual([]);
+  const bytes = Buffer.from("core fixture");
+  const digest = createHash("sha256").update(bytes).digest("hex");
+  const core = {
+    "cores/melonds/COPYING": "GPL fixture",
+    "cores/melonds/THIRD-PARTY-NOTICES.txt": "Third-party notice fixture",
+    "cores/melonds/SOURCE.md": `${digest}  melonds.wasm\n`,
+    "cores/melonds/melonds.wasm": bytes,
+  };
+
+  it("accepts core-free builds and verified core bytes with optional encodings", () => {
+    expect(checkDist(dist({ "index.html": "<html>", "assets/melonds-app.js": "x" }))).toEqual([]);
+    expect(checkDist(dist({ ...core,
+      "cores/melonds/melonds.wasm.gz": gzipSync(bytes),
+      "cores/melonds/melonds.wasm.br": brotliCompressSync(bytes),
+    }))).toEqual([]);
+  });
+
+  it("reports missing notices, unlisted modules and stale core bytes", () => {
+    const problems = checkDist(dist({ ...core,
+      "cores/melonds/COPYING": " ",
+      "cores/melonds/melonds-simd.mjs": "new unlisted build",
+      "cores/melonds/melonds.wasm": "changed",
+      "cores/melonds/melonds.wasm.br": brotliCompressSync(Buffer.from("stale")),
+    }));
+    expect(problems).toHaveLength(4);
+    expect(problems).toEqual(expect.arrayContaining([
+      expect.stringContaining("COPYING: missing or empty"),
+      expect.stringContaining("melonds-simd.mjs: missing or conflicting SHA-256"),
+      expect.stringContaining("melonds.wasm: SHA-256 does not match"),
+      expect.stringContaining("melonds.wasm.br: SHA-256 does not match"),
+    ]));
+    expect(checkDist(dist({ "cores/melonds/melonds-simd.mjs.gz": gzipSync(bytes) }))).toHaveLength(3);
   });
 
   it("rejects ROMs, saves, BIOS/firmware and dev-only pages", () => {
