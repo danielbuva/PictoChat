@@ -19,6 +19,7 @@ function connection(page: Page) {
 }
 
 test("keeps the room-code example readable across themes", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 320, height: 568 });
   await useFlatConsole(page);
   await page.goto("/");
   const panel = page.getByRole("dialog", { name: "Private room invitations" });
