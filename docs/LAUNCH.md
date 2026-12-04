@@ -159,4 +159,4 @@ git tag -a v1.0.0 "$PRODUCTION_SHA" -m "DualScreen Space v1.0.0"
 git push origin refs/tags/v1.0.0
 ```
 
-Record the tag, revision, production URL, deployment time, CI run, preview sign-off and rollback target in the release handoff. The owner’s current authorization covers private v1 only.
+Record the tag, revision, production URL, deployment time, CI run, preview sign-off and rollback target in the release handoff. The sequence above keeps ordinary v1 preview and production public access closed. The moderated public-room rollout has a separate isolated preview and exact-revision owner go decision. [Public room rollout](PUBLIC_ROOMS.md)

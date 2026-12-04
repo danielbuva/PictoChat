@@ -19,6 +19,7 @@ Prioritize iOS Safari and Android Chrome alongside desktop Chromium, Safari, Fir
 ### Communication
 
 - Ship private PictureChat with link, QR and room-code invitations, explicit acceptance and account-free joining. Exercise presence, ordered delivery, deduplication, reconnection, private mute and block, and a drawing echoed between two browsers. Record measured latency and parity deviations. [Networking](NETWORKING.md) · [PictureChat parity](PARITY.md)
+- Add moderated public PictureChat with a 13+ confirmation, temporary rooms, automated enforcement and owner review of serious escalations. Require the public-room safety, hosted and cost checks and explicit owner approval before opening production. [Public room operations](PUBLIC_ROOMS.md)
 - Ship the local drawing scrapbook with save, view, PNG download and file sharing. Give a solo guest a direct invitation action. Share generic link preview metadata with a single original product image. Keep private sessions independent of public-room moderation and hosted sync.
 
 ### Gaming
@@ -50,10 +51,9 @@ Prioritize iOS Safari and Android Chrome alongside desktop Chromium, Safari, Fir
 
 | Feature | Launch default and prerequisites |
 | --- | --- |
-| Public rooms | Off. Keep the client and Worker flags off and the optional backend disconnected. Before enabling, approve the age and content policies, staff moderation and verify reporting, reversible decisions, erasure/recovery and isolated deployment credentials. [Public-room configuration](DEPLOYMENT.md#public-rooms-preview) |
 | Hosted sync | Local-only. Local configurations and device archives ship. The candidate has no hosted sync endpoint or client. A future opt-in service needs access control, scoped storage, limits and remote deletion/recovery checks. [Local backups](LOCAL_BACKUPS.md) |
 | RetroAchievements | Deferred. No client ships. Direct browser integration requires supported origins, client identity and a credential flow. Hardcore mode also requires third-party approval. [Later owner steps](OWNER_ACTIONS.md#retroachievements) |
 
 ## After v1.0
 
-**Suspended.** Stop at the private v1 release and handoff. The existing vision and roadmap remain reference material until the owner explicitly authorizes more work. The release status lists the feature decisions and their reasons. [Decisions](STATUS.md#outside-the-v1-launch) · [Vision](VISION.md)
+**Suspended.** Stop after the v1 release and moderated public-room handoff. The existing vision and roadmap remain reference material until the owner explicitly authorizes more work. The release status lists the feature decisions and their reasons. [Decisions](STATUS.md#outside-the-v1-launch) · [Vision](VISION.md)

@@ -8,6 +8,7 @@ DualScreen Space v1 ships private PictureChat invitations, the four consoles, lo
 | --- | --- | --- |
 | Four consoles and controls | Done locally | Published DSi/XL hinge stops. Original DS and Lite use approximate poses. [Hardware](HARDWARE.md#hinge-stops-and-travel) |
 | Graphics, customization, photography | Done locally | Presets, local configurations, shell editing and photos have browser coverage. [Graphics](PERFORMANCE.md#graphics-presets) |
+| Moderated public PictureChat | Production closed | Owner setup, hosted queue and mail, provider usage and explicit approval pending. [Owner actions](OWNER_ACTIONS.md#needed-for-public-rooms) · [Operations](PUBLIC_ROOMS.md) |
 | Private PictureChat | Done on loopback | Link, code, QR, A–D, Copy, reconnect, mute and block. Hosted cross-network check pending. [Parity](PARITY.md) · [Workers relay](DEPLOYMENT.md#loopback-load-and-cost-estimate) |
 | DS games and saves | Done on desktop fixtures | Committed save generations survive reload, contention and controlled interruption. [Saves](../tests/e2e/game.spec.ts) · [Process loss](benchmarks/save-process-loss-ad412ee.json) |
 | Offline console and gameplay | Done on loopback | Cached shell, models and game core reopen offline. [Browser tests](../tests/e2e/offline.spec.ts) · [Save rollback](benchmarks/offline-save-rollback-68f094c.json) |
@@ -36,7 +37,6 @@ DualScreen Space v1 ships private PictureChat invitations, the four consoles, lo
 
 | Feature | Launch state | Reason |
 | --- | --- | --- |
-| Public rooms | Deferred (post-v1) | Production flags are off pending staffed moderation and hosted safety checks. |
 | Hosted sync | Deferred (post-v1) | Local configuration and backup ship. Remote access and erasure remain unimplemented. |
 | RetroAchievements | Deferred (post-v1) | No client ships while direct browser integration and third-party approval are unresolved. |
 | GBA/mGBA | Deferred (post-v1) | The DS core ships. GBA needs a separately evaluated core. |
@@ -247,6 +247,6 @@ This inventory follows the sections in [VISION.md](VISION.md). The launch checkl
 | Requirement | Status | Evidence or dependency |
 | --- | --- | --- |
 | Inventory every feature with completion status and evidence | Done | The preceding sections inventory the vision at this baseline. Update affected rows when integrating changes. |
-| Roadmap expansion | Suspended | The current authorization ends at the private v1 release. [Goal boundary](V1_GOAL.md#after-v10) |
+| Roadmap expansion | Suspended | The current authorization covers v1 and moderated public rooms. [Goal boundary](V1_GOAL.md#after-v10) |
 | Preserve working functionality, make reversible decisions, continue development with verification and distinguish partial, blocked and unverified scope | Partial | The open PR and associated tests provide ongoing evidence. Subsequent changes need release-candidate gates and updated statuses. [PR #1](https://github.com/danielbuva/PictoChat/pull/1), [CI](../.github/workflows/ci.yml). |
 | Record physical and owner dependencies | Done | The preview phone runs and later hardware measurements are tracked separately. [Owner actions](OWNER_ACTIONS.md) |

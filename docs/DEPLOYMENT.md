@@ -72,7 +72,11 @@ The relay keeps bounded recent drawings and resume state in SQLite for reconnect
 
 ### Release flags
 
-Public room discovery, hosted sync and RetroAchievements stay disabled. Feedback copy and download work in every environment. Production builds enable explicit GitHub issue submission with the Worker and Convex credentials. Preview builds support the fixed, authenticated synthetic test during its approved time window. The public-room Convex fixtures are isolated from the release. [Release scope](V1_GOAL.md#release-gates) · [Feedback setup](OWNER_ACTIONS.md#github-issue-submission)
+Public room discovery is closed by default. Hosted sync and RetroAchievements remain disabled. Feedback copy and download work in every environment. Production builds enable explicit GitHub issue submission with the Worker and Convex credentials. Preview builds support the fixed, authenticated synthetic test during its approved time window. The separate public-room preview pairs its own Worker with a matching Convex deployment. [Public room operations](PUBLIC_ROOMS.md) [Release scope](V1_GOAL.md#release-gates) · [Feedback setup](OWNER_ACTIONS.md#github-issue-submission)
+
+### Public rooms preview
+
+Provision the isolated `public-preview` Worker and its corresponding Convex deployment. Keep production public admission closed until local release gates, hosted escalation and reversal, recovery and provider usage checks pass and the owner confirms the pinned release. The public-room operations runbook covers the emergency closure, owner-only Convex queue, receipts and Free-plan estimates. [Public room operations](PUBLIC_ROOMS.md) · [Owner setup](OWNER_ACTIONS.md#needed-for-public-rooms)
 
 ### Production monitoring and limits
 
