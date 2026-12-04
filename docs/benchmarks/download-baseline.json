@@ -453,9 +453,9 @@
       "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. The integrated opt-in build at 2173be6 measures 20,317 B Brotli. The ceiling increases by 20 B (0.099%). The new assembled High mesh is smaller than the preceding one."
     },
     "feature/offline-shell": {
-      "br": 137776,
-      "gzip": 160085,
-      "reason": "The offline shell includes the native landmark and static power prompt. The saved-console WebGL scheduling change also affects the entry's asset references. The opt-in build at 91f9c8b measures 137,776 B Brotli, raising the Brotli ceiling by 21 B (0.015%). The gzip ceiling stays at 160,085 B."
+      "br": 137232,
+      "gzip": 159684,
+      "reason": "The offline shell includes console input, device data and both install icons. Lossless icon compression and the compressed install manifest allow lower ceilings. The opt-in a00738d build measures 137,232 B Brotli and 159,684 B gzip and is larger than the default variant."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1680,
@@ -463,9 +463,9 @@
       "reason": "The on-demand Accessories panel uses the DS Lite stylus animation for keyboard removal and return. The integrated opt-in panel measures 1,656 B Brotli and 1,908 B gzip."
     },
     "first-view/flat": {
-      "br": 121948,
-      "gzip": 143015,
-      "reason": "Flat View keeps both LCDs and input reachable at short viewports. It exposes the native landmark and keeps the power prompt at full opacity. The saved-console WebGL scheduling change also affects the entry's asset references. The opt-in build at 91f9c8b measures 121,948 B Brotli, raising the Brotli ceiling by 38 B (0.031%). The gzip ceiling stays at 143,015 B."
+      "br": 121768,
+      "gzip": 143002,
+      "reason": "Flat View keeps its short viewport controls, native landmark and readable power prompt. The losslessly compressed 192px icon and precompressed manifest reduce the download. The opt-in a00738d build measures 121,768 B Brotli and 143,002 B gzip and is larger than the default variant."
     },
     "lazy/src/ui/DeviceData.tsx": {
       "br": 7250,
