@@ -441,9 +441,9 @@
   },
   "exceptions": {
     "feature/offline-shell": {
-      "br": 137350,
-      "gzip": 159500,
-      "reason": "The offline shell includes game cards, console controls and the lease required for consistent local device data erasure. It also carries the compact startup frame selector. The exact integrated Node 22 build measured 137,092 B Brotli / 159,136 B gzip by default and 137,254 B / 159,388 B with public discovery. The erasure operation, mechanical audio synthesis and stock images load on demand."
+      "br": 137675,
+      "gzip": 159950,
+      "reason": "The offline shell includes game cards, console controls and the lease required for consistent local device data erasure. It also carries the compact startup frame selector. The exact integrated Node 22 build measured 137,473 B Brotli / 159,548 B gzip by default and 137,553 B / 159,806 B with public discovery. The worker also retains complete controller navigation assets across offline upgrades. The erasure operation, mechanical audio synthesis and stock images load on demand."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1680,
@@ -451,9 +451,9 @@
       "reason": "The on-demand Accessories panel uses the DS Lite stylus animation for keyboard removal and return. The integrated opt-in panel measures 1,656 B Brotli and 1,908 B gzip."
     },
     "first-view/flat": {
-      "br": 121600,
-      "gzip": 142550,
-      "reason": "Keep Flat View keyboard, pointer, focus and screen controls available on the first view. The exact integrated Node 22 build measured 121,371 B Brotli / 142,247 B gzip by default and 121,544 B / 142,472 B with public discovery. The dedicated reset chunk saves 234 B Brotli / 247 B gzip from the default Flat entry before the wide layout fix."
+      "br": 121850,
+      "gzip": 142900,
+      "reason": "Keep Flat View keyboard, pointer, focus and screen controls available on the first view. The exact integrated Node 22 build measured 121,628 B Brotli / 142,548 B gzip by default and 121,726 B / 142,766 B with public discovery. The first view holds the small remapped controller entry and cancellation route. The controller interface loads on connection. The dedicated reset chunk saves 234 B Brotli / 247 B gzip from the default Flat entry before the wide layout fix."
     },
     "lazy/src/ui/DeviceData.tsx": {
       "br": 7250,
