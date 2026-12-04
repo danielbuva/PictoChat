@@ -114,12 +114,19 @@ async function openChat(page, progress) {
 async function bootHomebrew(page, progress) {
   progress("inserting homebrew cartridge");
   await page.evaluate(() => window.__pictochat.system.launch("menu"));
-  await page.getByTestId("games-chip").click();
-  await page.getByTestId("games-file").setInputFiles(homebrew);
-  await page.getByTestId("games-insert").click();
+  const games = page.getByTestId("games-chip");
+  const cards = page.getByRole("dialog", { name: "Your game cards", exact: true });
+  const insert = cards.getByTestId("games-insert");
+  // Native Enter runs the same handlers without waiting for pointer stability across frames.
+  await games.waitFor({ state: "visible", timeout });
+  await games.press("Enter");
+  await cards.getByTestId("games-file").setInputFiles(homebrew);
+  await insert.waitFor({ state: "visible", timeout });
+  await insert.press("Enter");
   await page.waitForFunction(() => Boolean(window.__pictochat.system.cartridge), null, { timeout });
   progress("starting homebrew");
-  await page.getByTestId("games-chip").click();
+  await games.press("Enter");
+  await cards.waitFor({ state: "hidden", timeout });
   await page.evaluate(() => window.__pictochat.system.launch("game"));
   await page.waitForFunction(() => window.__pictochat.app?.state?.phase === "running" && window.__pictochat.app.core.stats().frames >= 30, null, { timeout });
 }
