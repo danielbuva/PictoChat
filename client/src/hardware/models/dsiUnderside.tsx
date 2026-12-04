@@ -21,6 +21,14 @@ const cardFloor = 0.36;
 
 type Loop = THREE.Vector2[];
 type Section = [Loop, number | ((index: number) => number)];
+// Quarter-circle cross sections shared by the shell and its inset bevels.
+function quarterRoll(steps: number, section: (inset: number, rise: number) => Section): Section[] {
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const angle = i * Math.PI / (2 * steps);
+    return section(1 - Math.sin(angle), 1 - Math.cos(angle));
+  });
+}
+
 enum Finish { Shell, Door, Well, Groove, Steel, BlackSteel, Plug, Card, Paper, Ink }
 
 const point = (x: number, z: number) => new THREE.Vector2(x, z);
@@ -167,6 +175,32 @@ function panGeometry(preview = false) {
       }
     }
   }
+  // The narrower round shaft is visible between the pull tab and the socket wall.
+  function shaftSection(x: number, radius: number, first = -0.5, steps = 40): Section {
+    const angles = Array.from({ length: steps + 1 }, (_, i) => (first + i / 20) * Math.PI);
+    return [angles.map(a => point(x, penZ + radius * shaftWidth * Math.sin(a))),
+      i => shaftY - radius * shaftHeight * Math.cos(angles[i])];
+  }
+  // The pen is built first so each of its meshes has zero-based vertex indices.
+  function takePenGeometry() {
+    return indexedMesh(pos.splice(0), batches[Finish.Door].splice(0), uv.splice(0));
+  }
+  const outer = W * 0.048, inner = W * 0.079;
+  function shaftHalf(start: number) {
+    loft([shaftSection(outer, 1, start, 20), shaftSection(inner, 1, start, 20)], Finish.Door, false, false);
+  }
+  shaftHalf(-0.5);
+  insert(cap, 0.004, 0.012, Finish.Door, [], capEdge);
+  const pullTab = takePenGeometry();
+
+  // Only show the concealed surfaces once the stylus begins leaving its socket.
+  shaftHalf(0.5);
+  const tip = DSI_STYLUS_LENGTH + capEdge;
+  loft([shaftSection(inner, 1), shaftSection(tip - 0.48, 0.95),
+    shaftSection(tip - 0.035, 0.17), shaftSection(tip, 0)], Finish.Door, false, false);
+  face(cap(capEdge, 0.004), DSI_PAN_HEIGHT, Finish.Door, [], true);
+  const shaft = takePenGeometry();
+
   const screws = [[0.150, 0.115, 0.205], [0.040, 0.930, 0.199]];
   const shellBore = 0.211;
   const plugs = [0.320, 0.680];
@@ -177,10 +211,7 @@ function panGeometry(preview = false) {
   face(outline, 0, Finish.Shell, [doorRect(0), labelRect(0), ...screws.map(([u, v]) => circle(u * W, v * D, shellBore)),
     ...plugs.map(u => circle(u * W, D * 0.050, plug)), ...dimples.map(u => circle(u * W, D * 0.965, dimpleRadius))]);
   const rolls = preview ? 4 : 7;
-  const rim: Section[] = Array.from({ length: rolls + 1 }, (_, i) => {
-    const a = i * Math.PI / (2 * rolls);
-    return [shellRim(roll * (1 - Math.sin(a)), -0.020 * (1 - Math.sin(a))), roll * (1 - Math.cos(a))];
-  });
+  const rim = quarterRoll(rolls, (inset, rise) => [shellRim(roll * inset, -0.020 * inset), roll * rise]);
   loft([...rim, [shellRim(0, 0), DSI_PAN_HEIGHT]], Finish.Shell, false, false);
 
   // The sidewall continues behind the narrow clearances around the edge inserts.
@@ -190,10 +221,7 @@ function panGeometry(preview = false) {
   // Each insert has its own lower edge return up to the unbroken sidewall.
   function insert(shape: (edge: number, i: number) => Loop, inset: number, h: number, finish: Finish, holes: Loop[] = [], outer = 0, floor = DSI_PAN_HEIGHT, edgeBreak = 0.014) {
     const reach = Math.min(roll, (floor - h) * 0.72);
-    const levels: Section[] = Array.from({ length: 7 }, (_, i) => {
-      const a = i * Math.PI / 12;
-      return [shape(outer + reach * (1 - Math.sin(a)), inset + edgeBreak * (1 - Math.sin(a))), h + reach * (1 - Math.cos(a))];
-    });
+    const levels = quarterRoll(6, (edge, rise) => [shape(outer + reach * edge, inset + edgeBreak * edge), h + reach * rise]);
     face(levels[0][0], h, finish, holes);
     // The notch path runs in the surrounding shell's direction.
     loft([...levels, [shape(outer, inset), floor]], finish, true);
@@ -223,41 +251,16 @@ function panGeometry(preview = false) {
   // Close the two short sections of the edge roll beside the stylus cap.
   // Each section runs from the shallow finger land down to the socket lip.
   for (const end of [0, land.length - 1]) {
-    const side: Section[] = Array.from({ length: 8 }, (_, i) => {
-      const a = i * Math.PI / 14;
-      const edge = roll * (1 - Math.sin(a));
-      const lip = grip(edge, -0.020 * (1 - Math.sin(a)))[end];
+    const side = quarterRoll(7, (inset, rise) => {
+      const edge = roll * inset;
+      const lip = grip(edge, -0.020 * inset)[end];
       const bed = socket(edge, 0)[end];
-      const height = roll * (1 - Math.cos(a));
+      const height = roll * rise;
       const last = scoop.length - 1;
       return [scoop.map((_, j) => lip.clone().lerp(bed, j / last)), j => height + mouthDepth[end] * THREE.MathUtils.smootherstep(j / last, 0, 1)];
     });
     loft([...side, [side[side.length - 1][0], DSI_PAN_HEIGHT]], Finish.Shell, end !== 0, false);
   }
-  // The narrower round shaft is visible between the pull tab and the socket wall.
-  function shaftSection(x: number, radius: number, first: number, steps: number): Section {
-    const angles = Array.from({ length: steps + 1 }, (_, i) => (first + i / 20) * Math.PI);
-    return [angles.map(a => point(x, penZ + radius * shaftWidth * Math.sin(a))),
-      i => shaftY - radius * shaftHeight * Math.cos(angles[i])];
-  }
-  const gripStart = pos.length / 3;
-  const firstIndex = batches[Finish.Door].length;
-  function takePenGeometry() {
-    return indexedMesh(pos.splice(gripStart * 3), batches[Finish.Door].splice(firstIndex).map(index => index - gripStart), uv.splice(gripStart * 2));
-  }
-  const outer = W * 0.048, inner = W * 0.079;
-  loft([shaftSection(outer, 1, -0.5, 20), shaftSection(inner, 1, -0.5, 20)], Finish.Door, false, false);
-  insert(cap, 0.004, 0.012, Finish.Door, [], capEdge);
-  const pullTab = takePenGeometry();
-
-  // Only show the concealed surfaces once the stylus begins leaving its socket.
-  loft([shaftSection(outer, 1, 0.5, 20), shaftSection(inner, 1, 0.5, 20)], Finish.Door, false, false);
-  const tip = DSI_STYLUS_LENGTH + capEdge;
-  loft([shaftSection(inner, 1, -0.5, 40), shaftSection(tip - 0.48, 0.95, -0.5, 40),
-    shaftSection(tip - 0.035, 0.17, -0.5, 40), shaftSection(tip, 0, -0.5, 40)], Finish.Door, false, false);
-  face(cap(capEdge, 0.004), DSI_PAN_HEIGHT, Finish.Door, [], true);
-  const shaft = takePenGeometry();
-
   function screw(x: number, z: number, radius: number, h: number, depth: number, angle: number, metal = Finish.BlackSteel, recessed = false) {
     const ring = (s: number) => circle(x, z, radius * s);
     const bore = recessed ? shellBore : radius;
@@ -296,10 +299,7 @@ function panGeometry(preview = false) {
   const doorSeat = door(0.009);
   face(doorRect(0.004), doorSeatDepth, Finish.Shell, [doorSeat, ...screwZ.map(z => circle(screwX, z, 0.163))]);
   face(doorSeat, doorSeatDepth, Finish.Groove);
-  const doorEdge: Section[] = Array.from({ length: 6 }, (_, i) => {
-    const angle = Math.PI * i / 10;
-    return [door(0.010 + 0.004 * (1 - Math.sin(angle))), 0.001 + 0.004 * (1 - Math.cos(angle))];
-  });
+  const doorEdge = quarterRoll(5, (inset, rise) => [door(0.010 + 0.004 * inset), 0.001 + 0.004 * rise]);
   loft(doorEdge, Finish.Door);
   loft([doorEdge[5], [door(0.010), doorSeatDepth]], Finish.Groove);
   face(doorEdge[0][0], 0.001, Finish.Door);
