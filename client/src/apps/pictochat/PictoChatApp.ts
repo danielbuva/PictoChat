@@ -30,6 +30,7 @@ import {
   K_SMALL,
   K_SPACE,
   KEYBOARDS,
+  KEYBOARD_MODES,
   SPECIAL_KEYS,
   convertKana,
   keyAt,
@@ -99,6 +100,8 @@ type LogEntry =
 
 /** Scroll animation speed (px per ms), roughly the handheld's 4px/frame. */
 const SCROLL_SPEED = 0.24;
+const SELECT_HOLD_MS = 500;
+const FLIP_FRAME_MS = 150;
 /** Deterministic, instant rendering under automation (e2e pixel comparisons). */
 const NO_ANIM =
   typeof navigator !== "undefined" &&
@@ -138,6 +141,9 @@ export class PictoChatApp implements App {
   private drag: { key: Key; x: number; y: number; out: boolean } | null = null;
   /** +Control Pad key cursor (index into current page keys), null until the pad is used. */
   private kbCursor: number | null = null;
+  private selectHoldUntil: number | null = null;
+  private heldShoulders = new Set<Button>();
+  private flipAt = 0;
   private roomCursor = 0;
   private dirty: ScreenChange = ScreenChange.Both;
   private off: (() => void) | null = null;
@@ -167,7 +173,7 @@ export class PictoChatApp implements App {
     return getNet();
   }
 
-  /** DSi-family consoles get the rainbow pen (tap the selected pen again). */
+  /** DSi-family consoles switch between black and rainbow on each pen tap. */
   private get rainbowAvailable() {
     const m = useStore.getState().hardware.model;
     return m === "dsi" || m === "dsixl";
@@ -220,6 +226,7 @@ export class PictoChatApp implements App {
 
   private enterChat(room: number, birthday?: boolean) {
     this.cancelTouch();
+    this.cancelShortcuts();
     this.mode = "chat";
     this.chatRoom = room;
     this.log = [];
@@ -263,6 +270,7 @@ export class PictoChatApp implements App {
         break;
       case "left":
         this.cancelTouch();
+        this.cancelShortcuts();
         this.mode = "rooms";
         this.chatRoom = null;
         break;
@@ -304,6 +312,11 @@ export class PictoChatApp implements App {
   }
 
   // ---- input ---------------------------------------------------------------
+
+  private cancelShortcuts() {
+    this.selectHoldUntil = null;
+    this.heldShoulders.clear();
+  }
 
   cancelTouch() {
     this.composer.strokeEnd();
@@ -454,7 +467,7 @@ export class PictoChatApp implements App {
       case "exit":
         return this.quit();
       case "pen":
-        if (c.tool === "pen" && this.rainbowAvailable) c.rainbow = !c.rainbow;
+        if (this.rainbowAvailable) c.rainbow = !c.rainbow;
         c.tool = "pen";
         this.ctx.sound("tap");
         return;
@@ -473,6 +486,7 @@ export class PictoChatApp implements App {
         return this.scrollBy(-1);
     }
     if (id.startsWith("member:")) {
+      this.cancelShortcuts();
       this.profileId = id.slice(7);
       this.ctx.sound("select");
       this.dirty = ScreenChange.Both;
@@ -514,18 +528,18 @@ export class PictoChatApp implements App {
     this.dirty |= ScreenChange.Bottom;
   }
 
-  private scrollBy(d: number) {
+  private scrollBy(d: number, animate = !NO_ANIM) {
     const max = Math.max(0, this.log.length - 1);
     const next = Math.max(0, Math.min(max, this.scroll + d));
     if (next === this.scroll) {
       this.ctx.sound("error");
       return;
     }
-    if (!NO_ANIM) {
+    if (animate) {
       // Ease from the old position: content moves by the height of the entry crossing the bottom edge.
       const crossing = d > 0 ? this.log[this.log.length - 1 - this.scroll] : this.log[this.log.length - 1 - next];
       this.animY += (d > 0 ? -1 : 1) * (entryHeight(crossing) + 2);
-    }
+    } else this.animY = 0;
     this.ctx.sound("scroll");
     this.scroll = next;
     this.dirty |= ScreenChange.Top;
@@ -549,15 +563,13 @@ export class PictoChatApp implements App {
     this.dirty |= ScreenChange.Bottom;
   }
 
-  /** The message COPY would take: the highlighted one when scrolled back, else the newest. */
+  /** COPY takes the lowest visible drawing. A room notice does not contain ink. */
   private copyTarget(): (LogEntry & { kind: "msg" }) | undefined {
-    if (this.scroll > 0) {
-      const sel = this.log[this.log.length - 1 - this.scroll];
-      return sel?.kind === "msg" ? sel : undefined;
-    }
-    for (let i = this.log.length - 1; i >= 0; i--) {
+    let y = LOG_BOTTOM;
+    for (let i = this.log.length - 1 - this.scroll; i >= 0 && y > LOG_TOP; i--) {
       const e = this.log[i];
       if (e.kind === "msg") return e;
+      y -= entryHeight(e) + 2;
     }
     return undefined;
   }
@@ -607,14 +619,23 @@ export class PictoChatApp implements App {
       this.mode = "rooms";
       this.chatRoom = null;
       this.cancelTouch();
+      this.cancelShortcuts();
       this.dirty = ScreenChange.Both;
     } else {
       this.ctx.launch("menu");
     }
   }
 
-  button(b: Button, down: boolean) {
-    if (!down) return;
+  button(b: Button, down: boolean, cancelled = false) {
+    if (!down) {
+      if (b === "L" || b === "R") this.heldShoulders.delete(b);
+      if (b === "SELECT" && this.selectHoldUntil !== null) {
+        const held = performance.now() >= this.selectHoldUntil;
+        this.selectHoldUntil = null;
+        if (!cancelled) this.activate(held ? "clear" : "copy");
+      }
+      return;
+    }
     this.dirty |= ScreenChange.Bottom;
     if (this.mode === "rooms") {
       if (b === "UP") this.roomCursor = (this.roomCursor + 3) % 4;
@@ -628,8 +649,7 @@ export class PictoChatApp implements App {
       if (b === "A" || b === "B") this.closeProfile();
       return;
     }
-    // +Control Pad and A/B operate the keyboard (manual: "Use the stylus or the
-    // +Control Pad and A/B Buttons to select letters").
+    // The D-pad and A/B operate the on-screen keyboard.
     const keys = KEYBOARDS[this.kbMode].keys(this.shifted);
     if (b === "UP" || b === "DOWN" || b === "LEFT" || b === "RIGHT") {
       this.kbCursor = this.kbCursor === null ? keys.findIndex((k) => k.key === (this.shifted ? "Q" : "q")) : moveCursor(this.kbMode, this.shifted, this.kbCursor, b);
@@ -643,11 +663,18 @@ export class PictoChatApp implements App {
         this.kbCursor = Math.min(this.kbCursor, KEYBOARDS[this.kbMode].keys(this.shifted).length - 1);
       }
     } else if (b === "B") this.pressKey(K_BACK);
-    else if (b === "L" || b === "START") this.send();
-    else if (b === "X" && this.kbMode === "kana") this.ctx.sound(this.composer.convertLastKana(convertKana) ? "key" : "error");
-    else if (b === "X") this.scrollBy(1);
-    else if (b === "Y") this.scrollBy(-1);
-    else if (b === "R") this.copy();
+    else if (b === "X") {
+      if (this.kbMode === "kana") this.ctx.sound(this.composer.convertLastKana(convertKana) ? "key" : "error");
+      else if (this.kbMode === "roman") this.pressKey(this.shift || this.caps ? K_CAPS : K_SHIFT);
+    } else if (b === "Y") {
+      const index = KEYBOARD_MODES.indexOf(this.kbMode);
+      this.activate(`kb:${KEYBOARD_MODES[(index + 1) % KEYBOARD_MODES.length]}`);
+    } else if (b === "L" || b === "R") {
+      this.heldShoulders.add(b);
+      if (this.heldShoulders.size === 2) this.flipAt = performance.now() + FLIP_FRAME_MS;
+      else this.scrollBy(b === "R" ? 1 : -1);
+    } else if (b === "START") this.send();
+    else if (b === "SELECT") this.selectHoldUntil = performance.now() + SELECT_HOLD_MS;
   }
 
   wantsText() {
@@ -658,6 +685,7 @@ export class PictoChatApp implements App {
     if (!this.wantsText()) return;
     if (ch === "\b") this.pressKey(K_BACK);
     else if (ch === "\n") this.send();
+    else if (ch === "\x1b") this.quit();
     else {
       if (!this.composer.type(ch)) this.ctx.sound("error");
       else this.ctx.sound("key");
@@ -669,6 +697,19 @@ export class PictoChatApp implements App {
 
   frame(dt: number, now: number) {
     this.now = now;
+    const flipping = this.heldShoulders.size === 2 && this.scroll > 0;
+    if (this.selectHoldUntil !== null || flipping) {
+      // Flat and 3D views use different frame clocks. Input shares a monotonic clock.
+      const inputNow = performance.now();
+      if (this.selectHoldUntil !== null && inputNow >= this.selectHoldUntil) {
+        this.selectHoldUntil = null;
+        this.activate("clear");
+      }
+      if (flipping && inputNow >= this.flipAt) {
+        this.flipAt = inputNow + FLIP_FRAME_MS;
+        this.scrollBy(-1, false);
+      }
+    }
     if (this.notice && now > this.notice.until) {
       this.notice = null;
       this.dirty |= ScreenChange.Bottom;
@@ -781,7 +822,7 @@ export class PictoChatApp implements App {
     c.rect(LOG_X, LOG_TOP, SCREEN_W - LOG_X, SCREEN_H - LOG_TOP);
     c.clip();
     let y = LOG_BOTTOM + Math.round(this.animY);
-    const sel = this.scroll > 0 ? this.log.length - 1 - this.scroll : -1;
+    const selectedDrawing = this.scroll > 0 ? this.copyTarget() : undefined;
     for (let i = this.log.length - 1 - this.scroll; i >= 0 && y > LOG_TOP; i--) {
       const e = this.log[i];
       const h = entryHeight(e);
@@ -789,7 +830,7 @@ export class PictoChatApp implements App {
       if (y < SCREEN_H) {
         if (e.kind === "notice") drawNotice(c, LOG_X, y, e);
         else drawMessage(c, LOG_X, y, e.from, e.bmp);
-        if (i === sel) {
+        if (e === selectedDrawing) {
           // highlighted (selected) entry: double teal frame
           frame(c, LOG_X - 1, y - 1, COMPOSE_W + 4, h + 2, PAL.teal);
           frame(c, LOG_X, y, COMPOSE_W + 2, h, PAL.tealDark);
@@ -817,7 +858,7 @@ export class PictoChatApp implements App {
       const ty = sb.y + sb.h - 3 - (shown.length - k) * 3;
       c.fillStyle = FAVORITE_COLORS[e.from.color];
       c.fillRect(sb.x + 2, ty + 1, sb.w - 4, 2);
-      if (li === sel) {
+      if (e === selectedDrawing) {
         c.fillStyle = PAL.tealDark;
         c.fillRect(sb.x - 4, ty, 2, 4);
         c.fillRect(sb.x - 2, ty + 1, 1, 2);

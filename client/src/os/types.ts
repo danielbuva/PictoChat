@@ -63,8 +63,9 @@ export interface App {
   touch(e: TouchEvent): void;
   /** End the active gesture without applying release coordinates or actions. */
   cancelTouch?(): void;
-  button(b: Button, down: boolean): void;
-  /** Physical keyboard text entry (already filtered to printable chars). */
+  /** A cancelled release ends a hold without activating a short press. */
+  button(b: Button, down: boolean, cancelled?: boolean): void;
+  /** Physical keyboard text entry and editing controls. */
   text?(ch: string): void;
   /** True while the app wants the physical keyboard as a text device. */
   wantsText?(): boolean;

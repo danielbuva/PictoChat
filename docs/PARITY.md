@@ -1,60 +1,45 @@
 # PictoChat feature parity
 
-How this recreation compares with the original DS / DS Lite PictoChat, plus the DSi additions.
+PictoChat uses original artwork, glyphs and sounds. The comparison below covers the DS, DS Lite, DSi and DSi XL behavior described in Nintendo's manuals. Where manuals omit a detail, the implementation choice is recorded separately from the documented behavior.
 
-**Status values**
-- **verified**: a source documents the behaviour, and it is implemented as documented.
-- **implemented**: implemented from gameplay memory or footage, but no written source confirms the detail.
-- **unimplemented**: not built. The reason is given.
+## Primary sources
 
-**Sources**
-- [DS] [Nintendo DS Instruction Booklet](https://csassets.nintendo.com/noaext/image/private/t_KA_PDF/ds_english#page=10), pp. 16–18 and 22.
-- [JP] [Japanese Nintendo DS Lite manual](https://www.nintendo.co.jp/ds/support/pdf/dsLitemanual.pdf#page=25), pp. 46–49.
-- [PROFILE] [Nintendo Support on viewing a personal message](https://en-americas-support.nintendo.com/app/answers/detail/a_id/3920).
-- [EXIT] [Nintendo Support on starting and exiting PictoChat](https://en-americas-support.nintendo.com/app/answers/detail/a_id/3913).
-- [SUP] [Nintendo Support DSi PictoChat overview](https://en-americas-support.nintendo.com/app/answers/detail/a_id/3806/p/696/c/286).
-- [WP] Wikipedia, "PictoChat".
-- [MEM] Gameplay memory and footage descriptions, not checked against a primary source.
+- [DS] [Nintendo DS Instruction Booklet](https://csassets.nintendo.com/noaext/image/private/t_KA_PDF/ds_english#page=10), printed pp. 16–18. See also [birthday and wireless range](https://csassets.nintendo.com/noaext/image/private/t_KA_PDF/ds_english#page=7) and [profile limits](https://csassets.nintendo.com/noaext/image/private/t_KA_PDF/ds_english#page=13).
+- [Lite] [Nintendo DS Lite Japanese instruction manual](https://www.nintendo.co.jp/ds/support/pdf/dsLitemanual.pdf#page=24), printed pp. 46–49. See also [DS Lite UK manual](https://www.nintendo.com/eu/media/downloads/support_1/nintendo_ds_lite/NDSLite_Manual_UK_DE_FR.pdf#page=7), printed p. 14, for the birthday greeting.
+- [DSi] [Nintendo DSi Operations Manual](https://csassets.nintendo.com/noaext/image/private/t_KA_PDF/DSi_English#page=30) and [Nintendo DSi XL Operations Manual](https://csassets.nintendo.com/noaext/image/private/t_KA_PDF/UTL_ops_eng#page=30), printed pp. 58–60.
+- [Flip book] [Nintendo PictoChat booklet](https://csassets.nintendo.com/noaext/image/private/t_KA_PDF/pictochat_tri#page=2), the flip-book example.
+- [Copy] [Nintendo Support on copying a previous message](https://en-americas-support.nintendo.com/app/answers/detail/a_id/3919).
+- [Profile] [Nintendo Support on viewing a personal message](https://en-americas-support.nintendo.com/app/answers/detail/a_id/4126).
+- [Exit] [Nintendo Support on starting and exiting PictoChat](https://en-americas-support.nintendo.com/app/answers/detail/a_id/3913).
+- [Overview] [Nintendo Support on PictoChat](https://en-americas-support.nintendo.com/app/answers/detail/a_id/3806/p/696/c/286), including the birthday greeting on DSi.
 
-All artwork, glyphs and sounds are original. Nothing is copied from Nintendo assets.
+## Room and drawing controls
 
-| Feature | Original behaviour | Status | Model-specific notes | Source |
-| --- | --- | --- | --- | --- |
-| Four chat rooms | Rooms A, B, C and D | verified | — | [WP] |
-| Room capacity | Up to 16 people per room. A full room (16/16) cannot be joined | verified | Server enforces `ROOM_CAPACITY` = 16 | [DS] p.16, [DS] troubleshooting |
-| Room panel count | "The number in each panel indicates how many people are in that chat room" (shown as `n/16`) | verified | — | [DS] p.16 |
-| Room panel signal icon | Signal-strength icon on the right side of each room box | implemented | No radio here: 4 bars when the room has people, 3 when it is empty, scanning while offline | [DS] p.16 |
-| Searching for rooms | Rooms are scanned before they can be joined | implemented | "Searching for Chat Rooms…" on the top screen until the server connection is online | [MEM] |
-| Full room message | The room cannot be entered | implemented | Error sound plus the popup "This chat room is full." The original's exact wording is unknown | [DS] p.16 |
-| Leaving room select | Return to the DS menu | implemented | X button (top right) or B → `ctx.launch("menu")` | [MEM] |
-| Top screen: signal icon | Signal strength for your chat room | verified | Shows connection state (4 bars online, 1 connecting, 0 offline) | [DS] p.17 #1 |
-| Top screen: message display | Messages and pictures sent or received, newest at the bottom | verified | — | [DS] p.17 #2 |
-| Top screen: scroll bar | "Displays messages or pictures by user color. Each line represents one message" | verified | Left strip: one coloured tick per message, with a ► marker on the selected message | [DS] p.17 #3 |
-| Top screen: room letter | Shows which of the four rooms you are in | verified | Teal letter tile in the left strip | [DS] p.17 #4 |
-| Chat member bar | Lists the nicknames of everyone in the room at the top of the touch screen | verified | Colour-coded chips sit above the input board, to the left of Exit. An arrow advances through the roster | [DS] p.17 #5, illustration 18, [PROFILE] |
-| Touch nickname → member's message | Touching a nickname shows that participant's profile message until Close is tapped | verified | The top screen shows the nickname and up to 26 characters. Members of older clients have an empty message | [DS] p.17 #5, [PROFILE] |
-| Entering / leaving banners | "Now entering ■: name" / "Now leaving ■: name", tinted in the member's colour | implemented | ■ is drawn as a room-letter tile | [SUP] (names appear on entry), [MEM] (wording) |
-| New-message scroll animation | The log slides up when a message arrives | implemented | About 0.24 px/ms ease. Off under automation (`navigator.webdriver`) or with prefers-reduced-motion, so pixel tests stay deterministic | [MEM] |
-| Scroll buttons | Scroll up or down through the message history | verified | Steps one entry at a time and highlights the selected entry with a double teal frame | [DS] p.17 #6 |
-| Pen tool | Draw on the input board | verified | — | [DS] p.17 #7 |
-| Eraser tool | Erase lines from the input board | verified | Thin = 2×2 px, thick = 4×4 px | [DS] p.17 #8 |
-| Pen thickness | Thick or thin line | verified | Thin 1 px, thick 2×2 px | [DS] p.17 #10, [WP] |
-| Input board | Text or lines appear here before SEND. Five ruled lines with your name tag in your colour | verified | 228×80 px ink area. The name tag area cannot take ink | [DS] p.17 #9 |
-| Typed text becomes ink | Keyboard characters are rasterized into the drawing | implemented | Bitmap font stamped into the ink bitmap. Messages stay ink bitmaps on the wire | [MEM] |
-| Text cursor | Blinking insertion point in the input board | implemented | Teal 1×12 bar, 500 ms blink | [MEM] |
-| Drag-and-drop characters | Drag a key onto the message area to place it anywhere | verified | Dragging a character key out of the keyboard shows it under the stylus. Dropping it in the box stamps it there, and the cursor follows it | [WP] |
-| Keyboard styles | Five styles in order: Alphanumeric, International, Japanese Hiragana/Katakana, Symbols, Pictures | verified | The Japanese page has hiragana and katakana switches and keys that apply dakuten, handakuten or small kana to the preceding character. X cycles available forms | [DS] p.18, [JP] p.48–49 |
-| Shift / Caps / Backspace / Enter / Space | Shift switches capitals or symbols for one key. CAPS locks. ← erases a character. ↵ moves to the next line. Space adds a space | verified | Shift releases after one character. Backspace erases exactly the last typed glyph cell | [DS] p.18 |
-| SEND | Send the message or picture | verified | Trimmed to whole 16 px lines. An empty board plays the error sound | [DS] p.17 #14 |
-| COPY | "Copy the last message or picture from the Message Display to your Input Board" | verified | When scrolled back, COPY copies the highlighted message instead (remixing) | [DS] p.17 #15, [MEM] |
-| CLEAR | Clear the input board | verified | — | [DS] p.17 #16 |
-| Exit button | Leave the current chat room | verified | Small X in the upper-right corner. Returns to room select | [DS] p.17 #13, illustration 18, [EXIT] |
-| +Control Pad / A / B on the keyboard | "Use the stylus or the +Control Pad and A/B Buttons to select letters" | verified | The D-pad moves a key cursor, A presses the key, B is backspace (B's exact role is unverified) | [DS] p.17 #12, p.18 |
-| L / START = SEND, X / Y = scroll, R = COPY | Shortcut buttons | implemented | Mapping not confirmed by the manual | [MEM] |
-| Room select buttons | D-pad picks a room, A joins, B goes back | implemented | — | [MEM] |
-| Sounds | Chimes for entering, joining, leaving, receiving and sending; pencil scratch while drawing; eraser rub; distinct Clear, Copy and scroll sounds; key clicks; error buzz | implemented | Original synthesized effects (no Nintendo audio): `enter` (you join) vs `join` (someone else), `leave`, `receive`, `send`, `pen` + throttled `scribble` / `erase` while the stylus moves, `clear`, `copy`, `scroll`, `key`, `drop` (dragged character stamped), `error`. Covered by `tests/e2e/sounds.spec.ts` | [DS], gameplay recollection |
-| Birthday join message | Birthday banner when someone joins on their birthday | implemented | DSi and DSi XL use the virtual console date and send a join flag; a dedicated `birthday` flourish plays instead of the join chime | [SUP], [WP] |
-| DSi rainbow pen | Tap the selected pen again to toggle the rainbow pen. Colours cycle along the stroke | verified | Only on `dsi` / `dsixl` hardware (`composer.rainbow`). DS and DS Lite users see the colours too. Typed text stays black | [WP] |
-| DSi rainbow receive sound | A special sound plays for messages drawn by a DSi user | implemented (approximation) | `receiveRainbow` plays when a message contains rainbow-pen ink, which only DSi models can draw; a DSi message drawn in plain black still uses the normal receive sound | [WP] |
-| Bitmap font | System font with about 12 px lines and proportional widths | implemented | Original hand-drawn glyphs (ASCII, Latin-1 accents, hiragana, katakana, symbols, pictures). Unknown characters render as a box | [MEM] |
-| Range / local wireless | About 65 ft (manual) or 10 m (Wikipedia) | unimplemented | Replaced by invite-code sessions over WebSocket | [DS] p.10, [WP] |
+| Feature | Documented behavior in the app | Implementation details |
+| --- | --- | --- |
+| Room list | Four lettered rooms A–D show their occupancy and accept up to 16 people each. Tap a panel to enter. [DS], [DSi] | D-pad room navigation, A to join and B to return to the console menu are also supported. The cited manuals do not describe these room-list shortcuts. |
+| Leaving | The upper-right close control leaves a room. The room list has its own control to return to the console menu. [Lite], [DSi], [Exit] | The browser keyboard also supports Escape while composing in a room. |
+| Member roster and profile | Nicknames appear along the touch screen. Tap a name to read that person's profile message, then Close to return. [DS], [Lite], [Profile] | The roster pages using an arrow when needed. The shared profile allows up to 26 message characters across models. The original DS manual specifies 18. |
+| Message display | The top screen shows drawings in order, newest at the bottom, with a room letter and colored message ticks. Touch arrows and shoulder buttons scroll the history. [DS], [Lite], [DSi] | The log also has original arrival and departure notices. Scroll speed, notice graphics and the selection outline are app choices. Reduced-motion mode presents updates immediately. |
+| Draw and erase | The input board takes pen strokes and typed characters. Pen and eraser both offer two widths. [DS], [Lite], [DSi] | The board has five lines. Ink stays bitmap data, and the first line reserves the name-tag area. Brushes use original pixel shapes. |
+| Send, copy and clear | Send shares the draft. Copy takes the lowest visible drawing, which can be edited and sent again. Clear erases the draft. [DS], [Lite], [Copy] | Room notices do not replace the copyable drawing above them. An empty draft gives an error cue when sent. |
+| Birthday greeting | The room can show a birthday greeting on the stored birthday. [DS], [Lite], [Overview] | It appears on a fresh join using the virtual console's date. The app sends a boolean greeting flag and keeps the stored month and day in the browser. |
+| Rainbow pen | On DSi and DSi XL, tapping the pen icon switches between black and rainbow ink. [DSi] | Other models can see the resulting colors. The app plays an original receive sound for rainbow ink. The manuals do not establish a separate historical receive sound or color sequence. |
+
+## Keyboard and physical buttons
+
+| Input | Behavior | Source and limits |
+| --- | --- | --- |
+| Keyboard pages | Alphanumeric, international, kana, symbols and pictures. Y advances through the on-screen pages and wraps to the first. | [DS], [Lite], [DSi]. The exact character sets and Y cycle order are app choices. |
+| D-pad, A and B | The D-pad moves between keys. A enters the selected key. B erases the previous typed character. | [Lite], [DSi]. |
+| X | On the alphanumeric page, X cycles through one-shot Shift, Caps Lock and lowercase. On the kana page, it cycles the last typed kana through available variants. | [Lite] describes Shift/Caps and kana variants. [DSi] describes uppercase without specifying the cycle. The app uses the same cycle across models. The international page has its own touch Shift and Caps keys. |
+| Keyboard touch controls | Shift affects the next character. Caps Lock holds the shifted layout. Backspace erases the last typed glyph, the return key moves down one line, and Space adds a space. A character can also be dragged to the board. | [DS], [Lite], [DSi]. Kana includes hiragana, katakana and modifier keys. The glyphs, blinking cursor and stamp placement are original. |
+| R and L | R goes back toward older entries. L returns toward newer entries. Hold L and press R, keeping both down, to advance the log like a flip book. | [Lite], [DSi], [Flip book]. The app chooses a 150 ms cadence for held playback. |
+| START and SELECT | START sends. Tap SELECT to copy. Hold SELECT to clear the draft. | [Lite], [DSi]. The app chooses a 500 ms hold threshold. |
+| Computer keyboard | Printable input stamps ink. Backspace erases a character, arrow keys move the console cursor, and Enter sends. | Browser extensions. The on-screen return key starts a new line. |
+
+## Browser substitutions
+
+- The originals used local wireless. The DS booklet estimates about 65 ft. Accountless sessions over a WebSocket relay use invite codes and links so users can join across the Internet. Room capacity and membership are still enforced per room. [DS], [DSi], [Network architecture](NETWORKING.md).
+- The signal display represents relay connection state. The list may show a connecting indicator and queue a room choice until ready. The exact handheld scan timing, full-room wording and signal animation were not verified.
+- The app uses original synthesized cues for keyboard, drawing, scroll and chat events. The manuals describe the operations but do not specify the complete original sound set or timing.

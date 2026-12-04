@@ -144,6 +144,26 @@ it("closing the lid cancels the stroke without adding an endpoint", () => {
   expect(inkCount()).toBe(1);
 });
 
+it("closing the lid while SELECT is held preserves the draft", () => {
+  startRoom();
+  const w = INK_AREA.w;
+  const px = new Uint8Array(w * 16);
+  px[85] = 1;
+  TestSocket.latest.receive({ t: "message", msg: {
+    seq: 1, room: 0, id: "msg001", from: me, w, h: 16, data: encodeBitmap({ w, h: 16, px }), ts: 0,
+  } });
+  const draftPoint = inkPoint(130, 30);
+  system.touch({ phase: "down", ...draftPoint });
+  system.touch({ phase: "up", ...draftPoint });
+  system.button("SELECT", true);
+  system.setLid(false);
+  system.setLid(true);
+  system.button("SELECT", false);
+  expect(system.heldButtons.size).toBe(0);
+  expect(state().composer.bitmap.px[85]).toBe(0);
+  expect(state().composer.bitmap.px[30 * w + 130]).toBe(1);
+});
+
 it("pointercancel on the 3D touch bridge clears a press without activation", () => {
   startRoom();
   const canvas = new TestCanvas();

@@ -346,7 +346,7 @@ export class System {
     if (!open) {
       this.cancelTouch();
       this.buttonOwners.clear();
-      for (const b of this.held) this.setButtonHeld(b, false);
+      for (const b of this.held) this.setButtonHeld(b, false, true);
     }
     this.emit();
   }
@@ -469,14 +469,14 @@ export class System {
     this.setButtonHeld(b, down);
   }
 
-  private setButtonHeld(b: Button, down: boolean) {
+  private setButtonHeld(b: Button, down: boolean, cancelled?: boolean) {
     if (down) this.held.add(b);
     else this.held.delete(b);
     this.emit();
     if (!this.app || this.shuttingDown) return;
     // Releases always reach the app (so nothing stays "held"); presses only when awake.
     if (down && this.inputBlocked) return;
-    this.app.button(b, down);
+    this.app.button(b, down, cancelled);
   }
 
   get heldButtons(): ReadonlySet<Button> {

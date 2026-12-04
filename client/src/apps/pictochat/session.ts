@@ -70,8 +70,7 @@ export function getNet(): ChatNet {
       const p = useStore.getState().profile;
       return { nickname: p.nickname, color: p.color, message: p.message };
     }, () => {
-      const { hardware, profile, settings } = useStore.getState();
-      if (hardware.model !== "dsi" && hardware.model !== "dsixl") return false;
+      const { profile, settings } = useStore.getState();
       const today = virtualNow(settings.clockOffsetMs);
       return today.getMonth() + 1 === profile.birthMonth && today.getDate() === profile.birthDay;
     });

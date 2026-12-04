@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { INK_AREA, type Rect } from "../../client/src/apps/pictochat/layout";
+import type { ConsoleModel } from "../../client/src/store/profile";
 
 /** Use the product's Low preset for 3D interaction checks on software renderers. */
 export async function useLowGraphics(page: Page) {
@@ -19,22 +20,22 @@ export function inkPoint(x: number, y: number) {
 }
 
 /** Boot the console (flat view for deterministic input) and open PictoChat. */
-export async function bootIntoPictoChat(page: Page, session: string, nickname: string, color = 3, message = "") {
+export async function bootIntoPictoChat(page: Page, session: string, nickname: string, color = 3, message = "", model: ConsoleModel = "lite") {
   await page.addInitScript(
-    ([nickname, color, message]) => {
+    ([nickname, color, message, model]) => {
       localStorage.setItem(
         "pictochat:v1",
         JSON.stringify({
           state: {
             profile: { nickname, color, message, birthMonth: 1, birthDay: 1, configured: true },
-            hardware: { model: "lite", shell: "polar-white", buttons: "default", stylus: "default", charm: null, strap: null },
+            hardware: { model, buttons: "default", stylus: "default", charm: null, strap: null },
             view: "flat",
           },
           version: 1,
         }),
       );
     },
-    [nickname, color, message] as const,
+    [nickname, color, message, model] as const,
   );
   await page.goto(`/?s=${session}`);
   await page.waitForFunction(() => (window as any).__pictochat);
