@@ -131,9 +131,13 @@ The 42 contrast review flags repeat 258 node instances across 56 targets.
 The same 32 Controls dialog targets account for 128 of those instances.
 Browser measurements cover idle Flat pad glyphs, the Power prompt, System
 values, visible Games menu text, Feedback text and the incoming invitation’s
-Join button. The authored palette gives visible Scrapbook text at least 5.47:1 and the dark Photo Exit button 11.42:1.
-Desktop Scrapbook overlap and obscured Flat pads underneath Games remain
-open.
+Join button. The authored dark Photo Exit palette measures 11.42:1.
+Screenshots in Chromium and WebKit measured the composited background
+under each visible Scrapbook glyph. At 1280 × 800 the minimum ratios were
+7.36:1 in Light, 11.77:1 in Dark and 14.36:1 in OLED. At 320 × 568 each
+theme remained above 11.7:1. The powered-off shell and Games with More
+expanded both passed. Flat pads behind Games still need a focus-obscuring
+review. [Scrapbook paint measurements](benchmarks/scrapbook-contrast-0fff5ab.json)
 
 On desktop Chromium and WebKit, all 28 Controls tab stops remained visible
 at 320 × 256 in each theme. Keyboard capture retained focus, changing a
