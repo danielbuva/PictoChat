@@ -216,8 +216,11 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
 .games-notice { font-size: 12px; margin: 4px 0; }
 .games-panel .games-link { border: none; background: none; padding: 0; text-decoration: underline; color: var(--ink); }
 @media (max-width: 640px) {
-  .games { right: auto; left: 12px; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 64px); font-size: 12px; }
-  .games-panel { left: 0; right: auto; }
+  .games { --games-bottom: calc(max(8px, env(safe-area-inset-bottom)) + 64px); right: auto; left: 12px; bottom: var(--games-bottom); font-size: 12px; }
+  .games-panel {
+    left: 0; right: auto;
+    max-height: min(70vh, 520px, 100dvh - var(--games-bottom) - 40px - max(8px, env(safe-area-inset-top)));
+  }
 }
 
 /* ---- segmented HUD controls ---- */

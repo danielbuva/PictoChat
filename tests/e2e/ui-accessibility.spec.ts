@@ -61,3 +61,24 @@ test("the feedback diagnostic preview can be reached and scrolled by keyboard", 
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
 });
+
+test.describe("short landscape viewport", () => {
+  test.use({ viewport: { width: 568, height: 280 }, hasTouch: true });
+
+  test("the game controls heading and Back stay visible and reachable", async ({ page }) => {
+    await page.goto("/?s=A11Y234");
+    await page.getByTestId("games-chip").tap();
+    const cards = page.getByRole("dialog", { name: "Your game cards" });
+    const trigger = cards.getByRole("button", { name: "Controls", exact: true });
+    await trigger.tap();
+    const controls = page.getByRole("dialog", { name: "Controls", exact: true });
+    await expect(controls.getByRole("heading", { name: "Controls" })).toBeFocused();
+    expect((await controls.boundingBox())!.y).toBeGreaterThanOrEqual(8);
+
+    const back = controls.getByRole("button", { name: "Back to game cards" });
+    const { x, y, width, height } = (await back.boundingBox())!;
+    await page.touchscreen.tap(x + width / 2, y + height / 2);
+    await expect(controls).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+  });
+});
