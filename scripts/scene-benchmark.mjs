@@ -92,6 +92,7 @@ export function observePerceivedPaints() {
       for (const entry of list.getEntries()) if (entry.identifier === "console-poster" && entry.renderTime) {
         if (!marks.poster) {
           marks.poster = entry.renderTime;
+          marks.posterLoad = entry.loadTime;
           marks.posterSource = entry.element?.getAttribute("src")?.startsWith("blob:") ? "saved-poster" : "stock-poster";
         }
       }

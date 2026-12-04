@@ -74,6 +74,17 @@ export async function startupMetrics(page) {
     const fcp = performance.getEntriesByName("first-contentful-paint")[0];
     if (!fcp) throw new Error("No first-contentful-paint event");
     const posterWasFirst = marks.poster && marks.poster < marks.firstLive;
+    const navigation = performance.getEntriesByType("navigation")[0];
+    const entryUrl = document.querySelector('script[type="module"][src]')?.src;
+    const entryScript = entryUrl && performance.getEntriesByName(entryUrl, "resource")[0];
+    const network = (entry) => ({
+      startMs: entry.startTime,
+      requestStartMs: entry.requestStart,
+      responseStartMs: entry.responseStart,
+      responseEndMs: entry.responseEnd,
+      transferBytes: entry.transferSize,
+      deliveryType: entry.deliveryType ?? null,
+    });
     return {
       fcpMs: fcp.startTime,
       firstConsoleMs: posterWasFirst ? marks.poster : marks.firstLive,
@@ -82,6 +93,17 @@ export async function startupMetrics(page) {
       firstLiveMs: marks.firstLive,
       firstLiveQuality: marks.firstQuality,
       finalModelMs: marks.firstFinal,
+      diagnostics: {
+        navigation: navigation ? {
+          ...network(navigation),
+          domInteractiveMs: navigation.domInteractive || null,
+          domContentLoadedMs: navigation.domContentLoadedEventEnd || null,
+        } : null,
+        entryScript: entryScript ? network(entryScript) : null,
+        posterLoadMs: marks.posterLoad || null,
+        longTasks: marks.tasks.filter(({ startTime }) => startTime < marks.firstFinal)
+          .map(({ startTime, duration }) => ({ startMs: startTime, durationMs: duration })),
+      },
     };
   });
 }
