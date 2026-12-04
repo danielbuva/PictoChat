@@ -209,7 +209,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
   const activeBody = useRef<THREE.Group>(null);
   const modelGroup = useRef<THREE.Group>(null);
   const orientationGroup = useRef<THREE.Group>(null);
-  const moveConsole = useConsoleSway(motionPreference);
+  const moveConsole = useConsoleSway();
   const maxOpening = dims?.maxAngle ?? THREE.MathUtils.radToDeg(MAX_OPEN);
   const lastModel = useRef({ model: hw.model, maxOpening });
   const swapTime = useRef(1);
@@ -396,8 +396,9 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
     const reducedMotion = motionPreference.matches;
 
     // The model can change while the same scene, touch bridge and system keep running.
-    if (reducedMotion) swapTime.current = 1;
-    else if (swapTime.current < 1 && shadersReady()) swapTime.current = Math.min(1, swapTime.current + dt / 0.27);
+    if (swapTime.current < 1 && (reducedMotion || shadersReady())) {
+      swapTime.current = reducedMotion ? 1 : Math.min(1, swapTime.current + dt / 0.27);
+    }
     const interacting = canvasPointers.current.size > 0 || cartridgeGrab.current;
     const oriented = orientationGroup.current;
     if (oriented && !interacting && oriented.rotation.y !== yaw) {
@@ -431,7 +432,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
     system.setLid(lid.current > 0.35);
     if (modelGroup.current) {
       moveConsole(modelGroup.current, controls.current, mode === "inspect", lid.current,
-        atTable + 0.82 * (1 - swapTime.current) ** 3, dims?.width ?? W, dims?.depth ?? DEPTH, dt);
+        atTable + 0.82 * (1 - swapTime.current) ** 3, dims?.width ?? W, dims?.depth ?? DEPTH, dt, reducedMotion);
     }
 
     // ---- backlight: quick fade up on wake, slower fade to dark ----

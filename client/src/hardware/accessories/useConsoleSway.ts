@@ -9,11 +9,11 @@ interface OrbitAngles {
 }
 
 /** Tiny reaction to orbiting and lid movement while the console sits on the table. */
-export function useConsoleSway(preference: MediaQueryList) {
+export function useConsoleSway() {
   const motion = useRef<{ azimuth: number; polar: number; lid: number; orbiting: boolean } | null>(null);
 
-  return (console: Group, orbit: OrbitAngles | null, inspect: boolean, lid: number, tableY: number, width: number, depth: number, dt: number) => {
-    const reduced = preference.matches;
+  return (console: Group, orbit: OrbitAngles | null, inspect: boolean, lid: number,
+    tableY: number, width: number, depth: number, dt: number, reduced: boolean) => {
     const azimuth = orbit?.getAzimuthalAngle() ?? 0;
     const polar = orbit?.getPolarAngle() ?? 0;
     const orbiting = inspect && !!orbit?.enabled;
