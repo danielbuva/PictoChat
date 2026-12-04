@@ -109,6 +109,7 @@ test("short Controls keeps rebind feedback and every focused binding exposed", a
   const heading = panel.getByRole("heading", { name: "Controls" });
   const back = panel.getByRole("button", { name: "Back to game cards" });
   const controls = panel.locator("button, input, select");
+  const viewport = panel.locator(".controls-body");
   const status = panel.getByRole("status");
   const tab = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
 
@@ -116,7 +117,7 @@ test("short Controls keeps rebind feedback and every focused binding exposed", a
     await expect.poll(() => locator.evaluate((el) => {
       const rect = el.getBoundingClientRect();
       const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
-      const bounds = el.closest("[role=status]") ? el.closest("dialog") : el.closest(".controls-body, dialog");
+      const bounds = el.matches("[role=status], .controls-body") ? el.closest("dialog") : el.closest(".controls-body, dialog");
       const container = bounds!.getBoundingClientRect();
       return el.contains(hit) && rect.top >= container.top && rect.bottom <= container.bottom;
     })).toBe(true);
@@ -129,6 +130,18 @@ test("short Controls keeps rebind feedback and every focused binding exposed", a
   await expect(controls).toHaveCount(28);
   for (let i = 0; i < 28; i++) {
     await page.keyboard.press(tab);
+    if (i === 1 && await viewport.evaluate(el => el === document.activeElement)) {
+      // Firefox can focus the native scroll viewport before it enters its controls.
+      await exposed(viewport);
+      await expect(viewport).toHaveCSS("outline-style", "solid");
+      await expect(viewport).toHaveCSS("outline-width", "2px");
+      await page.keyboard.press("PageDown");
+      await expect.poll(() => viewport.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+      await page.keyboard.press("PageUp");
+      await expect.poll(() => viewport.evaluate(el => el.scrollTop)).toBe(0);
+      await expect(viewport).toBeFocused();
+      await page.keyboard.press(tab);
+    }
     const control = controls.nth(i);
     await expect(control).toBeFocused();
     await exposed(control);

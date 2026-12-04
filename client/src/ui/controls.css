@@ -39,6 +39,7 @@
   }
   .controls-panel .games-head { flex: none; padding-inline: 12px; }
   .controls-body { overflow: auto; padding: 4px 12px; scroll-padding-block: 4px; }
+  .controls-body :is(button, input, select) { scroll-margin-block: 4px; }
   /* The dialog owns the notice position and reserves its space outside the scrolling bindings. */
   .controls-notice {
     position: absolute;
