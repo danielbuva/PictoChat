@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { OutputBundle } from "rolldown";
+import { minifySync } from "rolldown/utils";
 
 type ModelFiles = Record<string, { imports: string[]; geometry: string; low: string }>;
 
@@ -64,7 +65,8 @@ export function buildOfflineWorker(root: string, bundle: OutputBundle, stage: st
     if (file) files[name] = integrity(file.type === "chunk" ? file.code : file.source);
   }
 
-  const source = readFileSync(join(root, "build/service-worker.js"), "utf8");
+  const { code: source, errors } = minifySync("service-worker.js", readFileSync(join(root, "build/service-worker.js"), "utf8"), { module: false });
+  if (errors.length) throw new Error("Unable to minify the offline worker", { cause: errors });
   const data = JSON.stringify({ shell, scenes, emulator, cores, files });
   const version = createHash("sha256").update(source).update(data).digest("hex").slice(0, 24);
   return `const VERSION = ${JSON.stringify(version)};\nconst RELEASE = ${data};\n${source}`;

@@ -4,6 +4,35 @@ const prefix = `pictochat:offline:${scope}:`;
 const cacheName = prefix + VERSION;
 const fileUrl = (path) => new URL(path, scope).href;
 const find = (cache, path) => cache.match(fileUrl(path), { ignoreVary: true });
+const inventoryPath = "_offline-inventory";
+const groups = Object.fromEntries([
+  ...Object.entries(RELEASE.scenes).flatMap(([model, { shared, low, final }]) => [
+    [model + "/low", [...shared, low]], [model + "/final", [...shared, final]],
+  ]),
+  ...Object.entries(RELEASE.cores).map(([variant, paths]) => [variant, [...RELEASE.emulator, ...paths]]),
+]);
+
+// Earlier releases have no inventory. Compare their hashed asset families.
+const family = (path) => path.replace(/-(?:[\w-]{8}|[a-f\d]{64})(?=\.[a-z]+$)/, "");
+
+async function retainedAssets() {
+  const files = new Set();
+  for (const name of await caches.keys()) {
+    if (!name.startsWith(prefix) || name === cacheName) continue;
+    const cache = await caches.open(name);
+    const record = await find(cache, inventoryPath);
+    const inventory = await record?.json().catch(() => null);
+    const paths = (await cache.keys()).map(({ url }) => url.slice(scope.length));
+    const cached = new Set(inventory ? paths : paths.map(family));
+    for (const [key, group] of Object.entries(groups)) {
+      const previous = inventory ? inventory[key] : group.map(family);
+      if (Array.isArray(previous) && previous.length && previous.every((path) => cached.has(path))) {
+        group.forEach((path) => files.add(path));
+      }
+    }
+  }
+  return [...files];
+}
 
 function assetRequest(path) {
   return new Request(fileUrl(path), {
@@ -28,6 +57,9 @@ self.addEventListener("install", (event) => {
     const cache = await caches.open(cacheName);
     try {
       await cache.addAll(RELEASE.shell.map(assetRequest));
+      // A waiting worker is ready to activate with the existing offline features.
+      await warmCache(await retainedAssets());
+      await cache.put(fileUrl(inventoryPath), new Response(JSON.stringify(groups)));
     } catch (error) {
       await caches.delete(cacheName);
       throw error;
@@ -46,12 +78,11 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("message", (event) => {
   const message = event.data;
   if (!message || !event.source?.url?.startsWith(scope)) return;
-  const model = message.type === "warm-console" && Object.hasOwn(RELEASE.scenes, message.model) && RELEASE.scenes[message.model];
-  const selected = model ? [...model.shared, message.detail === "low" ? model.low : model.final]
-    : message.type === "warm-emulator" && Object.hasOwn(RELEASE.cores, message.variant) ? [...RELEASE.emulator, ...RELEASE.cores[message.variant]]
-      : null;
-  if (!selected) return;
-  event.waitUntil(warmCache(selected).catch(() => {}));
+  const key = message.type === "warm-console" && Object.hasOwn(RELEASE.scenes, message.model)
+    ? message.model + (message.detail === "low" ? "/low" : "/final")
+    : message.type === "warm-emulator" && Object.hasOwn(RELEASE.cores, message.variant) ? message.variant : "";
+  if (!key) return;
+  event.waitUntil(warmCache(groups[key]).catch(() => {}));
 });
 
 async function warmCache(files) {

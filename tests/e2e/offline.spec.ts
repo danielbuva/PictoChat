@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { createServer } from "node:http";
+import { useLowGraphics } from "./helpers";
+import { stagedRelease } from "./offline-release";
 const dist = new URL("../../client/dist/", import.meta.url);
 
 async function cachedAssets(page: Page) {
@@ -80,36 +80,9 @@ test("warms the first and newly displayed 3D models for a disconnected reload", 
 });
 
 test("a staged release keeps old tabs on their own shell and assets", async ({ browser }) => {
-  // The real output plus a second shell with a renamed entry simulate two
-  // atomic deployments on the same origin without rebuilding inside the test.
-  const htmlA = await readFile(new URL("index.html", dist), "utf8");
-  const workerA = await readFile(new URL("service-worker.js", dist), "utf8");
-  const entryA = htmlA.match(/<script type="module"[^>]*src="\/([^"\n]+)"/)?.[1];
-  if (!entryA) throw new Error("Missing app entry");
-  const entryB = entryA.replace(/\.js$/, "-next.js");
-  const htmlB = htmlA.replace(entryA, entryB);
-  const hash = (html: string) => createHash("sha256").update(html).digest("base64");
-  const workerB = workerA.replace(/const VERSION = "[^"]+"/, 'const VERSION = "test-release-next"')
-    .replaceAll(entryA, entryB).replace(hash(htmlA), hash(htmlB));
-  let update = false;
-  const types = { js: "text/javascript", css: "text/css", html: "text/html", png: "image/png", webmanifest: "application/manifest+json" };
-  const server = createServer((request, response) => {
-    const path = new URL(request.url!, "http://localhost").pathname.slice(1) || "index.html";
-    const data = path === "index.html" ? (update ? htmlB : htmlA)
-      : path === "service-worker.js" ? (update ? workerB : workerA) : null;
-    const type = types[path.split(".").at(-1) as keyof typeof types];
-    if ((update && path === entryA) || !type) {
-      response.writeHead(404).end();
-      return;
-    }
-    const send = (bytes: Buffer | string) => response.writeHead(200, { "content-type": type, "cache-control": "no-store" }).end(bytes);
-    if (data) send(data);
-    else void readFile(new URL(path === entryB ? entryA : path, dist)).then(send, () => response.writeHead(404).end());
-  });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const address = server.address();
-  if (!address || typeof address === "string") throw new Error("Missing test server port");
-  const url = `http://127.0.0.1:${address.port}/`;
+  const release = await stagedRelease(dist);
+  const { entryA, entryB, url } = release;
+  release.releaseStage();
   const context = await browser.newContext();
   try {
     const old = await context.newPage();
@@ -119,7 +92,7 @@ test("a staged release keeps old tabs on their own shell and assets", async ({ b
     await old.reload();
     await expect.poll(() => old.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
 
-    update = true;
+    release.publish();
     await old.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update());
     await expect(old.getByRole("status")).toHaveText(/Update ready/);
     await old.reload();
@@ -142,9 +115,92 @@ test("a staged release keeps old tabs on their own shell and assets", async ({ b
     await cached.goto(url);
     await expect(cached.locator('script[type="module"]')).toHaveAttribute("src", `/${entryB}`);
     await expect(cached.locator(".flat-screen")).toHaveCount(2);
-    expect(await cachedAssets(cached)).not.toContain(`/${entryA}`);
+    const assets = await cachedAssets(cached);
+    expect(assets).not.toContain(`/${entryA}`);
+    expect(assets.every((name) => !/Stage-|\.meshbin|\/cores\//.test(name))).toBe(true);
+    expect(release.stageRequested()).toBe(false);
   } finally {
     await context.close();
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await release.close();
+  }
+});
+
+test("a staged release preserves the selected 3D assets and warmed core before an offline reopen", async ({ browser }) => {
+  test.setTimeout(100_000);
+  const release = await stagedRelease(dist);
+  const { entryA, entryB, lowScene, newCore, oldCore, stageB, url } = release;
+  const context = await browser.newContext();
+  try {
+    const flat = await context.newPage();
+    await seedView(flat, "flat");
+    await flat.goto(url);
+    await ready(flat);
+    await flat.reload();
+    await expect.poll(() => flat.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+
+    const three = await context.newPage();
+    await useLowGraphics(three);
+    await three.addInitScript(() => {
+      const key = "pictochat:v1";
+      const profile = JSON.parse(localStorage.getItem(key) ?? "{}");
+      localStorage.setItem(key, JSON.stringify({ ...profile, state: { ...profile.state, view: "3d" } }));
+    });
+    await three.goto(url);
+    await expect(three.locator(".startup-scene.live")).toBeAttached({ timeout: 35_000 });
+    // Use the same worker message a successful local game launch sends.
+    await three.evaluate(() => navigator.serviceWorker.controller!.postMessage({ type: "warm-emulator", variant: "standard" }));
+    await expect.poll(() => cachedAssets(three)).toEqual(expect.arrayContaining([...lowScene, ...oldCore]));
+    await expect(flat.locator(".flat-screen")).toHaveCount(2);
+
+    // Existing released workers predate the static asset inventory marker.
+    await three.evaluate(async () => {
+      const name = (await caches.keys()).find((key) => key.startsWith("pictochat:offline:"))!;
+      await (await caches.open(name)).delete(new URL("_offline-inventory", location.href).href);
+    });
+
+    const update = () => three.evaluate(() => {
+      void navigator.serviceWorker.getRegistration().then((registration) => registration?.update()).catch(() => {});
+    });
+    release.publish();
+    await update();
+    await expect.poll(release.stageRequested, { timeout: 15_000 }).toBe(true);
+    // The next release is blocked on a required scene asset. The older Flat and
+    // 3D tabs may both suggest closing every window only after that asset lands.
+    for (const page of [three, flat]) {
+      await expect(page.getByText(/^Update ready\./)).toHaveCount(0);
+    }
+
+    release.releaseStage(503);
+    await expect.poll(() => three.evaluate(async () => {
+      const registration = await navigator.serviceWorker.getRegistration();
+      return Boolean(registration?.installing || registration?.waiting);
+    })).toBe(false);
+    await expect(three.locator('script[type="module"]')).toHaveAttribute("src", `/${entryA}`);
+    expect(await cachedAssets(three)).toEqual(expect.arrayContaining([...lowScene, ...oldCore]));
+    expect(await cachedAssets(three)).not.toContain(`/${entryB}`);
+
+    release.holdStage();
+    await update();
+    await expect.poll(release.stageRequested, { timeout: 15_000 }).toBe(true);
+    release.releaseStage();
+    for (const page of [three, flat]) {
+      await expect(page.getByText(/^Update ready\./)).toBeVisible({ timeout: 15_000 });
+    }
+
+    await context.setOffline(true);
+    await three.close();
+    await flat.close();
+    const reopened = await context.newPage();
+    await reopened.goto(url);
+    await expect(reopened.locator('script[type="module"]')).toHaveAttribute("src", `/${entryB}`);
+    await expect(reopened.locator(".startup-scene.live")).toBeAttached({ timeout: 35_000 });
+    const unavailable = await reopened.evaluate(async (paths) => Promise.all(paths.map(async (path) => {
+      const available = await fetch(path).then((response) => response.ok, () => false);
+      return available ? null : path;
+    })), [`/${stageB}`, ...newCore]);
+    expect(unavailable.filter(Boolean)).toEqual([]);
+  } finally {
+    await context.close();
+    await release.close();
   }
 });
