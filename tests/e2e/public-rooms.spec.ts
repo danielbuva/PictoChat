@@ -128,12 +128,14 @@ test.beforeEach(async ({ baseURL, request }) => {
 
 test("joins public chat only after consent and keeps it separate from private invitations", async ({ page, baseURL }) => {
   const trace = await observe(page, new URL(baseURL!).origin);
-  const code = named("PRIVATE").toUpperCase();
+  // A longest valid private code must leave the public control pointer-accessible.
+  const code = named("W".repeat(28)).toUpperCase();
   await bootIntoPictoChat(page, code, "Private A");
   await tap(page, privateRoomA.x, privateRoomA.y);
   await expect.poll(() => page.evaluate(() => (window as any).__pictochat.currentNet()?.room)).toBe(0);
   expect(trace.paths).toEqual(["/ws"]);
 
+  await page.getByRole("button", { name: "Invite a friend", exact: true }).click({ trial: true });
   const dialog = await openPublic(page);
   await dialog.getByRole("combobox", { name: "Public room", exact: true }).selectOption(sketch);
   await dialog.getByRole("textbox", { name: "Public nickname", exact: true }).fill(named("Opt"));

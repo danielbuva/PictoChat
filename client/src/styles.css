@@ -44,7 +44,7 @@
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
 body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
-.app { position: fixed; inset: 0; }
+.app { position: fixed; inset: 0; --session-width: clamp(0px, 100% - 390px, 300px); }
 .stage { position: absolute; inset: 0; touch-action: none; }
 .startup-scene { position: absolute; inset: 0; }
 .scene-poster { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -58,8 +58,8 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
   position: absolute; display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
   padding: 0 16px; z-index: 2;
 }
-.hud { top: max(12px, env(safe-area-inset-top)); left: 0; max-width: min(100%, max(390px, calc(100% - 300px))); }
-.session { top: max(12px, env(safe-area-inset-top)); right: 0; font-size: 13px; color: var(--muted); }
+.hud { top: max(12px, env(safe-area-inset-top)); left: 0; max-width: calc(100% - var(--session-width)); }
+.session { top: max(12px, env(safe-area-inset-top)); right: 0; max-width: var(--session-width); overflow-wrap: anywhere; font-size: 13px; color: var(--muted); }
 .session b { color: var(--ink); letter-spacing: 0.08em; }
 .hud button, .hud select, .session button {
   font: inherit; font-size: 13px; color: var(--ink);
@@ -150,7 +150,7 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
 @media (max-width: 640px) {
   .hud { gap: 5px; padding: 0 12px; max-width: 100%; }
   .hud button, .hud select { padding: 5px 10px; font-size: 12px; }
-  .session { top: auto; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 30px); left: 0; justify-content: center; font-size: 12px; }
+  .session { top: auto; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 30px); left: 0; max-width: none; justify-content: center; font-size: 12px; }
   .power-hint { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 76px); }
   .flat-book { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 100px); }
   .app:has(.power-hint) .flat-book { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 116px); }
