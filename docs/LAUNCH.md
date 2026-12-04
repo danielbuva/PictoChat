@@ -6,7 +6,7 @@
 
 1. Confirm the Cloudflare account, the `pictochat-v1-preview` and `pictochat-v1` Workers, and their intended HTTPS origins. The owner reports `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are set in GitHub Actions. Restrict deployment credentials to trusted jobs and record credential names, scopes and expiry only. Confirm the Convex project and its separate preview and production keys. [Owner access and token scope](OWNER_ACTIONS.md#needed-for-launch) · [Cloudflare GitHub Actions setup](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)
 2. The legal pages list the approved operator and privacy/safety contact. Confirm who can approve deployment and rollback. Check that the hosted configuration matches the notice using the logging verification in step 2. [Privacy notice](../client/public/legal/privacy.html) · [Terms](../client/public/legal/terms.html)
-3. Select the exact PR #1 head on `revive/vertical-slice`. Record its SHA and green standard CI URL. Require passing typecheck, unit, production Chromium/WebKit, distribution and Brotli/gzip gates. Check affected visuals and timing on the reference machine. Shared-runner paired timing is advisory. [Release gates](V1_GOAL.md#release-gates)
+3. Select the exact PR #1 head on `revive/vertical-slice`. Record its SHA and green standard CI URL. Require passing typecheck, unit, build, Workers runtime, production Chromium/WebKit, distribution and Brotli/gzip gates. Check affected visuals and timing on the reference machine. Shared-runner paired timing is advisory. [Release gates](V1_GOAL.md#release-gates)
 
 Use the tracked lockfile and `npm ci` in a clean checkout. Start the preview only after the owner supplies access and authorizes that target.
 
@@ -63,10 +63,10 @@ npm ci
 npx --no-install convex deploy
 ```
 
-Manually dispatch **Deploy Workers** from the approved `main` revision to deploy `pictochat-v1`. Confirm the protected production target and check the workflow result against `PRODUCTION_SHA`. Set `PRODUCTION_ORIGIN` to the production HTTPS origin and repeat the smoke and logging verification in step 2.
+Manually dispatch **Deploy Workers** from the approved `main` revision to deploy `pictochat-v1`. The workflow checks that `production_sha` matches the dispatch revision before checking out or deploying. Confirm the protected production target and check the workflow result against `PRODUCTION_SHA`. Set `PRODUCTION_ORIGIN` to the production HTTPS origin and repeat the smoke and logging verification in step 2.
 
 ```sh
-gh workflow run deploy-workers.yml --ref main
+gh workflow run deploy-workers.yml --ref main -f production_sha="$PRODUCTION_SHA"
 gh run list --workflow deploy-workers.yml --commit "$PRODUCTION_SHA"
 node scripts/check-release.mjs --expect-private-only "$PRODUCTION_ORIGIN"
 ```

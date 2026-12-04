@@ -1,8 +1,8 @@
-# Deferred physical-device checklist
+# Physical-device checklist
 
-These checks need physical hardware. Use physical-device runs to measure phone performance.
+Complete the iPhone Safari and Android Chrome checks on the trusted v1 preview before merging. Physical reference measurements and tests that require separate hardware can follow after v1.
 
-Record results inline: date, device, OS, browser, pass/fail, notes.
+Record the date, device, OS, browser, connection and pass or fail. All physical results remain pending.
 
 ## Stylus reference hardware
 
@@ -11,6 +11,21 @@ Record results inline: date, device, OS, browser, pass/fail, notes.
 - [ ] On a DSi with a TWL-004 and a DSi XL with a UTL-004, record the shaft diameter, grip cross-section, tip taper and seated cap position. Compare the extraction direction, writing-tip clearance and release feel against the model. [DSi reference](HARDWARE.md#dsi-stylus) · [DSi XL reference](HARDWARE.md#dsi-xl-stylus).
 
 ## Phones and tablets
+
+### Before approving the v1 preview
+
+Run this checklist on real iPhone Safari and Android Chrome. Send the revision, device, OS and browser with an explicit approve or hold decision. Use a temporary invitation and the repository’s lawful homebrew fixture.
+
+- [ ] Open the preview as a fresh visitor. Complete setup and enter a private room without an account. Record the time from opening the page to the first echoed drawing.
+- [ ] On separate networks, send and receive drawings in both directions. Background one browser, return, and verify that missed drawings resume in order. Rotate each phone and repeat a stroke at the edge of the lower screen.
+- [ ] Open Console setup, Chat controls and the Flat controls in portrait and landscape. Check that every visible control can be reached and that the keyboard leaves the send or save action usable.
+- [ ] Launch the homebrew, create an in-game save, switch offline, close and reopen the app. Check that the console loads and the same game and save reopen.
+- [ ] Copy or download a local feedback report while offline. Open Privacy and Terms while online and check that they describe the private preview.
+
+### Extended device checks
+
+The checks below give additional device coverage. Record failures that affect the v1 journey before approving the preview.
+
 
 - [ ] In Accessories → Design shell, use the native colour picker and drag two stickers to overlap near a rounded lid edge. Check layer order, rotation and scale on the closed 3D lid. Repeat on iPhone Safari and Android Chrome in portrait and landscape.
 
