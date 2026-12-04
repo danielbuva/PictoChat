@@ -90,16 +90,21 @@ export function usePublicRoom() {
   const activeCredential = useRef<string | undefined>(undefined);
   const storedCredential = useSyncExternalStore(subscribePublicGuest, readPublicGuest);
   const timer = useRef<number | undefined>(undefined);
+  const keepAlive = useRef<number | undefined>(undefined);
+  const stopTimers = useCallback(() => {
+    window.clearTimeout(timer.current);
+    window.clearInterval(keepAlive.current);
+  }, []);
   const operation = useRef<{ id: string; type: Operation["t"] } | null>(null);
 
   const reset = useCallback(() => {
-    window.clearTimeout(timer.current);
+    stopTimers();
     operation.current = null;
     activeCredential.current = undefined;
     setPending(undefined);
     setReportedGuests(new Set());
     setView(initial);
-  }, []);
+  }, [stopTimers]);
 
   const leave = useCallback(() => {
     const channel = socket.current;
@@ -116,9 +121,9 @@ export function usePublicRoom() {
       const channel = socket.current;
       socket.current = null;
       channel?.close();
-      window.clearTimeout(timer.current);
+      stopTimers();
     };
-  }, [leave]);
+  }, [leave, stopTimers]);
 
   function join(room: RoomId, nickname: string, rulesVersion: number, turnstileToken: string) {
     if (socket.current || !turnstileToken) return;
@@ -154,6 +159,13 @@ export function usePublicRoom() {
         activeCredential.current = frame.credential;
         storePublicGuest(frame.credential);
         window.clearTimeout(timer.current);
+        keepAlive.current = window.setInterval(() => {
+          if (socket.current !== channel || channel.readyState !== WebSocket.OPEN) return;
+          channel.send('{"t":"ping"}');
+          const now = Date.now();
+          setView((old) => old.drawings.some(({ expiresAt }) => expiresAt <= now)
+            ? { ...old, drawings: old.drawings.filter(({ expiresAt }) => expiresAt > now) } : old);
+        }, 20_000);
         setView({ ...initial, status: "connected", guest: frame.member, preferences: frame.preferences,
           postAfter: Number.isSafeInteger(frame.postAfter) ? frame.postAfter : undefined });
         return;

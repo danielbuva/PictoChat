@@ -17,16 +17,20 @@ const cli = ["--import", join(repo, "scripts/transport-probe/local-convex.mjs"),
 const legacyState = join(homedir(), ".convex/anonymous-convex-backend-state/anonymous-agent");
 assert(!existsSync(legacyState), "Run the rehearsal under a fresh OS user to preserve existing anonymous Convex state.");
 const fixtures = mkdtempSync(join(tmpdir(), "pictochat-convex-recovery-"));
+const cachedBackend = process.argv[2]?.match(/^--local-backend-version=([a-z0-9.-]+)$/)?.[1];
+assert(process.argv.length === 2 || process.argv.length === 3 && cachedBackend,
+  "Usage: node scripts/rehearse-convex-recovery.mjs [--local-backend-version=VERSION]");
 const environment = {
   ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(CONVEX_|PICTOCHAT_|VITE_|GITHUB_ISSUES_TOKEN$|NODE_OPTIONS$)/.test(key))),
   CI: "1",
   CONVEX_AGENT_MODE: "anonymous",
+  ...(cachedBackend ? { PICTOCHAT_CONVEX_CACHED_VERSION: cachedBackend } : {}),
 };
 const exec = promisify(execFile);
 const processes = [];
 const secret = () => randomBytes(32).toString("hex");
 const api = makeFunctionReference;
-const tables = ["publicConfig", "guests", "members", "preferences", "drawingRings", "drawings", "drawingRemovals", "moderationCases", "moderationSuspensions", "reports"];
+const tables = ["publicConfig", "guests", "members", "preferences", "drawingRings", "drawings", "drawingRemovals", "moderationCases", "moderationSuspensions", "reports", "moderationAudit", "moderationAlerts"];
 async function stopDeployments() {
   await Promise.all(processes.map(async (child) => {
     if (child.exitCode !== null || child.signalCode !== null) return;
@@ -120,12 +124,19 @@ function relay(deployment, operation, payload, bearer = deployment.bearer) {
   });
 }
 
+async function assertRelay(deployment, operation, payload) {
+  const response = await relay(deployment, operation, payload);
+  const result = await response.json();
+  assert(response.ok, operation + ": " + (result?.error ?? response.status));
+  return result;
+}
+
 async function admitted(deployment, name, room = "public:lobby") {
   const guest = { credential: secret(), lease: randomUUID() };
   const cohort = secret();
   const enrolled = await relay(deployment, "enroll", { credential: guest.credential, cohort, cohortKnown: true });
   assert.equal(enrolled.status, 200);
-  const joined = await relay(deployment, "join", { ...guest, room, cohort, cohortKnown: true, nickname: name, color: 0, rulesVersion: 1 });
+  const joined = await relay(deployment, "join", { ...guest, room, cohort, cohortKnown: true, nickname: name, color: 0, rulesVersion: 2 });
   assert.equal(joined.status, 200);
   return { guest, guestId: (await joined.json()).guestId };
 }
@@ -154,9 +165,10 @@ async function assertErased(deployment, guestId) {
 }
 
 async function assertClosed(destination, oldGuest) {
-  const discovery = await destination.client.query(api("publicRooms:discover"));
-  assert.deepEqual(discovery.rooms, []);
-  await assert.rejects(destination.client.query(api("publicRooms:preferences"), { credential: oldGuest.credential }), /disabled/);
+  const discovery = await relay(destination, "discover", {});
+  assert.deepEqual((await discovery.json()).rooms, []);
+  const preferences = await relay(destination, "preferences", { credential: oldGuest.credential });
+  assert.equal(preferences.status, 503);
 }
 
 try {
@@ -181,23 +193,24 @@ try {
   const witnesses = [];
   for (const name of ["First", "Second", "Third"]) witnesses.push(await admitted(source, name));
   const sketch = await admitted(source, "Sketch", "public:sketch");
+  await delay(31_000);
   const erasedDrawing = await draw(source, erased);
   const keptDrawing = await draw(source, witnesses[0]);
   const removedDrawing = await draw(source, witnesses[0]);
   await draw(source, sketch);
   for (const { guest } of witnesses) {
-    await source.client.mutation(api("publicRooms:report"), {
+    await assertRelay(source, "report", {
       ...guest, targetGuestId: erased.guestId, drawingId: erasedDrawing, reason: "unsafe_content",
     });
   }
-  await source.client.mutation(api("publicRooms:report"), {
+  await assertRelay(source, "report", {
     ...erased.guest, targetGuestId: witnesses[0].guestId, drawingId: keptDrawing, reason: "spam",
   });
-  await source.client.mutation(api("publicRooms:report"), {
+  await assertRelay(source, "report", {
     ...witnesses[1].guest, targetGuestId: witnesses[0].guestId, drawingId: removedDrawing, reason: "spam",
   });
-  await source.client.mutation(api("publicRooms:report"), {
-    ...witnesses[0].guest, targetGuestId: witnesses[2].guestId, reason: "harassment",
+  await assertRelay(source, "report", {
+    ...witnesses[0].guest, targetGuestId: witnesses[2].guestId, reason: "threats",
   });
   const cases = source.rows().moderationCases;
   source.run("moderation:removeDrawing", {
@@ -207,7 +220,7 @@ try {
   source.run("moderation:review", { caseId: suspendedCaseId, decision: "suspend" });
   source.run("moderation:applyEnrollmentCooldown", { caseId: suspendedCaseId });
   for (const [owner, other] of [[erased, witnesses[0]], [witnesses[1], erased], [witnesses[0], witnesses[2]]]) {
-    await source.client.mutation(api("publicRooms:setPreference"), {
+    await assertRelay(source, "preference", {
       credential: owner.guest.credential, targetGuestId: other.guestId, muted: true, blocked: false,
     });
   }
@@ -258,9 +271,10 @@ try {
   assert.deepEqual(source.rows(), live);
   await assertClosed(target, erased.guest);
   target.command("env", "set", "PICTOCHAT_RESTORE_MODE", "false");
-  assert.deepEqual((await target.client.query(api("publicRooms:discover"))).rooms, []);
-  await assert.rejects(target.client.query(api("publicRooms:preferences"), { credential: erased.guest.credential }), /invalid_credential/);
-  const retained = await target.client.query(api("publicRooms:preferences"), { credential: witnesses[0].guest.credential });
+  assert.deepEqual((await assertRelay(target, "discover", {})).rooms, []);
+  const expired = await relay(target, "preferences", { credential: erased.guest.credential });
+  assert.equal((await expired.json()).error, "invalid_credential");
+  const retained = await assertRelay(target, "preferences", { credential: witnesses[0].guest.credential });
   assert.deepEqual(retained, [{ targetGuestId: witnesses[2].guestId, muted: true, blocked: false }]);
   target.command("env", "set", "PICTOCHAT_RESTORE_MODE", "true");
   await assertClosed(target, erased.guest);

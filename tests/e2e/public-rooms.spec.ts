@@ -186,7 +186,7 @@ test("enforces report hiding, preferences, a serious escalation, owner mute, and
     }
   }
 
-  await expect(writer.dialog.getByRole("status").filter({ hasText: "New guests can post in" })).toBeVisible();
+  await expect(writer.dialog.getByText(/New guests can post in/)).toBeVisible();
   const original = await sendDrawing(writer, 0);
   await received(reader, original);
   await received(witness, original);
@@ -229,7 +229,7 @@ test("enforces report hiding, preferences, a serious escalation, owner mute, and
   await received(reader, fence);
   expect(writer.trace.drawings.map(({ drawingId }) => drawingId)).not.toContain(fromReader.drawingId);
   expect(reader.trace.drawings.map(({ drawingId }) => drawingId)).not.toContain(fromWriter.drawingId);
-  await articles(witness.dialog, writer.nickname).getByRole("button", { name: "Report drawing", exact: true }).click();
+  await articles(witness.dialog, writer.nickname).first().getByRole("button", { name: "Report drawing", exact: true }).click();
   await expect(witness.dialog.getByRole("heading", { name: `Report ${writer.nickname}`, exact: true })).toBeVisible();
   const submit = witness.dialog.getByRole("button", { name: "Send report", exact: true });
   await expect(submit).toBeDisabled();

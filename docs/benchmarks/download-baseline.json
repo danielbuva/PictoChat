@@ -481,11 +481,11 @@
     },
     "lazy/src/diagnostics/report.ts": {
       "br": 1160,
-      "gzip": 1336,
+      "gzip": 1338,
       "reason": "The sampled diagnostic reporter checks script groups and sends the bounded report without credentials or a referrer. The cap uses the largest measured size per encoding across all three packages."
     },
     "lazy/src/ui/SetupPanel.tsx": {
-      "br": 1571,
+      "br": 1572,
       "gzip": 1871,
       "reason": "The lazy native setup notice uses the public brand and preserves offline access. Generated references in the moderated public package measured 1,866 B gzip."
     },
@@ -516,7 +516,7 @@
     },
     "lazy/src/ui/Controls.tsx": {
       "br": 1657,
-      "gzip": 1955,
+      "gzip": 1956,
       "reason": "The short Controls dialog keeps the heading and rebind status visible. The branded public opt-in package sets the measured gzip cap."
     },
     "lazy/src/ui/FlatSystemControls.tsx": {
@@ -545,9 +545,9 @@
       "reason": "Public discovery checks the Turnstile site key before offering the opt-in room dialog. The build measured 858 B Brotli and 985 B gzip."
     },
     "lazy/src/publicRooms/PublicRoomPanel.tsx": {
-      "br": 6550,
-      "gzip": 7500,
-      "reason": "The public room dialog adds 13+ consent, posting cooldown, immediate report hiding and an appeal entry. It measured 6,506 B Brotli and 7,429 B gzip. Turnstile, typing and the appeal form have independent lazy budgets."
+      "br": 6619,
+      "gzip": 7546,
+      "reason": "The public room dialog adds 13+ consent, posting cooldown, immediate report hiding, a socket keep-alive, timed message expiry and an appeal entry. It measured 6,619 B Brotli and 7,546 B gzip. Turnstile, typing and the appeal form have independent lazy budgets."
     },
     "lazy/src/environments/EnvironmentControls.tsx": {
       "br": 381,

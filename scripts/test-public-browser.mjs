@@ -154,7 +154,7 @@ async function relayReady(port, operator, signal) {
 try {
   const sources = [
     "package.json", "package-lock.json", "tsconfig.base.json", "playwright.config.ts", "wrangler.toml",
-    "client", "server", "shared", "convex", "worker", "tests/e2e", "tests/support",
+    "client", "server", "shared", "convex", "worker", "tests/e2e",
     "scripts/check-dist.mjs", "scripts/check-dist.d.mts", "scripts/check-downloads.mjs",
     "docs/benchmarks/download-baseline.json",
   ];
