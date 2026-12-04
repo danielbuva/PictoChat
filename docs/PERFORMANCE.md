@@ -555,6 +555,19 @@ Three cold, isolated Chromium contexts per preset ran on an Apple M2 Pro using A
 
 Reproduce with a production build using `VITE_SCENE_HOOK=1`, then run `node scripts/graphics-benchmark.mjs http://localhost:9000 3`. High matched every RGB pixel in the frozen-clock Metal front and underside views of all four models from the retained-model baseline. The same fixed cameras rendered each persistent Low front view. Use `scripts/model-views.mjs --preset high|medium|low|auto` with `--freeze-clock --camera-file` to repeat. The headless Chromium and WebKit checks cover Low cold startup, offline reload with its saved override, and preset switching on a powered console. Physical iOS Safari and Android Chrome performance remains unverified.
 
+The same 12-sample desktop simulation was repeated on `b990c3c` after the
+DS Lite holder changes. Auto selected final detail at DPR 2 in all three
+profiles. The Low preset used real Low geometry at DPR 1 and its 30 fps cap.
+
+| Preset | Usable, ms | Actual DPR | Drawing draws/s | Drawing RAF p95, ms | Triangles/draw | JS heap, MB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Auto | 1,225 | 2 | 60.0 | 16.7 | 318,830 | 24.5 |
+| High | 1,257 | 2 | 60.0 | 16.7 | 318,830 | 23.1 |
+| Medium | 1,181 | 1.5 | 60.0 | 16.8 | 318,828 | 24.5 |
+| Low | 1,075 | 1 | 30.1 | 16.7 | 70,312 | 21.7 |
+
+[Raw preset measurements](benchmarks/graphics-presets-b990c3c.json)
+
 ### Service worker repeat visits
 
 Build with `VITE_SCENE_HOOK=1 npm run build`, start with `npm start`, and run

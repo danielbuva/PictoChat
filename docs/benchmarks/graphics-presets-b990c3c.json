@@ -1,0 +1,486 @@
+{
+  "revision": "b990c3c9db8e2b9aad9ae414ccbd128290f20cd7",
+  "date": "2026-12-03",
+  "platform": "Headless desktop simulation on an Apple M2 Pro with Chromium and Metal",
+  "viewport": {
+    "width": 1100,
+    "height": 760,
+    "deviceScaleFactor": 2
+  },
+  "profile": {
+    "cpuThrottling": 4,
+    "latencyMs": 30,
+    "downloadMbps": 20,
+    "uploadMbps": 5
+  },
+  "samples": [
+    {
+      "run": 0,
+      "preset": "auto",
+      "usableMs": 1341.7000000178814,
+      "idle": {
+        "fps": 1.991783891447778,
+        "elapsedMs": 4016.5,
+        "p50Ms": 16.69999999999891,
+        "p95Ms": 16.700000000000728,
+        "drawsPerFrame": 83,
+        "trianglesPerFrame": 318830,
+        "renders": 8,
+        "uploads": {
+          "top": 0,
+          "bottom": 8
+        }
+      },
+      "drawing": {
+        "fps": 60.00248972986431,
+        "elapsedMs": 4016.5,
+        "p50Ms": 16.69999999999891,
+        "p95Ms": 16.700000000000728,
+        "drawsPerFrame": 83,
+        "trianglesPerFrame": 318830,
+        "renders": 241,
+        "uploads": {
+          "top": 0,
+          "bottom": 241
+        }
+      },
+      "renderer": {
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+        "detail": "final",
+        "dpr": 2,
+        "shadows": true,
+        "antialias": true,
+        "heapBytes": 24500000
+      }
+    },
+    {
+      "run": 0,
+      "preset": "high",
+      "usableMs": 1277.800000011921,
+      "idle": {
+        "fps": 1.991734302644027,
+        "elapsedMs": 4016.6000000000004,
+        "p50Ms": 16.69999999999891,
+        "p95Ms": 16.700000000000728,
+        "drawsPerFrame": 83,
+        "trianglesPerFrame": 318830,
+        "renders": 8,
+        "uploads": {
+          "top": 0,
+          "bottom": 8
+        }
+      },
+      "drawing": {
+        "fps": 60.003983666965446,
+        "elapsedMs": 4016.3999999999996,
+        "p50Ms": 16.69999999999891,
+        "p95Ms": 16.700000000000728,
+        "drawsPerFrame": 83,
+        "trianglesPerFrame": 318830,
+        "renders": 241,
+        "uploads": {
+          "top": 2,
+          "bottom": 241
+        }
+      },
+      "renderer": {
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+        "detail": "final",
+        "dpr": 2,
+        "shadows": true,
+        "antialias": true,
+        "heapBytes": 23100000
+      }
+    },
+    {
+      "run": 0,
+      "preset": "medium",
+      "usableMs": 1180.800000011921,
+      "idle": {
+        "fps": 1.9918334827208444,
+        "elapsedMs": 4016.4000000000005,
+        "p50Ms": 16.69999999999891,
+        "p95Ms": 16.700000000000728,
+        "drawsPerFrame": 82,
+        "trianglesPerFrame": 318828,
+        "renders": 8,
+        "uploads": {
+          "top": 0,
+          "bottom": 8
+        }
+      },
+      "drawing": {
+        "fps": 60.00099586715132,
+        "elapsedMs": 4016.6000000000004,
+        "p50Ms": 16.69999999999891,
+        "p95Ms": 16.799999999999272,
+        "drawsPerFrame": 82,
+        "trianglesPerFrame": 318828,
+        "renders": 241,
+        "uploads": {
+          "top": 0,
+          "bottom": 241
+        }
+      },
+      "renderer": {
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+        "detail": "final",
+        "dpr": 1.5,
+        "shadows": false,
+        "antialias": true,
+        "heapBytes": 21700000
+      }
+    },
+    {
+      "run": 0,
+      "preset": "low",
+      "usableMs": 1073.5,
+      "idle": {
+        "fps": 1.9917343026440275,
+        "elapsedMs": 4016.5999999999995,
+        "p50Ms": 16.69999999999891,
+        "p95Ms": 16.799999999999272,
+        "drawsPerFrame": 76,
+        "trianglesPerFrame": 70312,
+        "renders": 8,
+        "uploads": {
+          "top": 0,
+          "bottom": 8
+        }
+      },
+      "drawing": {
+        "fps": 30.12573135814764,
+        "elapsedMs": 4016.5,
+        "p50Ms": 16.69999999999891,
+        "p95Ms": 16.700000000000728,
+        "drawsPerFrame": 76,
+        "trianglesPerFrame": 70312,
+        "renders": 121,
+        "uploads": {
+          "top": 0,
+          "bottom": 121
+        }
+      },
+      "renderer": {
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+        "detail": "low",
+        "dpr": 1,
+        "shadows": false,
+        "antialias": false,
+        "heapBytes": 21700000
+      }
+    },
+    {
+      "run": 1,
+      "preset": "high",
+      "usableMs": 1225.2999999821186,
+      "idle": {
+        "fps": 1.991783891447778,
+        "elapsedMs": 4016.5,
+        "p50Ms": 16.69999999999891,
+        "p95Ms": 16.700000000000728,
+        "drawsPerFrame": 83,
+        "trianglesPerFrame": 318830,
+        "renders": 8,
+        "uploads": {
+          "top": 0,
+          "bottom": 8
+        }
+      },
+      "drawing": {
+        "fps": 60.003983666965446,
+        "elapsedMs": 4016.3999999999996,
+        "p50Ms": 16.69999999999891,
+        "p95Ms": 16.700000000000728,
+        "drawsPerFrame": 83,
+        "trianglesPerFrame": 318830,
+        "renders": 241,
+        "uploads": {
+          "top": 0,
+          "bottom": 241
+        }
+      },
+      "renderer": {
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+        "detail": "final",
+        "dpr": 2,
+        "shadows": true,
+        "antialias": true,
+        "heapBytes": 23100000
+      }
+    },
+    {
+      "run": 1,
+      "preset": "medium",
+      "usableMs": 1200.5,
+      "idle": {
+        "fps": 1.991783891447778,
+        "elapsedMs": 4016.5,
+        "p50Ms": 16.69999999999891,
+        "p95Ms": 16.799999999999272,
+        "drawsPerFrame": 82,
+        "trianglesPerFrame": 318828,
+        "renders": 8,
+        "uploads": {
+          "top": 0,
+          "bottom": 8
+        }
+      },
+      "drawing": {
+        "fps": 60.00248972986431,
+        "elapsedMs": 4016.5,
+        "p50Ms": 16.69999999999891,
+        "p95Ms": 16.700000000000728,
+        "drawsPerFrame": 82,
+        "trianglesPerFrame": 318828,
+        "renders": 241,
+        "uploads": {
+          "top": 0,
+          "bottom": 241
+        }
+      },
+      "renderer": {
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+        "detail": "final",
+        "dpr": 1.5,
+        "shadows": false,
+        "antialias": true,
+        "heapBytes": 24500000
+      }
+    },
+    {
+      "run": 1,
+      "preset": "low",
+      "usableMs": 1074.5999999940395,
+      "idle": {
+        "fps": 1.9917343026440275,
+        "elapsedMs": 4016.5999999999995,
+        "p50Ms": 16.69999999999891,
+        "p95Ms": 16.799999999999272,
+        "drawsPerFrame": 76,
+        "trianglesPerFrame": 70312,
+        "renders": 8,
+        "uploads": {
+          "top": 0,
+          "bottom": 8
+        }
+      },
+      "drawing": {
+        "fps": 30.12498132749091,
+        "elapsedMs": 4016.6000000000004,
+        "p50Ms": 16.69999999999891,
+        "p95Ms": 16.799999999999272,
+        "drawsPerFrame": 76,
+        "trianglesPerFrame": 70312,
+        "renders": 121,
+        "uploads": {
+          "top": 0,
+          "bottom": 121
+        }
+      },
+      "renderer": {
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+        "detail": "low",
+        "dpr": 1,
+        "shadows": false,
+        "antialias": false,
+        "heapBytes": 21700000
+      }
+    },
+    {
+      "run": 1,
+      "preset": "auto",
+      "usableMs": 1223.300000011921,
+      "idle": {
+        "fps": 1.991734302644027,
+        "elapsedMs": 4016.6000000000004,
+        "p50Ms": 16.69999999999891,
+        "p95Ms": 16.700000000000728,
+        "drawsPerFrame": 83,
+        "trianglesPerFrame": 318830,
+        "renders": 8,
+        "uploads": {
+          "top": 0,
+          "bottom": 8
+        }
+      },
+      "drawing": {
+        "fps": 60.00398366696542,
+        "elapsedMs": 4016.4000000000015,
+        "p50Ms": 16.69999999999891,
+        "p95Ms": 16.700000000000728,
+        "drawsPerFrame": 83,
+        "trianglesPerFrame": 318830,
+        "renders": 241,
+        "uploads": {
+          "top": 0,
+          "bottom": 241
+        }
+      },
+      "renderer": {
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+        "detail": "final",
+        "dpr": 2,
+        "shadows": true,
+        "antialias": true,
+        "heapBytes": 23100000
+      }
+    },
+    {
+      "run": 2,
+      "preset": "medium",
+      "usableMs": 1180,
+      "idle": {
+        "fps": 1.991783891447778,
+        "elapsedMs": 4016.5,
+        "p50Ms": 16.69999999999891,
+        "p95Ms": 16.700000000000728,
+        "drawsPerFrame": 82,
+        "trianglesPerFrame": 318828,
+        "renders": 8,
+        "uploads": {
+          "top": 0,
+          "bottom": 8
+        }
+      },
+      "drawing": {
+        "fps": 60.003983666965446,
+        "elapsedMs": 4016.3999999999996,
+        "p50Ms": 16.69999999999891,
+        "p95Ms": 16.799999999999272,
+        "drawsPerFrame": 82,
+        "trianglesPerFrame": 318828,
+        "renders": 241,
+        "uploads": {
+          "top": 0,
+          "bottom": 241
+        }
+      },
+      "renderer": {
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+        "detail": "final",
+        "dpr": 1.5,
+        "shadows": false,
+        "antialias": true,
+        "heapBytes": 26000000
+      }
+    },
+    {
+      "run": 2,
+      "preset": "low",
+      "usableMs": 1076.699999988079,
+      "idle": {
+        "fps": 1.9917838914477775,
+        "elapsedMs": 4016.500000000001,
+        "p50Ms": 16.69999999999891,
+        "p95Ms": 16.700000000000728,
+        "drawsPerFrame": 76,
+        "trianglesPerFrame": 70312,
+        "renders": 8,
+        "uploads": {
+          "top": 0,
+          "bottom": 8
+        }
+      },
+      "drawing": {
+        "fps": 30.12573135814764,
+        "elapsedMs": 4016.5,
+        "p50Ms": 16.69999999999891,
+        "p95Ms": 16.700000000000728,
+        "drawsPerFrame": 76,
+        "trianglesPerFrame": 70312,
+        "renders": 121,
+        "uploads": {
+          "top": 0,
+          "bottom": 121
+        }
+      },
+      "renderer": {
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+        "detail": "low",
+        "dpr": 1,
+        "shadows": false,
+        "antialias": false,
+        "heapBytes": 21700000
+      }
+    },
+    {
+      "run": 2,
+      "preset": "auto",
+      "usableMs": 1225.199999988079,
+      "idle": {
+        "fps": 1.991783891447778,
+        "elapsedMs": 4016.5,
+        "p50Ms": 16.69999999999891,
+        "p95Ms": 16.799999999999272,
+        "drawsPerFrame": 83,
+        "trianglesPerFrame": 318830,
+        "renders": 8,
+        "uploads": {
+          "top": 0,
+          "bottom": 8
+        }
+      },
+      "drawing": {
+        "fps": 60.003983666965446,
+        "elapsedMs": 4016.3999999999996,
+        "p50Ms": 16.69999999999891,
+        "p95Ms": 16.700000000000728,
+        "drawsPerFrame": 83,
+        "trianglesPerFrame": 318830,
+        "renders": 241,
+        "uploads": {
+          "top": 0,
+          "bottom": 241
+        }
+      },
+      "renderer": {
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+        "detail": "final",
+        "dpr": 2,
+        "shadows": true,
+        "antialias": true,
+        "heapBytes": 24500000
+      }
+    },
+    {
+      "run": 2,
+      "preset": "high",
+      "usableMs": 1257.0999999940395,
+      "idle": {
+        "fps": 1.991783891447778,
+        "elapsedMs": 4016.5,
+        "p50Ms": 16.69999999999891,
+        "p95Ms": 16.799999999999272,
+        "drawsPerFrame": 83,
+        "trianglesPerFrame": 318830,
+        "renders": 8,
+        "uploads": {
+          "top": 0,
+          "bottom": 8
+        }
+      },
+      "drawing": {
+        "fps": 60.00248972986431,
+        "elapsedMs": 4016.5,
+        "p50Ms": 16.69999999999891,
+        "p95Ms": 16.700000000000728,
+        "drawsPerFrame": 83,
+        "trianglesPerFrame": 318830,
+        "renders": 241,
+        "uploads": {
+          "top": 0,
+          "bottom": 241
+        }
+      },
+      "renderer": {
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+        "detail": "final",
+        "dpr": 2,
+        "shadows": true,
+        "antialias": true,
+        "heapBytes": 23100000
+      }
+    }
+  ]
+}
