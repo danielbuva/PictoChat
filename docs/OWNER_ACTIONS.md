@@ -8,7 +8,7 @@ These are the account, third-party and physical access steps for PictoChat. Reco
 - [ ] Check the single-tap room join during connection, leaving the picker before connection, Wi-Fi/cellular handoff, and uninterrupted drawing in 3D and flat view on iPhone. Record any page movement or wrong-room join. [Specific steps](DEVICE_CHECKLIST.md#phones-and-tablets).
 - [ ] Use the repository's own homebrew fixtures for the game checklist, and optionally play a personally owned game locally. Record only its workload class and timing, audio, controller and save results. Keep game names and files off shared reports. [Fixturing](../tests/fixtures/roms/README.md), [game checklist](DEVICE_CHECKLIST.md#game-emulation-once-integrated).
 - [ ] Measure the original DS and DS Lite stable open stops, and the full end of free travel on all four models. Record model code, hinge condition, three readings per position, tool resolution and spread. Nintendo documents the DSi and DSi XL stable stops. [Published angles and physical measurement method](HARDWARE.md#hinge-stops-and-travel).
-- [ ] Measure the physical stylus assemblies on the original DS, DSi and DSi XL and record the fit and release feel. Follow the model-specific measurements in the [stylus hardware checklist](DEVICE_CHECKLIST.md#stylus-reference-hardware).
+- [ ] Measure the physical stylus assemblies on all four consoles and record the fit and release feel. Follow the model-specific measurements in the [stylus hardware checklist](DEVICE_CHECKLIST.md#stylus-reference-hardware).
 
 ## Convex deployment
 

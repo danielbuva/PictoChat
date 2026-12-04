@@ -7,6 +7,7 @@ Record results inline: date, device, OS, browser, pass/fail, notes.
 ## Stylus reference hardware
 
 - [ ] On an original NTR-001 with an NTR-004, measure the cap-to-tip length, shaft diameter, grip flats and seated cap position. Compare the rear extraction direction, visible writing-tip clearance and release feel against the model. Record the device revision and measurement method.
+- [ ] On a DS Lite USG-001 with a USG-004, measure the shaft and grip profile, seated cap position and finger recess depth. Compare right-side extraction, full release and tip clearance with the virtual holder. [DS Lite reference](HARDWARE.md#ds-lite-stylus).
 - [ ] On a DSi with a TWL-004 and a DSi XL with a UTL-004, record the shaft diameter, grip cross-section, tip taper and seated cap position. Compare the extraction direction, writing-tip clearance and release feel against the model. [DSi reference](HARDWARE.md#dsi-stylus) · [DSi XL reference](HARDWARE.md#dsi-xl-stylus).
 
 ## Phones and tablets
