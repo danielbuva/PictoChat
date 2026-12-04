@@ -153,6 +153,31 @@ GitHub Actions passed all 15 runtime metrics for PR head `1d88f24` (CI merge `86
 
 The first hosted runtime job for `6636750` stopped on its pinned reference before opening a candidate tab. The reference produced 18 renders and 17 touch-screen uploads in 30 seconds. Active samples now have 40 seconds to collect the same 20 real renders. A deterministic test reproduces this cadence and reaches 20 renders at 33.4 seconds. The retry completed the reference, then the candidate reached the old measurement deadline before the first pair finished. Each revision now has up to 180 seconds to deliver a sample within the 35-minute comparison. Incomplete reports identify the pair, revision and last phase reached. The pinned reference, upload requirements and 5% runtime limits remain in force. [Hosted workload failure](https://github.com/danielbuva/PictoChat/actions/runs/47242143358/job/144735473176) · [Sampler regression](../tests/unit/runtime-workload.test.ts)
 
+The hosted run for PR head `0f144ac` completed ten pairs. Thirteen metrics met
+the limit. Returning first-console time rose 11.04% by paired median
+(standalone medians 126 and 130 ms), and the gameplay callback interval rose
+5.88% (both standalone medians 300 ms). Six of ten pairs exceeded the limit
+for each metric, leaving both inconclusive. Every variant completed 20 actual
+drawing and 20 gameplay renders. The report records the separate budget failure.
+[Hosted job](https://github.com/danielbuva/PictoChat/actions/runs/47251067166/job/144766611364) · [Raw report](benchmarks/runtime-hosted-0f144ac.json)
+
+Future reports include the source of the first visible console and its live
+frame timing. The active workload traces distinguish animation callbacks,
+scene-render calls and individual LCD uploads. Gameplay includes draw and
+triangle counts. The gate uses the existing timing metrics and 5% limits.
+A local SwiftShader run recorded 20 draws in each active workload, accounted
+for 19 touch-screen drawing uploads and 20 gameplay uploads on each screen,
+and measured 78 draw calls and 285,858 triangles per gameplay render.
+[Runtime report code](../scripts/runtime-profile.mjs) · [Sampler checks](../tests/unit/runtime-workload.test.ts)
+
+Six local headless SwiftShader startup pairs compared the pinned reference
+`e58d1f6` with `d5e2aa5` at 800 × 600 and the hosted network settings. Every
+return showed a saved poster first. Warm first-console medians were 118 and
+120 ms, with individual paired differences from −8 to +8 ms. Cold first
+console was 5,209 ms for the reference preview and 336 ms for the candidate's
+stock poster. This macOS desktop run leaves the Linux gate open.
+[Raw startup diagnosis](benchmarks/runtime-swiftshader-startup-d5e2aa5.json)
+
 ### Local release-candidate measurements
 
 Six alternating desktop Chromium/Metal startup pairs compared `6636750` and

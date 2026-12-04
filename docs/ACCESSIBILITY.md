@@ -60,6 +60,15 @@ with a simulated 17 px scrollbar. A Chromium emulated swipe starting on the
 passive top display scrolled the shell. These are desktop reflow simulations.
 [Flat reflow test](../tests/e2e/flat-accessibility.spec.ts)
 
+The repeat at 1280 × 800 and 320 × 256 CSS pixels used 60 axe scans, including
+28 at the shorter viewport. Both the initial and native-landmark builds returned
+zero automated violations. The named main landmark eliminated 16 bypass review
+flags in Flat View. Chromium and WebKit also verified that the renderer fallback
+replaces the 3D landmark with the Flat landmark. Forty color-contrast reviews
+remain. Computed idle glyph contrast on all 13 Flat controls measured 12.20:1 in
+both engines and themes. The colors of other elements and interaction states
+need review. [Startup fallback test](../tests/e2e/startup-poster.spec.ts)
+
 ## Open verification
 
 The assessment remains partial. The LCD contents, the rest of the retro firmware, other app features and unsampled errors were outside this audit. Real iPhone and Android runs, VoiceOver, TalkBack, NVDA or JAWS, and switch access remain pending. Browser zoom and text-spacing overrides, bypass of repeated content, focus obscuration and focus order across all routes, nontext contrast, real touch target spacing, and live announcement behavior still need manual evaluation. [Physical device checklist](DEVICE_CHECKLIST.md) · [WCAG 2.2 conformance requirements](https://www.w3.org/TR/WCAG22/#conformance)
