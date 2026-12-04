@@ -113,6 +113,12 @@ it("preserves the environment preference when restoring an earlier archive", () 
   expect(values.get(HARDWARE_FEEDBACK_KEY)).toBe("off");
 });
 
+it("accepts a floorless environment in a device archive", () => {
+  const settings = snapshotSettings();
+  const environment = { room: "none", daylight: "sunset" };
+  expect(parseSettings({ ...settings, environment }).environment).toEqual(environment);
+});
+
 it("restores the original display light independently and accepts older backups without it", async () => {
   useStorage();
   const previous = useStore.getState();

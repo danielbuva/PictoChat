@@ -1,6 +1,10 @@
 import { create } from "zustand";
 
-export type Room = "minimal" | "desk" | "bedroom";
+export const ROOMS = ["minimal", "desk", "bedroom", "none"] as const;
+export type Room = typeof ROOMS[number];
+export function hasRoomLighting(room: Room): room is "desk" | "bedroom" {
+  return room === "desk" || room === "bedroom";
+}
 export type Daylight = "day" | "sunset" | "night";
 export type RoomPreference = { room: Room; daylight: Daylight };
 export const ROOM_PREFERENCE_KEY = "dualscreen:environment";
@@ -10,7 +14,7 @@ function read(): RoomPreference {
   try {
     const saved = JSON.parse(localStorage.getItem(ROOM_PREFERENCE_KEY) ?? "null");
     return {
-      room: saved?.room === "desk" || saved?.room === "bedroom" ? saved.room : "minimal",
+      room: ROOMS.find(room => room === saved?.room) ?? defaults.room,
       daylight: saved?.daylight === "sunset" || saved?.daylight === "night" ? saved.daylight : "day",
     };
   } catch { return defaults; }

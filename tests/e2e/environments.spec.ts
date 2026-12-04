@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import type { TouchEvent } from "../../client/src/os/types";
 import type { System } from "../../client/src/os/System";
 import { useLowGraphics } from "./helpers";
@@ -79,3 +79,44 @@ test("3D environments load on demand, retain book framing and remember lighting"
   await scene.selectOption("minimal");
   await expect(lighting).toHaveCount(0);
 });
+
+test("None exposes the underside and restores the floor orbit limit when you leave it", async ({ page }) => {
+  await useLowGraphics(page);
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/?s=FLOORTEST");
+  const openScenes = async () => {
+    await page.getByRole("button", { name: "Graphics", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Graphics" });
+    await dialog.getByText("Environments", { exact: true }).click();
+    return dialog.getByRole("combobox", { name: "Scene", exact: true });
+  };
+  const scene = await openScenes();
+  await scene.selectOption("none");
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await expect(await openScenes()).toHaveValue("none");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Inspect", exact: true }).click();
+  await expect.poll(() => bottomScreenWinding(page)).toBeGreaterThan(0);
+
+  // Drag on the empty scene. From below, the LCD corners wind in reverse.
+  await page.mouse.move(100, 500);
+  await page.mouse.down();
+  await page.mouse.move(100, 350, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(() => bottomScreenWinding(page)).toBeLessThan(0);
+
+  await (await openScenes()).selectOption("minimal");
+  await page.keyboard.press("Escape");
+  await expect.poll(() => bottomScreenWinding(page)).toBeGreaterThan(0);
+});
+
+function bottomScreenWinding(page: Page) {
+  return page.evaluate(() => {
+    const corners = (window as any).__dualscreen?.projectScreens?.()?.bottom;
+    if (!corners) return 0;
+    const [a, b, c] = corners;
+    return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+  });
+}

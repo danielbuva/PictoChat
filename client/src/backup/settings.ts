@@ -1,7 +1,7 @@
 import { sanitizeNickname, sanitizeProfileMessage, validColor } from "@dualscreen/shared";
 import { readAppearance } from "../configurations/format";
 import { HARDWARE_FEEDBACK_KEY } from "../device/keys";
-import { ROOM_PREFERENCE_KEY, useRoom, type RoomPreference } from "../environments/preference";
+import { ROOMS, ROOM_PREFERENCE_KEY, useRoom, type RoomPreference } from "../environments/preference";
 import { GRAPHICS_KEY, OPTIONS, PRESETS, readPreferences, type Preferences } from "../graphics/policy";
 import { useGraphics } from "../graphics/store";
 import { DS_BUTTONS, GAMEPAD_BUTTON_COUNT, KEYBOARD_SLOTS, isBindableKey, useControls } from "../input/bindings";
@@ -134,7 +134,7 @@ export function parseSettings(value: unknown): BackupSettings {
       hardwareFeedback: option(raw.hardwareFeedback, ["on", "off"] as const, "hardware feedback"),
     }),
     ...(environment ? { environment: {
-      room: option(environment.room, ["minimal", "desk", "bedroom"], "room"),
+      room: option(environment.room, ROOMS, "room"),
       daylight: option(environment.daylight, ["day", "sunset", "night"], "room lighting"),
     } } : {}),
     profile: parseProfile(raw.profile), settings: parseSystem(raw.settings), hardware: parseHardware(raw.hardware),

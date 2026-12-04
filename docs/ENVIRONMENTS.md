@@ -1,6 +1,6 @@
 # Optional 3D environments
 
-Open **Graphics → Environments** in the 3D console. Desk places the handheld beside a ruled journal, pencil and mug. Bedroom places it on a checked duvet below a pair of pillows. Both rooms offer Day, Sunset and Night. The scene and lighting are saved on this browser. Minimal is the default and follows the existing page theme.
+Open **Graphics → Environments** in the 3D console. Desk places the handheld beside a ruled journal, pencil and mug. Bedroom places it on a checked duvet below a pair of pillows. Both rooms offer Day, Sunset and Night. The scene and lighting are saved on this browser. Minimal is the default and follows the existing page theme. Choose **None** to keep the console in place and orbit underneath it with the floor and ground shadows hidden.
 
 ![The same powered DS Lite in daylight, sunset and night on a writing desk and on a checked duvet](media/environments.webp)
 
