@@ -51,7 +51,7 @@ export function attachKeyboard(system: System) {
     system.button(hold.button, false, hold.source);
   };
   const blur = () => {
-    for (const { button, source } of held.values()) system.button(button, false, source);
+    for (const { button, source } of held.values()) system.button(button, false, source, true);
     held.clear();
   };
   addEventListener("keydown", down);
@@ -90,7 +90,7 @@ export function pollGamepads(system: System) {
     loadRouter = import("./controllerPage").then(({ createPageRouter }) => {
       pageRouter = createPageRouter(() => {
         const current = padState.get(system);
-        for (const button of current?.pressed ?? []) system.button(button, false, GAMEPADS);
+        for (const button of current?.pressed ?? []) system.button(button, false, GAMEPADS, true);
         current?.pressed.clear();
       });
     }).catch(() => {
@@ -101,15 +101,25 @@ export function pollGamepads(system: System) {
     : typeof document !== "undefined" && (system.power === "off" || !!document.querySelector("dialog[open], [role=dialog], .accessory-panel"));
   const { byGamepadIndex } = useControls.getState();
   const now = new Set<Button>();
+  let cancelled: Set<Button> | undefined;
+  for (const [padIndex, input] of state.pads) {
+    const pad = pads[padIndex];
+    if (pad?.connected && pad.id === input.id) continue;
+    for (const button of input.held.values()) if (button) (cancelled ??= new Set()).add(button);
+    state.pads.delete(padIndex);
+  }
   for (const [padIndex, pad] of pads.entries()) {
     if (!pad?.connected) continue;
     let input = state.pads.get(padIndex);
-    if (!input || input.id !== pad.id) {
+    if (!input) {
       input = { id: pad.id, held: new Map() };
       state.pads.set(padIndex, input);
     }
     for (let i = 0; i < GAMEPAD_BUTTON_COUNT; i++) {
       if (!pad.buttons[i]?.pressed) {
+        const button = cancelled && input.held.get(i);
+        // A real release of the same console button still counts on another controller.
+        if (button) cancelled?.delete(button);
         input.held.delete(i);
         continue;
       }
@@ -125,11 +135,10 @@ export function pollGamepads(system: System) {
     if (ay < -0.5) now.add("UP");
     if (ay > 0.5) now.add("DOWN");
   }
-  for (const i of state.pads.keys()) if (!pads[i]?.connected) state.pads.delete(i);
   if (consume) now.clear();
   for (const b of PAD_BUTTONS) {
     const is = now.has(b);
-    if (is !== state.pressed.has(b)) system.button(b, is, GAMEPADS);
+    if (is !== state.pressed.has(b)) system.button(b, is, GAMEPADS, !is && (consume || cancelled?.has(b)));
   }
   state.pressed = now;
   if (state.pads.size === 0) padState.delete(system);

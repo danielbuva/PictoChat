@@ -392,8 +392,8 @@ export function DSLite(p: ConsoleModelProps) {
     followPointer(
       e.pointerId,
       () => {},
-      () => {
-        latest.current.onButton(b, false);
+      (event) => {
+        latest.current.onButton(b, false, event ? undefined : "cancel");
         latest.current.onGrab?.(false);
       },
     );

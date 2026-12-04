@@ -532,9 +532,9 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
             controls={{
               topTexture, bottomTexture, lid, backlight, bottomScreenRef: bottomRef,
               powered: system.power !== "off", asleep: system.power === "sleep",
-              held: system.heldButtons, onButton: (b, down, rolling) => {
-                if (down && !rolling) hardwareFeedback(hw.model, "button");
-                system.button(b, down);
+              held: system.heldButtons, onButton: (b, down, gesture) => {
+                if (down && gesture !== "roll") hardwareFeedback(hw.model, "button");
+                system.button(b, down, undefined, gesture === "cancel");
               },
               onPower: () => { hardwareFeedback(hw.model, "power"); system.togglePower(); },
               onReset: () => {

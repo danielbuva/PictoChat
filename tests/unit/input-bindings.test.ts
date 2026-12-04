@@ -55,6 +55,8 @@ it("releases the original keyboard target after a binding changes during a hold"
     expect(button.mock.calls.map(([b, down]) => [b, down])).toEqual([["A", true], ["A", false], ["B", true], ["B", false]]);
     expect(button.mock.calls[0][2]).toBe(button.mock.calls[1][2]);
     expect(button.mock.calls[2][2]).toBe(button.mock.calls[3][2]);
+    expect(button.mock.calls[1][3]).toBeUndefined();
+    expect(button.mock.calls[3][3]).toBe(true);
   } finally {
     detach();
   }
@@ -89,4 +91,31 @@ it("simulates standard gamepad buttons, stick directions, remapping while held a
   expect(poll(pad([]))).toEqual([]);
   expect(poll(pad([6]))).toEqual([["L", true]]);
   expect(poll(null)).toEqual([["L", false]]);
+});
+
+it("simulates Select release and cancellation across controller replacement and disconnect", () => {
+  const button = vi.fn();
+  const system = { button } as unknown as System;
+  const pad = (id: string, pressed: boolean) => ({
+    id, connected: true, axes: [],
+    buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: i === 8 && pressed })),
+  });
+  let pads: (ReturnType<typeof pad> | null)[];
+  vi.stubGlobal("navigator", { getGamepads: () => pads });
+  const poll = (...connected: typeof pads) => {
+    pads = connected;
+    pollGamepads(system);
+  };
+
+  poll(pad("one", true));
+  poll(pad("one", false));
+  poll(pad("one", true));
+  poll(pad("replacement", false));
+  poll(pad("replacement", true), pad("two", true));
+  poll(null, pad("two", false));
+  poll(null, pad("two", true));
+  poll();
+
+  expect(button.mock.calls.filter(([, down]) => !down).map(([name, , , cancelled]) => [name, !!cancelled]))
+    .toEqual([["SELECT", false], ["SELECT", true], ["SELECT", false], ["SELECT", true]]);
 });

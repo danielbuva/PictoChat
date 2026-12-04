@@ -42,12 +42,12 @@ export function FlatView() {
     }
   }
 
-  const release = useCallback((input: PadInput) => {
+  const release = useCallback((input: PadInput, cancelled?: boolean) => {
     const active = held.current.get(input);
     if (!active) return;
     held.current.delete(input);
     clearTimeout(active.timer);
-    system.button(active.button, false, active.source);
+    system.button(active.button, false, active.source, cancelled);
   }, []);
 
   const press = (input: PadInput, button: Button, pulse?: boolean) => {
@@ -59,7 +59,7 @@ export function FlatView() {
   };
 
   useEffect(() => {
-    const releaseAll = () => { for (const input of held.current.keys()) release(input); };
+    const releaseAll = () => { for (const input of held.current.keys()) release(input, true); };
     window.addEventListener("blur", releaseAll);
     return () => {
       window.removeEventListener("blur", releaseAll);
@@ -178,8 +178,8 @@ export function FlatView() {
         press(e.pointerId, b);
       }}
       onPointerUp={(e) => release(e.pointerId)}
-      onPointerCancel={(e) => release(e.pointerId)}
-      onLostPointerCapture={(e) => release(e.pointerId)}
+      onPointerCancel={(e) => release(e.pointerId, true)}
+      onLostPointerCapture={(e) => release(e.pointerId, true)}
       onKeyDown={(e) => {
         if (!activatesButton(e.key) || e.altKey || e.ctrlKey || e.metaKey) return;
         e.preventDefault();
@@ -192,7 +192,7 @@ export function FlatView() {
       }}
       onBlur={() => {
         for (const [input, active] of held.current) {
-          if (active.button === b && typeof input === "string" && input.startsWith("key:")) release(input);
+          if (active.button === b && typeof input === "string" && input.startsWith("key:")) release(input, true);
         }
       }}
       onClick={(e) => {

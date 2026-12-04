@@ -450,8 +450,8 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
       e.stopPropagation();
       latest.current.onButton(button, true);
       latest.current.onGrab?.(true);
-      follow(e.pointerId, () => {}, () => {
-        latest.current.onButton(button, false);
+      follow(e.pointerId, () => {}, (event) => {
+        latest.current.onButton(button, false, event ? undefined : "cancel");
         latest.current.onGrab?.(false);
       });
     };

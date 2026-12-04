@@ -454,7 +454,7 @@ export class System {
     else this.app.touch({ phase: "up", x: -1, y: -1 });
   }
 
-  button(b: Button, down: boolean, source = CONSOLE_BUTTONS) {
+  button(b: Button, down: boolean, source = CONSOLE_BUTTONS, cancelled?: boolean) {
     const owners = this.buttonOwners.get(b);
     if (down) {
       if (owners) {
@@ -466,7 +466,7 @@ export class System {
       if (!owners?.delete(source) || owners.size > 0) return;
       this.buttonOwners.delete(b);
     }
-    this.setButtonHeld(b, down);
+    this.setButtonHeld(b, down, cancelled);
   }
 
   private setButtonHeld(b: Button, down: boolean, cancelled?: boolean) {

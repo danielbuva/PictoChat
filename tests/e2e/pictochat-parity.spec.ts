@@ -141,6 +141,52 @@ test("START sends, R and L review messages, and SELECT copies or clears by hold 
   expect(await messages(page)).toHaveLength(3);
 });
 
+test("moving focus or cancelling a Select pointer preserves the draft", async ({ page }) => {
+  const time = new Date(2026, 5, 1, 12);
+  await page.clock.install({ time });
+  await bootIntoPictoChat(page, code(), "A");
+  await joinRoom(page);
+  await collectMessages(page);
+  await page.keyboard.type("earlier drawing");
+  const previous = await draft(page);
+  await page.keyboard.press("Enter");
+  await expect.poll(async () => (await messages(page)).length).toBe(1);
+  await page.keyboard.type("keep this draft");
+  const composed = await draft(page);
+  expect(composed).not.toEqual(previous);
+
+  // Keep both cancelled holds below the long-press threshold even on a slow runner.
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1_000));
+  const select = button(page, "Select");
+  const held = () => page.evaluate(() => (window as any).__pictochat.system.heldButtons.has("SELECT"));
+  await select.focus();
+  await page.keyboard.down("Space");
+  await expect.poll(held).toBe(true);
+  await page.keyboard.press("Tab");
+  await expect(select).not.toBeFocused();
+  await page.keyboard.up("Space");
+  await expect.poll(held).toBe(false);
+  expect(await draft(page)).toEqual(composed);
+
+  await select.evaluate((target) => target.addEventListener("pointerdown", (event) => {
+    target.dataset.selectPointer = String((event as PointerEvent).pointerId);
+  }, { once: true }));
+  const rect = (await select.boundingBox())!;
+  await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+  await page.mouse.down();
+  await expect.poll(held).toBe(true);
+  await select.evaluate((target) => {
+    const pointerId = Number(target.dataset.selectPointer);
+    target.dispatchEvent(new PointerEvent("pointercancel", { bubbles: true, pointerId }));
+  });
+  await page.mouse.up();
+  await expect.poll(held).toBe(false);
+  expect(await draft(page)).toEqual(composed);
+
+  await press(page, "Select");
+  expect(await draft(page)).toEqual(previous);
+});
+
 test("DS and DS Lite send birthday greetings based on the virtual date", async ({ page, newPeer }) => {
   const session = code();
   await page.clock.setFixedTime(new Date(2026, 5, 1, 12));
