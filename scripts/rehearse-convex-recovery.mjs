@@ -123,9 +123,9 @@ function relay(deployment, operation, payload, bearer = deployment.bearer) {
 async function admitted(deployment, name, room = "public:lobby") {
   const guest = { credential: secret(), lease: randomUUID() };
   const cohort = secret();
-  const enrolled = await relay(deployment, "enroll", { credential: guest.credential, cohort });
+  const enrolled = await relay(deployment, "enroll", { credential: guest.credential, cohort, cohortKnown: true });
   assert.equal(enrolled.status, 200);
-  const joined = await relay(deployment, "join", { ...guest, room, cohort, nickname: name, color: 0, rulesVersion: 1 });
+  const joined = await relay(deployment, "join", { ...guest, room, cohort, cohortKnown: true, nickname: name, color: 0, rulesVersion: 1 });
   assert.equal(joined.status, 200);
   return { guest, guestId: (await joined.json()).guestId };
 }
@@ -203,9 +203,9 @@ try {
   source.run("moderation:removeDrawing", {
     caseId: cases.find(({ targetGuestId }) => targetGuestId === witnesses[0].guestId)._id, drawingId: removedDrawing,
   });
-  source.run("moderation:review", {
-    caseId: cases.find(({ targetGuestId }) => targetGuestId === witnesses[2].guestId)._id, decision: "suspend",
-  });
+  const suspendedCaseId = cases.find(({ targetGuestId }) => targetGuestId === witnesses[2].guestId)._id;
+  source.run("moderation:review", { caseId: suspendedCaseId, decision: "suspend" });
+  source.run("moderation:applyEnrollmentCooldown", { caseId: suspendedCaseId });
   for (const [owner, other] of [[erased, witnesses[0]], [witnesses[1], erased], [witnesses[0], witnesses[2]]]) {
     await source.client.mutation(api("publicRooms:setPreference"), {
       credential: owner.guest.credential, targetGuestId: other.guestId, muted: true, blocked: false,

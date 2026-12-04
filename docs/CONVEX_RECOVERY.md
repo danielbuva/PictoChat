@@ -57,8 +57,9 @@ stayed closed throughout.
    an independently preserved, authoritative list of erased guest IDs,
    including erasures after the snapshot and any privacy cleanup that could
    still have been scheduled when it was taken. Use an approved retained
-   record of post-snapshot reports and decisions to reconcile active holds
-   and suspension deadlines as well. The inventory uses opaque guest IDs,
+   record of post-snapshot reports and decisions to reconcile active holds,
+   suspensions, and enrollment cooldowns with their original deadlines. The
+   inventory uses opaque guest IDs,
    timestamps and scope, never guest capability values or reported drawings.
    The app currently has no independent erasure journal. If coverage cannot
    be established, keep public access closed. An isolated older snapshot can

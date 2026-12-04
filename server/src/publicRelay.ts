@@ -2,7 +2,7 @@ import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import { WebSocketServer, type WebSocket } from "ws";
 import { parseClientMsg, sanitizeNickname, validColor } from "@pictochat/shared";
-import { clientIp, networkBucket, type TrustProxy } from "./ip";
+import { clientNetworkBucket, type TrustProxy } from "./ip";
 
 export const PUBLIC_WS_PATH = "/ws/public";
 const SOCKET_LIMIT = 48;
@@ -29,6 +29,7 @@ type Hello = { room: Room; nickname: string; color: number; rulesVersion: number
 type Peer = {
   ws: WebSocket;
   cohort: string;
+  cohortKnown: boolean;
   member?: Member;
   lease?: Lease;
   room?: Room;
@@ -49,8 +50,8 @@ interface Backend {
   preference: { args: { credential: string } & Preference; result: null };
   report: { args: Lease & Omit<Extract<SafetyFrame, { t: "report" }>, "t" | "id">; result: null };
   visibility: { args: Record<string, never>; result: number };
-  enroll: { args: { credential: string; cohort: string }; result: { guestId: string } };
-  join: { args: Lease & Omit<Hello, "credential"> & { cohort: string }; result: Member };
+  enroll: { args: { credential: string; cohort: string; cohortKnown: boolean }; result: { guestId: string } };
+  join: { args: Lease & Omit<Hello, "credential"> & { cohort: string; cohortKnown: boolean }; result: Member };
   leave: { args: Lease; result: null };
   heartbeat: { args: Lease; result: null };
   replay: { args: Lease; result: Entry[] };
@@ -223,7 +224,7 @@ export class PublicRelay {
     const credential = token?.startsWith("Bearer ") ? token.slice(7) : "";
     if (!HEX_SECRET.test(credential)) return { status: 401, outcome: "invalid_credential" } as const;
 
-    const cohort = this.cohort(req);
+    const { cohort } = this.network(req);
     const now = Date.now();
     const attempts = (this.recentErasures.get(cohort) ?? []).filter((time) => now - time < 60_000);
     if (this.erasing >= MAX_ADMISSIONS || attempts.length >= 6 ||
@@ -282,8 +283,10 @@ export class PublicRelay {
     }
   }
 
-  private cohort(req: IncomingMessage) {
-    return createHmac("sha256", this.cohortKey).update("source\0").update(networkBucket(clientIp(req, this.trustProxy))).digest("hex");
+  private network(req: IncomingMessage) {
+    const { bucket, known } = clientNetworkBucket(req, this.trustProxy);
+    const cohort = createHmac("sha256", this.cohortKey).update("source\0").update(bucket).digest("hex");
+    return { cohort, cohortKnown: known };
   }
 
   private eventId(room: Room, guestId: string, id: string) {
@@ -297,7 +300,7 @@ export class PublicRelay {
 
   private connect(ws: WebSocket, req: IncomingMessage) {
     ws.on("error", () => {});
-    const cohort = this.cohort(req);
+    const { cohort, cohortKnown } = this.network(req);
     if (this.stopped || this.peers.size >= SOCKET_LIMIT ||
         (!this.networks.has(cohort) && this.networks.size >= MAX_NETWORKS)) {
       ws.close(1013, "server busy");
@@ -315,7 +318,7 @@ export class PublicRelay {
     network.connections++;
     this.networks.set(cohort, network);
     const peer: Peer = {
-      ws, cohort, busy: false, frames: 10, lastFrame: now, lastPong: now, lastHeartbeat: now,
+      ws, cohort, cohortKnown, busy: false, frames: 10, lastFrame: now, lastPong: now, lastHeartbeat: now,
       known: new Map(), preferences: new Set(),
     };
     this.peers.add(peer);
@@ -411,10 +414,12 @@ export class PublicRelay {
     const lease = { credential, lease: randomUUID() };
     const { room, nickname, color, rulesVersion } = hello;
     try {
-      if (!hello.credential) await this.call("enroll", { credential, cohort: peer.cohort });
+      if (!hello.credential) await this.call("enroll", { credential, cohort: peer.cohort, cohortKnown: peer.cohortKnown });
       await this.queues[room].run(async () => {
         if (peer.ws.readyState !== peer.ws.OPEN) return;
-        const member = await this.call("join", { ...lease, room, nickname, color, rulesVersion, cohort: peer.cohort });
+        const member = await this.call("join", {
+          ...lease, room, nickname, color, rulesVersion, cohort: peer.cohort, cohortKnown: peer.cohortKnown,
+        });
         peer.lease = lease;
         if (peer.ws.readyState !== peer.ws.OPEN) {
           await this.call("leave", lease).catch(() => {});

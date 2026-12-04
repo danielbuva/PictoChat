@@ -13,18 +13,26 @@ export const expire = internalMutation({
   returns: v.null(),
   handler: async (ctx) => {
     const now = Date.now();
-    const [guests, members, drawings, cases, suspensions, removals] = await Promise.all([
+    const [guests, members, drawings, cases, suspensions, removals, cohorts] = await Promise.all([
       ctx.db.query("guests").withIndex("by_expiresAt", (q) => q.lte("expiresAt", now)).take(BATCH_SIZE),
       ctx.db.query("members").withIndex("by_expiresAt", (q) => q.lte("expiresAt", now)).take(BATCH_SIZE),
       ctx.db.query("drawings").withIndex("by_expiresAt", (q) => q.lte("expiresAt", now)).take(BATCH_SIZE),
       ctx.db.query("moderationCases").withIndex("by_expiresAt", (q) => q.lte("expiresAt", now)).take(BATCH_SIZE),
       ctx.db.query("moderationSuspensions").withIndex("by_expiresAt", (q) => q.lte("expiresAt", now)).take(BATCH_SIZE),
       ctx.db.query("drawingRemovals").withIndex("by_expiresAt", (q) => q.lte("expiresAt", now)).take(BATCH_SIZE),
+      ctx.db.query("moderationSuspensions")
+        .withIndex("by_cohortExpiresAt", (q) => q.gt("cohortExpiresAt", 0).lte("cohortExpiresAt", now)).take(BATCH_SIZE),
     ]);
 
     for (const member of members) await ctx.db.delete("members", member._id);
     for (const drawing of drawings) await ctx.db.delete("drawings", drawing._id);
     for (const suspension of suspensions) await ctx.db.delete("moderationSuspensions", suspension._id);
+    const expiredSuspensions = new Set(suspensions.map(({ _id }) => _id));
+    for (const cohort of cohorts) {
+      if (!expiredSuspensions.has(cohort._id)) {
+        await ctx.db.patch("moderationSuspensions", cohort._id, { cohort: undefined, cohortExpiresAt: undefined });
+      }
+    }
     for (const removal of removals) await ctx.db.delete("drawingRemovals", removal._id);
     for (const guest of guests) {
       const preferences = await ctx.db.query("preferences")
@@ -47,7 +55,7 @@ export const expire = internalMutation({
       for (const report of reports) await ctx.db.delete("reports", report._id);
       await ctx.db.delete("moderationCases", record._id);
     }
-    if ([guests, members, drawings, cases, suspensions, removals].some((rows) => rows.length === BATCH_SIZE)) {
+    if ([guests, members, drawings, cases, suspensions, removals, cohorts].some((rows) => rows.length === BATCH_SIZE)) {
       await ctx.scheduler.runAfter(0, internal.retention.expire, {});
     }
     return null;

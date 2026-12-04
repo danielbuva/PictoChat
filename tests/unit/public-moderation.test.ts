@@ -2,7 +2,7 @@ import { register } from "@convex-dev/rate-limiter/test";
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
-import { DAY, DRAWING_RETENTION, MINUTE } from "../../convex/model/policy";
+import { DAY, DRAWING_RETENTION, ENROLLMENT_COOLDOWN, MINUTE } from "../../convex/model/policy";
 import schema from "../../convex/schema";
 import { createBitmap, encodeBitmap } from "../../shared/src/bitmap";
 
@@ -31,7 +31,7 @@ async function guest(t: ReturnType<typeof setup>, n: number, room: typeof lobby 
   const cohort = group.toString(16).padStart(3, "0").padEnd(64, "0");
   const member = { credential, lease: uuid(n) };
   const guestId = await t.mutation(internal.relay.enroll, { credential, cohort });
-  await t.mutation(internal.relay.join, { ...member, cohort, room, nickname: `Guest ${n}`, color: 1, rulesVersion: 1 });
+  await t.mutation(internal.relay.join, { ...member, cohort, cohortKnown: true, room, nickname: `Guest ${n}`, color: 1, rulesVersion: 1 });
   return { guestId, member, cohort };
 }
 
@@ -48,6 +48,111 @@ describe("public moderation", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.useRealTimers();
+  });
+
+  it("blocks only new enrollment on the full cohort and reverses without reinstating the suspended guest", async () => {
+    const t = await start();
+    const target = await guest(t, 1, lobby, 7);
+    const bystander = await guest(t, 2, lobby, 7);
+    const reporter = await guest(t, 3);
+    await t.mutation(api.publicRooms.report, { ...reporter.member, targetGuestId: target.guestId, reason: "spam" });
+    const [{ caseId }] = await caseQueue(t);
+    await expect(t.mutation(internal.moderation.applyEnrollmentCooldown, { caseId })).rejects.toThrow("cooldown_unavailable");
+    await t.mutation(internal.moderation.review, { caseId, decision: "suspend" });
+    await t.mutation(internal.moderation.applyEnrollmentCooldown, { caseId });
+    const first = await t.query(internal.moderation.enrollmentCooldown, { caseId });
+    expect(first).toMatchObject({ cohortAvailable: true, startedAt: expect.any(Number), until: expect.any(Number) });
+    expect(first).not.toHaveProperty("cohort");
+    expect(first!.until! - first!.startedAt!).toBe(ENROLLMENT_COOLDOWN);
+    vi.advanceTimersByTime(MINUTE);
+    await t.mutation(internal.moderation.applyEnrollmentCooldown, { caseId });
+    expect(await t.query(internal.moderation.enrollmentCooldown, { caseId })).toEqual(first);
+
+    const fresh = { credential: hex(4), cohort: target.cohort, cohortKnown: true };
+    await expect(t.mutation(internal.relay.enroll, fresh)).rejects.toThrow("enrollment_cooldown");
+    const collision = target.cohort.slice(0, -1) + "1";
+    await expect(t.mutation(internal.relay.enroll, { credential: hex(5), cohort: collision, cohortKnown: true }))
+      .resolves.toEqual(expect.any(String));
+    await expect(t.mutation(internal.relay.enroll, { credential: bystander.member.credential, cohort: target.cohort, cohortKnown: true }))
+      .resolves.toBe(bystander.guestId);
+    await expect(t.mutation(internal.relay.join, {
+      ...bystander.member, lease: uuid(12), room: sketch, cohort: bystander.cohort, nickname: "Guest 2", color: 1, rulesVersion: 1,
+    })).resolves.toMatchObject({ guestId: bystander.guestId });
+
+    await t.mutation(internal.moderation.reverseEnrollmentCooldown, { caseId, reason: "review_corrected" });
+    await t.mutation(internal.moderation.applyEnrollmentCooldown, { caseId });
+    expect(await t.query(internal.moderation.enrollmentCooldown, { caseId })).toMatchObject({
+      until: first!.until, cohortAvailable: false, reversedAt: expect.any(Number), reversalReason: "review_corrected",
+    });
+    await expect(t.mutation(internal.relay.enroll, fresh)).resolves.toEqual(expect.any(String));
+    await expect(t.mutation(internal.relay.enroll, { credential: target.member.credential, cohort: target.cohort }))
+      .rejects.toThrow("suspended");
+  });
+
+  it("preserves overlapping cooldowns and drops the cohort when the final cooldown expires", async () => {
+    const t = await start();
+    const first = await guest(t, 1, lobby, 7);
+    const second = await guest(t, 2, lobby, 7);
+    const reporter = await guest(t, 3);
+    for (const target of [first, second]) {
+      await t.mutation(api.publicRooms.report, { ...reporter.member, targetGuestId: target.guestId, reason: "harassment" });
+    }
+    const cases = await caseQueue(t);
+    const firstCase = cases.find(({ targetGuestId }) => targetGuestId === first.guestId)!;
+    const secondCase = cases.find(({ targetGuestId }) => targetGuestId === second.guestId)!;
+    for (const { caseId } of cases) {
+      await t.mutation(internal.moderation.review, { caseId, decision: "suspend" });
+      await t.mutation(internal.moderation.applyEnrollmentCooldown, { caseId });
+    }
+    await t.mutation(internal.moderation.reverseSuspension, { caseId: firstCase.caseId, reason: "appeal_accepted" });
+    const fresh = { credential: hex(4), cohort: first.cohort, cohortKnown: true };
+    await expect(t.mutation(internal.relay.enroll, fresh)).rejects.toThrow("enrollment_cooldown");
+    vi.advanceTimersByTime(ENROLLMENT_COOLDOWN + MINUTE);
+    await expect(t.mutation(internal.relay.enroll, fresh)).resolves.toEqual(expect.any(String));
+    await t.mutation(internal.retention.expire, {});
+    expect(await t.query(internal.moderation.enrollmentCooldown, { caseId: secondCase.caseId }))
+      .toMatchObject({ cohortAvailable: false, startedAt: expect.any(Number), until: expect.any(Number) });
+    await expect(t.mutation(internal.relay.enroll, { credential: second.member.credential, cohort: second.cohort }))
+      .rejects.toThrow("suspended");
+  });
+
+  it("refuses a cooldown when no trusted active lease was available at suspension", async () => {
+    const t = await start();
+    const target = await guest(t, 1);
+    const reporter = await guest(t, 2);
+    await t.mutation(api.publicRooms.report, { ...reporter.member, targetGuestId: target.guestId, reason: "spam" });
+    const [{ caseId }] = await caseQueue(t);
+    await t.mutation(internal.relay.leave, target.member);
+    await t.mutation(internal.moderation.review, { caseId, decision: "suspend" });
+    expect(await t.query(internal.moderation.enrollmentCooldown, { caseId })).toMatchObject({ cohortAvailable: false });
+    await expect(t.mutation(internal.moderation.applyEnrollmentCooldown, { caseId })).rejects.toThrow("cooldown_unavailable");
+    await expect(t.mutation(internal.relay.enroll, { credential: hex(3), cohort: target.cohort })).resolves.toEqual(expect.any(String));
+
+    const unknown = await guest(t, 4);
+    await t.mutation(internal.relay.join, {
+      ...unknown.member, room: lobby, cohort: unknown.cohort, cohortKnown: false, rulesVersion: 1, nickname: "Guest 4", color: 1,
+    });
+    await t.mutation(api.publicRooms.report, { ...reporter.member, targetGuestId: unknown.guestId, reason: "spam" });
+    const [unknownCase] = await caseQueue(t);
+    await t.mutation(internal.moderation.review, { caseId: unknownCase.caseId, decision: "suspend" });
+    await expect(t.mutation(internal.moderation.applyEnrollmentCooldown, { caseId: unknownCase.caseId }))
+      .rejects.toThrow("cooldown_unavailable");
+  });
+
+  it("caps a late enrollment cooldown at the original suspension deadline", async () => {
+    const t = await start();
+    const target = await guest(t, 1);
+    const reporter = await guest(t, 2);
+    await t.mutation(api.publicRooms.report, { ...reporter.member, targetGuestId: target.guestId, reason: "spam" });
+    const [{ caseId }] = await caseQueue(t);
+    await t.mutation(internal.moderation.review, { caseId, decision: "suspend" });
+    vi.advanceTimersByTime(DAY - MINUTE);
+    await t.mutation(internal.moderation.applyEnrollmentCooldown, { caseId });
+    const cooldown = await t.query(internal.moderation.enrollmentCooldown, { caseId });
+    expect(cooldown?.until).toBe(cooldown?.suspensionExpiresAt);
+    expect(cooldown!.until! - cooldown!.startedAt!).toBeLessThan(ENROLLMENT_COOLDOWN);
+    vi.advanceTimersByTime(2 * MINUTE);
+    await expect(t.mutation(internal.relay.enroll, { credential: hex(3), cohort: target.cohort })).resolves.toEqual(expect.any(String));
   });
 
   it("reverses exactly one overlapping suspension and retains the original decision and reversal", async () => {

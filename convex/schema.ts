@@ -27,6 +27,7 @@ export default defineSchema({
     room,
     lease: v.string(),
     cohort: v.string(),
+    cohortKnown: v.optional(v.boolean()),
     nickname: v.string(),
     color: v.number(),
     expiresAt: v.number(),
@@ -91,10 +92,18 @@ export default defineSchema({
     expiresAt: v.number(),
     reversedAt: v.optional(v.number()),
     reversalReason: v.optional(reversalReason),
+    cohort: v.optional(v.string()),
+    cohortExpiresAt: v.optional(v.number()),
+    cooldownStartedAt: v.optional(v.number()),
+    cooldownUntil: v.optional(v.number()),
+    cooldownReversedAt: v.optional(v.number()),
+    cooldownReversalReason: v.optional(reversalReason),
   })
     .index("by_caseId", ["caseId"])
     .index("by_guestId_and_reversedAt_and_expiresAt", ["guestId", "reversedAt", "expiresAt"])
     .index("by_reversedAt_and_expiresAt", ["reversedAt", "expiresAt"])
+    .index("by_cohort_reversedAt_cooldownReversedAt_cooldownUntil", ["cohort", "reversedAt", "cooldownReversedAt", "cooldownUntil"])
+    .index("by_cohortExpiresAt", ["cohortExpiresAt"])
     .index("by_expiresAt", ["expiresAt"]),
   reports: defineTable({
     caseId: v.id("moderationCases"),

@@ -71,8 +71,8 @@ headers belong in Convex.
 
 | POST path | Body and behavior |
 | --- | --- |
-| `/public-relay/enroll` | `credential, cohort`. Register a capability and return `{guestId}`. Repeating enrollment with the same credential returns the same guest. |
-| `/public-relay/join` | `credential, lease, room, cohort, rulesVersion, nickname, color`. Open or replace a room lease and return `{guestId,nickname,color}`. The relay creates the UUIDv4 `lease` after clear identification of the public room and explicit acceptance of the published rules version. |
+| `/public-relay/enroll` | `credential, cohort, cohortKnown`. Register a capability and return `{guestId}`. Repeating enrollment with the same credential returns the same guest. |
+| `/public-relay/join` | `credential, lease, room, cohort, cohortKnown, rulesVersion, nickname, color`. Open or replace a room lease and return `{guestId,nickname,color}`. The relay creates the UUIDv4 `lease` after clear identification of the public room and explicit acceptance of the published rules version. It sets `cohortKnown` only for a network grouping derived from valid connection metadata. |
 | `/public-relay/heartbeat` | `credential, lease`. Renew the active two-minute lease. Attempt at least every minute while the socket is active. |
 | `/public-relay/leave` | `credential, lease`. Release this lease. An older connection cannot release a replacement. |
 | `/public-relay/drawing` | `credential, lease, eventId, drawing: {w,h,data}`. Derive the event UUIDv4 server-side and reuse it for retries. The response includes `drawingId`, `author`, `audience`, `duplicate`, `expiresAt` and, when applicable, `evictedId`. Deliver to active sockets for the allowed guest IDs and room only. A duplicate acknowledges an earlier operation. Include `drawingId` and the author’s `guestId` in delivered events for later reporting. |
@@ -133,6 +133,32 @@ operations are internal and intended for authorized operators.
    records when it was removed and keeps its existing case expiry. The same
    event cannot be resent while its short removal record is retained.
 
+### Temporary enrollment cooldown
+
+Use `moderation:enrollmentCooldown` with a suspension's `caseId` to inspect
+whether a cohort was available and see the cooldown and reversal timestamps.
+`moderation:applyEnrollmentCooldown` with that `caseId` pauses creation of new
+guest credentials for the exact keyed network cohort for up to 15 minutes.
+The cooldown also ends at the original suspension deadline if it is earlier.
+Each suspension allows one activation. Ordinary eligibility checks continue
+for credentials that already exist, including guests on shared networks.
+
+Use `moderation:reverseEnrollmentCooldown` with the `caseId` and a reversal
+reason to lift that cooldown early. The guest suspension or any other active
+cooldown still applies. Reversing the suspension also ends its cooldown.
+The operator needs a suspended guest who had an active lease with a known
+network grouping when the decision was issued. A fallback proxy address
+cannot establish that grouping. The system declines to apply a cooldown
+without that evidence. Keep the relay's cohort key stable during its
+observation and enforcement windows.
+
+The system reuses the keyed network grouping from the lease and keeps it
+only through the cooldown or suspension deadline, then removes it in the
+retention job. Reversal removes the grouping immediately. The inspection
+query returns audit dates and reason codes. Private chat and the guest's
+device settings are outside this operation. A different network or another
+valid existing credential can still admit a guest under the ordinary rules.
+
 Select the intended deployment explicitly for each operator command. Record
 who acted with the case ID in the operator's private audit log. The app
 records the actions and timestamps. Per-operator attribution through the
@@ -158,9 +184,8 @@ expected load and set deployment usage limits before enabling public rooms.
 Keep public rooms disabled until the owner confirms the minimum age and
 publishes the matching terms and a private safety contact, grants and tests a
 scoped queue operator role, and verifies alerting, response expectations,
-provider access-log retention, backup and restore. Effective ban controls
-beyond a guest credential and hosted load, limits and abuse verification
-remain release gates.
+provider access-log retention, backup and restore. Hosted load, limits, abuse
+verification and policy for other forms of ban evasion remain release gates.
 
 ## Public guest deletion
 

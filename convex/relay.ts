@@ -30,6 +30,7 @@ import {
   room,
 } from "./model/policy";
 import { canSeeDrawing, openCase } from "./model/visibility";
+import { activeEnrollmentCooldown } from "./model/suspensions";
 
 const memberArgs = { credential: v.string(), lease: v.string() };
 const relayMember = v.object({ guestId: v.id("guests"), nickname: v.string(), color: v.number() });
@@ -45,21 +46,23 @@ export const visibilityRevision = internalQuery({
 });
 
 export const enroll = internalMutation({
-  args: { credential: v.string(), cohort: v.string() },
+  args: { credential: v.string(), cohort: v.string(), cohortKnown: v.optional(v.boolean()) },
   returns: v.id("guests"),
-  handler: async (ctx, { credential, cohort }) => {
+  handler: async (ctx, { credential, cohort, cohortKnown }) => {
     await requirePublicEnabled(ctx);
     if (!digestIsValid(cohort)) fail("bad_request");
+    const now = Date.now();
     const credentialHash = await hashCredential(credential);
     const existing = await lookupGuest(ctx, credentialHash);
     if (existing) {
-      requireEligibleGuest(existing, Date.now());
+      requireEligibleGuest(existing, now);
       return existing._id;
     }
+    if (cohortKnown === true && await activeEnrollmentCooldown(ctx, cohort, now)) fail("enrollment_cooldown");
     await limits.limit(ctx, "overallEnroll", { throws: true });
     // Fixed number of bucket keys bounds the rate limiter's long-lived state.
     await limits.limit(ctx, "enrollmentBucket", { key: cohort.slice(0, 3), throws: true });
-    return ctx.db.insert("guests", { credentialHash, expiresAt: Date.now() + GUEST_RETENTION });
+    return ctx.db.insert("guests", { credentialHash, expiresAt: now + GUEST_RETENTION });
   },
 });
 
@@ -68,6 +71,7 @@ export const join = internalMutation({
     ...memberArgs,
     room,
     cohort: v.string(),
+    cohortKnown: v.optional(v.boolean()),
     rulesVersion: v.number(),
     nickname: v.string(),
     color: v.number(),
@@ -97,6 +101,7 @@ export const join = internalMutation({
       room: args.room,
       lease: args.lease,
       cohort: args.cohort,
+      cohortKnown: args.cohortKnown,
       nickname,
       color: args.color,
       expiresAt: now + LEASE_DURATION,

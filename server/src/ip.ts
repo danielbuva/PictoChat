@@ -29,25 +29,32 @@ export function isLoopback(ip: string): boolean {
   return s === "::1" || s.startsWith("127.");
 }
 
-export function clientIp(
-  req: Pick<IncomingMessage, "headers"> & { socket: { remoteAddress?: string } },
-  trust: TrustProxy,
-): string {
-  const peer = normalizeIp(req.socket.remoteAddress ?? "?");
+type ClientRequest = Pick<IncomingMessage, "headers"> & { socket: { remoteAddress?: string } };
+
+function forwardedIp(req: ClientRequest, trust: TrustProxy) {
   if (trust === "fly") {
     const h = req.headers["fly-client-ip"];
     const v = Array.isArray(h) ? h[0] : h;
-    return v ? normalizeIp(v) : peer;
+    return v ? normalizeIp(v) : undefined;
   }
   if (typeof trust === "number") {
     const h = req.headers["x-forwarded-for"];
     const raw = Array.isArray(h) ? h.join(",") : h;
-    if (!raw) return peer;
+    if (!raw) return undefined;
     const hops = raw.split(",").map((x) => x.trim()).filter(Boolean);
     const v = hops[hops.length - trust];
-    return v ? normalizeIp(v) : peer;
+    return v ? normalizeIp(v) : undefined;
   }
-  return peer;
+}
+
+export function clientIp(req: ClientRequest, trust: TrustProxy) {
+  return forwardedIp(req, trust) ?? normalizeIp(req.socket.remoteAddress ?? "?");
+}
+
+export function clientNetworkBucket(req: ClientRequest, trust: TrustProxy) {
+  const forwarded = forwardedIp(req, trust);
+  const bucket = networkBucket(forwarded ?? normalizeIp(req.socket.remoteAddress ?? "?"));
+  return { bucket, known: bucket !== "unknown" && (trust === "none" || forwarded !== undefined) };
 }
 
 export function networkBucket(ip: string) {

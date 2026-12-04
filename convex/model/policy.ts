@@ -11,6 +11,7 @@ export const DRAWINGS_PER_ROOM = 64;
 export const MAX_DRAWING_CHARS = 8192;
 export const PREFERENCE_LIMIT = 100;
 export const LEASE_DURATION = 2 * MINUTE;
+export const ENROLLMENT_COOLDOWN = 15 * MINUTE;
 export const GUEST_RETENTION = 90 * DAY;
 export const DRAWING_RETENTION = 5 * MINUTE;
 export const CASE_RETENTION = 30 * DAY;

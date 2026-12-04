@@ -52,6 +52,7 @@ const errors: Record<string, string> = {
   held: "Your drawings are on hold for review.",
   drawing_removed: "A moderator removed this drawing.",
   suspended: "This guest is temporarily suspended from public rooms.",
+  enrollment_cooldown: "New public guest access is temporarily unavailable. Try again later.",
   replaced: "This guest joined from another tab.",
   busy: "The public relay is busy. Try again.",
   rate_limited: "Too many requests. Wait a moment and try again.",

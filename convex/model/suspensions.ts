@@ -7,6 +7,13 @@ export function suspensionForCase(ctx: QueryCtx, caseId: Id<"moderationCases">) 
     .unique();
 }
 
+export function activeEnrollmentCooldown(ctx: QueryCtx, cohort: string, now: number) {
+  return ctx.db.query("moderationSuspensions")
+    .withIndex("by_cohort_reversedAt_cooldownReversedAt_cooldownUntil", (q) =>
+      q.eq("cohort", cohort).eq("reversedAt", undefined).eq("cooldownReversedAt", undefined).gt("cooldownUntil", now))
+    .first();
+}
+
 export async function latestActiveSuspension(ctx: QueryCtx, guestId: Id<"guests">, now: number) {
   const [suspension, legacyCase] = await Promise.all([
     ctx.db.query("moderationSuspensions")

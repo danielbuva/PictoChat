@@ -46,8 +46,8 @@ const sockets = new Set();
 const room = "public:lobby";
 const drawing = { w: 228, h: 16, data: Buffer.from([...Array.from({ length: 14 }, () => [255, 0]).flat(), 77, 0, 1, 1]).toString("base64") };
 
-function peer(n, path = "/ws/public", includeOrigin = true) {
-  const headers = { "X-Forwarded-For": `192.0.2.${n}` };
+function peer(n, path = "/ws/public", includeOrigin = true, source = n) {
+  const headers = { "X-Forwarded-For": `192.0.2.${source}` };
   const socket = new WebSocket(origin.replace("http", "ws") + path, { ...(includeOrigin && { origin }), headers });
   socket.on("error", () => {});
   sockets.add(socket);
@@ -69,8 +69,8 @@ function peer(n, path = "/ws/public", includeOrigin = true) {
   return { socket, ready, send, wait, inbox };
 }
 
-async function join(n, credential) {
-  const p = peer(n);
+async function join(n, credential, source = n) {
+  const p = peer(n, "/ws/public", true, source);
   await p.ready;
   p.send({ t: "hello", v: 1, room, nickname: `Peer ${n}`, color: n, rulesVersion: 1, credential });
   const welcome = await p.wait("welcome");
@@ -128,6 +128,7 @@ try {
   await forged.wait("error", (frame) => frame.code === "invalid_credential");
 
   const [author, first, second, third] = await Promise.all([1, 2, 3, 4].map((n) => join(n)));
+  const shared = await join(5, undefined, 1);
   author.send({ t: "send", id: "first-ink", ...drawing });
   const firstAck = await author.wait("ack");
   first.send({ t: "send", id: "second-ink", ...drawing });
@@ -184,13 +185,30 @@ try {
   assert.equal(closeCode, 1008);
   await third.wait("snapshot", ({ drawings }) => drawings.every(({ drawingId }) => drawingId !== keptAck.drawingId));
   await third.wait("presence", ({ members }) => members.every(({ guestId }) => guestId !== author.welcome.member.guestId));
+  operator("moderation:applyEnrollmentCooldown", { caseId: suspension.caseId });
+  const cooldown = operator("moderation:enrollmentCooldown", { caseId: suspension.caseId });
+  assert.equal(cooldown.until - cooldown.startedAt, 900_000);
+  assert(!Object.hasOwn(cooldown, "cohort"));
+
+  const fresh = peer(6, "/ws/public", true, 1);
+  await fresh.ready;
+  fresh.send({ t: "hello", v: 1, room, nickname: "Fresh", color: 6, rulesVersion: 1 });
+  await fresh.wait("error", (frame) => frame.code === "enrollment_cooldown");
+
+  const sharedReturn = await join(5, shared.welcome.credential, 1);
+  assert.equal(sharedReturn.welcome.member.guestId, shared.welcome.member.guestId);
+  sharedReturn.send({ t: "send", id: "shared-ink", ...drawing });
+  const sharedAck = await sharedReturn.wait("ack");
+  await third.wait("drawing", ({ drawingId }) => drawingId === sharedAck.drawingId);
+  privatePeer.send({ t: "ping", n: 41 });
+  assert.equal((await privatePeer.wait("pong")).n, 41);
+
+  operator("moderation:reverseEnrollmentCooldown", { caseId: suspension.caseId, reason: "review_corrected" });
+  await join(6, undefined, 1);
   const denied = peer(1);
   await denied.ready;
   denied.send({ t: "hello", v: 1, room, nickname: "Peer 1", color: 1, rulesVersion: 1, credential: author.welcome.credential });
   await denied.wait("error", (frame) => frame.code === "suspended");
-  privatePeer.send({ t: "ping", n: 41 });
-  assert.equal((await privatePeer.wait("pong")).n, 41);
-
   operator("moderation:reverseSuspension", { caseId: suspension.caseId, reason: "review_corrected" });
   const returned = await join(1, author.welcome.credential);
   assert.equal(returned.welcome.member.guestId, author.welcome.member.guestId);
@@ -204,7 +222,7 @@ try {
   await rejoined.wait("error", (frame) => frame.code === "disabled");
   privatePeer.send({ t: "ping", n: 42 });
   assert.equal((await privatePeer.wait("pong")).n, 42);
-  console.log("Public relay smoke passed: gates, private isolation, guest leases, hold and restore, block, drawing removal, suspension and reversal.");
+  console.log("Public relay smoke passed: gates, private isolation, drawing removal, suspension, cohort cooldown, shared-network reconnect and reversal.");
 } finally {
   for (const socket of sockets) socket.terminate();
   if (server) server.kill("SIGTERM");

@@ -2,7 +2,7 @@ import { paginationResultValidator } from "convex/server";
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
 import { findMember } from "./model/guests";
-import { DAY, REPORTS_PER_CASE, caseStatus, drawing, fail, invalidateVisibility, publicConfig, reason, restoreMode, reversalReason, room } from "./model/policy";
+import { DAY, ENROLLMENT_COOLDOWN, REPORTS_PER_CASE, caseStatus, drawing, fail, invalidateVisibility, publicConfig, reason, restoreMode, reversalReason, room } from "./model/policy";
 import { latestActiveSuspension, legacySuspension, suspensionForCase } from "./model/suspensions";
 
 const caseRecord = v.object({
@@ -122,14 +122,16 @@ export const review = internalMutation({
       const target = await ctx.db.get("guests", record.targetGuestId);
       if (!target || target.deleted) fail("invalid_target");
       const legacySuspendedUntil = await legacySuspension(ctx, target, now);
+      const member = await findMember(ctx, target._id);
+      const cohort = member?.cohortKnown === true && member.expiresAt > now ? member.cohort : undefined;
       suspendedUntil = now + DAY;
       await ctx.db.insert("moderationSuspensions", {
         caseId, guestId: target._id, issuedAt: now, expiresAt: suspendedUntil,
+        cohort, cohortExpiresAt: cohort ? suspendedUntil : undefined,
       });
       await ctx.db.patch("guests", target._id, {
         suspendedUntil: Math.max(target.suspendedUntil ?? 0, suspendedUntil), legacySuspendedUntil,
       });
-      const member = await findMember(ctx, target._id);
       if (member) await ctx.db.delete("members", member._id);
     }
     await ctx.db.patch("moderationCases", caseId, {
@@ -176,7 +178,9 @@ export const reverseSuspension = internalMutation({
     if (record) await ctx.db.patch("moderationCases", caseId, {
       status: "reversed", updatedAt: now, reversedAt: now, reversalReason: reason,
     });
-    if (suspension) await ctx.db.patch("moderationSuspensions", suspension._id, { reversedAt: now, reversalReason: reason });
+    if (suspension) await ctx.db.patch("moderationSuspensions", suspension._id, {
+      reversedAt: now, reversalReason: reason, cohort: undefined, cohortExpiresAt: undefined,
+    });
     if (guest) {
       const suspendedUntil = Math.max(await latestActiveSuspension(ctx, guestId, now), legacySuspendedUntil ?? 0) || undefined;
       if (guest.deleted && suspendedUntil === undefined) {
@@ -188,6 +192,65 @@ export const reverseSuspension = internalMutation({
       }
     }
     await invalidateVisibility(ctx);
+    return null;
+  },
+});
+
+export const enrollmentCooldown = internalQuery({
+  args: { caseId: v.id("moderationCases") },
+  returns: v.union(v.null(), v.object({
+    cohortAvailable: v.boolean(),
+    suspensionExpiresAt: v.number(),
+    suspensionReversedAt: v.optional(v.number()),
+    startedAt: v.optional(v.number()),
+    until: v.optional(v.number()),
+    reversedAt: v.optional(v.number()),
+    reversalReason: v.optional(reversalReason),
+  })),
+  handler: async (ctx, { caseId }) => {
+    const record = await suspensionForCase(ctx, caseId);
+    if (!record) return null;
+    return {
+      cohortAvailable: record.cohort !== undefined,
+      suspensionExpiresAt: record.expiresAt,
+      suspensionReversedAt: record.reversedAt,
+      startedAt: record.cooldownStartedAt,
+      until: record.cooldownUntil,
+      reversedAt: record.cooldownReversedAt,
+      reversalReason: record.cooldownReversalReason,
+    };
+  },
+});
+
+export const applyEnrollmentCooldown = internalMutation({
+  args: { caseId: v.id("moderationCases") },
+  returns: v.null(),
+  handler: async (ctx, { caseId }) => {
+    const record = await suspensionForCase(ctx, caseId);
+    if (!record) fail("cooldown_unavailable");
+    if (record.cooldownStartedAt !== undefined) return null;
+    const now = Date.now();
+    if (record.reversedAt !== undefined || record.expiresAt <= now) fail("suspension_inactive");
+    if (record.cohort === undefined) fail("cooldown_unavailable");
+
+    const cooldownUntil = Math.min(now + ENROLLMENT_COOLDOWN, record.expiresAt);
+    await ctx.db.patch("moderationSuspensions", record._id, {
+      cooldownStartedAt: now, cooldownUntil, cohortExpiresAt: cooldownUntil,
+    });
+    return null;
+  },
+});
+
+export const reverseEnrollmentCooldown = internalMutation({
+  args: { caseId: v.id("moderationCases"), reason: reversalReason },
+  returns: v.null(),
+  handler: async (ctx, { caseId, reason }) => {
+    const record = await suspensionForCase(ctx, caseId);
+    if (!record || record.cooldownStartedAt === undefined) fail("missing_cooldown");
+    if (record.cooldownReversedAt !== undefined) return null;
+    await ctx.db.patch("moderationSuspensions", record._id, {
+      cooldownReversedAt: Date.now(), cooldownReversalReason: reason, cohort: undefined, cohortExpiresAt: undefined,
+    });
     return null;
   },
 });

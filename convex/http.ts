@@ -70,6 +70,7 @@ const statuses: Readonly<Record<string, number>> = {
   drawing_removed: 409,
   expired: 409,
   full: 409,
+  enrollment_cooldown: 429,
   case_full: 409,
   preference_limit: 409,
   too_large: 413,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IpLimiter, clientIp, parseTrustProxy } from "../../server/src/ip";
+import { IpLimiter, clientIp, clientNetworkBucket, parseTrustProxy } from "../../server/src/ip";
 
 const req = (remoteAddress: string, headers: Record<string, string> = {}) => ({ headers, socket: { remoteAddress } });
 
@@ -50,5 +50,22 @@ describe("IpLimiter", () => {
     for (let i = 0; i < 20; i++) expect(l.acquire("127.0.0.1")).toBe(true);
     expect(l.acquire("::1")).toBe(true);
     expect(l.size()).toBe(0);
+  });
+});
+
+describe("clientNetworkBucket", () => {
+  it("treats a direct socket address and valid trusted forwarding as known", () => {
+    expect(clientNetworkBucket(req("203.0.113.7", { "x-forwarded-for": "192.0.2.5" }), "none"))
+      .toEqual({ bucket: "203.0.113.7", known: true });
+    expect(clientNetworkBucket(req("10.0.0.1", { "x-forwarded-for": "192.0.2.5, 10.0.0.2" }), 2))
+      .toEqual({ bucket: "192.0.2.5", known: true });
+  });
+
+  it("keeps rate buckets available without treating proxy fallback or invalid data as cooldown evidence", () => {
+    expect(clientNetworkBucket(req("10.0.0.1", { "x-forwarded-for": "192.0.2.5" }), 2))
+      .toEqual({ bucket: "10.0.0.1", known: false });
+    expect(clientNetworkBucket(req("10.0.0.1"), "fly")).toEqual({ bucket: "10.0.0.1", known: false });
+    expect(clientNetworkBucket(req("10.0.0.1", { "fly-client-ip": "invalid" }), "fly"))
+      .toEqual({ bucket: "unknown", known: false });
   });
 });
