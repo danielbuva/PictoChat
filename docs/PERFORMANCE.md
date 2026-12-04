@@ -245,6 +245,16 @@ The candidate let the saved image paint before the synchronous WebGL probe
 in nine of ten local returns. The hosted paint endpoints leave the source
 of the delays unresolved. [Local phase trace](benchmarks/runtime-swiftshader-warm-65d8125.json)
 
+The `d906680` follow-up completed ten pairs with 20 actual drawing and 20
+gameplay renders in every observation. Fourteen metrics passed. Returning FCP
+was 108 ms on the reference and 116 ms on the candidate by standalone median.
+Its paired increase was 7.41%, with eight pairs above 5% and a one-sided sign
+test of 0.0547. The gate classified that result as inconclusive. In the same
+pairs the saved poster was the first console image in all 20 visits, appeared
+10 ms sooner by paired median, and followed FCP 18 ms sooner. Returning final
+geometry was 9.51% sooner by paired median. Headless Chromium used SwiftShader
+on the GitHub Linux runner. [Hosted job](https://github.com/danielbuva/PictoChat/actions/runs/47266850131/job/144825623227) · [Raw report](benchmarks/runtime-hosted-d906680.json)
+
 Subsequent artifacts record native navigation and entry-script milestones,
 resource transfer bytes, the poster load timestamp when it is available,
 and observed long tasks that start before the final model. The report can

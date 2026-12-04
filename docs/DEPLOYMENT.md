@@ -183,4 +183,4 @@ the initial, deploy and rollback stages. [Local rehearsal trace](benchmarks/roll
 
 Public TLS, edge headers and ALPN, the hosted rollback drill and hosted Convex
 recovery await the selected host and owner access. Hosted CI passed both
-container variants for `d906680`. [Container verification](https://github.com/danielbuva/PictoChat/actions/runs/47266850311/job/144819475291)
+container variants for `ad412ee`. [Container verification](https://github.com/danielbuva/PictoChat/actions/runs/47273034708/job/144840008572)
