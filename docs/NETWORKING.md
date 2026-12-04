@@ -134,9 +134,10 @@ exempt so local development and same-host reverse proxies are not capped
   from device backups and never sent to Convex.
 - **Report**: `ChatNet.report(memberId, seq?)` sends
   `{t:"report", member, seq?}`. A member-only report looks up the member in
-  the session. A drawing report matches the sequence and author in the
-  reporter's current room history and logs the author's profile from the
-  time they sent it. Both are rate-limited and write one line to stdout:
+  the session. A drawing report matches the sequence and author of a drawing
+  the relay sent to the reporter during their current room membership. Reports
+  can still refer to an earlier drawing after the reporter blocks the author.
+  Both are rate-limited and write one line to stdout:
   `[report] {"at":…,"session":"report:<opaque reference>","room":0,"reported":"<id>","nickname":"…","seq":17,"reporter":"<id>"}`.
   The session reference groups reports for one invitation until the relay
   restarts. Report metadata excludes the join code, resume and safety

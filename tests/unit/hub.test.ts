@@ -18,8 +18,11 @@ const DATA = encodeBitmap(createBitmap(COMPOSE_W, COMPOSE_LINE_H));
 class FakeSocket {
   out: ServerMsg[] = [];
   closed: { code?: number; reason?: string } | null = null;
+  acceptDrawings = true;
   send(m: ServerMsg) {
-    if (!this.closed) this.out.push(m);
+    if (this.closed || (m.t === "message" && !this.acceptDrawings)) return false;
+    this.out.push(m);
+    return true;
   }
   close(code?: number, reason?: string) {
     this.closed = { code, reason };
@@ -153,16 +156,53 @@ describe("private invitation safety", () => {
   it("applies a block to buffered drawings from an authenticated legacy-seat upgrade", () => {
     const viewer = client("ROOM123", "viewer", identity("a"));
     const legacy = client("ROOM123", "legacy");
+    const knownAlias = client("ROOM123", "same guest", identity("b")).welcome.you.peer;
     viewer.join(0);
     legacy.join(0);
+    viewer.raw({ t: "private_block", peer: knownAlias, blocked: true });
     viewer.drop();
     legacy.send();
     const upgraded = client("ROOM123", "legacy", { ...identity("b"), resume: legacy.welcome.resume });
     expect(upgraded.id).toBe(legacy.id);
     const resumed = client("ROOM123", "viewer", { ...identity("a"), resume: viewer.welcome.resume });
-    resumed.raw({ t: "private_block", peer: upgraded.welcome.you.peer, blocked: true });
     resumed.join(0, 0);
     expect(resumed.sock.of("message")).toEqual([]);
+    resumed.raw({ t: "private_block", peer: knownAlias, blocked: false });
+    resumed.join(0, 0);
+    resumed.raw({ t: "report", member: upgraded.id, seq: 1 });
+    expect(resumed.sock.of("message")).toEqual([]);
+    expect(resumed.sock.last("error")).toMatchObject({ code: "bad_request", message: "unknown drawing" });
+  });
+
+  it("keeps delivered drawings reportable and withheld drawings unknown across block and unblock", () => {
+    const viewer = client("ROOM123", "viewer", identity("a"));
+    const author = client("ROOM123", "author", identity("b"));
+    const peer = author.welcome.you.peer;
+    viewer.join(0);
+    author.join(0);
+    author.send();
+    expect(viewer.sock.last("message")?.msg.seq).toBe(1);
+
+    viewer.drop();
+    author.send();
+    const resumed = client("ROOM123", "viewer", { ...identity("a"), resume: viewer.welcome.resume });
+    author.send();
+    resumed.raw({ t: "private_block", peer, blocked: true });
+    author.send();
+
+    resumed.raw({ t: "report", member: author.id, seq: 1 });
+    expect(resumed.sock.of("reported")).toEqual([{ t: "reported", member: author.id }]);
+    expect(JSON.parse(logs[0].slice("[report] ".length))).toMatchObject({ seq: 1 });
+    resumed.join(0, 1);
+    resumed.raw({ t: "report", member: author.id, seq: 2 });
+    expect(resumed.sock.last("error")).toMatchObject({ code: "bad_request", message: "unknown drawing" });
+
+    resumed.raw({ t: "private_block", peer, blocked: false });
+    resumed.join(0, 0);
+    expect(resumed.sock.of("message")).toEqual([]);
+    for (const seq of [2, 3, 4]) resumed.raw({ t: "report", member: author.id, seq });
+    expect(resumed.sock.of("error")).toHaveLength(4);
+    expect(logs).toHaveLength(1);
   });
 
   it("accounts private replay metadata without retaining a room or policy after its seats expire", () => {
@@ -433,6 +473,25 @@ describe("resume", () => {
     b.join(0, 0);
     expect(a.sock.of("message").map(({ msg }) => msg.seq)).toEqual([2]);
     expect(b.sock.of("message").map(({ msg }) => msg.seq)).toEqual([1]);
+  });
+
+  it("charges missed delivery against the global replay cap and releases it on successful replay", () => {
+    const drawingBytes = DATA.length * 2 + 256;
+    makeHub({ maxReplayBytes: drawingBytes * 2 });
+    const a = client();
+    const b = client();
+    a.join(0);
+    b.join(0);
+    b.send();
+    expect(hub.stats().replayBytes).toBe(drawingBytes);
+    a.drop();
+    b.send();
+    expect(hub.stats().replayBytes).toBe(drawingBytes + 128 + 64);
+
+    const resumed = client("SESS1", "user", { resume: a.welcome.resume });
+    resumed.join(0, 0);
+    expect(resumed.sock.of("message").map(({ msg }) => msg.seq)).toEqual([2]);
+    expect(hub.stats().replayBytes).toBe(drawingBytes);
   });
 
   it("releases replay space when the last resumable seat in a room is evicted", () => {
@@ -749,6 +808,48 @@ describe("reports", () => {
     vi.advanceTimersByTime(2000);
     a.raw({ t: "report", member: b.id, seq: 1 });
     expect(a.sock.last("reported")).toBeDefined();
+  });
+
+  it("rejects drawing reports before replay and for cursor-skipped frames", () => {
+    const viewer = client();
+    const author = client();
+    viewer.join(0);
+    author.join(0);
+    viewer.drop();
+    author.send();
+    const resumed = client("SESS1", "user", { resume: viewer.welcome.resume });
+    author.send();
+    resumed.raw({ t: "report", member: author.id, seq: 2 });
+    expect(resumed.sock.last("error")).toMatchObject({ code: "bad_request", message: "unknown drawing" });
+    resumed.join(0, 1);
+    expect(resumed.sock.of("message").map(({ msg }) => msg.seq)).toEqual([2]);
+
+    resumed.raw({ t: "report", member: author.id, seq: 1 });
+    resumed.raw({ t: "report", member: author.id, seq: 2 });
+    expect(resumed.sock.of("error")).toHaveLength(2);
+    expect(resumed.sock.of("reported")).toEqual([{ t: "reported", member: author.id }]);
+    expect(logs).toHaveLength(1);
+    expect(JSON.parse(logs[0].slice("[report] ".length))).toMatchObject({ seq: 2 });
+  });
+
+  it("requires an accepted socket send before treating a drawing as reportable", () => {
+    const viewer = client();
+    const author = client();
+    viewer.join(0);
+    author.join(0);
+    viewer.sock.acceptDrawings = false;
+    author.send();
+    viewer.raw({ t: "report", member: author.id, seq: 1 });
+    viewer.join(0, 0);
+    viewer.raw({ t: "report", member: author.id, seq: 1 });
+    expect(viewer.sock.of("error")).toHaveLength(2);
+    expect(logs).toHaveLength(0);
+
+    viewer.sock.acceptDrawings = true;
+    viewer.join(0, 0);
+    viewer.raw({ t: "report", member: author.id, seq: 1 });
+    expect(viewer.sock.last("reported")).toEqual({ t: "reported", member: author.id });
+    expect(logs).toHaveLength(1);
   });
 
   it("rejects unknown members, self-reports and other sessions' members", () => {

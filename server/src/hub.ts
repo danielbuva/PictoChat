@@ -18,7 +18,8 @@ import {
 
 /** Transport-agnostic connection handle (a WebSocket in production, a fake in tests). */
 export interface Socket {
-  send(msg: ServerMsg): void;
+  /** Whether the transport accepted the message for sending. */
+  send(msg: ServerMsg): boolean;
   close(code?: number, reason?: string): void;
 }
 
@@ -53,6 +54,9 @@ interface Room {
   seq: number;
   replay: ChatMessage[];
 }
+
+/** Absent entries mean the drawing was sent normally to this room member. */
+type ReplayStatus = "missed" | "withheld" | "report-only";
 
 interface Session {
   code: string;
@@ -136,7 +140,7 @@ export class Hub {
   private replayBytes = 0;
   /** Insertion order gives us the oldest buffered message across all sessions. */
   private replayRooms = new Map<ChatMessage, Room>();
-  private replayVisibility = new WeakMap<ChatMessage, { sent: Set<string>; now: Set<string> }>();
+  private replayStatuses = new WeakMap<ChatMessage, Map<string, ReplayStatus>>();
   private graceMs: number;
   private now: () => number;
   private opts: Required<Omit<HubOptions, "graceMs" | "now">>;
@@ -337,10 +341,18 @@ export class Hub {
       if (since !== undefined) {
         const floor = Math.max(since, seat.joinedAtSeq);
         for (const m of room.replay) {
-          const hidden = this.replayVisibility.get(m);
-          if (m.seq > floor && !hidden?.sent.has(seat.member.id) && !hidden?.now.has(seat.member.id) &&
-              this.canDraw(s, m.from.peer, seat.member.peer)) seat.socket?.send({ t: "message", msg: m });
+          if (m.seq <= floor) continue;
+          const status = this.replayStatuses.get(m)?.get(seat.member.id);
+          if (status === "withheld" || status === "report-only") continue;
+          if (!this.canDraw(s, m.from.peer, seat.member.peer)) {
+            this.withholdReplay(m, seat.member.id);
+            continue;
+          }
+          if (seat.socket?.send({ t: "message", msg: m }) && status === "missed") {
+            this.setReplayStatus(m, seat.member.id, undefined);
+          }
         }
+        this.trimReplay();
       }
       seat.awaitingReplay = false;
       return;
@@ -411,35 +423,53 @@ export class Hub {
       data: msg.data,
       ts: t,
     };
-    const hidden = new Set<string>();
+    s.recentIds.set(msg.id, chat.seq);
+    if (s.recentIds.size > RECENT_IDS_PER_SESSION) s.recentIds.delete(s.recentIds.keys().next().value!);
+    // Track only exceptions to delivery. Live sends do not allocate receipt entries.
+    let statuses: Map<string, ReplayStatus> | undefined;
+    const frame: ServerMsg = { t: "message", msg: chat };
     for (const recipient of room.seats) {
-      if (!this.canDraw(s, peer, recipient.member.peer)) hidden.add(recipient.member.id);
+      if (!this.canDraw(s, peer, recipient.member.peer)) {
+        (statuses ??= new Map()).set(recipient.member.id, "withheld");
+      } else if (recipient.awaitingReplay || !recipient.socket?.send(frame)) {
+        (statuses ??= new Map()).set(recipient.member.id, "missed");
+      }
     }
-    if (hidden.size) this.replayVisibility.set(chat, { sent: hidden, now: new Set() });
+    if (statuses) this.replayStatuses.set(chat, statuses);
     room.replay.push(chat);
     this.replayRooms.set(chat, room);
     this.replayBytes += this.replaySize(chat);
     if (room.replay.length > ROOM_REPLAY_BUFFER) this.releaseReplay(room.replay.shift()!);
     this.trimReplay();
-    s.recentIds.set(msg.id, chat.seq);
-    if (s.recentIds.size > RECENT_IDS_PER_SESSION) s.recentIds.delete(s.recentIds.keys().next().value!);
-    // Everyone (including the sender) receives the canonical message in seq order.
-    for (const recipient of room.seats) {
-      if (!recipient.awaitingReplay && !hidden.has(recipient.member.id)) recipient.socket?.send({ t: "message", msg: chat });
-    }
     seat.socket?.send({ t: "ack", id: msg.id, seq: chat.seq });
   }
 
   private releaseReplay(msg: ChatMessage) {
     this.replayRooms.delete(msg);
     this.replayBytes -= this.replaySize(msg);
-    this.replayVisibility.delete(msg);
+    this.replayStatuses.delete(msg);
   }
 
   private replaySize(msg: ChatMessage) {
-    const hidden = this.replayVisibility.get(msg);
+    const statuses = this.replayStatuses.get(msg);
     return msg.data.length * 2 + 256 + (msg.from.peer?.length ?? 0) * 2 +
-      (hidden ? 128 + (hidden.sent.size + hidden.now.size) * 64 : 0);
+      (statuses ? 128 + statuses.size * 64 : 0);
+  }
+
+  private setReplayStatus(msg: ChatMessage, memberId: string, status: ReplayStatus | undefined) {
+    const before = this.replaySize(msg);
+    const statuses = this.replayStatuses.get(msg) ?? new Map<string, ReplayStatus>();
+    if (status) statuses.set(memberId, status);
+    else statuses.delete(memberId);
+    if (statuses.size) this.replayStatuses.set(msg, statuses);
+    else this.replayStatuses.delete(msg);
+    this.replayBytes += this.replaySize(msg) - before;
+  }
+
+  private withholdReplay(msg: ChatMessage, memberId: string) {
+    const status = this.replayStatuses.get(msg)?.get(memberId);
+    if (status === "withheld" || status === "report-only") return;
+    this.setReplayStatus(msg, memberId, status === "missed" ? "withheld" : "report-only");
   }
 
   private trimReplay() {
@@ -493,13 +523,7 @@ export class Hub {
         if (!other) continue;
         for (const recipient of room.seats) {
           if (recipient.member.peer !== other || msg.seq <= recipient.joinedAtSeq) continue;
-          const hidden = this.replayVisibility.get(msg);
-          if (hidden?.sent.has(recipient.member.id) || hidden?.now.has(recipient.member.id)) continue;
-          const before = this.replaySize(msg);
-          const visibility = hidden ?? { sent: new Set<string>(), now: new Set<string>() };
-          visibility.now.add(recipient.member.id);
-          this.replayVisibility.set(msg, visibility);
-          this.replayBytes += this.replaySize(msg) - before;
+          this.withholdReplay(msg, recipient.member.id);
         }
       }
       this.trimReplay();
@@ -532,9 +556,9 @@ export class Hub {
     } else {
       const msg = seat.room === null || seq <= seat.joinedAtSeq
         ? undefined
-        : seat.session.rooms[seat.room].replay.find((x) => x.seq === seq && x.from.id === memberId &&
-            !this.replayVisibility.get(x)?.sent.has(seat.member.id));
-      if (!msg) return this.err(seat.socket, "bad_request", "unknown drawing");
+        : seat.session.rooms[seat.room].replay.find((x) => x.seq === seq && x.from.id === memberId);
+      const status = msg && this.replayStatuses.get(msg)?.get(seat.member.id);
+      if (!msg || status === "missed" || status === "withheld") return this.err(seat.socket, "bad_request", "unknown drawing");
       nickname = msg.from.nickname;
       room = msg.room;
     }

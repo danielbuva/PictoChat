@@ -222,12 +222,13 @@ wss.on("connection", (ws, req) => {
 
   const conn = hub.connect({
     send: (m) => {
-      if (ws.readyState !== ws.OPEN) return;
+      if (ws.readyState !== ws.OPEN) return false;
       if (ws.bufferedAmount > MAX_BUFFERED) {
         ws.terminate();
-        return;
+        return false;
       }
       ws.send(JSON.stringify(m));
+      return true;
     },
     close: (code, reason) => ws.close(code, reason),
   });
