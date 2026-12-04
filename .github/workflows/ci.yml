@@ -44,18 +44,21 @@ jobs:
           E2E_PORT: "8991"
           E2E_PREBUILT: "1"
           WRANGLER_SEND_METRICS: "false"
-      - name: Verify optional GitHub feedback with mocked delivery
+      - name: Verify GitHub feedback and apex analytics with local fixtures
         env:
           CI: "1"
           E2E_PORT: "8994"
           E2E_PREBUILT: "1"
           VITE_PUBLIC_ROOMS: "false"
           VITE_GITHUB_FEEDBACK: "true"
+          VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN: "00000000000000000000000000000000"
+          WEB_ANALYTICS_E2E: "1"
           WRANGLER_SEND_METRICS: "false"
         run: |
           npm run build -w client -- --manifest
           node scripts/check-downloads.mjs
           npm run test:e2e -- tests/e2e/feedback.spec.ts --grep 'GitHub feedback opt-in' --workers=1
+          npm run test:e2e -- tests/e2e/web-analytics.spec.ts --workers=1
       - name: Upload Playwright report on failure
         if: failure()
         uses: actions/upload-artifact@v4

@@ -12,25 +12,25 @@ DualScreen Space v1 ships private PictureChat invitations, the four consoles, lo
 | DS games and saves | Done on desktop fixtures | Committed save generations survive reload, contention and controlled interruption. [Saves](../tests/e2e/game.spec.ts) · [Process loss](benchmarks/save-process-loss-ad412ee.json) |
 | Offline console and gameplay | Done on loopback | Cached shell, models and game core reopen offline. [Browser tests](../tests/e2e/offline.spec.ts) · [Save rollback](benchmarks/offline-save-rollback-68f094c.json) |
 | Scrapbook and device data | Done on desktop | Local PNG, storage persistence, backup, restore and erasure. [Local backups](LOCAL_BACKUPS.md) |
-| Startup | Done on reference desktop | Returning 3D median 244.95 ms across four runs. [Measurements](PERFORMANCE.md#returning-3d-preload-graph) |
+| Startup | Done on reference desktop | Branded candidate returning 3D median 244.75 ms across four runs. [Measurements](PERFORMANCE.md#returning-3d-preload-graph) |
 | Onboarding and WCAG 2.2 AA | Partial | Native setup and readable chat passed keyboard checks. Full WCAG review remains open. [Accessibility](ACCESSIBILITY.md#private-workers-candidate) |
 | Local feedback | Done locally | Copy or download a report with optional previewed diagnostics. [Feedback](FEEDBACK.md) |
 | GitHub issue feedback | Done on fixtures | The production relay is gated by credentials. A labelled issue through the hosted preview remains. [Feedback](FEEDBACK.md) |
 | Rebrand, link cards and sharing | Done locally | Original marks, generic invite card, PNG sharing, and prominent invitations verified in desktop browsers. [Release tests](../tests/e2e/release.spec.ts) |
-| iOS install and backup guidance | Pending | One-time home-screen hint and a backup reminder for unconfirmed persistent storage. |
+| iOS install and backup guidance | Done on browser fixtures | One-time Safari tab hint and direct backup action. Real phones pending. [Phone checks](DEVICE_CHECKLIST.md#before-approving-the-v1-preview) |
 | Legal pages and GPL | Done locally | Operator and contact published in the candidate. Check served metadata and retention on preview. [Privacy](../client/public/legal/privacy.html) · [Licences](LICENSES.md) |
 
 ### Infrastructure and gates
 
 | Gate | Status | Evidence or remaining check |
 | --- | --- | --- |
-| Unit, typecheck, build, Worker and browser tests | Hard gates | CI passed at `de9bcad` with 298 browser cases and both opt-ins. Run again on the branded release. [Exact CI](https://github.com/danielbuva/PictoChat/actions/runs/47317937186) |
-| Compressed bytes | Hard gates | Brotli and gzip passed for 111 private, 113 opt-in public and 111 opt-in feedback groups. [Caps](benchmarks/download-baseline.json) |
+| Unit, typecheck, build, Worker and browser tests | Hard gates | 563 unit and 20 Workerd tests pass locally. Chromium and WebKit must pass on the exact release SHA. [CI](../.github/workflows/ci.yml) |
+| Compressed bytes | Hard gates | 112 private, feedback and production groups apiece. 114 opt-in public groups. [Caps](benchmarks/download-baseline.json) |
 | Runtime | Reference desktop measurement | Hosted pairs are manual and advisory. [Performance](PERFORMANCE.md#runtime-budgets) |
 | Security and recovery | Local security review passed | Hosted headers, report logs, Worker rollback and disposable Convex restore remain. [Deployment](DEPLOYMENT.md#local-verification) |
 | Preview and production | Pending owner inputs | Cloudflare secret names are configured. Confirm remaining access, retention and later approval on both real phones. [Owner actions](OWNER_ACTIONS.md#needed-for-v1-launch) |
-| Error reports, analytics and monitoring | Pending | Production telemetry, capped error retention, health checks and operator alerts are v1 gates. |
-| Domain and security policy | Pending | Attach the apex, verify the redirect, HSTS and security contact. [Owner actions](OWNER_ACTIONS.md#needed-for-v1-launch) |
+| Error reports, analytics and monitoring | Done on fixtures | 30-day errors, isolated visit counts and scheduled health email. Verify hosted service. [Monitoring](DEPLOYMENT.md#production-monitoring-and-limits) |
+| Domain and security policy | Ready for owner setup | Attach the apex, then verify the www redirect, HSTS, security contact and mail DNS. [Dashboard steps](OWNER_ACTIONS.md#production-domain-and-monitoring) |
 
 ### Outside the v1 launch
 

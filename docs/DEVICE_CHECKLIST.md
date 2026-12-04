@@ -20,6 +20,8 @@ Run this checklist on real iPhone Safari and Android Chrome. Send the revision, 
 - [ ] On separate networks, send and receive drawings in both directions. Background one browser, return, and verify that missed drawings resume in order. Rotate each phone and repeat a stroke at the edge of the lower screen.
 - [ ] Open Console setup, Chat controls and the Flat controls in portrait and landscape. Check that every visible control can be reached and that the keyboard leaves the send or save action usable.
 - [ ] Launch the homebrew, create an in-game save, switch offline, close and reopen the app. Check that the console loads and the same game and save reopen.
+- [ ] On the fresh iPhone Safari tab, check that the Add to Home Screen tip appears once. Dismiss it, reload and confirm it stays dismissed. Add the site from Safari, open it standalone and check that the tip stays hidden. When permanent storage is unconfirmed, use the Games reminder to reach Device data and save a backup to Files or Downloads.
+- [ ] Save a chat drawing to Scrapbook. Share its PNG where file sharing is supported and download a PNG on each phone. Check that the image opens and that cancelling the share leaves the original drawing available.
 - [ ] Copy or download a local feedback report while offline. Open Privacy and Terms while online and check that they describe the private preview.
 
 ### Extended device checks

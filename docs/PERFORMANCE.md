@@ -555,6 +555,17 @@ Four `scripts/load-profile.mjs <url> --gpu --benchmark` runs per build on the M2
 
 A separate trace placed the warm React Three Fiber request at 11.4 ms versus 65.7 ms on the current build. The HTML derives the preload roots from the scene loader's imports, and the build checks that each import emitted a preloadable chunk. The device lease still controls storage and mounting. In the trace the saved frame appeared at 64 ms and the live console at 216.4 ms.
 
+The branded v1 candidate repeated four runs on the M2 Pro with Chromium 159,
+ANGLE Metal and local Workers assets and sockets. The build included production
+feedback and the analytics loader. Canonical-origin gates kept both telemetry
+paths inactive during loopback. The returning median was **244.75 ms** and the
+four samples ranged from 244.2 to 245.1 ms. The equivalent Workers baseline was
+245.90 ms. Cold rose from 425.40 to 434.25 ms. First, repeated and prefetched
+switch medians stayed within one 16.7 ms display frame of that baseline.
+Drawing remained at 60.0 fps, 241 renders, 83 draw calls and 318,830 triangles
+per frame. The drawing frame p95 was 16.7 ms versus 16.8 ms. These are
+reference desktop measurements. [Raw results](benchmarks/dualscreen-release-metal.json)
+
 ### High drawing workload
 
 The drawing probe switched DS Lite to the original DS, entered private Room A and used the runtime gate’s touch/flush sequence at 800 × 600 and DPR 1. It waited 4.5 seconds after the switch and 1.5 seconds after joining. Chromium 159 on an Apple M2 Pro compared `e58d1f6` with `1e2f36e` on the same origin, with the service worker disabled.
