@@ -203,6 +203,7 @@ test("prepares a local backup lazily and restores it without replacing an existi
 
 test("device erase requires confirmation and exclusive access, then clears local personal data", async ({ context, page }) => {
   await boot(page, true);
+  expect(await page.evaluate(() => !!(window as any).__pictochatDeviceLease)).toBe(true);
   await page.getByTestId("games-file").setInputFiles(ROM);
   await expect(page.getByTestId("games-card")).toHaveCount(1);
   await seedLocalCollections(page);

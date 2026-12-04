@@ -130,6 +130,14 @@ function savedConsolePreloads(base: string, stage: string[], models: Record<stri
   const preloadModels = Object.fromEntries(Object.entries(models).map(([id, { imports, digest, geometry }]) => [id, { imports, digest, geometry }]));
   const data = JSON.stringify({ base, stage, models: preloadModels }).replaceAll("<", "\\u003c");
   return `<script data-console-preload>(()=>{try{
+    if(navigator.locks){
+      const opening=new Promise((resolve,reject)=>{
+        const finished=navigator.locks.request("pictochat-device-session",{mode:"shared"},()=>new Promise(release=>resolve({release,finished})));
+        finished.catch(reject);
+      });
+      opening.catch(()=>{});
+      window.__pictochatDeviceLease=opening;
+    }
     const read=(key)=>{try{return localStorage.getItem(key)}catch{return null}};
     let state;
     try{state=JSON.parse(read("pictochat:v1"))?.state}catch{}

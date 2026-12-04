@@ -22,10 +22,22 @@ export function canPersistDeviceProfile() {
   return !initialMarker?.startsWith("pending:") && marker() === initialMarker;
 }
 
-function hold(ready: () => void) {
-  return new Promise<void>((resolve) => {
-    release = resolve;
-    ready();
+interface DeviceLease {
+  release(): void;
+  finished: Promise<unknown>;
+}
+
+declare global {
+  interface Window {
+    __pictochatDeviceLease?: Promise<DeviceLease>;
+  }
+}
+
+function requestLease(locks: LockManager) {
+  return new Promise<DeviceLease>((resolve, reject) => {
+    const finished = locks.request(LOCK, { mode: "shared" }, () =>
+      new Promise<void>((release) => resolve({ release, finished })));
+    void finished.catch(reject);
   });
 }
 
@@ -40,16 +52,19 @@ export function openDeviceSession(mount: () => void, recover: (canClear: boolean
   };
   if (!locks) return fallback();
 
-  const currentLease = locks.request(LOCK, { mode: "shared" }, async () => {
-    if (deviceResetPending()) return true;
-    if (marker() !== initialMarker) location.reload();
-    else await hold(mount);
-    return false;
-  });
-  lease = currentLease;
-  void currentLease.then((pending) => {
-    if (!pending) return;
-    return locks.request(LOCK, async () => {
+  // Production starts the same request while the entry module is still loading.
+  const opening = window.__pictochatDeviceLease ?? requestLease(locks);
+  void opening.then(async (active) => {
+    if (!deviceResetPending() && marker() === initialMarker) {
+      release = active.release;
+      lease = active.finished;
+      mount();
+      return;
+    }
+    active.release();
+    await active.finished;
+    if (!deviceResetPending()) return location.reload();
+    await locks.request(LOCK, async () => {
       if (deviceResetPending()) await recover(true);
       else location.reload();
     });
@@ -87,10 +102,10 @@ export async function scheduleDeviceReset(flush: () => Promise<void>) {
         await navigateForReset(import.meta.env.BASE_URL);
       });
     } catch (error) {
-      lease = locks.request(LOCK, { mode: "shared" }, () => {
-        if (marker() !== before) return navigateForReset();
-        return hold(() => {});
-      });
+      const resumed = await requestLease(locks);
+      if (marker() !== before) await navigateForReset();
+      release = resumed.release;
+      lease = resumed.finished;
       throw error;
     }
   });
