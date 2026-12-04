@@ -1,0 +1,46 @@
+{
+  "base": "b97037a",
+  "date": "2026-12-04",
+  "scope": "Production client package served over loopback by Wrangler, with synthetic Host headers. The Cloudflare zone HSTS setting and www rule were simulated only in the domain smoke tests.",
+  "wrangler": "4.171.0",
+  "node": "22.23.5",
+  "releaseChecks": {
+    "vitestCasesPassed": 19,
+    "distributionCheck": "pass"
+  },
+  "staticRoutes": [
+    {
+      "requestHost": "127.0.0.1:9293",
+      "paths": [
+        "/",
+        "/.well-known/security.txt",
+        "/legal/privacy"
+      ],
+      "status": 200,
+      "hsts": null,
+      "cspPresent": true
+    },
+    {
+      "requestHost": "dualscreen.space",
+      "paths": [
+        "/",
+        "/.well-known/security.txt",
+        "/legal/privacy"
+      ],
+      "status": 200,
+      "hsts": "max-age=31536000",
+      "cspPresent": true
+    },
+    {
+      "requestHost": "dualscreen-space-preview.example",
+      "paths": [
+        "/",
+        "/.well-known/security.txt",
+        "/legal/privacy"
+      ],
+      "status": 200,
+      "hsts": null,
+      "cspPresent": true
+    }
+  ]
+}

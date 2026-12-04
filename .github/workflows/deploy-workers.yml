@@ -87,6 +87,7 @@ jobs:
           args=(--expect-private-only)
           if [[ "$WORKERS_ENV" == production ]]; then args+=(--expect-hosted-feedback); fi
           node scripts/check-release.mjs "${args[@]}" "$APP_ORIGIN"
+          if [[ "$WORKERS_ENV" == production ]]; then node scripts/check-production-domain.mjs "$APP_ORIGIN"; fi
 
   rollback:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.rollback_version

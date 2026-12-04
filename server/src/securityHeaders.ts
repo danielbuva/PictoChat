@@ -34,7 +34,6 @@ export function staticSecurityHeaders(directory: string, socketUrl?: string) {
       "x-frame-options": "DENY",
       "cross-origin-resource-policy": "same-origin",
       "permissions-policy": "geolocation=(), payment=(), usb=()",
-      "strict-transport-security": "max-age=31536000",
       // Keep session codes and room names out of subresource referrers.
       "referrer-policy": "strict-origin",
     };

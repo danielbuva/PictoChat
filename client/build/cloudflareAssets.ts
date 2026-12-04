@@ -14,6 +14,8 @@ export function cloudflareAssets(): Plugin {
       // Read the final HTML, after the inline preload has acquired its model manifest.
       const security = staticSecurityHeaders(dir, socketUrl)(undefined);
       const headerRules = ["/*", ...Object.entries(security).map(([name, value]) => `  ${name}: ${value}`)];
+      headerRules.push("https://dualscreen.space/*", "  Strict-Transport-Security: max-age=31536000");
+      headerRules.push("/.well-known/security.txt", "  Content-Type: text/plain; charset=utf-8", "  Cache-Control: no-cache");
       for (const path of ["/", "/index.html", "/service-worker.js", "/app.webmanifest", "/icons/*", "/console-posters/*", "/cores/*", "/legal/*", "/licenses/*"]) {
         headerRules.push(path, "  Cache-Control: no-cache");
       }
