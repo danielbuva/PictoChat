@@ -22,7 +22,11 @@ function precompress(): Plugin {
     apply: "build",
     async writeBundle({ dir }, bundle) {
       if (!dir) return;
-      await Promise.all(Object.keys(bundle).filter((name) => /\.(?:html|m?js|css|json|svg|webmanifest|meshbin)$/.test(name)).map(async (name) => {
+      const entries = Object.keys(bundle).filter((name) => /\.(?:html|m?js|css|json|svg|webmanifest|meshbin)$/.test(name));
+      const manifest = "app.webmanifest";
+      // Vite copies the public manifest directly to the output folder.
+      if (!bundle[manifest] && existsSync(join(dir, manifest))) entries.push(manifest);
+      await Promise.all(entries.map(async (name) => {
         const file = join(dir, name);
         const source = await readFile(file);
         const binary = name.endsWith(".meshbin");
