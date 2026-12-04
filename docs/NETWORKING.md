@@ -137,8 +137,10 @@ exempt so local development and same-host reverse proxies are not capped
   the session. A drawing report matches the sequence and author in the
   reporter's current room history and logs the author's profile from the
   time they sent it. Both are rate-limited and write one line to stdout:
-  `[report] {"at":…,"session":"ABC123","room":0,"reported":"<id>","nickname":"…","seq":17,"reporter":"<id>"}`.
-  No IP address or other PII is logged; the message content is not stored.
+  `[report] {"at":…,"session":"report:<opaque reference>","room":0,"reported":"<id>","nickname":"…","seq":17,"reporter":"<id>"}`.
+  The session reference groups reports for one invitation until the relay
+  restarts. Report metadata excludes the join code, resume and safety
+  credentials, IP address and drawing data.
   The reporter gets `{t:"reported", member}`.
 
 ## Private vs public sessions

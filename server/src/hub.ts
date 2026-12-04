@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import {
   PRIVATE_PREFERENCE_LIMIT,
   ROOM_CAPACITY,
@@ -130,6 +130,7 @@ export interface Connection {
  */
 export class Hub {
   private sessions = new Map<string, Session>();
+  private readonly reportSessionKey = randomBytes(32);
   private byResume = new Map<string, Seat>();
   private seatCount = 0;
   private replayBytes = 0;
@@ -512,7 +513,7 @@ export class Hub {
 
   /**
    * Moderation report. Logged as one line to stdout for an operator to act on;
-   * contains only opaque ids, the room and the reported member's nickname.
+   * groups reports for one invitation without recording its join code.
    */
   private report(seat: Seat, memberId: string, seq?: number) {
     const t = this.now();
@@ -541,7 +542,7 @@ export class Hub {
     this.opts.log(
       `[report] ${JSON.stringify({
         at: new Date(t).toISOString(),
-        session: seat.session.code,
+        session: `report:${createHmac("sha256", this.reportSessionKey).update(seat.session.code).digest("base64url")}`,
         room,
         reported: memberId,
         nickname,

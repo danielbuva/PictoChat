@@ -680,9 +680,12 @@ describe("abuse protection", () => {
 });
 
 describe("reports", () => {
-  it("logs one line with ids, room, nickname and seq, and acks", () => {
-    const a = client("SESS1", "alice");
-    const b = client("SESS1", "mallory");
+  it("logs the reporting metadata and acknowledges without recording join or guest credentials", () => {
+    const invite = "PrivateInviteForReport";
+    const reporterCredential = "a".repeat(64);
+    const authorCredential = "b".repeat(64);
+    const a = client(invite, "alice", { privateSafety: { credential: reporterCredential, blocked: [] } });
+    const b = client(invite, "mallory", { privateSafety: { credential: authorCredential, blocked: [] } });
     a.join(0);
     b.join(0);
     b.send();
@@ -690,8 +693,32 @@ describe("reports", () => {
     expect(a.sock.last("reported")).toEqual({ t: "reported", member: b.id });
     expect(logs).toHaveLength(1);
     const line = JSON.parse(logs[0].replace(/^\[report\] /, ""));
-    expect(line).toMatchObject({ session: "SESS1", room: 0, reported: b.id, nickname: "mallory", seq: 1, reporter: a.id });
+    expect(line).toMatchObject({
+      session: expect.stringMatching(/^report:[A-Za-z0-9_-]{43}$/), room: 0, reported: b.id, nickname: "mallory", seq: 1, reporter: a.id,
+    });
     expect(Object.keys(line).sort()).toEqual(["at", "nickname", "reported", "reporter", "room", "seq", "session"]);
+    for (const value of [invite, reporterCredential, authorCredential, a.welcome.resume, b.welcome.resume,
+      a.welcome.you.peer!, b.welcome.you.peer!, DATA]) {
+      expect(logs[0]).not.toContain(value);
+    }
+  });
+
+  it("groups reports by invitation throughout one relay lifetime", () => {
+    const report = (invite: string) => {
+      const a = client(invite, "alice");
+      const b = client(invite, "mallory");
+      a.raw({ t: "report", member: b.id });
+      a.drop();
+      b.drop();
+      vi.advanceTimersByTime(2000);
+      expect(hub.stats().sessions).toBe(0);
+      return JSON.parse(logs.at(-1)!.slice("[report] ".length)).session;
+    };
+    const reference = report("INVITE1");
+    expect(report("INVITE1")).toBe(reference);
+    expect(report("INVITE2")).not.toBe(reference);
+    makeHub();
+    expect(report("INVITE1")).not.toBe(reference);
   });
 
   it("reports the drawing's room and original author profile after a move", () => {
