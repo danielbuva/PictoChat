@@ -58,7 +58,7 @@ test("ignores comment text, query strings, foreign origins and non-hashed module
   expect(probe.send).toHaveBeenCalledOnce();
   expect(probe.send).toHaveBeenCalledWith({
     from: "health@dualscreen.space",
-    to: "daniel.valdecantos+pictochat@gmail.com",
+    to: "privacy@dualscreen.space",
     subject: "DualScreen Space health check failed",
     text: expect.stringContaining("Failed checks: hashed JavaScript asset"),
   });

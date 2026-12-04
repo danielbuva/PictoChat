@@ -97,7 +97,7 @@ export async function drainPublicAlerts(env: PublicBindings) {
   if (!alert) return;
   const urgent = alert.kind === "child_safety";
   await env.PUBLIC_MODERATION_EMAIL.send({
-    to: "daniel.valdecantos+pictochat@gmail.com",
+    to: "privacy@dualscreen.space",
     from: "moderation@dualscreen.space",
     subject: urgent ? "DualScreen Space child safety escalation" : "DualScreen Space moderation digest",
     text: `${alert.count} moderation item(s) need review in the protected Convex owner queue.`,

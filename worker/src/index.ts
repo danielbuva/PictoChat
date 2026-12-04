@@ -139,7 +139,10 @@ async function routePublic(request: Request, url: URL, env: RelayEnvironment) {
     return json(erasure ? { outcome: "unconfirmed" } : { error: "forbidden origin" }, 403);
   }
   if (socket && request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return json({ error: "websocket upgrade required" }, 426);
-  if (erasure && request.body) return json({ outcome: "unconfirmed" }, 400);
+  const length = request.headers.get("Content-Length");
+  if (erasure && (request.headers.has("Transfer-Encoding") || length !== null && length !== "0")) {
+    return json({ outcome: "unconfirmed" }, 400);
+  }
   if (discovery && !active) return json({ rooms: [] }, 404);
   if (!env.PUBLIC_ROOMS || !active && !erasure && path !== "/api/public-rooms/appeal") return json({ error: "not found" }, 404);
   if (erasure && !env.PICTOCHAT_PUBLIC_CONVEX_SITE_URL) return json({ outcome: "unconfirmed" }, 503);

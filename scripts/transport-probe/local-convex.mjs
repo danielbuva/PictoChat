@@ -12,3 +12,15 @@ childProcess.spawn = function (file, args, options) {
   }
   return spawn.apply(this, arguments);
 };
+
+// For a cached binary, keep the verification CLI offline apart from localhost.
+if (process.env.PICTOCHAT_CONVEX_LOCAL_ONLY === "1") {
+  const nativeFetch = globalThis.fetch;
+  globalThis.fetch = (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : input);
+    if (!["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)) {
+      return Promise.reject(new Error("This fixture only uses a cached backend and loopback requests"));
+    }
+    return nativeFetch(input, init);
+  };
+}

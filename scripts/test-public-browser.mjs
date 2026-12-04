@@ -11,8 +11,9 @@ import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 
 const args = process.argv.slice(2);
-assert(args.length === 0 || args.length === 1 && args[0] === "--install-browsers",
-  "Usage: node scripts/test-public-browser.mjs [--install-browsers]");
+const backendVersion = args.find((arg) => arg.startsWith("--local-backend-version="))?.split("=")[1];
+assert(args.every((arg) => arg === "--install-browsers" || /^--local-backend-version=[a-z0-9.-]+$/.test(arg)),
+  "Usage: node scripts/test-public-browser.mjs [--install-browsers] [--local-backend-version=VERSION]");
 assert(Number(process.versions.node.split(".")[0]) >= 22, "Use Node 22 or later for the public browser fixture");
 assert(process.platform !== "win32", "Run the fixture on Linux or macOS");
 
@@ -184,11 +185,13 @@ try {
   const siteUrl = `http://127.0.0.1:${sitePort}`;
   const convexFlags = ["--import", convexPreload, convex];
   const extraEnv = { CONVEX_AGENT_MODE: "anonymous" };
+  if (backendVersion) extraEnv.PICTOCHAT_CONVEX_LOCAL_ONLY = "1";
   let logTail = "";
   const pushed = Promise.withResolvers();
   const backend = start("Anonymous Convex", process.execPath,
     [...convexFlags, "dev", "--local-cloud-port", String(cloudPort), "--local-site-port", String(sitePort),
-      "--codegen", "disable", "--tail-logs", "disable"],
+      "--codegen", "disable", "--tail-logs", "disable",
+      ...(backendVersion ? ["--local-backend-version", backendVersion] : [])],
     { extraEnv, observeLog: (text) => {
       logTail = (logTail + text).slice(-1024);
       if (logTail.includes("Convex functions ready!")) pushed.resolve();

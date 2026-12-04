@@ -3,7 +3,7 @@ import { PROTOCOL_VERSION, type ClientMsg, type ServerMsg } from "@pictochat/sha
 
 const SITE = "https://dualscreen.space";
 const FROM = "health@dualscreen.space";
-const TO = "daniel.valdecantos+pictochat@gmail.com";
+const TO = "privacy@dualscreen.space";
 const PROBE_TIMEOUT_MS = 5_000;
 const MAX_HTML_BYTES = 64 * 1024;
 const ALERT_COOLDOWN_MS = 6 * 60 * 60_000;

@@ -58,6 +58,18 @@ async function readJson(request: Request, limit: number): Promise<unknown> {
   }
 }
 
+async function emptyBody(request: Request) {
+  const reader = request.body?.getReader();
+  if (!reader) return true;
+  try {
+    return (await reader.read()).done === true;
+  } catch {
+    return false;
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+}
+
 function json(value: unknown, status = 200) {
   return Response.json(value, { status, headers: { "Cache-Control": "no-store" } });
 }
@@ -132,7 +144,7 @@ export class PublicRooms extends DurableObject<PublicBindings> {
       case "/api/public-rooms/delete": {
         const credential = bearer(request);
         if (!credential) return json({ outcome: "invalid_credential" }, 401);
-        if (request.body) return json({ outcome: "unconfirmed" }, 400);
+        if (!await emptyBody(request)) return json({ outcome: "unconfirmed" }, 400);
         return this.run(async () => {
           try {
             const { guestId } = await this.backend.call("erase", { credential });
