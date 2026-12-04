@@ -106,8 +106,14 @@ The [physical-device checklist](DEVICE_CHECKLIST.md) remains separate.
   includes the 95th percentile for tail diagnosis. In a clean, byte-identical
   Desktop SwiftShader A/A pair, drawing p95 differed by 37% even after fixing
   the viewport and origin. Drawing and gameplay must produce real screen-texture
-  uploads. Emulator throughput uses that same game and the production melonDS
-  worker in unthrottled mode after the normal paced sample.
+  uploads. Both revisions collect at least 20 actual scene renders in each
+  active sample, extending the default 3-second window up to 40 seconds on
+  slow runners. A sample that exhausts its window before completing the workload
+  fails the comparison. Two maximum windows leave 40 seconds of the 120-second
+  per-variant deadline for setup and the other measurements. The comparison as
+  a whole still has a 35-minute deadline. Emulator throughput uses that same
+  game and the production melonDS worker in unthrottled mode after the normal
+  paced sample.
 
 The gate fails when the median per-pair regression exceeds 5%. For emulator
 throughput a decrease is a regression. A failing first batch adds four more

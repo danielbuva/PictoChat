@@ -217,8 +217,8 @@ export async function waitForSavedModels(page, models = switches) {
   }, models, { polling: 250, timeout: 20_000 });
 }
 
-export async function frameSample(page, draw, durationMs = 4000, minRenders = 0) {
-  return page.evaluate(({ draw, durationMs, minRenders }) => new Promise((resolve) => {
+export async function frameSample(page, draw, durationMs = 4000, { minRenders = 0, maxDurationMs = durationMs } = {}) {
+  return page.evaluate(({ draw, durationMs, minRenders, maxDurationMs }) => new Promise((resolve) => {
     const { gl, scene, model } = window.__scene;
     const { system } = window.__pictochat;
     const originalRender = gl.render;
@@ -261,7 +261,7 @@ export async function frameSample(page, draw, durationMs = 4000, minRenders = 0)
         last = now;
         const elapsed = now - start;
         // Software rendering can need more wall time for the same number of actual draws.
-        if (elapsed < durationMs || (renders < minRenders && elapsed < 30_000)) {
+        if (elapsed < durationMs || (renders < minRenders && elapsed < maxDurationMs)) {
           if (draw) {
             x += 2;
             if (x > 230) {
@@ -280,11 +280,11 @@ export async function frameSample(page, draw, durationMs = 4000, minRenders = 0)
         gl.info.autoReset = originalAutoReset;
         for (const [texture, onUpdate] of textures) texture.onUpdate = onUpdate;
         frames.sort((a, b) => a - b);
-        resolve({ fps: renders * 1000 / (now - start),
+        resolve({ fps: renders * 1000 / elapsed, elapsedMs: elapsed,
           p50Ms: frames[Math.ceil(frames.length * 0.5) - 1], p95Ms: frames[Math.ceil(frames.length * 0.95) - 1],
           drawsPerFrame: calls / renders, trianglesPerFrame: triangles / renders, renders, uploads });
       };
       requestAnimationFrame(tick);
     });
-  }), { draw, durationMs, minRenders });
+  }), { draw, durationMs, minRenders, maxDurationMs });
 }

@@ -10,7 +10,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { chromium } from "@playwright/test";
 import { compareRuntime, readRuntimePolicy } from "./runtime-budget.mjs";
-import { measureRuntime, runtimeEnvironment } from "./runtime-profile.mjs";
+import { measureRuntime, runtimeEnvironment, runtimeWorkload } from "./runtime-profile.mjs";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -74,7 +74,7 @@ let browser;
 try {
   const [reference, candidate] = positionals;
   browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
-  const settings = { ...runtimeEnvironment, cpu, durationMs };
+  const settings = { ...runtimeEnvironment, cpu, durationMs, workload: runtimeWorkload };
   const pairs = [];
   const runner = {
     cpu: os.cpus()[0]?.model, logicalCores: os.cpus().length, platform: os.platform(), release: os.release(),
@@ -82,11 +82,13 @@ try {
   };
   const deadline = performance.now() + 35 * 60_000;
   let renderer;
-  async function saveReport(results, outcome) {
+  let measuring;
+  let results;
+  async function saveReport(results, outcome, failure) {
     if (!values.out) return;
     const report = {
       kind: "Headless desktop simulation", outcome, referenceRevision, candidateRevision, referenceIndexSha256, candidateIndexSha256,
-      renderer, browser: browser.version(), runner, settings, pairs, results,
+      renderer, browser: browser.version(), runner, settings, pairs, results, failure,
     };
     await writeFile(values.out, JSON.stringify(report, null, 2) + "\n");
   }
@@ -96,6 +98,7 @@ try {
       const variants = pairs.length % 2 === 0 ? [["reference", reference], ["candidate", candidate]]
         : [["candidate", candidate], ["reference", reference]];
       for (const [name, root] of variants) {
+        measuring = { pair: pairs.length + 1, variant: name };
         console.log(`Runtime pair ${pairs.length + 1}: ${name}`);
         const availableMs = Math.min(120_000, deadline - performance.now());
         if (availableMs <= 0) throw new Error("Runtime comparison exceeded 35 minutes before all pairs completed");
@@ -114,23 +117,22 @@ try {
           await stop(server);
         }
       }
+      measuring = undefined;
       pairs.push(pair);
-      await saveReport(compareRuntime(pairs, policy), "in progress");
+      results = compareRuntime(pairs, policy);
+      await saveReport(results, "in progress");
       console.log(`Measured runtime pair ${pairs.length}`);
     }
   }
 
-  let results;
   try {
     await measurePairs(samples);
-    results = compareRuntime(pairs, policy);
     if (confirm && results.some(({ exceeded }) => exceeded)) {
       console.log(`Measuring ${confirm} additional pairs to confirm the initial regression estimates`);
       await measurePairs(confirm);
-      results = compareRuntime(pairs, policy);
     }
   } catch (error) {
-    await saveReport(results ?? [], "incomplete");
+    await saveReport(results ?? [], "incomplete", { ...measuring, message: error.message });
     throw error;
   }
   const failed = results.some(({ exceeded }) => exceeded);

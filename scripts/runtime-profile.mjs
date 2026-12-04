@@ -3,6 +3,7 @@ import { frameSample, observePerceivedPaints, openConsole, waitForSavedModels } 
 
 const timeout = 90_000;
 export const runtimeEnvironment = { viewport: { width: 800, height: 600 }, deviceScaleFactor: 1, downloadMbps: 25, rttMs: 30 };
+export const runtimeWorkload = { minRenders: 20, maxDurationMs: 40_000 };
 const homebrew = fileURLToPath(new URL("../tests/fixtures/roms/dist/stress-3d.nds", import.meta.url));
 
 /** Count allocated vertex and index buffer bytes without synchronous GPU readbacks. */
@@ -145,14 +146,14 @@ async function sceneMetrics(page, cdp, durationMs) {
   await openChat(page);
   // Let the room's initial screen presentation settle before timing drawing.
   await page.waitForTimeout(1500);
-  const drawing = await frameSample(page, true, durationMs, 20);
-  if (drawing.renders < 20 || drawing.uploads.bottom === 0) {
-    throw new Error(`Insufficient drawing workload: ${drawing.renders} renders, ${drawing.uploads.bottom} touch-screen uploads`);
+  const drawing = await frameSample(page, true, durationMs, runtimeWorkload);
+  if (drawing.renders < runtimeWorkload.minRenders || drawing.uploads.bottom === 0) {
+    throw new Error(`Insufficient drawing workload: ${drawing.renders} renders, ${drawing.uploads.bottom} touch-screen uploads in ${Math.round(drawing.elapsedMs)} ms`);
   }
   await bootHomebrew(page);
-  const gameplay = await frameSample(page, false, durationMs, 20);
-  if (gameplay.renders < 20 || gameplay.uploads.top === 0 || gameplay.uploads.bottom === 0) {
-    throw new Error(`Insufficient gameplay workload: ${gameplay.renders} renders, ${JSON.stringify(gameplay.uploads)} screen uploads`);
+  const gameplay = await frameSample(page, false, durationMs, runtimeWorkload);
+  if (gameplay.renders < runtimeWorkload.minRenders || gameplay.uploads.top === 0 || gameplay.uploads.bottom === 0) {
+    throw new Error(`Insufficient gameplay workload: ${gameplay.renders} renders, ${JSON.stringify(gameplay.uploads)} screen uploads in ${Math.round(gameplay.elapsedMs)} ms`);
   }
   return {
     renderer, memory,
@@ -162,11 +163,13 @@ async function sceneMetrics(page, cdp, durationMs) {
     },
     // Keep the measured work with the timings so a slower sample can be compared at the same draw load.
     drawingWorkload: {
+      elapsedMs: drawing.elapsedMs,
       renders: drawing.renders,
       uploads: drawing.uploads,
       drawsPerFrame: drawing.drawsPerFrame,
       trianglesPerFrame: drawing.trianglesPerFrame,
     },
+    gameplayWorkload: { elapsedMs: gameplay.elapsedMs, renders: gameplay.renders, uploads: gameplay.uploads },
     core: { unthrottledFps: await coreThroughput(page, durationMs) },
   };
 }
