@@ -8,6 +8,9 @@ Record results inline: date, device, OS, browser, pass/fail, notes.
 
 - [ ] In Accessories → Design shell, use the native colour picker and drag two stickers to overlap near a rounded lid edge. Check layer order, rotation and scale on the closed 3D lid. Repeat on iPhone Safari and Android Chrome in portrait and landscape.
 
+- [ ] On iPhone Safari and Android Chrome, switch between Minimal, Desk and Bedroom in Graphics. Try Day, Sunset and Night, rotate into both book orientations and verify taps land on the lower screen. Record device, graphics preset and scene frame pacing.
+- [ ] On a disposable preview profile with a lawful test ROM, prepare and save a Device data backup to Files or Downloads. Restore it in a separate browser profile, verify the shell, environment, saved drawing and homebrew save are restored, and check that both operations work offline after opening Device data online.
+
 - [ ] In iPhone Safari and Android Chrome, open Accessories → Photograph console with a cartridge playing. Compose with touch, hide controls and save a 1920 × 1080 PNG. Check the blank displays and photo dimensions in Photos or Files. Share to a chosen local app, cancel a second share, then exit and check game input.
 
 - [ ] On physical iPhone Safari and Android Chrome, compare Auto, High, Medium and Low in the same room, cartridge and orientation. Record device, GPU if known, OS, thermal state, first model time, drawing frame pacing and battery use. Check that changing detail during a stroke keeps the room and that antialiasing changes after leaving and reopening 3D view.

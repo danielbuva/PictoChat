@@ -20,8 +20,8 @@ files count once per view. The 3D totals budget a cold load that downloads
 both meshes. The runtime may skip the poster, cancel the preview or use
 cached geometry. The updated DS Lite baseline is 2,106,792 B Brotli and
 2,441,154 B gzip, down from 2,928,478 B and 3,099,108 B. The flat reference
-remains 114,678 B Brotli and 134,064 B gzip. The latest flat build with
-install metadata measures 118,828 B and 139,207 B.
+remains 114,678 B Brotli and 134,064 B gzip. An early preview build with
+install metadata measured 118,828 B Brotli and 139,207 B gzip.
 
 Each model's code and meshes, every stock poster, lazy chunk and worker
 entry, the installable shell and both melonDS variants have separate limits.
@@ -35,6 +35,13 @@ the baseline after a verified size improvement to protect it from regressions.
 
 The gate also runs the distribution asset check after the build. CI uses the
 checked build for Chromium and WebKit tests.
+
+Moving card management and the accessory picker out of the initial interface
+brought the combined shell, environment and backup candidate to 120,318 B Brotli
+and 140,853 B gzip for the default Flat view, from 120,969 B and 141,585 B at
+`e098ea1`. Game cards and the system controls dialog remain available in the
+versioned offline shell. The measured offline group grew from 133,402 B and
+154,899 B to 135,334 B and 157,070 B.
 
 ## Retained console models
 
