@@ -8,9 +8,10 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExt
 import * as THREE from "three";
 import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
 import { backlightIntensity, system } from "../os/System";
+import { isDSiModel } from "../os/types";
 import { getVolume, setVolume } from "../os/sound";
 import { hardwareFeedback, primeHardwareAudio } from "./feedback";
-import { attachTouchBridge } from "../input/touchBridge";
+import { attachTouchBridge, frontmostVisible, pointerRay } from "../input/touchBridge";
 import { getNet } from "../apps/pictochat/session";
 import { useStore, type Hardware } from "../store/profile";
 import { consoleYaw } from "../orientation";
@@ -224,6 +225,8 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
   const bottomRef = useRef<THREE.Mesh>(null);
   const controls = useRef<any>(null);
   const cartridgeGrab = useRef(false);
+  const grabs = useRef(0);
+  const selectPointer = useRef<number | undefined>(undefined);
   const { gl, camera, scene, size } = useThree();
   const frame = useConsoleFrameLoop();
   useLayoutEffect(() => { frame.invalidate(); });
@@ -313,7 +316,13 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
   }, [gl]);
   useEffect(() => twoFingerCamera(gl.domElement, camera, () => controls.current, () => {
     userCamera.current = true;
-  }, () => !cartridgeGrab.current), [gl, camera]);
+  }, () => grabs.current === 0, (first, event) => {
+    if (selectPointer.current !== first || !system.awake || !system.heldButtons.has("SELECT") || !isDSiModel(system.displayedModel)) return false;
+    const hit = frontmostVisible(pointerRay(gl.domElement, camera, event.clientX, event.clientY), scene);
+    if (!hit) return false;
+    const control = hit.userData.control;
+    return (control === "volume-up" || control === "volume-down") && !!activeBody.current?.getObjectById(hit.id);
+  }), [gl, camera, scene]);
   useLayoutEffect(() => {
     userCamera.current = false;
   }, [viewKey, hw.model, orientation]);
@@ -476,7 +485,8 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
 
   const onGrab = (active: boolean) => {
     if (active) primeHardwareAudio();
-    if (controls.current) controls.current.enabled = !active && !cartridgeGrab.current;
+    grabs.current += active ? 1 : -1;
+    if (controls.current) controls.current.enabled = grabs.current === 0;
   };
 
   const onVolume = (v: number) => {
@@ -530,7 +540,8 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
             controls={{
               topTexture, bottomTexture, lid, backlight, bottomScreenRef: bottomRef,
               powered: system.power !== "off", asleep: system.power === "sleep",
-              held: system.heldButtons, onButton: (b, down, gesture) => {
+              held: system.heldButtons, onButton: (b, down, gesture, pointerId) => {
+                if (b === "SELECT") selectPointer.current = down ? pointerId : undefined;
                 if (down && gesture !== "roll") hardwareFeedback(hw.model, "button");
                 system.button(b, down, undefined, gesture === "cancel");
               },
@@ -586,11 +597,12 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
 }
 
 /**
- * Two fingers always move the camera on a touch screen, in Play and Inspect: drag to orbit,
+ * Two fingers move the camera on a touch screen, in Play and Inspect: drag to orbit,
  * pinch to zoom. On a tablet the console fills the view, so the first finger almost always
  * lands on the lid, a button or the touch screen; the second finger cancels whatever the first
  * one started and takes over. Registered in the capture phase before the touch bridge, so the
- * gesture's events never reach the screen or the console's controls.
+ * gesture's events never reach the screen or the console's controls. The DSi brightness
+ * chord keeps both contacts on their hardware controls.
  */
 function twoFingerCamera(
   canvas: HTMLCanvasElement,
@@ -598,6 +610,7 @@ function twoFingerCamera(
   controls: () => any,
   onMove: () => void,
   canRestore: () => boolean,
+  brightnessChord: (firstPointer: number, second: PointerEvent) => boolean,
 ) {
   const down = new Map<number, { x: number; y: number }>();
   /** Fingers of a gesture still on the glass; their events are ours until they lift. */
@@ -613,20 +626,18 @@ function twoFingerCamera(
 
   const onDown = (e: PointerEvent) => {
     if (e.pointerType !== "touch" || !e.isTrusted) return;
-    if (gesture || spent.size) {
+    if (gesture || spent.size || down.size >= 2) {
       e.stopImmediatePropagation();
       spent.add(e.pointerId);
       return;
     }
-    if (down.size !== 1) {
-      down.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      return;
-    }
+    const [first] = down.keys();
+    down.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (first === undefined) return;
+    if (brightnessChord(first, e)) return;
     // Second finger: cancel the first finger's grab, screen stroke or button press.
     e.stopImmediatePropagation();
     e.preventDefault();
-    const [first] = down.keys();
-    down.set(e.pointerId, { x: e.clientX, y: e.clientY });
     for (const id of down.keys()) spent.add(id);
     canvas.dispatchEvent(new PointerEvent("pointercancel", { pointerId: first, pointerType: "touch", bubbles: true }));
     const ctl = controls();
@@ -667,12 +678,23 @@ function twoFingerCamera(
     }
   };
 
+  const blur = () => {
+    down.clear();
+    spent.clear();
+    if (gesture) {
+      gesture = null;
+      const ctl = controls();
+      if (ctl) ctl.enabled = canRestore();
+    }
+  };
   const opts = { capture: true };
+  window.addEventListener("blur", blur);
   canvas.addEventListener("pointerdown", onDown, opts);
   canvas.addEventListener("pointermove", onPointerMove, opts);
   canvas.addEventListener("pointerup", onUp, opts);
   canvas.addEventListener("pointercancel", onUp, opts);
   return () => {
+    window.removeEventListener("blur", blur);
     canvas.removeEventListener("pointerdown", onDown, opts);
     canvas.removeEventListener("pointermove", onPointerMove, opts);
     canvas.removeEventListener("pointerup", onUp, opts);

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { afterEach, expect, it, vi } from "vitest";
-import { attachTouchBridge } from "../../client/src/input/touchBridge";
+import { attachTouchBridge, frontmostVisible } from "../../client/src/input/touchBridge";
 import type { Orientation } from "../../client/src/orientation";
 import { system } from "../../client/src/os/System";
 import { FlatView } from "../../client/src/ui/FlatView";
@@ -97,4 +97,22 @@ it.each([
   } finally {
     detach();
   }
+});
+
+it("picks the nearest exposed control and skips meshes beneath a hidden ancestor", () => {
+  const body = new THREE.Group();
+  const cover = new THREE.Group();
+  const rocker = new THREE.Mesh(new THREE.PlaneGeometry());
+  const blocker = rocker.clone();
+  cover.add(blocker);
+  cover.position.z = 1;
+  body.add(cover, rocker);
+  body.updateMatrixWorld(true);
+  const ray = new THREE.Raycaster(new THREE.Vector3(0, 0, 3), new THREE.Vector3(0, 0, -1));
+  expect(frontmostVisible(ray, body)).toBe(blocker);
+  cover.visible = false;
+  expect(frontmostVisible(ray, body)).toBe(rocker);
+  body.visible = false;
+  expect(frontmostVisible(ray, body)).toBeUndefined();
+  rocker.geometry.dispose();
 });

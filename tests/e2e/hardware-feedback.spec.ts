@@ -214,3 +214,89 @@ for (const model of ["dsi", "dsixl"] as const) {
     }
   });
 }
+
+test.describe("two-finger DSi hardware controls", () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+
+  test("an exposed SELECT and rocker keep both contacts, while other pairs move the camera", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium" || process.env.VITE_SCENE_HOOK !== "1", "Uses Chromium trusted multi-touch and instrumented 3D projections.");
+    await useLowGraphics(page);
+    await page.addInitScript(() => {
+      localStorage.setItem("pictochat:v1", JSON.stringify({ state: { hardware: { model: "dsi" } }, version: 5 }));
+    });
+    await page.goto("/?s=TOUCHCHORD");
+    await page.waitForFunction(() => (window as any).__scene?.rendered);
+    await page.getByTestId("power-on").tap();
+    await page.getByRole("button", { name: "Inspect", exact: true }).tap();
+    const pts = await page.evaluate(() => {
+      const { model, camera, controls, gl } = (window as any).__scene;
+      // A left-front Inspect angle exposes the face SELECT and the left-side rocker together.
+      const d = camera.position.distanceTo(controls.target);
+      camera.position.set(-0.507, 0.616, 0.604).normalize().multiplyScalar(d).add(controls.target);
+      controls.update();
+      camera.updateMatrixWorld();
+      const rect = gl.domElement.getBoundingClientRect();
+      const center = (key: string, id: string) => {
+        const mesh = model.getObjectsByProperty("isMesh", true).find((m: any) => m.userData[key] === id);
+        mesh.geometry.computeBoundingBox();
+        const p = mesh.localToWorld(mesh.geometry.boundingBox.getCenter(mesh.position.clone())).project(camera);
+        return { x: rect.left + (1 + p.x) * rect.width / 2, y: rect.top + (1 - p.y) * rect.height / 2 };
+      };
+      const { x, y } = (window as any).__pictochat.projectScreens({ x: 128, y: 96 }).touchPoint;
+      return { select: center("button", "SELECT"), rocker: center("control", "volume-down"), lcd: { x, y } };
+    });
+
+    const cdp = await page.context().newCDPSession(page);
+    const contact = (type: "touchStart" | "touchEnd" | "touchMove", id: number, point: { x: number; y: number }) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: [{ id, ...point }] });
+    const state = () => page.evaluate(() => {
+      const { system } = (window as any).__pictochat;
+      return [system.heldButtons.has("SELECT"), system.brightness + 1, (window as any).__scene.controls.enabled];
+    });
+    for (const firstRelease of ["rocker", "select"] as const) {
+      const before = await state();
+      await contact("touchStart", 1, pts.select);
+      await contact("touchStart", 2, pts.rocker);
+      const level = Number(before[1]) - 1;
+      expect(await state()).toEqual([true, level, false]);
+      const rockerFirst = firstRelease === "rocker";
+      await contact("touchEnd", rockerFirst ? 2 : 1, pts[firstRelease]);
+      expect(await state()).toEqual([rockerFirst, level, false]);
+      await contact("touchEnd", rockerFirst ? 1 : 2, rockerFirst ? pts.select : pts.rocker);
+      expect(await state()).toEqual([false, level, true]);
+    }
+
+    await contact("touchStart", 1, pts.select);
+    await contact("touchStart", 2, pts.rocker);
+    await contact("touchStart", 3, pts.rocker);
+    expect(await state()).toEqual([true, 2, false]);
+    // Focus a browsing context to generate a browser blur while contacts are still down.
+    await page.evaluate(() => {
+      const frame = document.body.appendChild(document.createElement("iframe"));
+      frame.contentWindow!.focus();
+      frame.remove();
+    });
+    expect(await state()).toEqual([false, 2, true]);
+    await contact("touchStart", 4, pts.select);
+    expect(await state()).toEqual([true, 2, false]);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+
+    // A keyboard SELECT cannot turn the LCD finger into the chord's SELECT owner.
+    await page.keyboard.down("ShiftRight");
+    await contact("touchStart", 1, pts.lcd);
+    await contact("touchStart", 2, pts.rocker);
+    expect(await state()).toEqual([true, 2, false]);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.keyboard.up("ShiftRight");
+    expect(await state()).toEqual([false, 2, true]);
+
+    await contact("touchStart", 1, pts.select);
+    await contact("touchStart", 2, pts.lcd);
+    expect(await state()).toEqual([false, 2, false]);
+    const position = () => page.evaluate(() => (window as any).__scene.camera.position.toArray());
+    const beforeOrbit = await position();
+    await contact("touchMove", 2, { x: pts.lcd.x + 30, y: pts.lcd.y });
+    expect(await position()).not.toEqual(beforeOrbit);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  });
+});

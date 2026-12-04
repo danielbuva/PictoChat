@@ -448,7 +448,7 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
     const press: Press = (button, e) => {
       if (e.button > 0) return;
       e.stopPropagation();
-      latest.current.onButton(button, true);
+      latest.current.onButton(button, true, undefined, e.pointerId);
       latest.current.onGrab?.(true);
       follow(e.pointerId, () => {}, (event) => {
         latest.current.onButton(button, false, event ? undefined : "cancel");

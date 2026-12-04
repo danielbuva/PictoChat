@@ -3,6 +3,23 @@ import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
 import type { System } from "../os/System";
 import { preventNativeTouchPan } from "./nativeTouchPan";
 
+/** Ray through a CSS pointer coordinate. Reuse the scratch objects on high-frequency moves. */
+export function pointerRay(canvas: HTMLCanvasElement, camera: THREE.Camera, x: number, y: number,
+  ray = new THREE.Raycaster(), ndc = new THREE.Vector2()) {
+  const rect = canvas.getBoundingClientRect();
+  ndc.set(2 * (x - rect.left) / rect.width - 1, 1 - 2 * (y - rect.top) / rect.height);
+  ray.setFromCamera(ndc, camera);
+  return ray;
+}
+
+export function frontmostVisible(ray: THREE.Raycaster, root: THREE.Object3D) {
+  for (const { object } of ray.intersectObject(root, true)) {
+    let ancestor: THREE.Object3D | null = object;
+    while (ancestor?.visible) ancestor = ancestor.parent;
+    if (!ancestor) return object;
+  }
+}
+
 /**
  * Maps browser pointer events onto the 3D bottom screen.
  *
@@ -34,9 +51,7 @@ export function attachTouchBridge(opts: {
   function toScreen(clientX: number, clientY: number, requireInside: boolean) {
     const mesh = opts.screen();
     if (!mesh) return null;
-    const r = canvas.getBoundingClientRect();
-    ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
-    ray.setFromCamera(ndc, opts.camera());
+    pointerRay(canvas, opts.camera(), clientX, clientY, ray, ndc);
     if (requireInside) {
       const hits = ray.intersectObject(mesh, false);
       // Must be the nearest thing under the pointer (lid or buttons may occlude).
@@ -54,11 +69,6 @@ export function attachTouchBridge(opts: {
     return { x: (local.x / w + 0.5) * SCREEN_W, y: (0.5 - local.y / h) * SCREEN_H };
   }
 
-  function occluded(clientX: number, clientY: number, scene: THREE.Object3D, mesh: THREE.Mesh) {
-    const hits = ray.intersectObject(scene, true).filter((h) => h.object.visible);
-    return hits.length > 0 && hits[0].object !== mesh;
-  }
-
   const onDown = (e: PointerEvent) => {
     if (activeId !== null || e.button > 0) return;
     const mesh = opts.screen();
@@ -67,7 +77,7 @@ export function attachTouchBridge(opts: {
     if (!p) return;
     let root: THREE.Object3D = mesh;
     while (root.parent) root = root.parent;
-    if (occluded(e.clientX, e.clientY, root, mesh)) return;
+    if (frontmostVisible(ray, root) !== mesh) return;
     e.stopImmediatePropagation();
     e.preventDefault();
     activeId = e.pointerId;
