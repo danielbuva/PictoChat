@@ -118,6 +118,13 @@ zero automated violations. Axe requested further color-contrast review in
 42 scans. Four focused desktop Firefox cases passed for the dialog and
 invite changes.
 
+The unfocused, empty Feedback Description field had a border contrast of
+1.26:1 in Light and 1.72–1.73:1 in Dark and OLED. Giving it the existing
+secondary foreground colour raised those ratios to 6.45:1, 5.31:1 and
+5.77:1 respectively in Chromium and WebKit. Firefox passed the same
+three-theme threshold. The scoped test measures the composited border
+against the dialog surface at 320 × 568. [Feedback regression](../tests/e2e/feedback.spec.ts)
+
 ## Open verification
 
 The assessment remains partial. The LCD contents, the rest of the retro firmware, other app features and unsampled errors were outside this audit. Real iPhone and Android runs, VoiceOver, TalkBack, NVDA or JAWS, and switch access remain pending. Browser zoom and text-spacing overrides, bypass of repeated content, focus obscuration and focus order across all routes, nontext contrast, real touch target spacing, and live announcement behavior still need manual evaluation. [Physical device checklist](DEVICE_CHECKLIST.md) · [WCAG 2.2 conformance requirements](https://www.w3.org/TR/WCAG22/#conformance)

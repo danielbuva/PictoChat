@@ -738,6 +738,22 @@ and `b33774a`. First visible console medians were 330 and 328 ms cold and
 Both revisions used the 800 × 600 desktop profile, 25 Mbps and 30 ms RTT.
 [Raw Metal comparison](benchmarks/startup-metal-b33774a.json)
 
+On `779adf0`, Auto can also cancel the pending final task after its worker
+has adopted the early HTML response. In a controlled SwiftShader trace,
+`ad412ee` decoded a 5,669,584 B stream and transferred 6,559,742 B of expanded
+shape buffers after the capability check had already chosen Low. Two
+candidate runs reached Low with a single 142,325 B preview reply and no
+final or procedural worker reply during startup. Separate trials switched
+to High and Medium afterwards, used an explicit final override, and reused
+an already decoded preview. An injected HTTP 503 on accelerated Auto still
+reached a final model through its ordinary procedural fallback. [Worker traces](benchmarks/startup-adopted-779adf0.json) · [Chromium regression](../tests/e2e/startup-preload.spec.ts)
+
+Six paired desktop Chromium Metal runs used matching served CSP headers,
+800 × 600, 25 Mbps and 30 ms RTT. The median first visible console changed
+from 330 to 328 ms cold and from 112 to 114 ms returning. All paired timing
+changes stayed within 5%. The largest increase was 3.57% for the returning
+console image. [Metal comparison](benchmarks/startup-metal-779adf0.json)
+
 ### Throttled desktop comparison, 2026-12-03
 
 Three cold, isolated Chromium contexts per preset ran on an Apple M2 Pro using ANGLE Metal. Each used a 1100 × 760 CSS viewport at device scale factor 2, 4× CPU slowdown, 20 Mbps down, 5 Mbps up and 30 ms latency. The order rotated each round. Service workers were disabled for these cold samples. Each context opened the DS Lite, entered PictoChat and drew for four seconds after a settling and idle period. Values are medians. The usable time is measured at the first poll after the selected persistent detail renders. RAF p95 measures browser animation callbacks. Draws/s measures actual WebGL scene draws. Heap is Chromium’s coarse post-drawing JS estimate.
