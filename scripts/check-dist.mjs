@@ -1,4 +1,4 @@
-// Checks forbidden game/system files and verifies any shipped melonDS core.
+// Checks forbidden game/system files, shipped melonDS bytes and static PWA delivery.
 // Used after each Vite build, or run node scripts/check-dist.mjs [client/dist].
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, statSync, readFileSync } from "node:fs";
@@ -50,6 +50,38 @@ function checkMelonDS(core, files, problems) {
   }
 }
 
+// Only complete PWA builds have an offline release. Partial emulator distributions
+// still receive the same file and corresponding-source checks.
+function checkStaticDelivery(dir, problems) {
+  if (!existsSync(join(dir, "service-worker.js"))) return;
+  const read = (name) => existsSync(join(dir, name)) ? readFileSync(join(dir, name), "utf8") : "";
+  const preload = /<script data-console-preload>([\s\S]*?)<\/script>/.exec(read("index.html").replace(/\r\n?/g, "\n"))?.[1];
+  const hash = preload && createHash("sha256").update(preload).digest("base64");
+  const policy = /^  content-security-policy: (.+)$/im.exec(read("_headers"))?.[1];
+  if (!hash || !policy?.split("; ").some((rule) => rule.startsWith("script-src ") && rule.split(" ").includes(`'sha256-${hash}'`))) {
+    problems.push("_headers: CSP must authorize the literal console preload");
+  }
+  if (!/^\/index\.html[ \t]+\/[ \t]+200$/m.test(read("_redirects"))) problems.push("_redirects: offline index.html must return a direct 200");
+  if (!existsSync(join(dir, ".assetsignore"))) problems.push(".assetsignore: missing static upload policy");
+  const assets = join(dir, "assets");
+  if (!existsSync(assets)) return;
+  for (const name of readdirSync(assets)) {
+    const digest = /-([a-f0-9]{64})\.meshbin$/.exec(name)?.[1];
+    if (!digest) continue;
+    const rawSize = statSync(join(assets, name)).size;
+    for (const [suffix, decode] of [[".br", brotliDecompressSync], [".gz", gunzipSync]]) {
+      const file = name + suffix;
+      try {
+        const bytes = decode(readFileSync(join(assets, file)), { maxOutputLength: rawSize });
+        if (createHash("sha256").update(bytes).digest("hex") === digest) continue;
+      } catch {
+        // A missing, truncated or undecodable sidecar is a release error.
+      }
+      problems.push(`assets/${file}: missing or differs from the fingerprinted mesh`);
+    }
+  }
+}
+
 export function checkDist(dir) {
   const problems = [];
   const core = join(dir, "cores", "melonds");
@@ -78,6 +110,7 @@ export function checkDist(dir) {
   };
   walk(dir);
   if (coreFiles.length) checkMelonDS(core, coreFiles, problems);
+  checkStaticDelivery(dir, problems);
   return problems;
 }
 
@@ -88,5 +121,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.error(`Distribution check failed in ${dir}:\n  ${problems.join("\n  ")}`);
     process.exit(1);
   }
-  console.log(`check-dist: ${dir} passed (forbidden files and packaged core notices/hashes)`);
+  console.log(`check-dist: ${dir} passed (forbidden files, packaged core notices/hashes and static delivery)`);
 }

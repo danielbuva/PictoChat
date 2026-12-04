@@ -9,6 +9,7 @@ import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 import { REVISION } from "three";
 import { GEOMETRY_SERIALIZER_VERSION } from "./src/hardware/models/geometryAsset.ts";
+import { cloudflareAssets } from "./build/cloudflareAssets.ts";
 import { buildOfflineWorker } from "./build/offlineApp.ts";
 import { packScreenFont } from "./build/fontPacking.ts";
 import { sceneRuntimeChunks, validateSceneImportBoundary } from "./build/scenePreloads.ts";
@@ -227,7 +228,7 @@ function checkProductionDistribution(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [packScreenFont(), react(), bakeConsoleGeometry(), precompress(), emuDevRoutes(), checkProductionDistribution()],
+  plugins: [packScreenFont(), react(), bakeConsoleGeometry(), cloudflareAssets(), precompress(), emuDevRoutes(), checkProductionDistribution()],
   server: {
     port: 5173,
     proxy: { "/ws": { target: "ws://localhost:8787", ws: true }, "/health": "http://localhost:8787", "/api/feedback": "http://localhost:8787" },

@@ -50,6 +50,21 @@ describe("check-dist", () => {
     expect(checkDist(dist({ "cores/melonds/melonds-simd.mjs.gz": gzipSync(bytes) }))).toHaveLength(3);
   });
 
+  it("rejects a stale preload policy and missing or incorrect mesh representations in the PWA", () => {
+    const name = `assets/console-lite-${digest}.meshbin`;
+    const problems = checkDist(dist({
+      "index.html": "<script data-console-preload>ready()</script>",
+      "service-worker.js": "// fixture",
+      "_headers": "/*\n  content-security-policy: script-src 'self'\n",
+      [name]: bytes, [name + ".gz"]: gzipSync("incorrect"),
+    }));
+    expect(problems).toEqual(expect.arrayContaining([
+      expect.stringContaining("_headers: CSP"), expect.stringContaining(".assetsignore: missing"),
+      expect.stringContaining("_redirects: offline index.html"),
+      expect.stringContaining(name + ".br"), expect.stringContaining(name + ".gz"),
+    ]));
+  });
+
   it("rejects ROMs, saves, BIOS/firmware and dev-only pages", () => {
     const header = new Uint8Array(0x200);
     header[0x15c] = 0x56;
