@@ -280,6 +280,20 @@ and observed long tasks that start before the final model. The report can
 show a late response or busy main thread alongside the existing paint and
 render timings. The gate evaluates the same 15 metrics. [Artifact collector](../scripts/runtime-profile.mjs) · [Collector tests](../tests/unit/runtime-startup.test.ts)
 
+The `ad412ee` hosted run completed ten alternating pairs and recorded 20
+actual drawing and 20 gameplay renders per observation. Thirteen metrics
+passed. Returning FCP (+8.17%) and first visible console (+9.26%) each
+exceeded 5% in six pairs and were inconclusive. Standalone medians were
+98 and 108 ms for returning FCP, and 108 and 118 ms for the visible console.
+All 20 returning visits showed the saved poster first.
+
+The median paired warm entry-script response end changed by +0.05 ms.
+The interval from that response to FCP grew by 7.0 ms, and the end of
+DOMContentLoaded shifted by +5.35 ms. The saved image loaded 5.15 ms later.
+The paired FCP-to-poster interval had zero median change. These timings
+locate the difference between resource delivery and page paint on the
+headless SwiftShader runner. [Hosted job](https://github.com/danielbuva/PictoChat/actions/runs/47273034476/job/144842095890) · [Raw report](benchmarks/runtime-hosted-ad412ee.json)
+
 ### Painting the saved console before the WebGL probe
 
 A returning 3D visit schedules the synchronous WebGL probe one frame later
