@@ -10,25 +10,30 @@ const html = `<script data-console-preload>${preload}</script><script type="modu
 const entryBody = Buffer.from("export const release = 'fixture';\n");
 const hash = (value: string | Buffer) => `sha256-${createHash("sha256").update(value).digest("base64")}`;
 const version = "b".repeat(24);
-const worker = (index: string) => `const VERSION = "${version}";\nconst RELEASE = ${JSON.stringify({
-  shell: ["index.html", entry.slice(1)], files: { "index.html": hash(index), [entry.slice(1)]: hash(entryBody) },
+const worker = (index: string, extra: Record<string, string> = {}) => `const VERSION = "${version}";\nconst RELEASE = ${JSON.stringify({
+  shell: ["index.html", entry.slice(1)], files: { "index.html": hash(index), [entry.slice(1)]: hash(entryBody), ...extra },
 })};\n`;
 
-function fixture(overrides: { csp?: string; worker?: string; workerCache?: string; wrongGzip?: boolean; meshImmutable?: boolean; healthy?: boolean } = {}) {
+function fixture(overrides: { csp?: string; worker?: string; workerCache?: string; wrongGzip?: boolean; meshImmutable?: boolean; healthy?: boolean; edgeManaged?: boolean; identityOnly?: boolean } = {}) {
   return async (path: string, method = "GET", encoding = "identity") => {
     const respond = (body: string | Buffer, contentType: string, headers: Record<string, string> = {}) => ({
       status: 200, body: Buffer.from(body), headers: { "content-type": contentType, ...headers },
     });
-    if (path === "/health") return respond(JSON.stringify({ ok: overrides.healthy ?? true }), "application/json", { "cache-control": "no-store" });
+    if (path === "/health") return respond(JSON.stringify({
+      ok: overrides.healthy ?? true, ...(overrides.edgeManaged && { relay: "durable-object" }),
+    }), "application/json", { "cache-control": "no-store" });
     if (path === "/") return respond(html, "text/html", {
-      "cache-control": "no-cache", "content-security-policy": overrides.csp ?? `script-src 'self' '${hash(preload)}'`,
+      "cache-control": "no-cache", "content-security-policy": `${overrides.csp ?? `script-src 'self' '${hash(preload)}'`}; frame-ancestors 'none'`,
+      "referrer-policy": "strict-origin", "x-frame-options": "DENY",
     });
     if (path === "/service-worker.js") return respond(overrides.worker ?? worker(html), "text/javascript", {
       "cache-control": overrides.workerCache ?? "no-cache", "x-content-type-options": "nosniff",
     });
+    const identityOnly = path === entry && overrides.identityOnly;
+    if (identityOnly) encoding = "identity";
     const headers = {
       "cache-control": path === geometry && overrides.meshImmutable === false ? "no-cache" : "public, max-age=31536000, immutable",
-      vary: "Accept-Encoding",
+      ...(!identityOnly && { vary: "Accept-Encoding" }),
       ...(encoding !== "identity" && { "content-encoding": encoding }),
     };
     if (path === geometry && method === "HEAD") return respond("", "application/octet-stream", headers);
@@ -53,6 +58,17 @@ it("accepts one consistent release with literal CSP and both compressed variants
   await expect(checkStaticRelease(fixture())).resolves.toMatchObject({ release: version, preloadHash: hash(preload), workerCacheControl: "no-cache" });
 });
 
+it("reports identity delivery when the Workers asset edge offers no compression", async () => {
+  await expect(checkStaticRelease(fixture({ edgeManaged: true, identityOnly: true }))).resolves.toMatchObject({
+    relay: "durable-object", identityEntryBytes: entryBody.length, compressedEntryBytes: { br: null, gzip: null },
+  });
+});
+
+it("rejects an opt-in public panel in the private-only package", async () => {
+  const publicPack = fixture({ worker: worker(html, { "assets/PublicRoomPanel-optin.js": "" }) });
+  await expect(checkStaticRelease(publicPack, { expectPrivateOnly: true })).rejects.toThrow("omit the opt-in public room panel");
+});
+
 it.each([
   [{ healthy: false }, "/health must report ok"],
   [{ csp: `script-src 'self' '${hash(preload.trim())}'` }, "literal inline preload hash"],
@@ -61,6 +77,7 @@ it.each([
   [{ workerCache: "public, max-age=31536000, immutable" }, "must revalidate"],
   [{ wrongGzip: true }, "gzip content must decode"],
   [{ meshImmutable: false }, "publicly cacheable and immutable"],
+  [{ identityOnly: true }, "must vary by Accept-Encoding"],
 ] as const)("rejects incompatible release metadata %j", async (overrides, error) => {
   await expect(checkStaticRelease(fixture(overrides))).rejects.toThrow(error);
 });

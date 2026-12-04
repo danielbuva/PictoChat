@@ -1,6 +1,13 @@
 import type { Page } from "@playwright/test";
+import type { ClientMsg, ServerMsg } from "../../shared/src";
 import { INK_AREA, type Rect } from "../../client/src/apps/pictochat/layout";
 import type { ConsoleModel } from "../../client/src/store/profile";
+
+export function privateProtocolFrame(data: string | Buffer): ClientMsg | ServerMsg | undefined {
+  const text = String(data);
+  if (text === "pc-ping" || text === "pc-pong") return;
+  return JSON.parse(text);
+}
 
 /** Use the product's Low preset for 3D interaction checks on software renderers. */
 export async function useLowGraphics(page: Page) {
@@ -139,7 +146,11 @@ export class RawClient {
   static async connect(baseURL: string, session: string, nickname: string, color = 0, credential?: string): Promise<RawClient> {
     const { WebSocket } = await import("ws");
     const c = new RawClient();
-    c.ws = new WebSocket(baseURL.replace(/^http/, "ws") + "/ws");
+    const url = new URL("/ws", baseURL);
+    const origin = url.origin;
+    url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+    url.searchParams.set("room", session);
+    c.ws = new WebSocket(url, { origin });
     c.ws.on("message", (d) => {
       const m = JSON.parse(d.toString());
       c.inbox.push(m);

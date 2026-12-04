@@ -11,7 +11,8 @@ import {
   encodeBitmap,
   type ServerMsg,
 } from "@pictochat/shared";
-import { CLOSE, Hub, type HubOptions } from "../../server/src/hub";
+import { CLOSE, Hub, type HubOptions } from "../../shared/relay/hub";
+import { nodeHubCrypto } from "../../shared/relay/nodeCrypto";
 
 const DATA = encodeBitmap(createBitmap(COMPOSE_W, COMPOSE_LINE_H));
 
@@ -44,7 +45,13 @@ const logs: string[] = [];
 let hub: Hub;
 
 function makeHub(opts: HubOptions = {}) {
-  hub = new Hub({ graceMs: 1000, now: () => clock, helloTimeoutMs: 0, log: (l) => logs.push(l), ...opts });
+  hub = new Hub({
+    ...nodeHubCrypto,
+    schedule(delay, callback) {
+      const timer = setTimeout(callback, delay);
+      return () => clearTimeout(timer);
+    },
+  }, { graceMs: 1000, now: () => clock, helloTimeoutMs: 0, log: (l) => logs.push(l), ...opts });
   return hub;
 }
 
@@ -81,6 +88,62 @@ beforeEach(() => {
   makeHub();
 });
 afterEach(() => vi.useRealTimers());
+
+it("restores active and resumable seats, replay receipts and rate limits without Node timers", () => {
+  const invite = { invitation: "InviteCode", scope: "opaque-room" };
+  const makePersistent = () => new Hub(nodeHubCrypto, { now: () => clock, graceMs: 1000 });
+  const hello = (nickname: string, resume?: string) => ({
+    t: "hello" as const, v: PROTOCOL_VERSION, session: invite.invitation, color: 1, nickname, resume,
+  });
+  const before = makePersistent();
+  const writer = new FakeSocket();
+  const reader = new FakeSocket();
+  const writing = before.connect(writer, invite);
+  const reading = before.connect(reader, invite);
+  writing.message(hello("writer"));
+  reading.message(hello("reader"));
+  writing.message({ t: "join", room: 1 });
+  reading.message({ t: "join", room: 1 });
+  const token = reader.last("welcome").resume;
+  reading.close();
+  const drawing = { t: "send" as const, id: "persisted-00", data: DATA, w: COMPOSE_W, h: COMPOSE_LINE_H };
+  for (let i = 0; i < RATE_LIMIT_MESSAGES; i++) writing.message({ ...drawing, id: `persisted-0${i}` });
+  const saved = structuredClone(before.snapshotSession(invite.scope)!);
+  expect(JSON.stringify(saved)).not.toContain(invite.invitation);
+
+  const after = makePersistent();
+  after.restoreSession(invite.scope, saved);
+  const recoveredWriter = new FakeSocket();
+  const restored = after.connect(recoveredWriter, { ...invite, restored: writing.snapshot() });
+  after.detachMissingConnections();
+  expect(after.nextExpiry()).toBe(clock + 1000);
+  expect(recoveredWriter.out).toEqual([]);
+  restored.message({ ...drawing, id: "new-drawing" });
+  expect(recoveredWriter.last("error").code).toBe("rate_limited");
+  restored.message(drawing);
+  expect(recoveredWriter.last("ack").seq).toBe(1);
+  expect(recoveredWriter.of("message")).toHaveLength(0);
+
+  const wrong = new FakeSocket();
+  after.connect(wrong, invite).message({ ...hello("stranger"), session: "invitecode" });
+  expect(wrong.closed?.code).toBe(CLOSE.POLICY);
+  expect(wrong.of("welcome")).toHaveLength(0);
+  const returnedReader = new FakeSocket();
+  const resumed = after.connect(returnedReader, invite);
+  resumed.message(hello("reader", token));
+  resumed.message({ t: "join", room: 1, since: 0 });
+  expect(returnedReader.last("welcome").you.id).toBe(reader.last("welcome").you.id);
+  expect(returnedReader.of("message")).toHaveLength(RATE_LIMIT_MESSAGES);
+  expect(after.nextExpiry()).toBe(Infinity);
+  expect(recoveredWriter.of("member_join")).toHaveLength(0);
+
+  restored.close();
+  resumed.close();
+  after.expireSeats(clock + 1000);
+  expect(after.stats()).toEqual({ sessions: 0, seats: 0, replayBytes: 0 });
+  expect(after.snapshotSession(invite.scope)).toBeUndefined();
+  expect(vi.getTimerCount()).toBe(0);
+});
 
 describe("private invitation safety", () => {
   const identity = (digit: string, blocked: string[] = []) => ({ privateSafety: { credential: digit.repeat(64), blocked } });

@@ -91,7 +91,7 @@ try {
   }
   gate(false);
 
-  server = spawn(process.execPath, ["server/dist/main.js"], {
+  server = spawn(process.execPath, ["--import", "tsx", "tests/support/public-relay.ts"], {
     env: {
       ...cleanEnv,
       PORT: String(port),
@@ -112,10 +112,7 @@ try {
   }
 
   await assert.rejects(peer(1, "/ws/public", false).ready, /403/);
-  const privatePeer = peer(1, "/ws");
-  await privatePeer.ready;
-  privatePeer.send({ t: "hello", v: 1, session: "PRIVATE", nickname: "Private", color: 0 });
-  await privatePeer.wait("welcome");
+  await assert.rejects(peer(1, "/ws").ready, /404/);
   const disabled = peer(1);
   await disabled.ready;
   disabled.send({ t: "hello", v: 1, room, nickname: "Public", color: 0, rulesVersion: 1 });
@@ -200,8 +197,6 @@ try {
   sharedReturn.send({ t: "send", id: "shared-ink", ...drawing });
   const sharedAck = await sharedReturn.wait("ack");
   await third.wait("drawing", ({ drawingId }) => drawingId === sharedAck.drawingId);
-  privatePeer.send({ t: "ping", n: 41 });
-  assert.equal((await privatePeer.wait("pong")).n, 41);
 
   operator("moderation:reverseEnrollmentCooldown", { caseId: suspension.caseId, reason: "review_corrected" });
   await join(6, undefined, 1);
@@ -220,9 +215,7 @@ try {
 
   gate(false);
   await rejoined.wait("error", (frame) => frame.code === "disabled");
-  privatePeer.send({ t: "ping", n: 42 });
-  assert.equal((await privatePeer.wait("pong")).n, 42);
-  console.log("Public relay smoke passed: gates, private isolation, drawing removal, suspension, cohort cooldown, shared-network reconnect and reversal.");
+  console.log("Public relay smoke passed: gates, fixture isolation, drawing removal, suspension, cohort cooldown, shared-network reconnect and reversal.");
 } finally {
   for (const socket of sockets) socket.terminate();
   if (server) server.kill("SIGTERM");

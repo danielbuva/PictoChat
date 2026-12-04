@@ -67,7 +67,7 @@ export type ClientMsg =
 
 // ---- server -> client ----------------------------------------------------
 export type ServerMsg =
-  | { t: "welcome"; you: Member; resume: string; counts: number[]; room: number | null; privateBlocks?: PrivateBlocks }
+  | { t: "welcome"; you: Member; resume: string; counts: number[]; room: number | null; privateBlocks?: PrivateBlocks; keepalive?: "fixed" }
   | { t: "counts"; counts: number[] }
   | { t: "joined"; room: number; members: Member[]; seq: number; birthday?: boolean }
   | { t: "full"; room: number }
@@ -95,6 +95,7 @@ export type ErrorCode =
 // ---- validation ------------------------------------------------------------
 
 const SESSION_RE = /^[A-Za-z0-9_-]{3,32}$/;
+export const validSessionCode = (code: unknown): code is string => typeof code === "string" && SESSION_RE.test(code);
 const ID_RE = /^[A-Za-z0-9_-]{6,40}$/;
 const TOKEN_RE = /^[A-Za-z0-9_-]{8,64}$/;
 /** Upper bound for a raw client frame before we even try JSON.parse. */
@@ -157,7 +158,7 @@ export function parseClientMsg(raw: string): ClientMsg | null {
     case "hello": {
       const nickname = sanitizeNickname(m.nickname);
       const message = m.message === undefined ? undefined : sanitizeProfileMessage(m.message);
-      if (m.v !== PROTOCOL_VERSION || typeof m.session !== "string" || !SESSION_RE.test(m.session))
+      if (m.v !== PROTOCOL_VERSION || !validSessionCode(m.session))
         return null;
       if (!nickname || !validColor(m.color) || message === null) return null;
       if (m.resume !== undefined && (typeof m.resume !== "string" || !TOKEN_RE.test(m.resume))) return null;

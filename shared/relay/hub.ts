@@ -1,4 +1,3 @@
-import { createHash, createHmac, randomBytes } from "node:crypto";
 import {
   PRIVATE_PREFERENCE_LIMIT,
   ROOM_CAPACITY,
@@ -14,7 +13,7 @@ import {
   type Member,
   type PrivateBlocks,
   type ServerMsg,
-} from "@pictochat/shared";
+} from "../src/index";
 
 /** Transport-agnostic connection handle (a WebSocket in production, a fake in tests). */
 export interface Socket {
@@ -43,8 +42,8 @@ interface Seat {
   joinedAtSeq: number;
   awaitingReplay: boolean;
   socket: Socket | null;
-  /** Timer that frees the seat after a disconnect grace period. */
-  graceTimer: ReturnType<typeof setTimeout> | null;
+  expiresAt: number | null;
+  cancelGrace: (() => void) | null;
   sendTimes: number[];
   reportTimes: number[];
 }
@@ -71,12 +70,44 @@ interface Session {
   recentIds: Map<string, number>;
 }
 
-const newId = (bytes = 9) => randomBytes(bytes).toString("base64url");
-const privatePeer = (session: string, credential: string) => createHash("sha256")
-  .update("pictochat/private-peer/v1\0").update(session).update("\0").update(credential).digest("base64url").slice(0, 22);
-
 const RECENT_IDS_PER_SESSION = 512;
 export const MAX_REPLAY_BYTES = 16 * 1024 * 1024;
+
+export interface HubRuntime {
+  randomId(bytes: number): string;
+  privatePeer(invitation: string, credential: string): string;
+  reportReference(key: string, scope: string): string;
+  /** The Node relay has timers. The Durable Object drives deadlines through alarms. */
+  schedule?: (delay: number, callback: () => void) => () => void;
+}
+
+export interface ConnectionState {
+  seat?: string;
+  strikes: number;
+  tokens: number;
+  last: number;
+}
+
+interface ConnectionOptions {
+  invitation?: string;
+  scope?: string;
+  restored?: ConnectionState;
+}
+
+export interface StoredDrawing {
+  message: ChatMessage;
+  statuses?: [string, ReplayStatus][];
+}
+
+export interface SessionSnapshot {
+  reportKey: string;
+  seats: Omit<Seat, "session" | "socket" | "cancelGrace">[];
+  rooms: { seq: number; members: string[] }[];
+  safety: [string, { seats: number; blocked: string[]; revision: number }][];
+  recentIds: [string, number][];
+  /** Oldest first, across all four lounges. */
+  drawings: StoredDrawing[];
+}
 
 export interface HubOptions {
   graceMs?: number;
@@ -106,9 +137,13 @@ class Bucket {
     private burst: number,
     private perSec: number,
     private now: () => number,
+    state?: ConnectionState,
   ) {
-    this.tokens = burst;
-    this.last = now();
+    this.tokens = state?.tokens ?? burst;
+    this.last = state?.last ?? now();
+  }
+  snapshot() {
+    return { tokens: this.tokens, last: this.last };
   }
   take(): boolean {
     const t = this.now();
@@ -126,15 +161,16 @@ export interface Connection {
   /** Feed an already-validated message. */
   message(msg: ClientMsg): void;
   close(): void;
+  snapshot(): ConnectionState;
 }
 
 /**
  * All PictoChat state lives here: sessions (invite codes) -> 4 rooms -> seats.
- * Single process, in-memory and ephemeral by design.
+ * Live state shared by the Node and Durable Object transports.
  */
 export class Hub {
   private sessions = new Map<string, Session>();
-  private readonly reportSessionKey = randomBytes(32);
+  private reportSessionKey: string;
   private byResume = new Map<string, Seat>();
   private seatCount = 0;
   private replayBytes = 0;
@@ -145,7 +181,8 @@ export class Hub {
   private now: () => number;
   private opts: Required<Omit<HubOptions, "graceMs" | "now">>;
 
-  constructor(opts: HubOptions = {}) {
+  constructor(private runtime: HubRuntime, opts: HubOptions = {}) {
+    this.reportSessionKey = runtime.randomId(32);
     this.graceMs = opts.graceMs ?? RESUME_GRACE_MS;
     this.now = opts.now ?? Date.now;
     this.opts = {
@@ -166,22 +203,87 @@ export class Hub {
     return { sessions: this.sessions.size, seats: this.seatCount, replayBytes: this.replayBytes };
   }
 
+  snapshotSession(scope: string): SessionSnapshot | undefined {
+    const session = this.sessions.get(scope);
+    if (!session) return;
+    return {
+      reportKey: this.reportSessionKey,
+      seats: [...session.seats].map(({ socket, cancelGrace, session, ...seat }) => seat),
+      rooms: session.rooms.map(({ seq, seats }) => ({ seq, members: [...seats].map((seat) => seat.member.id) })),
+      safety: [...session.safety].map(([peer, state]) => [peer, { ...state, blocked: [...state.blocked] }]),
+      recentIds: [...session.recentIds],
+      drawings: [...this.replayRooms].filter(([message, room]) => session.rooms[message.room] === room).map(([message]) => {
+        const statuses = this.replayStatuses.get(message);
+        return { message, statuses: statuses && [...statuses] };
+      }),
+    };
+  }
+
+  restoreSession(scope: string, snapshot: SessionSnapshot) {
+    const session = this.session(scope);
+    this.reportSessionKey = snapshot.reportKey;
+    const members = new Map<string, Seat>();
+    for (const state of snapshot.seats) {
+      const seat: Seat = { ...state, session, socket: null, cancelGrace: null };
+      session.seats.add(seat);
+      members.set(seat.member.id, seat);
+      this.byResume.set(seat.resume, seat);
+      this.seatCount++;
+    }
+    snapshot.rooms.forEach(({ seq, members: ids }, i) => {
+      session.rooms[i].seq = seq;
+      session.rooms[i].seats = new Set(ids.map((id) => members.get(id)!));
+    });
+    session.safety = new Map(snapshot.safety.map(([peer, state]) => [peer, { ...state, blocked: new Set(state.blocked) }]));
+    session.recentIds = new Map(snapshot.recentIds);
+    for (const { message, statuses } of snapshot.drawings) {
+      const room = session.rooms[message.room];
+      room.replay.push(message);
+      this.replayRooms.set(message, room);
+      if (statuses) this.replayStatuses.set(message, new Map(statuses));
+      this.replayBytes += this.replaySize(message);
+    }
+  }
+
+  /** Start the grace period for any socket the runtime could not recover. */
+  detachMissingConnections() {
+    for (const seat of this.byResume.values()) {
+      if (!seat.socket && seat.expiresAt === null) this.disconnect(seat);
+    }
+  }
+
+  nextExpiry() {
+    let earliest = Infinity;
+    for (const { expiresAt } of this.byResume.values()) {
+      if (expiresAt !== null) earliest = Math.min(earliest, expiresAt);
+    }
+    return earliest;
+  }
+
+  expireSeats(now = this.now()) {
+    for (const seat of this.byResume.values()) {
+      if (seat.expiresAt !== null && seat.expiresAt <= now) this.evict(seat);
+    }
+  }
+
   /** Bind a freshly-connected socket. Returns a handler for its frames and close. */
-  connect(socket: Socket): Connection {
-    let seat: Seat | null = null;
-    let strikes = 0;
+  connect(socket: Socket, { invitation, scope, restored }: ConnectionOptions = {}): Connection {
+    let seat = restored?.seat && scope
+      ? [...(this.sessions.get(scope)?.seats ?? [])].find((candidate) => candidate.member.id === restored.seat) ?? null
+      : null;
+    if (seat) seat.socket = socket;
+    let strikes = restored?.strikes ?? 0;
     let closed = false;
-    const bucket = new Bucket(this.opts.frameBurst, this.opts.framesPerSecond, this.now);
-    let helloTimer: ReturnType<typeof setTimeout> | null =
-      this.opts.helloTimeoutMs > 0
-        ? setTimeout(() => {
-            helloTimer = null;
+    const bucket = new Bucket(this.opts.frameBurst, this.opts.framesPerSecond, this.now, restored);
+    let cancelHello = !seat && this.opts.helloTimeoutMs > 0
+        ? this.runtime.schedule?.(this.opts.helloTimeoutMs, () => {
+            cancelHello = undefined;
             if (!seat && !closed) socket.close(CLOSE.HELLO_TIMEOUT, "hello timeout");
-          }, this.opts.helloTimeoutMs)
-        : null;
+          })
+        : undefined;
     const clearHello = () => {
-      if (helloTimer) clearTimeout(helloTimer);
-      helloTimer = null;
+      cancelHello?.();
+      cancelHello = undefined;
     };
     const strike = (code: ErrorCode, message: string) => {
       this.err(socket, code, message);
@@ -192,7 +294,12 @@ export class Hub {
       if (closed) return;
       if (!seat) {
         if (msg.t !== "hello") return strike("bad_request", "hello first");
-        const s = this.hello(socket, msg);
+        if (invitation !== undefined && msg.session !== invitation) {
+          this.err(socket, "bad_request", "invitation mismatch");
+          socket.close(CLOSE.POLICY, "invitation mismatch");
+          return;
+        }
+        const s = this.hello(socket, msg, scope ?? msg.session);
         if (s) {
           seat = s;
           clearHello();
@@ -219,6 +326,7 @@ export class Hub {
         clearHello();
         if (seat && seat.socket === socket) this.disconnect(seat);
       },
+      snapshot: () => ({ ...bucket.snapshot(), strikes, seat: seat?.socket === socket ? seat.member.id : undefined }),
     };
   }
 
@@ -237,13 +345,14 @@ export class Hub {
     return s;
   }
 
-  private hello(socket: Socket, msg: Extract<ClientMsg, { t: "hello" }>): Seat | null {
+  private hello(socket: Socket, msg: Extract<ClientMsg, { t: "hello" }>, scope: string): Seat | null {
     const prior = msg.resume ? this.byResume.get(msg.resume) : undefined;
-    const peer = msg.privateSafety && privatePeer(msg.session, msg.privateSafety.credential);
-    if (prior && prior.session.code === msg.session && (!peer || !prior.member.peer || prior.member.peer === peer)) {
+    const peer = msg.privateSafety && this.runtime.privatePeer(msg.session, msg.privateSafety.credential);
+    if (prior && prior.session.code === scope && (!peer || !prior.member.peer || prior.member.peer === peer)) {
       // Reclaim the seat: cancel grace, swap sockets.
-      if (prior.graceTimer) clearTimeout(prior.graceTimer);
-      prior.graceTimer = null;
+      prior.cancelGrace?.();
+      prior.cancelGrace = null;
+      prior.expiresAt = null;
       const old = prior.socket;
       prior.socket = socket;
       prior.awaitingReplay = prior.room !== null;
@@ -264,7 +373,7 @@ export class Hub {
       });
       return prior;
     }
-    const existing = this.sessions.get(msg.session);
+    const existing = this.sessions.get(scope);
     const busy =
       this.seatCount >= this.opts.maxSeats ||
       (!existing && this.sessions.size >= this.opts.maxSessions) ||
@@ -274,16 +383,17 @@ export class Hub {
       socket.close(CLOSE.TRY_AGAIN, "busy");
       return null;
     }
-    const session = this.session(msg.session);
+    const session = this.session(scope);
     const seat: Seat = {
-      member: { id: newId(), nickname: msg.nickname, color: msg.color, message: msg.message || undefined },
-      resume: newId(18),
+      member: { id: this.runtime.randomId(9), nickname: msg.nickname, color: msg.color, message: msg.message || undefined },
+      resume: this.runtime.randomId(18),
       session,
       room: null,
       joinedAtSeq: 0,
       awaitingReplay: false,
       socket,
-      graceTimer: null,
+      expiresAt: null,
+      cancelGrace: null,
       sendTimes: [],
       reportTimes: [],
     };
@@ -566,7 +676,7 @@ export class Hub {
     this.opts.log(
       `[report] ${JSON.stringify({
         at: new Date(t).toISOString(),
-        session: `report:${createHmac("sha256", this.reportSessionKey).update(seat.session.code).digest("base64url")}`,
+        session: `report:${this.runtime.reportReference(this.reportSessionKey, seat.session.code)}`,
         room,
         reported: memberId,
         nickname,
@@ -579,12 +689,15 @@ export class Hub {
 
   private disconnect(seat: Seat) {
     seat.socket = null;
-    if (seat.graceTimer) clearTimeout(seat.graceTimer);
-    seat.graceTimer = setTimeout(() => this.evict(seat), this.graceMs);
+    seat.cancelGrace?.();
+    seat.expiresAt = this.now() + this.graceMs;
+    seat.cancelGrace = this.runtime.schedule?.(this.graceMs, () => this.evict(seat)) ?? null;
   }
 
   private evict(seat: Seat) {
-    seat.graceTimer = null;
+    seat.cancelGrace?.();
+    seat.cancelGrace = null;
+    seat.expiresAt = null;
     if (seat.socket) return;
     this.leave(seat, false);
     const s = seat.session;

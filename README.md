@@ -30,13 +30,13 @@ Open the lid, slide the power switch, pick your favourite colour, and draw to yo
 Use Node 22, the version used in CI.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Open <http://localhost:5173>. The URL gains a `?s=CODE` invite code — open the same URL in a second browser (or a private window) to chat with yourself. On another device on your network, use `npm run dev -- --host` and your machine's LAN address.
+Open <http://localhost:8787>. The URL gains an invite code. Open the same link in a second browser to try private chat. To use a second device on your network, run `npm run dev -- --ip 0.0.0.0` and use your machine's LAN address.
 
-Production build, served by the real server on one port:
+Build the production package and serve it locally with Wrangler.
 
 ```bash
 npm run build && npm start   # http://localhost:8787

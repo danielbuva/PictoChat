@@ -14,7 +14,7 @@
         <a href="/licenses/index.html">Licences</a>
       </nav>
       <h1>Privacy</h1>
-      <p>PictoChat is an independent, unofficial fan project. You can use it without an account. The app includes no advertising trackers or analytics.</p>
+      <p>PictoChat is an independent, unofficial fan project operated by Daniel Valdecantos. You can use it without an account. The app includes no advertising trackers or analytics.</p>
 
       <h2>On your device</h2>
       <p>Your browser stores your console settings and profile. Imported game files, their names and identifying hashes stay on your device, along with saves, backups, game artwork and your scrapbook. The offline app caches its own software and graphics so you can reopen it with a poor connection.</p>
@@ -22,9 +22,13 @@
 
       <h2>In a private room</h2>
       <p>The relay sends your nickname, profile message, colour and chat drawings to other members of your room. On models that show a birthday greeting, the relay receives a birthday flag. Your saved birth month and day stay in the browser. Use a nickname and keep addresses, phone numbers, passwords and other personal details out of chat.</p>
-      <p>The relay keeps up to 64 recent drawings per room in memory so a returning connection can catch up. It clears the buffer when the room empties. Recipients can save or copy drawings they receive. HTTPS protects the connection in transit, and the relay can read messages to deliver them.</p>
+      <p>The relay keeps a temporary replay buffer of up to 64 recent drawings per room so a returning connection can catch up. The hosted relay uses Cloudflare Durable Object storage to keep that buffer and the state needed to reconnect. The buffer is removed from active replay when the room expires. Cloudflare’s SQLite recovery history can include an earlier copy of room data from the previous 30 days. Recipients can save or copy drawings they receive. HTTPS protects the connection in transit, and the relay can read messages to deliver them. <a href="https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/#pitr-point-in-time-recovery-api">Cloudflare SQLite recovery</a></p>
       <p>Your browser keeps a separate private safety credential for each invitation. The relay shares an invitation-specific alias with participants. Active blocks stop drawings in both directions between recognized aliases. Older clients and newly cleared site data can appear as a new guest. Your browser saves your mutes and blocks until you remove them or erase device data. Device backups exclude these records.</p>
-      <p>The relay uses connection information to apply rate limits and keep chats working. A private report records the reporter and reported seat identifiers, the reported nickname, the room or message reference, and a separate session reference for the operator. Report metadata omits the invitation code, connection credentials, drawing and IP address.</p>
+      <p>The relay uses connection information to apply rate limits and keep chats working.</p>
+
+      <h2>Hosting and private abuse reports</h2>
+      <p>Cloudflare Workers hosts the private service. Cloudflare processes network information such as IP addresses and requested URLs to deliver and protect the service. <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a></p>
+      <p>The private release is configured to disable routine Worker invocation logs and remove query strings from URLs in Worker telemetry. PictoChat writes structured abuse reports to Workers Logs. A report can contain its time, the reporter and reported seat identifiers, the reported nickname, the room and optional message reference, and an opaque session reference. Reports exclude raw invitation links, codes and query strings, connection credentials, drawing contents, game data and raw network addresses. Cloudflare Workers Logs can retain collected reports for up to seven days. The operator verifies the deployed logging settings and retention before launch. <a href="https://developers.cloudflare.com/workers/observability/logs/workers-logs/#limits">Cloudflare Workers Logs limits</a></p>
 
       <h2 id="public-rooms">When public rooms are available</h2>
       <p>The public relay uses a separate guest credential stored in your browser. The moderation service stores a digest of that credential, your room lease and any mute or block preferences. A pseudonymous network grouping helps rate-limit joins and count independent reports. The moderation service does not receive raw network addresses.</p>
@@ -34,10 +38,11 @@
       <p>For an active suspension, a moderator may temporarily pause new public guest signups from the keyed network grouping already used by the relay. The grouping is removed in batches after the cooldown or suspension deadline, or immediately on reversal. The app uses no device fingerprint for this check.</p>
 
       <h2>Feedback</h2>
-      <p>If you submit feedback in the app, its description and any diagnostic snapshot you approve are published in the project's public GitHub issue tracker. The snapshot is limited to coarse browser, console, graphics, timing and error categories. Keep private information, room codes, messages and game information out of the description.</p>
-      <p>The relay uses a shared network bucket for rate limits and sends no connection address to Convex or GitHub. Convex keeps a private deduplication receipt for seven days. The receipt contains no description or diagnostics.</p>
+      <p>In the private release, Feedback prepares a text report on your device. You choose whether to copy, download or share it yourself. The optional diagnostic snapshot is limited to coarse browser, console, graphics, timing and error categories. Keep private information, room codes, messages and game information out of the description.</p>
+      <p>If direct GitHub submission is enabled in a later release, sending an approved report publishes the description and any approved diagnostics in the project’s public issue tracker. That service uses a shared network bucket for rate limits and sends no connection address to Convex or GitHub. Convex keeps a private deduplication receipt for seven days without the description or diagnostics.</p>
 
       <h2>Questions</h2>
+      <p>For privacy or safety requests, email the operator at <a href="mailto:daniel.valdecantos+pictochat@gmail.com">daniel.valdecantos+pictochat@gmail.com</a>.</p>
       <p>See the <a href="https://github.com/danielbuva/PictoChat">PictoChat project on GitHub</a> for general project questions. The issue tracker is public. Keep private messages, personal information and game data out of issues.</p>
     </main>
   </body>

@@ -68,11 +68,20 @@ let startupRead: ReturnType<typeof readLastPoster> | undefined;
 export function preloadStartupPoster() {
   startupRead ??= readLastPoster();
 }
-export async function readStartupPoster(key: string): Promise<{ key: string | null; blob?: Blob } | undefined> {
-  const read = startupRead ?? readLastPoster();
+
+export function releaseStartupPoster() {
   startupRead = undefined;
+}
+
+export async function readStartupPoster(key: string): Promise<{ key: string | null; blob?: Blob } | undefined> {
+  // The stored entry remains the same while the starting console is resized.
+  // Reuse that read so a matching layout can bring the image back immediately.
+  const read = startupRead ??= readLastPoster();
   const entry = await read;
-  if (entry === undefined) return;
+  if (entry === undefined) {
+    if (startupRead === read) releaseStartupPoster();
+    return;
+  }
   return {
     key: entry?.key ?? null,
     blob: entry?.key === key ? new Blob([entry.bytes], { type: entry.type ?? "image/webp" }) : undefined,

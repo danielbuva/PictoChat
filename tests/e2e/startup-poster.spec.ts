@@ -61,7 +61,13 @@ test("reuses a saved JPEG for the same layout without encoding it again", async 
       return originalDataUrl.apply(this, args);
     };
     const captureTypes: (string | undefined)[] = [];
-    Object.assign(window, { captureTypes });
+    const posterReads: string[] = [];
+    Object.assign(window, { captureTypes, posterReads });
+    const open = indexedDB.open.bind(indexedDB);
+    indexedDB.open = (name, version) => {
+      if (name === "pictochat-console-poster") posterReads.push(name);
+      return open(name, version);
+    };
     const originalToBlob = HTMLCanvasElement.prototype.toBlob;
     HTMLCanvasElement.prototype.toBlob = function (...args) {
       captureTypes.push(args[1]);
@@ -111,6 +117,8 @@ test("reuses a saved JPEG for the same layout without encoding it again", async 
   await expect(poster).toHaveCount(0);
   await page.setViewportSize({ width, height });
   await expect(poster).toHaveAttribute("src", /^blob:/);
+  await expect.poll(() => poster.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(width);
+  expect(await page.evaluate(() => (window as Window & { posterReads?: string[] }).posterReads)).toHaveLength(1);
   releaseStage!();
   await expect(page.locator(".startup-scene.live")).toBeVisible({ timeout: 55_000 });
   expect(await captureTypes()).toEqual([]);

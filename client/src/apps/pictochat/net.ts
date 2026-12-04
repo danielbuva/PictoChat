@@ -1,4 +1,5 @@
 import { uuid } from "../../util/uuid";
+import { RELAY_DEVICE_KEY } from "../../device/keys";
 import type { PrivateSafety } from "./privateSafety";
 import {
   PROTOCOL_VERSION,
@@ -29,11 +30,28 @@ export type NetEvent =
   | { t: "reported"; member: string }
   | { t: "error"; code: string; message: string; id?: string };
 
-export function wsUrl() {
+let deviceTag: string | undefined;
+
+function relayDeviceTag() {
+  if (deviceTag) return deviceTag;
+  deviceTag = uuid().replaceAll("-", "");
+  try {
+    const existing = localStorage.getItem(RELAY_DEVICE_KEY);
+    if (existing && /^[a-f0-9]{32}$/.test(existing)) deviceTag = existing;
+    else localStorage.setItem(RELAY_DEVICE_KEY, deviceTag);
+  } catch {
+    // Optional storage can be blocked. The router also limits the source network.
+  }
+  return deviceTag;
+}
+
+export function wsUrl(session: string) {
   const override = import.meta.env.VITE_WS_URL as string | undefined;
-  if (override) return override;
   const proto = location.protocol === "https:" ? "wss:" : "ws:";
-  return `${proto}//${location.host}/ws`;
+  const url = new URL(override || `${proto}//${location.host}/ws`);
+  url.searchParams.set("room", session);
+  url.searchParams.set("device", relayDeviceTag());
+  return url.href;
 }
 
 /** Client keepalive: ping this often while online... */
@@ -52,7 +70,7 @@ const ACK_TIMEOUT_MS = 10_000;
 
 type Drawing = Extract<ClientMsg, { t: "send" }>;
 
-/** Server close codes (see server/src/hub.ts CLOSE). */
+/** Server close codes (see shared/relay/hub.ts CLOSE). */
 const CLOSE_REPLACED = 4000;
 
 const store = {
@@ -107,6 +125,7 @@ export class ChatNet {
   private pingTimer: ReturnType<typeof setInterval> | null = null;
   private deadTimer: ReturnType<typeof setTimeout> | null = null;
   private pingN = 0;
+  private fixedKeepalive = false;
   private closed = false;
   private handlers = new Set<(e: NetEvent) => void>();
   private muted: Set<string>;
@@ -181,13 +200,14 @@ export class ChatNet {
     this.setStatus("connecting");
     let ws: WebSocket;
     try {
-      ws = new WebSocket(wsUrl());
+      ws = new WebSocket(wsUrl(this.session));
     } catch {
       this.setStatus("offline");
       this.scheduleReconnect();
       return;
     }
     this.ws = ws;
+    this.fixedKeepalive = false;
     this.connectTimer = setTimeout(() => {
       if (this.ws === ws) this.lost();
     }, CONNECT_TIMEOUT_MS);
@@ -279,7 +299,10 @@ export class ChatNet {
 
   /** Send a ping; if nothing at all comes back within `timeout`, recycle the socket. */
   private probe(timeout: number) {
-    if (!this.raw({ t: "ping", n: ++this.pingN })) return;
+    if (this.fixedKeepalive) {
+      if (this.ws?.readyState !== WebSocket.OPEN) return;
+      this.ws.send("pc-ping");
+    } else if (!this.raw({ t: "ping", n: ++this.pingN })) return;
     if (this.deadTimer) return; // a probe is already outstanding
     this.deadTimer = setTimeout(() => {
       this.deadTimer = null;
@@ -373,6 +396,7 @@ export class ChatNet {
     switch (m.t) {
       case "welcome": {
         this.clearConnectTimer();
+        this.fixedKeepalive = m.keepalive === "fixed";
         this.retry = 0;
         this.me = m.you;
         this.privateSafety?.syncBlocks(m.privateBlocks, this.members);

@@ -10,6 +10,7 @@ import {
   messages,
   netState,
   oneLinePayload,
+  privateProtocolFrame,
   recordEvents,
   tap,
 } from "./helpers";
@@ -30,10 +31,10 @@ test.afterEach(() => {
 for (const exit of [false, true]) {
   test(exit ? "leaving PictoChat cancels a room tap made while connecting" : "one tap joins a room once PictoChat connects", async ({ page }) => {
     let releaseWelcome: (() => void) | undefined;
-    await page.routeWebSocket("**/ws", (socket) => {
+    await page.routeWebSocket((url) => url.pathname === "/ws", (socket) => {
       const server = socket.connectToServer();
       server.onMessage((data) => {
-        if (JSON.parse(String(data)).t === "welcome") releaseWelcome = () => socket.send(data);
+        if (privateProtocolFrame(data)?.t === "welcome") releaseWelcome = () => socket.send(data);
         else socket.send(data);
       });
     });
@@ -102,7 +103,7 @@ test("dropping offline and back keeps the seat and delivers missed messages", as
   if (emulateRelay) {
     // Desktop WebKit and Firefox offline emulation leave established WebSockets connected.
     const close = { code: 1012, reason: "Simulated relay outage" };
-    await alice.routeWebSocket("**/ws", (socket) => {
+    await alice.routeWebSocket((url) => url.pathname === "/ws", (socket) => {
       if (!relayAvailable) return socket.close(close);
       const server = socket.connectToServer();
       dropRelay = () => Promise.all([server.close(close), socket.close(close)]);
@@ -214,7 +215,9 @@ test("invalid payloads from a browser are rejected without affecting others", as
   const attacker = await newPeer();
   await attacker.goto("/health");
   const result = await attacker.evaluate(async (session) => {
-    const ws = new WebSocket(location.origin.replace(/^http/, "ws") + "/ws");
+    const url = new URL("/ws", location.origin.replace(/^http/, "ws"));
+    url.searchParams.set("room", session);
+    const ws = new WebSocket(url);
     const got: any[] = [];
     let closeCode = 0;
     ws.onmessage = (e) => got.push(JSON.parse(e.data));

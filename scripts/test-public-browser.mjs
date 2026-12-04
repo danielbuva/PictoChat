@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { appendFile, cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -33,13 +33,16 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
 
 const fixture = await mkdtemp(join(tmpdir(), "pictochat-public-browser-"));
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
-  !/^(CONVEX_|PICTOCHAT_|VITE_|E2E_|PUBLIC_(?:BROWSER|ERASURE)_E2E$|NODE_OPTIONS$|NODE_ENV$|PORT$|TRUST_PROXY$|ALLOWED_ORIGINS$)/.test(key)));
+  !/^(CLOUDFLARE_|WRANGLER_|CONVEX_|PICTOCHAT_|VITE_|E2E_|PUBLIC_(?:BROWSER|ERASURE)_E2E$|NODE_OPTIONS$|NODE_ENV$|PORT$|TRUST_PROXY$|ALLOWED_ORIGINS$)/.test(key)));
 env.PATH = `${dirname(process.execPath)}:${env.PATH ?? ""}`;
 env.CI = "1";
+env.WRANGLER_SEND_METRICS = "false";
+env.CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV = "false";
 const children = new Set();
 const convex = "node_modules/convex/bin/main.js";
 const convexPreload = join(root, "scripts/transport-probe/local-convex.mjs");
 const playwright = "node_modules/playwright/cli.js";
+const wrangler = "node_modules/wrangler/bin/wrangler.js";
 
 function start(label, command, parameters, { extraEnv, observeLog } = {}) {
   stopRequested.signal.throwIfAborted();
@@ -142,14 +145,14 @@ async function relayReady(port, signal) {
 
 try {
   const sources = [
-    "package.json", "package-lock.json", "tsconfig.base.json", "playwright.config.ts",
-    "client", "server", "shared", "convex", "tests/e2e",
+    "package.json", "package-lock.json", "tsconfig.base.json", "playwright.config.ts", "wrangler.toml",
+    "client", "server", "shared", "convex", "worker", "tests/e2e", "tests/support",
     "scripts/check-dist.mjs", "scripts/check-dist.d.mts", "scripts/check-downloads.mjs",
     "docs/benchmarks/download-baseline.json",
   ];
   await Promise.all(sources.map((name) => cp(join(root, name), join(fixture, name), {
     recursive: true,
-    filter: (path) => !/^(node_modules|dist|\.convex|\.env(?:\..*)?)$/.test(basename(path)),
+    filter: (path) => !/^(node_modules|dist|\.convex|\.wrangler|\.env(?:\..*)?|\.dev\.vars(?:\..*)?)$/.test(basename(path)),
   })));
   await run("Install locked dev dependencies", "npm", ["ci", "--include=dev"], 120_000);
   if (args.includes("--install-browsers")) {
@@ -158,7 +161,6 @@ try {
   }
   await run("Public client build", "npm", ["run", "build", "-w", "client", "--", "--manifest"], 120_000,
     { extraEnv: { VITE_PUBLIC_ROOMS: "true" } });
-  await run("Production relay build", "npm", ["run", "build", "-w", "server"], 60_000);
   const manifest = JSON.parse(await readFile(join(fixture, "client/dist/.vite/manifest.json"), "utf8"));
   assert(manifest["src/publicRooms/PublicRoomPanel.tsx"]?.isDynamicEntry, "The public room panel must remain a lazy chunk");
   assert(manifest["src/publicRooms/PublicGuestDataPanel.tsx"]?.isDynamicEntry, "The guest data panel must remain a lazy chunk");
@@ -171,7 +173,7 @@ try {
     failures.push(error);
   }
 
-  const [cloudPort, sitePort, relayPort] = await reservePorts(3);
+  const [cloudPort, sitePort, relayPort, workerPort] = await reservePorts(4);
   const siteUrl = `http://127.0.0.1:${sitePort}`;
   const convexFlags = ["--import", convexPreload, convex];
   const extraEnv = { CONVEX_AGENT_MODE: "anonymous" };
@@ -201,31 +203,44 @@ try {
   await admin("env", "set", "PICTOCHAT_PUBLIC_ROOMS", "true");
   await admin("run", "moderation:setEnabled", '{"enabled":true}');
 
-  // Bind the production HTTP server to loopback for this fixture process only.
-  const loopback = [
-    'import { Server } from "node:http";',
-    'const listen = Server.prototype.listen;',
-    'Server.prototype.listen = function (port, callback) { return listen.call(this, port, "127.0.0.1", callback); };',
-    'await import("./server/dist/main.js");',
-  ].join("\n");
+  const workerOrigin = `http://localhost:${workerPort}`;
+  const service = "pictochat-opt-in-test-relay";
+  await appendFile(join(fixture, "wrangler.toml"), `\n[[env.test.services]]\nbinding = "PUBLIC_RELAY"\nservice = "${service}"\n`);
+  await writeFile(join(fixture, "wrangler-public.toml"), [
+    `name = "${service}"`,
+    'main = "tests/support/public-relay-upstream.mjs"',
+    'compatibility_date = "2026-11-25"',
+    "[env.test]",
+    `name = "${service}"`,
+    "[env.test.vars]",
+    `RELAY_ORIGIN = "http://127.0.0.1:${relayPort}"`,
+    "",
+  ].join("\n"));
+  const worker = start("Local Workers fixture", process.execPath, [
+    wrangler, "dev", "--local", "--env", "test", "--ip", "127.0.0.1", "--port", String(workerPort),
+    "--inspector-port", "0", "--show-interactive-dev-session=false", "--config", "wrangler.toml", "--config", "wrangler-public.toml",
+    "--log-level", "warn", "--var", "PICTOCHAT_PUBLIC_RELAY:true",
+  ]);
   const runs = engines.flatMap((engine) => suites.map((suite) => ({ engine, ...suite })));
   for (const { engine, spec, optIn } of runs) {
     const label = `${spec} (${engine})`;
     let relay;
     try {
-      relay = start(`Public relay for ${label}`, process.execPath, ["--input-type=module", "--eval", loopback], {
+      relay = start(`Public relay for ${label}`, process.execPath, ["--import", "tsx", "tests/support/public-relay.ts"], {
         extraEnv: {
           PORT: String(relayPort), PICTOCHAT_PUBLIC_RELAY: "true", CONVEX_SITE_URL: siteUrl,
+          ALLOWED_ORIGINS: workerOrigin,
           PICTOCHAT_RELAY_SECRET: secret,
           // Keep real admission limits and give each suite and engine its own cohort.
           PICTOCHAT_COHORT_KEY: randomBytes(32).toString("hex"),
         },
       });
       await within(relay, (signal) => relayReady(relayPort, signal), 12_000);
+      await within(worker, (signal) => relayReady(workerPort, signal), 20_000);
       await run(label, process.execPath, [playwright, "test", `tests/e2e/${spec}.spec.ts`,
         `--project=${engine}`, "--workers=1", "--trace=retain-on-failure",
         `--output=${join(root, "test-results-public", `${spec}-${engine}`)}`], 120_000, {
-        extraEnv: { [optIn]: "1", VITE_PUBLIC_ROOMS: "true", E2E_PORT: String(relayPort) },
+        extraEnv: { [optIn]: "1", VITE_PUBLIC_ROOMS: "true", E2E_PORT: String(workerPort) },
       });
     } catch (error) {
       stopRequested.signal.throwIfAborted();

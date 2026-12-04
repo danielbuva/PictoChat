@@ -17,29 +17,33 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: "22.23.5"
           cache: npm
       - run: npm ci
       - name: Typecheck
         run: npm run typecheck
       - name: Unit tests
         run: npm test
-      - name: Production build and download budgets
+      - name: Cloudflare production build and download budgets
         env:
           VITE_PUBLIC_ROOMS: "false"
+          VITE_GITHUB_FEEDBACK: "false"
+          WRANGLER_SEND_METRICS: "false"
         run: |
-          npm run build -w client -- --manifest
-          npm run build -w server
+          npm run build
           node scripts/check-downloads.mjs
+      - name: Workers runtime tests
+        run: npm run test:worker
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium webkit
-      - name: End-to-end tests (Chromium + WebKit, production build)
+      - name: End-to-end tests (Chromium + WebKit, local Workers runtime)
         # Software-rendered Chromium scenes share CPU with the other test worker.
         run: npm run test:e2e -- --workers=1
         env:
           CI: "1"
           E2E_PORT: "8991"
           E2E_PREBUILT: "1"
+          WRANGLER_SEND_METRICS: "false"
       - name: Upload Playwright report on failure
         if: failure()
         uses: actions/upload-artifact@v4
@@ -71,38 +75,3 @@ jobs:
           path: test-results-public/
           if-no-files-found: ignore
           retention-days: 7
-
-  container-package:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Build and verify default and opt-in images
-        run: |
-          probe_image() (
-            container=$(docker run --detach "$1")
-            trap 'docker rm -f "$container" >/dev/null' EXIT
-            docker cp scripts/check-release.mjs "$container":/app/check-release.mjs
-            for attempt in {1..30}; do
-              if docker exec "$container" wget -qO- http://127.0.0.1:8080/health >/dev/null; then break; fi
-              sleep 1
-            done
-            docker exec "$container" node /app/check-release.mjs --loopback --expect-private-only http://127.0.0.1:8080
-            docker exec -i "$container" node --input-type=module - "$2" <<'NODE'
-          import assert from "node:assert/strict";
-          import { readdirSync } from "node:fs";
-
-          const panels = readdirSync("/app/client/dist/assets").filter((file) => /^PublicRoomPanel-[\w-]+\.js$/.test(file));
-          assert.equal(panels.length, process.argv[2] === "true" ? 1 : 0);
-          assert.equal(process.env.VITE_PUBLIC_ROOMS, undefined);
-          NODE
-          )
-
-          docker build --tag pictochat-ci-default .
-          probe_image pictochat-ci-default false
-          docker build --tag pictochat-ci-public --build-arg VITE_PUBLIC_ROOMS=true .
-          probe_image pictochat-ci-public true

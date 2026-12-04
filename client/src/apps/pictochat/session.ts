@@ -1,4 +1,4 @@
-import { ROOM_NAMES } from "@pictochat/shared";
+import { ROOM_NAMES, validSessionCode } from "@pictochat/shared";
 import { useStore } from "../../store/profile";
 import { PRIVATE_SAFETY_PREFIX } from "../../device/keys";
 import { virtualNow } from "../../os/time";
@@ -11,10 +11,10 @@ export interface Invitation {
 }
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const SESSION_CODE = /^[A-Za-z0-9_-]{3,32}$/;
 
 export function newSessionCode() {
-  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  // Five bits per character, for an 80-bit bearer invitation.
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
   return Array.from(bytes, (b) => ALPHABET[b % ALPHABET.length]).join("");
 }
 
@@ -24,7 +24,7 @@ function roomIndex(value: string) {
 
 export function parseInvitationCode(value: string): Invitation | null {
   const [code, name, ...extra] = value.trim().split(":");
-  if (extra.length || !SESSION_CODE.test(code)) return null;
+  if (extra.length || !validSessionCode(code)) return null;
   const room = name === undefined ? null : roomIndex(name);
   return room === -1 ? null : { code: code.toUpperCase(), room };
 }
@@ -33,7 +33,7 @@ export function readRoomInvitation(): (Invitation & { room: number }) | null {
   const params = new URLSearchParams(location.search);
   const code = params.get("s");
   const names = params.getAll("r");
-  if (!code || !SESSION_CODE.test(code) || names.length !== 1) return null;
+  if (!validSessionCode(code) || names.length !== 1) return null;
   const room = roomIndex(names[0]);
   return room < 0 ? null : { code: code.toUpperCase(), room };
 }
@@ -48,7 +48,7 @@ export function setSessionCode(code: string) {
 
 export function currentSessionCode(): string {
   const q = new URLSearchParams(location.search).get("s");
-  if (q && SESSION_CODE.test(q)) return q.toUpperCase();
+  if (validSessionCode(q)) return q.toUpperCase();
   const code = newSessionCode();
   setSessionCode(code);
   return code;

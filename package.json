@@ -3,23 +3,31 @@
   "license": "GPL-3.0-or-later",
   "private": true,
   "type": "module",
-  "workspaces": ["shared", "server", "client"],
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
   "scripts": {
-    "dev": "concurrently -k -n server,client -c blue,magenta \"npm:dev -w server\" \"npm:dev -w client\"",
-    "build": "npm run build -w client && npm run build -w server",
-    "start": "npm start -w server",
-    "typecheck": "tsc -p shared && tsc -p server --noEmit && tsc -p client --noEmit && tsc -p convex --noEmit",
+    "dev": "npm run build -w client -- --manifest && wrangler dev --local",
+    "build": "npm run build -w client -- --manifest && wrangler deploy --env production --dry-run",
+    "start": "wrangler dev --local",
+    "typecheck": "tsc -p shared && tsc -p worker && tsc -p server --noEmit && tsc -p client --noEmit && tsc -p convex --noEmit",
     "test": "vitest run",
+    "test:worker": "vitest run --config vitest.worker.config.ts",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.10.3",
+    "@cloudflare/workers-types": "5.20261202.1",
     "@convex-dev/rate-limiter": "0.4.3",
     "@playwright/test": "^1.57.0",
     "concurrently": "^9.1.0",
     "convex": "1.51.1",
     "convex-test": "0.0.76",
     "typescript": "^5.9.3",
-    "vitest": "^4.0.0"
+    "vitest": "^4.0.0",
+    "wrangler": "4.171.0"
   },
   "overrides": {
     "convex": {

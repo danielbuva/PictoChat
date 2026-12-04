@@ -453,9 +453,9 @@
       "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. Generated import references in the default 0fff5ab build add 12 B to its measured Brotli ceiling."
     },
     "feature/offline-shell": {
-      "br": 137846,
-      "gzip": 160127,
-      "reason": "The warm preload graph and warm first frame update the versioned shell. The public opt-in package adds 22 B Brotli and 37 B gzip to the previous offline shell ceilings."
+      "br": 138104,
+      "gzip": 160327,
+      "reason": "Worker invitation routing, hibernation keep-alive and reuse of the saved poster during resizing add 258 B Brotli and 200 B gzip to the largest measured offline shell."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1680,
@@ -463,9 +463,9 @@
       "reason": "The on-demand Accessories panel uses the DS Lite stylus animation for keyboard removal and return. The integrated opt-in panel measures 1,656 B Brotli and 1,908 B gzip."
     },
     "first-view/flat": {
-      "br": 122284,
-      "gzip": 143315,
-      "reason": "The opt-in 0fff5ab build measures 122,284 B Brotli and 143,315 B gzip after the short Controls focus margin changed generated chunk references."
+      "br": 122469,
+      "gzip": 143458,
+      "reason": "Worker routing, hibernation keep-alive and saved-poster reuse add 185 B Brotli and 143 B gzip to the largest measured initial Flat View."
     },
     "lazy/src/ui/DeviceData.tsx": {
       "br": 7250,
@@ -493,9 +493,9 @@
       "reason": "The on-demand panel validates and exports v2 console files with custom shell colours and sticker position, rotation, scale and layer order. It also accepts v1 files. The combined build measured 3,211 B Brotli and 3,668 B gzip."
     },
     "lazy/src/ui/Controls.tsx": {
-      "br": 1656,
-      "gzip": 1953,
-      "reason": "The short Controls dialog keeps the heading and rebind status outside the scrolling bindings. The 0fff5ab focus margin fully exposes all 28 controls in Firefox and sets the measured ceilings at 1,656 B Brotli and 1,953 B gzip."
+      "br": 1657,
+      "gzip": 1954,
+      "reason": "The short Controls dialog keeps the heading and rebind status visible. Generated import references add 1 B each to Brotli and gzip in the public opt-in Worker build."
     },
     "lazy/src/ui/FlatSystemControls.tsx": {
       "br": 1283,
@@ -508,14 +508,14 @@
       "reason": "The Feedback field has a discernible border. The warm preload graph changes generated imports, adding 1 B Brotli in the public opt-in package."
     },
     "lazy/src/hardware/loadModel.ts": {
-      "br": 2840,
+      "br": 2857,
       "gzip": 3142,
-      "reason": "The loader cancels speculative High geometry on software Auto. Deriving the warm preload graph changes generated imports, adding 10 B Brotli and 19 B gzip in the default package."
+      "reason": "The loader cancels speculative High geometry on software Auto. The Worker client build changes generated import references, adding 17 B Brotli in the default package."
     },
     "lazy/src/ui/GameCards.tsx": {
-      "br": 2442,
+      "br": 2443,
       "gzip": 2762,
-      "reason": "The native game card menu closes when focus leaves it so the next button stays reachable. Warm-preload generated imports add 2 B Brotli and 2 B gzip in the default package."
+      "reason": "The native game card menu closes when focus leaves it so the next button stays reachable. Generated references in the Worker build add 1 B Brotli in the default package."
     },
     "lazy/src/environments/EnvironmentControls.tsx": {
       "br": 380,

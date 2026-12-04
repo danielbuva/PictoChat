@@ -1,29 +1,11 @@
 # Architecture
 
 PictoChat is a browser recreation of a handheld's picture-chat app with real-time
-multiplayer. The relay is a single Node process. Private room state lives in
-memory. The relay discards buffered drawings when a room empties. Convex backs
-public-room discovery, moderation, public reports and preferences, and feedback.
-Private invitations are account-free capabilities generated in the browser.
-Durable invitation ownership, expiry and revocation are deferred for v1 until
-they can be implemented with scoped authorization and recovery that preserves
-revocation. Hosted settings sync has its own opt-in and recovery requirements.
-[Release checklist](STATUS.md#infrastructure-and-gates)
-
-```
- Browser (React + Three.js)                         Node process (server/)
- ┌──────────────────────────────┐                   ┌─────────────────────────────┐
- │ hardware/  3D console model  │                   │ main.ts  HTTP: static files │
- │ screens/   256×192 canvases  │   HTTPS (static)  │          /health            │
- │ os/        virtual console   │ ◀───────────────▶ │          /ws upgrade, limits│
- │ apps/pictochat/              │                   │                             │
- │   PictoChatApp  UI + composer│   WebSocket /ws   │ hub.ts   sessions → rooms   │
- │   net.ts (ChatNet) ──────────┼─────── JSON ─────▶│          → seats, seq,      │
- │   session.ts  invite code    │                   │          replay, resume     │
- └──────────────────────────────┘                   └─────────────────────────────┘
-                 ▲                                                ▲
-                 └──────────── shared/ (protocol, codec, constants) ┘
-```
+multiplayer. Cloudflare serves the browser package and routes private sockets to
+one SQLite-backed Durable Object per invitation. The same Hub sends drawings and
+preserves seats, ordering and brief reconnect replay within that invitation.
+Cloudflare can evict an idle object while its sockets stay connected. Convex
+backs the deferred public-room and hosted-feedback integrations. [Release checklist](STATUS.md#infrastructure-and-gates)
 
 ## Concerns
 
@@ -32,9 +14,9 @@ revocation. Hosted settings sync has its own opt-in and recovery requirements.
 | `shared/src/constants.ts` | Screen/compose geometry, palettes, capacities, rate limits |
 | `shared/src/bitmap.ts` | Message bitmap, RLE + strict base64 codec |
 | `shared/src/protocol.ts` | Client/server message types and **all** input validation (`parseClientMsg`) |
-| `server/src/main.ts` | HTTP static server, `/health`, WebSocket upgrade, per-IP limits, keepalive, shutdown |
-| `server/src/hub.ts` | Transport-agnostic chat state machine (unit-tested with a fake socket) |
-| `server/src/ip.ts` | Client IP resolution behind proxies, per-IP connection counter |
+| `worker/src/index.ts` | WebSocket upgrade and origin, network and device limits |
+| `worker/src/PrivateRoom.ts` | Hibernatable sockets, SQLite replay and alarms |
+| `shared/relay/hub.ts` | Transport-neutral chat state machine |
 | `client/src/apps/pictochat/net.ts` | `ChatNet`: reconnecting client, resume, retry, keepalive, local mute |
 | `client/src/apps/pictochat/session.ts` | Invite code in the URL (`?s=CODE`), one `ChatNet` per page |
 
@@ -90,12 +72,12 @@ behaviour (resume, keepalive, limits) is in [NETWORKING.md](NETWORKING.md).
 ## Realtime transport decision
 
 Keep the WebSocket relay for live drawings and private-room presence. This keeps
-transient ink in memory and reserves Convex function and database quotas for
-shared state. The relay already validates drawings, enforces room capacity and
+private chat replay in the invitation's Durable Object and leaves Convex function
+and database quotas available for the deferred services. The relay already validates drawings, enforces room capacity and
 rate limits, and resumes a seat during a brief disconnect.
 
 The matched Dec 3, 2026 loopback run sent the same 688-byte encoded drawing
-through the shipped relay and an anonymous local Convex mutation with a reactive
+through the previous Node relay and an anonymous local Convex mutation with a reactive
 query. Latencies are in milliseconds.
 
 | Profile | Relay peer p50 / p95 | Convex peer p50 / p95 | Relay fanout p50 / p95 | Convex fanout p50 / p95 |
@@ -110,50 +92,10 @@ function allowance in about 2.8 hours. The relay delivered faster on loopback
 and avoids using that allowance for draws. Production internet p95 and hosted
 Convex performance remain unverified. [Probe methodology, limitations and quota arithmetic](TRANSPORT_PROBE.md)
 
-The relay runs on one instance because a session's state belongs to the process.
-A restart clears seats and replay, and clients reconnect and rejoin their rooms.
-Adding instances would require routing by session code or a shared bus.
-Convex-only delivery would remove the separate relay host. It would require
-room authorization, expiry and deletion for drawing rows, and monitoring the
-subscription and I/O budgets alongside persistent features.
-
-## Deployment
-
-- `Dockerfile`: multi-stage on `node:22-alpine`. Builds the client (Vite) and
-  the server (esbuild bundle, `ws` external), then ships only `server/dist`,
-  `client/dist` and `node_modules/ws`. Runs `node server/dist/main.js`, which
-  serves the static client and `/ws` on `$PORT` (default 8080 in the image).
-- `fly.toml`: one `shared-cpu-1x` / 256 MB machine, never auto-stopped,
-  connection-based concurrency limits, `/health` check, `TRUST_PROXY=fly`.
-
-```bash
-docker build -t pictochat .
-docker run --rm -p 8080:8080 pictochat     # http://localhost:8080
-# Fly.io (not done automatically):
-fly launch --no-deploy --copy-config && fly deploy && fly scale count 1
-```
-
-### Configuration (environment)
-
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `PORT` | 8787 (8080 in Docker) | HTTP + WebSocket port |
-| `STATIC_DIR` | `../../client/dist` from the server bundle | Built client |
-| `TRUST_PROXY` | `none` | `fly` = use `Fly-Client-IP`; `N` = N trusted proxies, use the N-th `X-Forwarded-For` hop from the right. Headers are ignored otherwise (they are spoofable). |
-| `MAX_CONN_PER_IP` | 12 | Concurrent sockets per client IP (loopback exempt) |
-| `MAX_CONNECTIONS` | 5000 | Global socket cap |
-| `MAX_SESSIONS` / `MAX_SEATS` | 2000 / 4000 | Global hub caps (`busy` error + close 1013 when reached) |
-| `ALLOWED_ORIGINS` | same origin | Comma-separated HTTP(S) page origins allowed to open `/ws` when serving a separate frontend |
-| `WS_CONNECT_URL` | same page host | Include the origin of this WebSocket URL in the browser's CSP. Set it when building the client with `VITE_WS_URL` pointing to a separate relay. |
-
-The relay checks browser origins against the request host and HTTP scheme. Keep
-the public `Host` when proxying `/ws`. With `TRUST_PROXY=fly`, the relay reads
-`Fly-Forwarded-Proto`. For other trusted proxies, use numeric `TRUST_PROXY` and
-replace `X-Forwarded-Proto` with a single `http` or `https` value at the proxy.
-The local Vite HTTP proxy preserves the host and works with the default policy.
-Native clients without an Origin header can run local benchmarks under the
-default policy. With an explicit allowlist, including for a dedicated relay,
-each client must supply an allowed origin. [Fly Proxy request headers](https://docs.fly.io/networking/request-headers) · [Fly proxy header guidance](https://community.fly.io/t/are-both-sides-of-reverse-proxy-configured-to-handle-x-forwarded-headers/18314/3)
+The current Workers relay routes each invitation to its own object. Inside the
+invitation, the Hub preserves the existing four rooms, per-room ordering and
+the 16-member cap. Deployment and load evidence are in the Cloudflare runbook.
+[Deployment](DEPLOYMENT.md#architecture)
 
 ### Offline builds and security headers
 
@@ -179,23 +121,7 @@ build in every deploy and rollback. Keep previous hashed assets available during
 rollouts where the host supports it, so old open tabs can still open newly needed
 features. The worker and HTML revalidate, while hashed assets remain immutable.
 
-The Node server derives its Content Security Policy's preload hash at startup
-from the exact built `index.html` and narrows WebSocket connections to the page
-host and any configured relay. The policy permits WebAssembly compilation and
-uses an external same-origin AudioWorklet script. Keep these headers on the
-document when moving static hosting to a different service, including the CSP
-hash for that build, the no-sniff and anti-framing headers, and the same-origin
-referrer policy.
-
-### Cost
-
-Fly.io lists a `shared-cpu-1x` machine with 256 MB at about $2.19 per month
-at its displayed reference rate. An eligible personal organization with a card
-has $5/month of Free plan usage across its resources, including data transfer.
-Exceeding the allowance moves the organization to Pay As You Go and bills the
-entire month's usage. Keeping a relay within the allowance therefore depends on
-the account, region and measured transfer. [Fly pricing](https://fly.io/pricing/) · [Fly Free plan](https://docs.fly.io/about/free-plan)
-
-A busy relay room moving one 500-byte drawing per second to 16 members transfers
-roughly 29 MB/hour in drawing data before framing. A room stores at most 64
-drawings for replay, with a process-wide byte budget across all rooms.
+The client build generates Content Security Policy from the exact inline preload
+script and emits Cloudflare static headers. Same-origin WebSocket, AudioWorklet
+and WebAssembly compilation remain available. The asset route marks immutable
+hashes cacheable and the HTML and worker revalidatable. [Headers and versioning](DEPLOYMENT.md#architecture)

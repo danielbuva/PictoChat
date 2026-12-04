@@ -2,6 +2,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
+import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import os from "node:os";
@@ -50,9 +51,13 @@ async function start(root, signal) {
   await once(probe, "listening");
   await new Promise((resolve, reject) => probe.close((error) => error ? reject(error) : resolve()));
   signal.throwIfAborted();
-  const child = spawn(process.execPath, ["server/dist/main.js"], {
+  const workers = existsSync(resolve(cwd, "wrangler.toml"));
+  const entry = workers
+    ? ["node_modules/wrangler/bin/wrangler.js", "dev", "--local", "--env", "test", "--port", String(port)]
+    : ["server/dist/main.js"];
+  const child = spawn(process.execPath, entry, {
     cwd,
-    env: { ...process.env, PORT: String(port), STATIC_DIR: resolve(cwd, "client/dist"), ALLOWED_ORIGINS: url },
+    env: { ...process.env, PORT: String(port), STATIC_DIR: resolve(cwd, "client/dist"), ALLOWED_ORIGINS: url, WRANGLER_SEND_METRICS: "false" },
     stdio: ["ignore", "inherit", "inherit"],
   });
   const server = { child, closed: once(child, "close"), url };

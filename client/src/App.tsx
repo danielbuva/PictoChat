@@ -18,7 +18,7 @@ import { isSoftwareRenderer, rendererName } from "./graphics/renderer";
 import { PROFILES, type Graphics } from "./graphics/policy";
 import type { AvailableModel } from "./hardware/loadModel";
 import { bakedGeometry, storedDigests } from "./hardware/models/geometryStorage";
-import { preloadStartupPoster, readStartupPoster, saveStartupPoster, startupPosterSpec } from "./hardware/startupPoster";
+import { preloadStartupPoster, readStartupPoster, releaseStartupPoster, saveStartupPoster, startupPosterSpec } from "./hardware/startupPoster";
 import type { Hardware } from "./store/profile";
 import { hasOfflineUpdate, prepareOfflineConsole, subscribeOfflineUpdate } from "./offline";
 
@@ -184,6 +184,7 @@ function StartupScene({ canRender, ...props }: Omit<ComponentProps<PreparedScene
   function onFirstDraw(canvas: HTMLCanvasElement, shown: Hardware, quality: "preview" | Graphics["detail"]) {
     if (!liveRef.current) {
       liveRef.current = true;
+      releaseStartupPoster();
       setLive(true);
     }
     if (quality !== "final" || !canShowPoster || system.power !== "off" || system.cartridge || shown !== hardware || mode !== "play") return;

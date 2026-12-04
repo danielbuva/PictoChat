@@ -1,0 +1,107 @@
+name: Deploy Workers
+
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      rollback_version:
+        description: Prior verified Worker version ID. Leave empty for a production deploy.
+        type: string
+      rollback_environment:
+        description: Worker environment to roll back.
+        type: choice
+        options: [preview, production]
+        default: preview
+      rollback_origin:
+        description: Verified HTTPS origin for the rollback health check.
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  deploy:
+    if: >-
+      (github.event_name == 'pull_request' &&
+       github.event.label.name == 'cloudflare-preview' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       github.event.pull_request.head.ref == 'revive/vertical-slice' &&
+       github.event.pull_request.base.ref == 'main') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.rollback_version)
+    runs-on: ubuntu-latest
+    concurrency:
+      group: workers-${{ github.event_name == 'pull_request' && 'preview' || 'production' }}
+      cancel-in-progress: false
+    environment: ${{ github.event_name == 'pull_request' && 'preview' || 'production' }}
+    env:
+      RELEASE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      WORKERS_ENV: ${{ github.event_name == 'pull_request' && 'preview' || 'production' }}
+      VITE_PUBLIC_ROOMS: "false"
+      VITE_GITHUB_FEEDBACK: "false"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          persist-credentials: false
+      - name: Verify standard CI for the candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run list --workflow ci.yml --commit "$RELEASE_SHA" --json status,conclusion |
+            jq -e 'any(.[]; .status == "completed" and .conclusion == "success")'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.23.5"
+          cache: npm
+      - run: npm ci
+      - name: Build and verify download budgets
+        run: |
+          npm run build -w client -- --manifest
+          node scripts/check-downloads.mjs
+      - name: Deploy the verified Worker
+        id: cloudflare
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.171.0"
+          command: deploy --env ${{ env.WORKERS_ENV }} --message ${{ env.RELEASE_SHA }}
+      - name: Verify hosted release
+        env:
+          APP_ORIGIN: ${{ steps.cloudflare.outputs.deployment-url }}
+        run: node scripts/check-release.mjs --expect-private-only "$APP_ORIGIN"
+
+  rollback:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.rollback_version
+    runs-on: ubuntu-latest
+    concurrency:
+      group: workers-${{ inputs.rollback_environment }}
+      cancel-in-progress: false
+    environment: ${{ inputs.rollback_environment }}
+    env:
+      WORKERS_ENV: ${{ inputs.rollback_environment }}
+      WORKER_GOOD_VERSION: ${{ inputs.rollback_version }}
+      APP_ORIGIN: ${{ inputs.rollback_origin }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.23.5"
+          cache: npm
+      - run: npm ci
+      - name: Check rollback inputs
+        run: |
+          [[ "$WORKERS_ENV" == preview || "$WORKERS_ENV" == production ]]
+          [[ "$WORKER_GOOD_VERSION" =~ ^[a-fA-F0-9-]{36}$ ]]
+          node --input-type=module -e 'import { releaseOrigin } from "./scripts/check-release.mjs"; releaseOrigin(process.env.APP_ORIGIN, false);'
+      - name: Restore the verified Worker version
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --no-install wrangler rollback "$WORKER_GOOD_VERSION" --env "$WORKERS_ENV" --yes --message "Restore verified private release"
+      - name: Verify restored release
+        run: node scripts/check-release.mjs --expect-private-only "$APP_ORIGIN"

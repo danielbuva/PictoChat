@@ -1,213 +1,112 @@
 # Deployment and rollback
 
-The tracked [Fly configuration](../fly.toml) is a candidate for serving the
-production client and the WebSocket relay on one origin. The local transport
-comparison retained the Node relay and uses Convex for persistent state. Hosting
-awaits operator access, internet latency and cost verification. Production deploys from `main` after the [v1.0 gates](V1_GOAL.md#release-gates)
-pass. Branch builds use a separate preview app and backend deployment.
+## Cloudflare v1 preflight
 
-## Fly cost and capacity
+Verified on 2026-12-04 against Cloudflare's current platform documentation and the default production build at `b6918f0`. Workers Free supports static assets and SQLite-backed Durable Objects. The distribution fits. The Workers implementation, load test and cost projection follow this preflight.
 
-As of 2026-12-03, Fly's Free plan applies to the owner's one-member personal
-organization. Adding a card includes $5 of usage each month. Exhausting the
-allowance automatically moves the organization to Pay As You Go, removes that
-month's credit, and bills the entire month at standard rates. The plan allows
-three Machines across all apps. Preview and production both count toward the allowance.
-[Fly Free plan](https://docs.fly.io/about/free-plan)
+| Workers allowance | Free | Paid |
+| --- | --- | --- |
+| Dynamic requests | 100,000/day | 10 million/month included, then $0.30/million. No fixed daily request limit. |
+| CPU | 10 ms/invocation | 30 million CPU-ms/month included, then $0.02/million. 30-second invocation default, configurable up to 5 minutes. |
+| Memory, startup and script | 128 MB, 1 second startup, 64 MiB uncompressed | Same |
+| Outbound subrequests | 50 per invocation | 10,000 per invocation |
+| Static asset files | 20,000 per version | 100,000 per version |
+| Static asset file size | 25 MiB per file | 25 MiB per file |
 
-The tracked candidate uses a single always-on `shared-cpu-1x` Machine with
-256 MB in `ams` per environment. The published 30-day price for that size
-starts at $2.19 in Fly's lowest-priced regions. Use the calculator for `ams`
-and add expected outbound traffic at the Europe rate of $0.02/GB. Review the
-personal organization's existing usage and the combined preview and production
-estimate in Billing before provisioning. [Resource pricing](https://docs.fly.io/about/pricing) · [Pricing calculator](https://fly.io/calculator/)
+The Paid plan starts at $5 USD per account per month. Direct static asset requests are free and unlimited. A WebSocket upgrade is a Worker request. Relayed WebSocket messages are not Worker requests. Keep ordinary asset traffic on the static path. [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) · [Workers prices](https://developers.cloudflare.com/workers/platform/pricing/) · [Static asset billing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)
 
-The relay holds sessions in one process. Use `--ha=false` to avoid creating a
-second Machine on the first deploy, and check the Machine count on every release.
-The existing Node server speaks HTTP/1.1 behind the Fly TLS edge. The public
-release check verifies HTTP/2 at the edge and a separate secure WebSocket upgrade.
-The server supplies its own precompressed files and security and cache headers.
-[Deploy CLI](https://docs.fly.io/flyctl/cmd/fly_deploy) · [Fly edge HTTP/2](https://community.fly.io/t/http-2-from-fly-proxy-to-an-app-is-now-supported-with-http-handler/16344) · [Compression at the edge](https://docs.fly.io/reference/content-encoding)
+| SQLite-backed Durable Object allowance | Free | Paid |
+| --- | --- | --- |
+| Requests | 100,000/day | 1 million/month included, then $0.15/million |
+| Billable duration | 13,000 GB-s/day | 400,000 GB-s/month included, then $12.50/million GB-s |
+| Rows read | 5 million/day | 25 billion/month included, then $0.001/million |
+| Rows written | 100,000/day | 50 million/month included, then $1/million |
+| Stored data | 5 GB per account | 5 GB-month included, then $0.20/GB-month |
 
-## Owner setup after Fly is selected
+Count upgrades, alarms and other DO requests, plus one billable request per 20 inbound data messages. Outbound messages and WebSocket protocol pings are free. Fixed application keep-alives handled by `setWebSocketAutoResponse` add no billable wall time. Duration uses the full 128 MB allocation while the object is active or cannot hibernate. An idle object eligible for hibernation accrues no duration, even before eviction. SQLite-backed key-value operations count toward row usage. Deletes and alarm scheduling count as writes. Free allowances reset at 00:00 UTC. [DO pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) · [DO limits](https://developers.cloudflare.com/durable-objects/platform/limits/)
 
-The owner confirms the personal organization plan, the payment method and
-acceptance of Fly's automatic billing behavior. Record the organization's slug,
-the app names and the HTTPS origins in [owner actions](OWNER_ACTIONS.md). Run the
-following in the owner's Fly CLI session once access and provisioning are approved.
+Use hibernatable server sockets, durable state and one-shot alarms so a quiet room can leave memory with its clients still connected. A later event reruns the constructor. A pending timer, outbound connection or unfinished request can prevent hibernation. Cloudflare currently evicts eligible idle objects after about 10 seconds. Local WebSocket hibernation is supported by the pinned Wrangler 4.171.0. Observed Workers billing remains a hosted preview check. [Hibernation API](https://developers.cloudflare.com/durable-objects/best-practices/websockets/) · [Lifecycle](https://developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle/)
 
-```sh
-fly apps create "$FLY_PREVIEW_APP" --org "$FLY_ORG"
-fly apps create "$FLY_PRODUCTION_APP" --org "$FLY_ORG"
-fly tokens create deploy --app "$FLY_PREVIEW_APP" --name pictochat-preview --expiry 48h
-fly tokens create deploy --app "$FLY_PRODUCTION_APP" --name pictochat-production --expiry 48h
-```
+The measured build contains 402 files including compression sidecars and 168 without them. All files fit both limits. The two core binaries and all eight mesh files were measured before encoding.
 
-Reuse the owner's existing apps where available. The token commands print a
-secret including the `FlyV1` prefix. Put the complete preview value in the
-`preview` environment's `FLY_API_TOKEN` secret and the production value in the
-`production` environment's separate secret if the owner later enables trusted
-GitHub deployment jobs. In the repository's Settings → Environments, restrict
-production deployments to `main` and previews to reviewed branch refs. For
-manual deployment, supply the app-scoped token to the release operator through
-the owner's secret manager. Use a duration that covers the authorized release
-window and rotate it before expiry. The origin smoke needs no Fly credential.
-Keep these credentials out of untrusted pull-request jobs, build output and
-repository files. [Create apps](https://docs.fly.io/flyctl/cmd/fly_apps_create) · [Fly token scopes](https://docs.fly.io/security/tokens) · [Deploy token CLI](https://docs.fly.io/flyctl/cmd/fly_tokens_create_deploy) · [GitHub environment credentials](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
+| Asset | Full bytes | Preview bytes |
+| --- | ---: | ---: |
+| Original DS mesh | 4,578,976 | 183,064 |
+| DS Lite mesh | 5,669,584 | 162,248 |
+| DSi mesh | 3,448,544 | 127,992 |
+| DSi XL mesh | 5,628,000 | 135,176 |
+| melonDS WebAssembly | 1,279,846 | |
+| melonDS SIMD WebAssembly | 1,302,896 | |
 
-Keep preview and production Convex settings and secrets separate as listed in
-[owner actions](OWNER_ACTIONS.md#convex-deployment). The repository's relay
-candidate uses a same-origin socket. Set the selected frontend's exact origin
-in `ALLOWED_ORIGINS` and configure its `VITE_WS_URL` and `WS_CONNECT_URL` only
-if the transport decision moves the relay to a separate origin.
+Cloudflare lists browser-facing compression for HTML, CSS, JavaScript and `application/wasm`. Its documented list omits the mesh files' generic binary type. Preserve negotiated precompressed mesh delivery unless the hosted response confirms reliable edge encoding for it. Keep Brotli and gzip package budgets even where Cloudflare provides the encoding. [Compression MIME types](https://developers.cloudflare.com/speed/optimization/content/compression/) · [Static asset configuration](https://developers.cloudflare.com/workers/static-assets/binding/)
 
-## Preflight and deploy
+## Loopback load and cost estimate
 
-Run the release gates on the exact commit being tested. A local smoke check
-uses the normal production build and explicitly labels HTTP/1.1 loopback.
+Three runs per runtime used 32 four-person invitations and one full 16-member room. Each run delivered all 528 drawings, 1,776 peer copies, 528 sender echoes and 528 acknowledgements at about 46 drawings per second. Times below are the median of the three runs' sender-to-peer latency percentiles. [Load script](../scripts/benchmark-private-relay.mjs) · [Raw measurements](benchmarks/cloudflare-private-relay.json)
 
-```sh
-npm ci
-npm run build
-PORT=9006 npm start
-```
+| Room size | Node `75832ed` p50 / p95 | Wrangler Worker p50 / p95 |
+| --- | ---: | ---: |
+| Four members | 4.43 / 8.64 ms | 16.03 / 20.24 ms |
+| Sixteen members | 3.81 / 8.91 ms | 5.30 / 21.56 ms |
 
-In another terminal from the same checkout, run the smoke check.
+After 15 seconds with two live sockets, both received automatic pongs. A subsequent drawing caused a new constructor and preserved the sequence. Local Workerd trace spans totalled about 8.68 seconds across the 528 drawing handlers. These measurements characterize the loopback workload. The hosted smoke will check the actual edge, and billing data will verify metering on the selected account.
 
-```sh
-node scripts/check-release.mjs --loopback --expect-private-only http://127.0.0.1:9006
-```
+The estimate uses one 12-minute session, five drawings and three control messages per visit, with four visitors per room. It budgets one alarm and two initial mesh requests per visit. The five drawing handlers project about 30 SQLite row writes, from 3,174 writes across 528 measured handlers. Budget 40 writes per visit for drawings, admission, cleanup, key-value operations and alarm updates, with less than 5 GB retained. The estimated duration column covers drawing handler spans at the low end and the full measured active burst wall time at the high end. The latter includes intervals between messages and is conservative. The upper request figure also counts fixed application pings at 20:1 to cover request-meter uncertainty. Those pongs add no awake duration. Assumptions exclude Convex, custom domains, taxes and unrelated account usage. [Durable Objects billing](https://developers.cloudflare.com/durable-objects/platform/pricing/) · [Workers billing](https://developers.cloudflare.com/workers/platform/pricing/)
 
-The check verifies `/health`, the literal inline preload CSP hash, the worker's
-scope and revalidation headers, and that the worker's manifest matches the
-served document and entry script. It compares Brotli and gzip entry bytes
-against the identity response and checks the same encoding and immutable cache
-policy for the default model's mesh using HEAD. Two synthetic peers join a
-fresh private session, exchange one drawing, verify the sender's acknowledgement,
-and leave. A separate synthetic browser origin must be rejected by private chat,
-feedback preparation and guest erasure. The private-only check also requires
-public discovery and its WebSocket to stay closed. The probe only connects to the
-target app. It prints the cache release ID and content sizes for the release record.
+| Monthly visits | Worker requests | DO requests | Duration estimate | SQLite writes | Estimated monthly cost |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 3,000 | 2,400–4,800 | 10–453 GB-s | 40,000 | $0 Free |
+| 30,000 | 90,000 | 72,000–144,000 | 308–13,584 GB-s | 1.2 million | $0 Free if daily use stays within quota |
+| 300,000 | 900,000 | 720,000–1,440,000 | 3,081–135,837 GB-s | 12 million | $5.00–$5.15 Paid |
 
-For an authorized Fly preview, select the preview app and run the following
-from the verified branch checkout. For production, use the verified `main`
-checkout and set `FLY_APP` and `FLY_ORIGIN` to the production values. Record the
-commit, configuration, selected origin and previous good image digest before
-issuing the deploy command. Confirm exactly one Machine is running after deploy.
+The 300,000-visit case averages 400,000 SQLite writes per day over 30 days, above Free's 100,000 daily writes. Other account traffic or concentrated launch days can reach the Free limits sooner. Check dashboard usage before changing plans. [Cloudflare metering](https://developers.cloudflare.com/billing/understand/usage-based-billing/)
 
-```sh
-fly releases --app "$FLY_APP" --image
-fly deploy --app "$FLY_APP" --config fly.toml --ha=false --strategy rolling
-fly machine list --app "$FLY_APP"
-node scripts/check-release.mjs --expect-private-only "$FLY_ORIGIN"
-```
+## Architecture
 
-The hosted smoke verifies a valid TLS certificate and actual HTTP/2 negotiation.
-Keep the private-only expectation for default deployments. An authorized
-public-room staging deployment uses the public-room checks below.
-After preview smoke passes, use the [device checklist](DEVICE_CHECKLIST.md) and
-record the deployment URL, commit and checks. A failed smoke or unexpected
-Machine count leaves that release unverified. [Fly deploy](https://docs.fly.io/launch/deploy) · [List releases](https://docs.fly.io/flyctl/cmd/fly_releases) · [List Machines](https://docs.fly.io/flyctl/cmd/fly_machine_list)
+Workers serves `client/dist` on the same origin as `/ws`. Static files use the asset path directly, including a rewrite that serves `/index.html` with HTTP 200 for the offline installer. The build hashes the exact inline preload for CSP, sets non-cacheable shell and worker responses, and marks hashed assets immutable. Binary meshes retain Brotli and gzip negotiation. The worker checks uncompressed integrity when staging the versioned offline shell. GPL binaries, their licences, source offer and attribution are part of the same asset version. [Static assets](https://developers.cloudflare.com/workers/static-assets/) · [Static headers](https://developers.cloudflare.com/workers/static-assets/headers/) · [Offline architecture](ARCHITECTURE.md#offline-builds-and-security-headers)
+
+The router checks the upgrade origin, room code and rate limits before sending the socket to `idFromName(roomId)`. An opaque invitation code names one Durable Object and retains the four existing A–D canvas rooms, with the existing 16-member cap per room. New codes have 80 bits of randomness. The underlying seat, ordering, retry and replay logic is shared. The router applies per-address and random browser-ID upgrade limits, including the first connection that creates the room. Cloudflare's rate counters are approximate and per location. Durable Object seat and drawing limits still bound each room. [Rate Limiting binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) · [Networking](NETWORKING.md)
+
+The relay keeps bounded recent drawings and resume state in SQLite for reconnections and hibernation. Fixed keep-alives leave an eligible room asleep. A one-shot alarm expires disconnected seats and clears abandoned room state. Game files, game filenames, identifying hashes, saves and artwork stay local. Invocation logs are disabled and query-string redaction is enabled. The application emits only structured private report records with no invitation code, drawing or source address. Confirm the actual hosted report fields and configured retention using a synthetic report during preview verification. [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) · [Privacy notice](../client/public/legal/privacy.html)
 
 ### Public rooms preview
 
-The Dockerfile defaults the browser build to closed public-room discovery. An
-authorized preview can package the public-room UI using the non-secret build
-argument. [Fly build arguments](https://docs.fly.io/flyctl/cmd/fly_deploy) ·
-[Docker build variables](https://docs.docker.com/build/building/variables/)
+Private v1 packages public room discovery and GitHub delivery with their client build flags off. Both Worker runtime flags remain false and the optional service bindings are absent in preview and production. Public-room and feedback Convex functionality remains available for isolated opt-in fixture coverage. Deploying the private Worker requires no public, moderation or GitHub credentials. [Release scope](V1_GOAL.md#release-gates) · [Later owner actions](OWNER_ACTIONS.md) · [Convex hooks](../convex/README.md)
+
+## Local verification
 
 ```sh
-fly deploy --build-arg VITE_PUBLIC_ROOMS=true --app "$FLY_PREVIEW_APP" --config fly.toml --ha=false --strategy rolling
+npm ci
+npm run typecheck
+npm test
+npm run build
+npm run test:worker
+node scripts/check-downloads.mjs
+E2E_PREBUILT=1 npm run test:e2e -- --workers=1
 ```
 
-The public-room UI appears after the same-origin relay returns enabled rooms.
-Configure the isolated Fly app at runtime with `PICTOCHAT_PUBLIC_RELAY=true`,
-`CONVEX_SITE_URL`, `PICTOCHAT_RELAY_SECRET`, and `PICTOCHAT_COHORT_KEY`. The
-preview Convex deployment also requires its matching relay secret,
-`PICTOCHAT_PUBLIC_ROOMS=true`, and the internal `moderation:setEnabled` gate.
-Keep the gates closed until the preview's [public-room launch
-checks](../convex/README.md#review-and-retention) pass. Set secrets in the
-runtime environments. [Owner actions](OWNER_ACTIONS.md#hosting-and-public-moderation)
+Build first, then run `npm start` for Wrangler on port 8787, or `npm run dev` to build and start together. The browser suite and relay load checks use Wrangler's test environment with local-only diagnostics. The production and preview dry runs resolve separate room namespaces and rate limit counters. Only the test environment allows the higher synthetic loopback concurrency.
 
-The container packaging CI job checks that only the opt-in image contains the
-public-room panel and runs the loopback release smoke against both images.
+## Preflight and deploy
 
-## Rollback drill
+`Deploy Workers` publishes the trusted PR #1 head when the owner workflow is ready and the `cloudflare-preview` label is applied. The workflow checks standard CI for the selected commit, packages the default-off client and runs health, asset and private WebSocket verification against the deployed URL. Production dispatch accepts only `main` and follows the owner's approval of the hosted preview and phone results. The Cloudflare account credentials are GitHub Actions secrets. [Exact launch commands](LAUNCH.md) · [Cloudflare GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)
 
-On preview, deploy two verified commits. Record the working release's client
-cache ID, the digest-qualified image from `fly releases --image`, and the exact
-`fly.toml` from that verified checkout. Verify the newer release, then redeploy
-the recorded working image with its corresponding configuration file.
+Retain the deployed commit, Worker version ID, origin and offline cache ID. Verify the preview invitation with two independent networks before the owner runs the real-phone checklist. The local browser, performance and hibernation results document desktop loopback only. [Physical checklist](DEVICE_CHECKLIST.md)
+
+## Rollback and recovery
+
+Select an earlier verified Worker version with compatible Durable Object bindings and class lifecycle. Cloudflare retains the 100 most recent versions. Versions older than 30 days can be deleted. A rollback changes code and assets but does not restore SQLite or Convex data. [Worker rollback rules](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/) · [Durable Object storage](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/)
 
 ```sh
-fly deploy --app "$FLY_APP" --config "$FLY_GOOD_CONFIG" --image "$FLY_GOOD_IMAGE" --ha=false --strategy rolling
-fly machine list --app "$FLY_APP"
-node scripts/check-release.mjs "$FLY_ORIGIN"
+npx --no-install wrangler deployments list --env "$WORKERS_ENV"
+npx --no-install wrangler rollback "$WORKER_GOOD_VERSION" --env "$WORKERS_ENV" --message "Verified rollback rehearsal"
+node scripts/check-release.mjs --expect-private-only "$APP_ORIGIN"
 ```
 
-Confirm the smoke prints the previous cache ID, inspect a fresh browser load and
-repeat the offline update check in an existing browser profile. Close all old
-PictoChat tabs and installed app windows if an update is waiting. A single
-Machine restart disconnects users and clears the relay's in-memory chat state.
-Existing app credentials and live Convex data have their own recovery steps.
-Validate those separately when a release changes them. [Restoring an earlier Fly image](https://docs.fly.io/blueprints/using-the-fly-docker-registry/) · [Offline versioning](ARCHITECTURE.md#offline-builds-and-security-headers)
-
-Before production releases that change Convex state, record a manual backup and
-verify restoring into a disposable deployment on the same team. Check expected
-tables and moderation actions with synthetic data. Record backup time, the code
-revision and environment variable names separately. The Convex Free and Starter
-plans keep up to two manual backups per deployment for up to seven days.
-Periodic backups require Pro. Production data restoration replaces existing
-data. It calls for the operator's explicit approval, a fresh checkpoint, and
-reapplying the verified deployment code and environment settings as needed.
-The [Convex recovery runbook](CONVEX_RECOVERY.md) has the verified local
-rehearsal, recovery gates and procedure for prior guest deletions.
+Verify fresh navigation, the prior offline cache ID and private messaging, then restore and recheck the selected release candidate on the rehearsal environment. Rehearse Convex restore on a separate disposable deployment, following the targeted recovery runbook. [Convex recovery](CONVEX_RECOVERY.md#hosted-procedure) · [Launch sequence](LAUNCH.md#5-rollback-and-convex-restore)
 
 ## Verification status
 
-The `b33774a` build passed HTTP/1.1 loopback and the same checks through a
-local HTTPS proxy with a temporary trusted certificate. The proxy negotiated
-HTTP/2 and opened secure WebSockets to the Node relay. It served the manifest
-as 396 B identity, 206 B Brotli and 233 B gzip with identical decoded content.
-[Local HTTPS receipt](benchmarks/release-loopback-h2-b33774a.json)
-The local rollback rehearsal replaced build `b9d24f9` (cache ID
-`7ead8a466417554701b2b4a2`) with `8639e41` (`3af1ec33d4be3ea423ff8e51`), then
-restored `b9d24f9`. The expected cache ID and private chat passed at each step.
+The migration passed 539 unit tests, four Workerd integration tests, typecheck, preview and production dry-run packaging, and the local private-only smoke. The full Chromium/WebKit run passed 282 tests with 28 configured skips. All six opt-in public and erasure checks passed through a separate local service and disposable Convex fixture. Both the default 109-group and public opt-in 111-group compressed budgets passed.
 
-The follow-up served `f9a2403` → `ad412ee` → `f9a2403` behind one loopback
-origin. Chromium and WebKit verified the original entry and stylesheet
-while two open tabs held the previous worker. After the last tab closed,
-each browser reopened offline with the expected cache and matching asset
-hashes. The two guests exchanged 12 matching pointer-drawn messages across
-the initial, deploy and rollback stages. [Local rehearsal trace](benchmarks/rollback-loopback-ad412ee.json)
-
-The normal `30a2199` build repeated the release smoke on direct HTTP/1.1 and
-through the loopback HTTPS proxy. The proxy negotiated HTTP/2 and opened a
-secure WebSocket to the relay. Both runs verified the worker version and
-literal preload hash, both compressed entry encodings, peer delivery,
-origin rejection and closed public routes. [Local HTTP receipt](benchmarks/release-loopback-30a2199.json) · [Local HTTPS receipt](benchmarks/release-loopback-h2-30a2199.json)
-
-The `95a48a8` touch and startup build and the `0a1a7ce` Games focus build
-both passed the same HTTPS/HTTP/2 and secure WebSocket smoke with their
-matching worker version and preload hash. The `aa7a2d4` compact Controls
-build, `61b7a5b` short Controls status build and `0fff5ab` keyboard focus
-update passed the same smoke. [Touch and startup receipt](benchmarks/release-loopback-h2-95a48a8.json) · [Games focus receipt](benchmarks/release-loopback-h2-0a1a7ce.json) · [Latest Controls receipt](benchmarks/release-loopback-h2-0fff5ab.json)
-
-The `68f094c` roster, display-light and packed-font build also passed the
-same proxy smoke. Its service worker version, inline preload hash and
-compressed entry matched the current distribution. [Latest HTTPS receipt](benchmarks/release-loopback-h2-68f094c.json)
-
-Chromium and desktop WebKit also reopened and played a cached homebrew
-cartridge after a loopback deployment and rollback through the same
-origin. With the relay stopped at each stage, fresh offline tabs
-recovered both save generations and committed a new one. [Offline game rollback](benchmarks/offline-save-rollback-92cfa87.json)
-
-The repeat from `6af4573` to `68f094c` and back verified the new packed-font
-shell and all ten cached emulator and runtime files. Both browsers restored
-two checksummed generations before each offline launch and advanced them
-from 2/1 to 3/2 to 4/3. Each fresh tab opened with the origin stopped.
-[Latest offline rollback](benchmarks/offline-save-rollback-68f094c.json)
-
-Public TLS, edge headers and ALPN, the hosted rollback drill and hosted Convex
-recovery await the selected host and owner access. Hosted CI passed both
-container variants for `ad412ee`. [Container verification](https://github.com/danielbuva/PictoChat/actions/runs/47273034708/job/144840008572)
+Local review covered origin checks, invite entropy, frame bounds, isolation, resume, hibernation, expired-state deletion, disabled routes, CSP and distribution integrity. Hosted edge verification, report metadata, recovery rehearsal, and approval on real phones remain open. [Local rollback receipt from the prior transport](benchmarks/rollback-loopback-ad412ee.json) · [Offline save receipt](benchmarks/offline-save-rollback-68f094c.json)

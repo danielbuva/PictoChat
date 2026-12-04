@@ -1,7 +1,6 @@
 # Networking
 
-Protocol types and validation: `shared/src/protocol.ts`. Server state machine:
-`server/src/hub.ts`. Client: `client/src/apps/pictochat/net.ts`.
+The browser and relay use `shared/src/protocol.ts` for message types and validation. The Durable Object applies the shared state machine in `shared/relay/hub.ts`. The browser connection lives in `client/src/apps/pictochat/net.ts`.
 
 ## Model
 
@@ -22,7 +21,7 @@ A **seat** is one member: server-assigned `id`, nickname, colour, a secret
 
 The invite panel shares a selected room by link, QR code or typed code. For a
 session `ABC234`, a Room B link ends in `?s=ABC234&r=B` and its typed code is
-`ABC234:B`. The QR code is generated in the browser from that same link.
+`ABC234:B`. New codes contain 80 bits of randomness. The QR code is generated in the browser from that same link.
 Opening the link shows an explicit Join button before PictoChat connects.
 A joining guest can cancel while the console waits for its connection, and a
 full room leaves the guest in the lobby with an explanation. A legacy link
@@ -31,7 +30,7 @@ typed bare session code opens its room picker. Neither path requires an account.
 
 ## Connection lifecycle
 
-1. Socket opens → client sends `hello {v, session, nickname, color, resume?}`.
+1. The Worker routes `/ws?room=CODE` to the invitation's Durable Object. The client sends `hello {v, session, nickname, color, resume?}` with the same code.
    Sockets that don't say hello within 10 s are closed (4001).
 2. Server answers `welcome {you, resume, counts, room}`. If `resume` matches a
    live seat in the same session, the client gets that seat back (same id,
@@ -60,6 +59,7 @@ typed bare session code opens its room picker. Neither path requires an account.
 - **Keepalive**: the client pings every 15 s; if *nothing* arrives within 6 s
   the socket is presumed dead and replaced. Browsers can keep a dead TCP
   connection "open" for minutes after mobile backgrounding or a Wi-Fi switch.
+  The Worker negotiates fixed `pc-ping` / `pc-pong` messages so the object can sleep.
 - **Wake-up**: on `online`, `pageshow` and `visibilitychange → visible` the
   client probes immediately (3 s timeout) or, if disconnected, skips the
   backoff and reconnects at once. On `offline` it probes so the UI reflects
@@ -87,19 +87,17 @@ typed bare session code opens its room picker. Neither path requires an account.
 
 | Limit | Value | Behaviour |
 | --- | --- | --- |
-| Frame size | 64 KB (`MAX_FRAME_BYTES`) | `ws` closes with 1009 |
+| Frame size | 64 KiB (`MAX_FRAME_BYTES`) | Close 1009 |
 | Validation | `parseClientMsg` | Any invalid frame → `error bad_request`, counts as a strike |
 | Strikes | 10 per connection | Close 1008 |
 | Frame flood | 40 burst, 4/s refill (all frame types) | `error rate_limited` + strike |
 | Messages | 6 per 10 s per seat | `error rate_limited` with the message id |
 | Reports | 5 per minute per seat | `error rate_limited` |
 | Room capacity | 16 | `full` |
-| Replay history | 64 messages per room and 16 MiB estimated across the process (`MAX_REPLAY_BYTES`) | Oldest buffered drawings evicted |
+| Replay history | 64 messages per room and a 16 MiB estimate per invitation (`MAX_REPLAY_BYTES`) | Oldest buffered drawings evicted |
 | Seats per session | 96 | `error busy`, close 1013 |
-| Global seats / sessions / sockets | 4000 / 2000 / 5000 (env) | `error busy` / close 1013 |
-| Connections per IP | 12 (env), loopback exempt | Close 1008 |
-| Slow consumer | > 1 MB buffered | Socket terminated |
-| Server keepalive | ws ping every 20 s | Terminated if no pong |
+| Open sockets per invitation | 128 | New upgrades receive 503 |
+| Upgrade attempts per IP and device | 120 and 30 per minute respectively, per location | HTTP 429 |
 
 Validation highlights: strict base64 (no stray `=`, no non-zero pad bits),
 full RLE decode against `w×h` with ink indices ≤ 15, fixed width 228, height
@@ -109,10 +107,7 @@ line-separator characters, capped at two stacked combining marks, whitespace
 collapsed, 1–10 code points. Validated objects are rebuilt from whitelisted
 fields, so keys such as `__proto__` never travel further.
 
-Client IP for per-IP limits uses the TCP peer address unless `TRUST_PROXY` is
-set (`fly`, or a number of trusted `X-Forwarded-For` hops). Loopback peers are
-exempt so local development and same-host reverse proxies are not capped
-(**if you put nginx in front on the same host, set `TRUST_PROXY=1`**).
+The Worker uses Cloudflare's connection IP for the network limiter. The browser keeps a separate random device ID for the second limiter. The device erase flow clears it. The test environment allows synthetic load on loopback. [Deployment limits](DEPLOYMENT.md#architecture)
 
 ## Safety features
 
@@ -126,8 +121,7 @@ exempt so local development and same-host reverse proxies are not capped
   to 64 mutes and 64 blocks per invite. A device erase clears these records.
   Old clients and browsers without available storage can still mute by seat.
   A participant who starts with fresh site data has a different identity.
-- The relay keeps active block preferences in that invitation's in-memory
-  session, discards them when the associated seats expire, and receives saved
+- The relay stores active block preferences with that invitation's durable state, discards them when the associated seats expire, and receives saved
   blocks again during the next handshake. A bounded exclusion accompanies a
   drawing in the existing replay ring when needed. The room and total replay
   caps and report retention stay the same. Private safety records are excluded
@@ -137,17 +131,16 @@ exempt so local development and same-host reverse proxies are not capped
   the session. A drawing report matches the sequence and author of a drawing
   the relay sent to the reporter during their current room membership. Reports
   can still refer to an earlier drawing after the reporter blocks the author.
-  Both are rate-limited and write one line to stdout:
+  Both are rate-limited and write one structured line to Workers Logs:
   `[report] {"at":…,"session":"report:<opaque reference>","room":0,"reported":"<id>","nickname":"…","seq":17,"reporter":"<id>"}`.
-  The session reference groups reports for one invitation until the relay
-  restarts. Report metadata excludes the join code, resume and safety
+  The session reference groups reports for the lifetime of the invitation's active state, including hibernation. Report metadata excludes the join code, resume and safety
   credentials, IP address and drawing data.
   The reporter gets `{t:"reported", member}`.
 
 ## Private vs public sessions
 
 A private invite code opens a room on `/ws` for people who have the code or
-link. Private drawing replay lives in the relay process. The private room
+link. Recent private drawing replay lives in the invitation's Durable Object. The private room
 list and reports use the invitation session described above.
 
 Public discovery and `/ws/public` use Convex for short-lived drawings, guest

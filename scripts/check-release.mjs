@@ -80,24 +80,32 @@ function checkRevalidation(response, path) {
   assert(revalidates && !cache.has("immutable"), `${path} must revalidate on repeat requests`);
 }
 
-function checkImmutableAsset(response, path, mime, encoding) {
+function checkImmutableAsset(response, path, mime, encoding, edgeManaged = false) {
   checkResponse(response, path, mime);
-  assert.equal(response.headers["content-encoding"] ?? "identity", encoding, `${path} must honor Accept-Encoding: ${encoding}`);
-  assert(String(response.headers.vary ?? "").toLowerCase().split(",").some((part) => part.trim() === "accept-encoding"), `${path} must vary by Accept-Encoding`);
+  const received = response.headers["content-encoding"] ?? "identity";
+  assert(received === encoding || (edgeManaged && received === "identity"), `${path} must honor Accept-Encoding: ${encoding}`);
+  if (!edgeManaged || received !== "identity") {
+    assert(String(response.headers.vary ?? "").toLowerCase().split(",").some((part) => part.trim() === "accept-encoding"), `${path} must vary by Accept-Encoding`);
+  }
   const cache = directives(response.headers);
   const positiveMaxAge = [...cache].some((part) => /^max-age=[1-9]\d*$/.test(part));
   const restrictsCaching = ["private", "no-cache", "no-store"].some((part) => cache.has(part));
   assert(cache.has("public") && cache.has("immutable") && positiveMaxAge && !restrictsCaching, `${path} must be publicly cacheable and immutable`);
+  return received;
 }
 
-export async function checkStaticRelease(request) {
+export async function checkStaticRelease(request, { expectPrivateOnly = false } = {}) {
   const javascript = /^(?:text|application)\/javascript(?:;|$)/i;
   const [health, document, worker] = await Promise.all([request("/health"), request("/"), request("/service-worker.js")]);
   checkResponse(health, "/health", /^application\/json(?:;|$)/i);
-  assert.equal(JSON.parse(health.body.toString()).ok, true, "/health must report ok");
+  const { ok, relay } = JSON.parse(health.body.toString());
+  assert.equal(ok, true, "/health must report ok");
+  const edgeManaged = relay === "durable-object";
   assert(directives(health.headers).has("no-store"), "/health must bypass caches");
   checkResponse(document, "/", /^text\/html(?:;|$)/i);
   checkRevalidation(document, "/");
+  assert.equal(document.headers["referrer-policy"], "strict-origin", "The document must keep the invitation out of referrers");
+  assert.equal(document.headers["x-frame-options"], "DENY", "The document must deny framing");
   checkResponse(worker, "/service-worker.js", javascript);
   checkRevalidation(worker, "/service-worker.js");
   assert.equal(worker.headers["x-content-type-options"], "nosniff", "/service-worker.js must declare nosniff");
@@ -107,6 +115,7 @@ export async function checkStaticRelease(request) {
   const preload = html.match(/<script data-console-preload>([\s\S]*?)<\/script>/)?.[1];
   assert(preload, "Missing the inline console preload");
   const csp = String(document.headers["content-security-policy"] ?? "");
+  assert.match(csp, /(?:^|;)\s*frame-ancestors\s+'none'\s*(?:;|$)/, "CSP must keep the document out of frames");
   const scriptSources = (csp.match(/(?:^|;)\s*script-src-elem\s+([^;]+)/) ?? csp.match(/(?:^|;)\s*script-src\s+([^;]+)/))?.[1]?.trim().split(/\s+/) ?? [];
   assert(scriptSources.includes(`'${sha256(preload)}'`), "CSP must authorize the literal inline preload hash");
   assert(!scriptSources.includes("'unsafe-inline'") && !scriptSources.includes("'unsafe-eval'"), "CSP must lock down inline scripts and JavaScript evaluation");
@@ -121,18 +130,24 @@ export async function checkStaticRelease(request) {
   const release = JSON.parse(manifest);
   assert(release.shell?.includes(entry.slice(1)) && release.files?.["index.html"] === sha256(document.body),
     "Service worker and live document belong to different releases");
+  if (expectPrivateOnly) {
+    assert(!Object.keys(release.files).some((path) => /^assets\/PublicRoomPanel-[\w-]+\.js$/.test(path)),
+      "Private-only deployment must omit the opt-in public room panel");
+  }
 
   const identity = await request(entry);
-  checkImmutableAsset(identity, entry, javascript, "identity");
+  checkImmutableAsset(identity, entry, javascript, "identity", edgeManaged);
   assert.equal(release.files[entry.slice(1)], sha256(identity.body), "Service worker and live entry script belong to different releases");
   const assetBytes = await Promise.all(Object.entries(encodings).map(async ([encoding, decompress]) => {
     const [script, mesh] = await Promise.all([request(entry, "GET", encoding), request(`/${geometry}`, "HEAD", encoding)]);
-    checkImmutableAsset(script, entry, javascript, encoding);
+    const received = checkImmutableAsset(script, entry, javascript, encoding, edgeManaged);
     checkImmutableAsset(mesh, `/${geometry}`, /^application\/octet-stream(?:;|$)/i, encoding);
-    assert(decompress(script.body, { maxOutputLength: maxBodyBytes }).equals(identity.body), `${entry} ${encoding} content must decode to the release script`);
-    return [encoding, script.body.length];
+    const decoded = received === "identity" ? script.body : decompress(script.body, { maxOutputLength: maxBodyBytes });
+    assert(decoded.equals(identity.body), `${entry} ${encoding} content must decode to the release script`);
+    return [encoding, received === "identity" ? null : script.body.length];
   }));
-  return { release: version, preloadHash: sha256(preload), compressedEntryBytes: Object.fromEntries(assetBytes), workerCacheControl: worker.headers["cache-control"] };
+  return { release: version, relay: relay ?? "node", preloadHash: sha256(preload), identityEntryBytes: identity.body.length,
+    compressedEntryBytes: Object.fromEntries(assetBytes), workerCacheControl: worker.headers["cache-control"] };
 }
 
 function relayUrl(origin, path) {
@@ -163,23 +178,30 @@ async function checkOriginRejections(origin, request, expectPrivateOnly) {
   const [feedback, erasure] = await Promise.all([
     request("/api/feedback/prepare", "POST", "identity", foreignOrigin),
     request("/api/public-rooms/delete", "POST", "identity", foreignOrigin),
-    checkUpgradeRejection(origin, "/ws", foreignOrigin, 403),
+    checkUpgradeRejection(origin, "/ws?room=SMOKEREJECT", foreignOrigin, 403),
   ]);
   assert.equal(feedback.status, 403, "Feedback must reject cross-origin preparation");
   assert.equal(erasure.status, 403, "Public guest erasure must reject cross-origin requests");
   if (expectPrivateOnly) {
-    const [discovery] = await Promise.all([
+    const [discovery, feedbackPrepare, feedbackSubmit, guestErasure] = await Promise.all([
       request("/api/public-rooms"),
+      request("/api/feedback/prepare", "POST", "identity", origin.origin),
+      request("/api/feedback", "POST", "identity", origin.origin),
+      request("/api/public-rooms/delete", "POST", "identity", origin.origin),
       checkUpgradeRejection(origin, "/ws/public", origin.origin, 404),
     ]);
     assert.equal(discovery.status, 404, "Private-only deployment must keep public discovery closed");
     assert.deepEqual(JSON.parse(discovery.body.toString()), { rooms: [] }, "Closed public discovery must return an empty room list");
+    assert.equal(feedbackPrepare.status, 503, "Private-only deployment must keep hosted feedback preparation closed");
+    assert.equal(feedbackSubmit.status, 503, "Private-only deployment must keep hosted feedback submission closed");
+    assert.equal(guestErasure.status, 503, "A valid guest-erasure request must report that public service is unavailable");
   }
 }
 
 async function chatSmoke(origin) {
-  const url = relayUrl(origin, "/ws");
   const session = `SMOKE${randomBytes(12).toString("hex").toUpperCase()}`;
+  const url = relayUrl(origin, "/ws");
+  url.searchParams.set("room", session);
   const sockets = [];
   const signal = AbortSignal.timeout(timeoutMs);
 
@@ -243,11 +265,11 @@ export async function checkRelease(input, { loopback = false, expectPrivateOnly 
     }
     const request = (path, method = "GET", encoding = "identity", browserOrigin) => session
       ? requestHttp2(session, path, method, encoding, browserOrigin) : requestLocal(origin, path, method, encoding, browserOrigin);
-    const release = await checkStaticRelease(request);
+    const release = await checkStaticRelease(request, { expectPrivateOnly });
     await Promise.all([chatSmoke(origin), checkOriginRejections(origin, request, expectPrivateOnly)]);
     return {
       origin: origin.origin, transport: loopback ? "HTTP/1.1 (loopback only)" : "HTTPS / HTTP/2", ...release,
-      privateChat: "passed", originRejections: "passed", ...(expectPrivateOnly && { publicRoomsClosed: "passed" }),
+      privateChat: "passed", originRejections: "passed", ...(expectPrivateOnly && { publicRoomsClosed: "passed", hostedFeedbackClosed: "passed" }),
     };
   } finally {
     session?.destroy();

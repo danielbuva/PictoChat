@@ -1,9 +1,6 @@
-name: Runtime performance
+name: Hosted runtime performance (advisory)
 
-on:
-  push:
-    branches: [main]
-  pull_request:
+on: workflow_dispatch
 
 permissions:
   contents: read
@@ -16,6 +13,7 @@ concurrency:
 jobs:
   paired-runtime:
     runs-on: ubuntu-latest
+    continue-on-error: true
     timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
@@ -41,9 +39,12 @@ jobs:
             npm run build
           )
           npm run build
-      - name: Compare runtime budgets
+      - name: Collect paired runtime measurements
+        id: comparison
+        continue-on-error: true
         run: node scripts/check-runtime.mjs "$RUNNER_TEMP/pictochat-reference" "$GITHUB_WORKSPACE" --out "$RUNNER_TEMP/runtime-performance.json"
       - name: Upload runtime measurements
+        id: measurements
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -51,3 +52,32 @@ jobs:
           path: ${{ runner.temp }}/runtime-performance.json
           if-no-files-found: ignore
           retention-days: 14
+      - name: Summarize advisory runtime
+        if: always()
+        env:
+          COMPARISON_OUTCOME: ${{ steps.comparison.outcome }}
+          REPORT_URL: ${{ steps.measurements.outputs.artifact-url }}
+        run: |
+          report="$RUNNER_TEMP/runtime-performance.json"
+          {
+            printf '## Hosted runtime comparison (advisory)\n\n'
+            printf '%s\n\n' 'Use the local paired run on the reference machine for release timing. Size and functional tests are the release gates.'
+            if [[ -s "$report" ]] && jq -e '(.outcome | type == "string") and (.pairs | type == "array")' "$report" > /dev/null; then
+              jq -r '
+                "**\(if .outcome == "in progress" then "partial report" else .outcome end)** with \(.pairs | length) completed pairs.",
+                "",
+                "Reference `\(.referenceRevision)` compared with candidate `\(.candidateRevision)`.",
+                (if .outcome == "in progress" then "", "The comparison stopped before publishing a final result. See the comparison logs." else empty end),
+                (if .failure then "", "Last phase **\(.failure.lastPhase // "unavailable")** in pair \(.failure.pair // "unavailable") (`\(.failure.variant // "unknown variant")`).", "", .failure.message else empty end),
+                (.results // [] | map(select(.exceeded)) | if length > 0 then
+                  "", "### Metrics over the advisory threshold", "",
+                  (.[] | "- `\(.name)` \(.result) at \((.regressionPercent * 100 | round) / 100)% vs \(.limitPercent)%")
+                else empty end)
+              ' "$report"
+            else
+              printf 'No usable report was produced. The comparison step outcome was `%s`. Check the setup and comparison logs.\n' "$COMPARISON_OUTCOME"
+            fi
+            if [[ -n "$REPORT_URL" ]]; then
+              printf '\n[Download the runtime measurements](%s)\n' "$REPORT_URL"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

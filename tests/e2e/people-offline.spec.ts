@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { RawClient, bootIntoPictoChat, netState, tap } from "./helpers";
+import { RawClient, bootIntoPictoChat, netState, privateProtocolFrame, tap } from "./helpers";
 
 // Test the current document's warmed module independently of the PWA cache.
 test.use({ serviceWorkers: "block" });
@@ -13,13 +13,13 @@ test("a confirmed private join warms People for its first opening offline", asyn
   let receiveJoined: (() => void) | undefined;
   let disconnect: (() => Promise<void[]>) | undefined;
   let relayOnline = true;
-  await page.routeWebSocket("**/ws", (socket) => {
+  await page.routeWebSocket((url) => url.pathname === "/ws", (socket) => {
     const close = { code: 1012, reason: "Simulated relay outage" };
     if (!relayOnline) return socket.close(close);
     const server = socket.connectToServer();
     disconnect = () => Promise.all([server.close(close), socket.close(close)]);
     server.onMessage((data) => {
-      if (JSON.parse(String(data)).t === "joined" && !receiveJoined) {
+      if (privateProtocolFrame(data)?.t === "joined" && !receiveJoined) {
         receiveJoined = () => socket.send(data);
       } else {
         socket.send(data);

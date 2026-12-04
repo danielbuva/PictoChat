@@ -1,0 +1,109 @@
+name = "pictochat-local"
+main = "worker/src/index.ts"
+compatibility_date = "2026-11-25"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+preview_urls = false
+
+[assets]
+directory = "./client/dist"
+binding = "ASSETS"
+run_worker_first = ["/ws", "/ws/*", "/api/*", "/health", "/__relay/diagnostics", "/assets/console-*"]
+
+[observability]
+redact_query_string = true
+
+[observability.logs]
+enabled = true
+invocation_logs = false
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PrivateRoom"]
+
+[[durable_objects.bindings]]
+name = "PRIVATE_ROOMS"
+class_name = "PrivateRoom"
+
+[[ratelimits]]
+name = "RELAY_IP_LIMIT"
+namespace_id = "50100"
+simple = { limit = 120, period = 60 }
+
+[[ratelimits]]
+name = "RELAY_DEVICE_LIMIT"
+namespace_id = "50101"
+simple = { limit = 30, period = 60 }
+
+[vars]
+PICTOCHAT_PUBLIC_RELAY = "false"
+PICTOCHAT_FEEDBACK_SUBMISSION = "false"
+
+[env.preview]
+name = "pictochat-v1-preview"
+workers_dev = true
+preview_urls = false
+
+[env.preview.vars]
+PICTOCHAT_PUBLIC_RELAY = "false"
+PICTOCHAT_FEEDBACK_SUBMISSION = "false"
+
+[[env.preview.durable_objects.bindings]]
+name = "PRIVATE_ROOMS"
+class_name = "PrivateRoom"
+
+[[env.preview.ratelimits]]
+name = "RELAY_IP_LIMIT"
+namespace_id = "50110"
+simple = { limit = 120, period = 60 }
+
+[[env.preview.ratelimits]]
+name = "RELAY_DEVICE_LIMIT"
+namespace_id = "50111"
+simple = { limit = 30, period = 60 }
+
+[env.production]
+name = "pictochat-v1"
+workers_dev = true
+preview_urls = false
+
+[env.production.vars]
+PICTOCHAT_PUBLIC_RELAY = "false"
+PICTOCHAT_FEEDBACK_SUBMISSION = "false"
+
+[[env.production.durable_objects.bindings]]
+name = "PRIVATE_ROOMS"
+class_name = "PrivateRoom"
+
+[[env.production.ratelimits]]
+name = "RELAY_IP_LIMIT"
+namespace_id = "50120"
+simple = { limit = 120, period = 60 }
+
+[[env.production.ratelimits]]
+name = "RELAY_DEVICE_LIMIT"
+namespace_id = "50121"
+simple = { limit = 30, period = 60 }
+
+[env.test]
+name = "pictochat-local-test"
+workers_dev = false
+
+[env.test.vars]
+PICTOCHAT_PUBLIC_RELAY = "false"
+PICTOCHAT_FEEDBACK_SUBMISSION = "false"
+RELAY_DIAGNOSTICS = "true"
+
+[[env.test.durable_objects.bindings]]
+name = "PRIVATE_ROOMS"
+class_name = "PrivateRoom"
+
+[[env.test.ratelimits]]
+name = "RELAY_IP_LIMIT"
+namespace_id = "50130"
+simple = { limit = 10000, period = 60 }
+
+[[env.test.ratelimits]]
+name = "RELAY_DEVICE_LIMIT"
+namespace_id = "50131"
+simple = { limit = 1000, period = 60 }

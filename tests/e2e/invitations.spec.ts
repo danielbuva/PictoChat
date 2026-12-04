@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { RawClient } from "./helpers";
+import { RawClient, privateProtocolFrame } from "./helpers";
 
 const newSession = () => "INV" + Math.random().toString(36).slice(2, 8).toUpperCase();
 
@@ -152,8 +152,8 @@ test("dismissing an invitation does not open chat", async ({ page }) => {
 test("a URL missing a valid session never prompts to join a generated room", async ({ page }) => {
   await useFlatConsole(page);
   await page.goto("/?s=!&r=B");
-  await expect(page.getByTestId("session-code")).toHaveText(/^[A-Z2-9]{6}$/);
-  await expect(page).toHaveURL(/\?s=[A-Z2-9]{6}$/);
+  await expect(page.getByTestId("session-code")).toHaveText(/^[A-HJ-NP-Z2-9]{16}$/);
+  await expect(page).toHaveURL(/\?s=[A-HJ-NP-Z2-9]{16}$/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(await connection(page)).toBeNull();
 });
@@ -161,15 +161,15 @@ test("a URL missing a valid session never prompts to join a generated room", asy
 test("cancels a room join queued behind the handshake", async ({ page }) => {
   let releaseWelcome: (() => void) | undefined;
   const joinedRooms: number[] = [];
-  await page.routeWebSocket("**/ws", (socket) => {
+  await page.routeWebSocket((url) => url.pathname === "/ws", (socket) => {
     const server = socket.connectToServer();
     socket.onMessage((data) => {
-      const frame = JSON.parse(String(data));
-      if (frame.t === "join") joinedRooms.push(frame.room);
+      const frame = privateProtocolFrame(data);
+      if (frame?.t === "join") joinedRooms.push(frame.room);
       server.send(data);
     });
     server.onMessage((data) => {
-      if (JSON.parse(String(data)).t === "welcome") releaseWelcome = () => socket.send(data);
+      if (privateProtocolFrame(data)?.t === "welcome") releaseWelcome = () => socket.send(data);
       else socket.send(data);
     });
   });
@@ -189,7 +189,7 @@ test("cancels a room join queued behind the handshake", async ({ page }) => {
 
 test("keeps the intended room when the relay reconnects", async ({ page }) => {
   let available = false;
-  await page.routeWebSocket("**/ws", (socket) => {
+  await page.routeWebSocket((url) => url.pathname === "/ws", (socket) => {
     if (available) socket.connectToServer();
     else socket.close({ code: 1013, reason: "Simulated connection failure" });
   });
