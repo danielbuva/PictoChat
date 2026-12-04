@@ -43,7 +43,7 @@ E2E_PORT=9018 E2E_PREBUILT=1 npx playwright test --workers=1 tests/e2e/ui-access
 
 ## Release candidate follow-up
 
-The build at `8a5b075` repeated all 60 scoped axe scans in headless Chromium and WebKit, with zero automated violations. A separate Device Data check at 320 × 568 CSS pixels applied the WCAG text-spacing overrides. The dialog fit horizontally in both desktop engines and both themes. In Chromium, returning focus to Prepare backup after the lower controls put the center of the button under the sticky heading. A follow-up is required for this focus path. The keyboard restore flow focuses Reload PictoChat when the backup has finished. [Text spacing guidance](https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html) · [Device data tests](../tests/e2e/device-data.spec.ts)
+The build at `8a5b075` repeated all 60 scoped axe scans in headless Chromium and WebKit, with zero automated violations. A Device Data check at 320 × 568 CSS pixels applied the WCAG text-spacing overrides. The dialog fit horizontally in both themes. In Chromium, returning focus to Prepare backup after the lower controls put the center of the button under the sticky heading. Commit `ee55b3c` gave the title and scrollable content separate rows. With the spacing overrides applied, both engines and themes kept Close, Choose backup and Prepare backup reachable. The keyboard restore flow also focuses Reload PictoChat after the backup has finished. [Text spacing guidance](https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html) · [Device data tests](../tests/e2e/device-data.spec.ts)
 
 ## Open verification
 
