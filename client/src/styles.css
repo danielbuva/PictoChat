@@ -208,6 +208,10 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
   position: absolute; bottom: 40px; right: 0; width: min(340px, calc(100vw - 32px)); max-height: min(70vh, 520px); overflow: auto;
   background: var(--panel); border: 1px solid var(--chip-border); border-radius: 12px; padding: 10px 12px; box-shadow: 0 8px 24px var(--shadow);
 }
+.games-panel.home-screen-tip {
+  position: fixed; inset: auto max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) auto;
+  max-height: calc(100dvh - 24px);
+}
 .games-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .games-panel ul { list-style: none; margin: 6px 0; padding: 0; }
 .games-panel li { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px solid var(--rule); }

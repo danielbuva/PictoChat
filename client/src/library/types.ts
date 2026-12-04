@@ -46,6 +46,7 @@ export interface StorageUsage {
   quotaBytes: number | null;
   /** navigator.storage.persisted(): false means the browser may evict data. */
   persisted: boolean;
+  canRequestPersistence: boolean;
 }
 
 export type LibraryErrorCode = "quota" | "storage_unavailable" | "not_found" | "invalid_save" | "invalid_artwork" | "corrupt";

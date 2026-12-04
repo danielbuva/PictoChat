@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
+import { HOME_SCREEN_HINT_KEY } from "../../client/src/device/keys";
 
 test.use({ serviceWorkers: "block" });
 
@@ -268,12 +269,13 @@ test("device erase requires confirmation and exclusive access, then clears local
   await page.getByTestId("games-file").setInputFiles(ROM);
   await expect(page.getByTestId("games-card")).toHaveCount(1);
   await seedLocalCollections(page);
-  await page.evaluate(() => {
+  await page.evaluate((hintKey) => {
     sessionStorage.setItem("pc:resume:TEST", "private-room-seat");
     localStorage.setItem("pc:private-safety:TEST", "private-safety-fixture");
     localStorage.setItem("pc:private-safety:TEST:4", "private-blocks-fixture");
+    localStorage.setItem(hintKey, "1");
     localStorage.setItem("unrelated", "keep");
-  });
+  }, HOME_SCREEN_HINT_KEY);
 
   const other = await context.newPage();
   await other.goto(new URL("/", page.url()).href);
@@ -297,7 +299,7 @@ test("device erase requires confirmation and exclusive access, then clears local
   await other.close();
   await erase.click();
   await expect(page.getByRole("main").getByRole("status")).toHaveText("Device data erased.");
-  const cleared = await page.evaluate(async () => {
+  const cleared = await page.evaluate(async (hintKey) => {
     const personal = ["pictochat:v1", "pictochat:controls", "pictochat:graphics", "pictochat:environment", "pictochat:hardware-feedback", "pc:slot"];
     const databases = (await indexedDB.databases()).map(({ name }) => name);
     let hasRomDirectory = false;
@@ -309,15 +311,16 @@ test("device erase requires confirmation and exclusive access, then clears local
       settings: personal.map((key) => localStorage.getItem(key)),
       hasPersonalDatabase: databases.some((name) => /^pictochat-(library|scrapbook|console-)/.test(name ?? "")),
       hasRomDirectory,
+      homeScreenTip: localStorage.getItem(hintKey),
       guest: localStorage.getItem("pictochat:public-guest"),
       privateSeat: sessionStorage.getItem("pc:resume:TEST"),
       privateSafety: ["pc:private-safety:TEST", "pc:private-safety:TEST:4"].map((key) => localStorage.getItem(key)),
       unrelated: localStorage.getItem("unrelated"),
     };
-  });
+  }, HOME_SCREEN_HINT_KEY);
   expect(cleared).toEqual({
     settings: [null, null, null, null, null, null], hasPersonalDatabase: false, hasRomDirectory: false,
-    guest: GUEST, privateSeat: null, privateSafety: [null, null], unrelated: "keep",
+    homeScreenTip: null, guest: GUEST, privateSeat: null, privateSafety: [null, null], unrelated: "keep",
   });
   await page.getByRole("link", { name: "Open DualScreen Space" }).click();
   await page.getByTestId("games-chip").click();

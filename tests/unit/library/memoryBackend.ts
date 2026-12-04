@@ -70,6 +70,6 @@ export class MemoryBackend implements LibraryBackend {
     this.opfs.delete(key);
   }
 
-  async usage() { return { usedBytes: 12, quotaBytes: 34, persisted: false }; }
+  async usage() { return { usedBytes: 12, quotaBytes: 34, persisted: false, canRequestPersistence: true }; }
   async requestPersistence() { return true; }
 }

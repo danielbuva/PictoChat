@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { HOME_SCREEN_HINT_KEY } from "../device/keys";
 import { useLibrary } from "../library/useLibrary";
 import { useRevealFocusedFlatPad } from "./useRevealFocusedFlatPad";
 
@@ -8,20 +9,52 @@ export interface InsertRequest {
   eject(): boolean;
 }
 
+function canShowHomeScreenHint() {
+  const { userAgent, maxTouchPoints, standalone } = navigator as Navigator & { standalone?: boolean };
+  // iPad Safari can use the desktop macOS user agent on a multitouch device.
+  return standalone === false && (/iPhone|iPad|iPod/.test(userAgent) ||
+    (/Macintosh/.test(userAgent) && maxTouchPoints > 1)) &&
+    /Version\/[\d.]+(?: Mobile\/\w+)? Safari\/[\d.]+$/.test(userAgent) && !matchMedia("(display-mode: standalone)").matches;
+}
+
 export function Games({ physical }: { physical: React.RefObject<InsertRequest | null> }) {
   const lib = useLibrary();
   const [open, setOpen] = useState(false);
   const [Cards, setCards] = useState<typeof import("./GameCards").default>();
   const [failed, setFailed] = useState(false);
+  const [homeScreenHint, setHomeScreenHint] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!lib.loaded) void lib.refresh();
   }, [lib]);
 
-  useRevealFocusedFlatPad(open, trigger, setOpen);
+  useEffect(() => {
+    if (!canShowHomeScreenHint()) return;
+    const timer = setTimeout(() => {
+      if (document.hidden) return;
+      try {
+        if (localStorage.getItem(HOME_SCREEN_HINT_KEY)) return;
+        localStorage.setItem(HOME_SCREEN_HINT_KEY, "1");
+        setHomeScreenHint(true);
+      } catch { /* When the one-time flag cannot be stored, avoid repeated tips. */ }
+    }, 2_500);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const closeFlyout = useCallback(() => {
+    setOpen(false);
+    setHomeScreenHint(false);
+  }, []);
+  useRevealFocusedFlatPad(open || homeScreenHint, trigger, closeFlyout);
+
+  function dismissFlyout() {
+    closeFlyout();
+    trigger.current?.focus();
+  }
 
   const toggle = () => {
+    setHomeScreenHint(false);
     setOpen(!open);
     if (!open && !Cards) {
       setFailed(false);
@@ -31,17 +64,21 @@ export function Games({ physical }: { physical: React.RefObject<InsertRequest | 
 
   return (
     <div className="games" onKeyDown={(e) => {
-      if (open || e.key === "Enter" || e.key === " ") e.stopPropagation();
-      if (open && e.key === "Escape" && !e.defaultPrevented) {
+      if (open || homeScreenHint || e.key === "Enter" || e.key === " ") e.stopPropagation();
+      if ((open || homeScreenHint) && e.key === "Escape" && !e.defaultPrevented) {
         e.preventDefault();
-        setOpen(false);
-        trigger.current?.focus();
+        dismissFlyout();
       }
     }}>
       <button ref={trigger} className="games-chip" onClick={toggle} aria-expanded={open} data-testid="games-chip">
         Games{lib.cartridges.length ? ` · ${lib.cartridges.length}` : ""}
         {lib.saveError && <span className="games-alert" aria-label="Save problem"> ⚠</span>}
       </button>
+      {homeScreenHint && !open && <div className="games-panel home-screen-tip" role="dialog" aria-label="Home Screen tip">
+        <p className="games-note">Add to Home Screen to keep your console saved</p>
+        <p className="games-note">In Safari, open Share and choose Add to Home Screen.</p>
+        <button type="button" onClick={dismissFlyout}>Dismiss tip</button>
+      </div>}
       {Cards ? <Cards physical={physical} open={open} /> : open && (
         <div className="games-panel" role="dialog" aria-label="Your game cards">
           {failed ? <p role="alert">Couldn’t load your game cards. Reconnect and reload.</p> : <p role="status">Loading game cards…</p>}

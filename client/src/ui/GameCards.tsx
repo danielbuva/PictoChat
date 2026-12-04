@@ -33,11 +33,13 @@ export default function GameCards({ physical, open }: { physical: React.RefObjec
   const [DataPanel, setDataPanel] = useState<typeof import("./DeviceData").default>();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [persistenceDenied, setPersistenceDenied] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const saveRef = useRef<HTMLInputElement>(null);
   const saveTarget = useRef<string | null>(null);
   const dataTrigger = useRef<HTMLButtonElement>(null);
+  const backupReminder = useRef<HTMLParagraphElement>(null);
   const controlsTrigger = useRef<HTMLButtonElement>(null);
   const controlsDialog = useRef<HTMLDialogElement>(null);
   const controlsHeading = useRef<HTMLHeadingElement>(null);
@@ -56,6 +58,10 @@ export default function GameCards({ physical, open }: { physical: React.RefObjec
     }
   }, [showControls, ControlsPanel]);
 
+  useLayoutEffect(() => {
+    if (persistenceDenied) backupReminder.current?.scrollIntoView({ block: "nearest" });
+  }, [persistenceDenied]);
+
   const openControls = () => {
     setShowControls(true);
     if (ControlsPanel) return;
@@ -66,7 +72,8 @@ export default function GameCards({ physical, open }: { physical: React.RefObjec
     );
   };
 
-  const openData = () => {
+  const openData = (trigger: HTMLButtonElement) => {
+    dataTrigger.current = trigger;
     setDataOpen(true);
     if (DataPanel) return;
     void import("./DeviceData").then(
@@ -134,9 +141,12 @@ export default function GameCards({ physical, open }: { physical: React.RefObjec
 
   const persist = async () => {
     const ok = await getLibrary().requestPersistence();
-    setNotice(ok ? "Your library is now kept even when the browser needs space." : "The browser declined. Export your saves regularly as a backup.");
+    setPersistenceDenied(!ok);
+    if (ok) setNotice("Your library is now kept even when the browser needs space.");
     void lib.refresh();
   };
+  const usage = lib.usage;
+  const backupNeeded = usage && !usage.persisted && (!usage.canRequestPersistence || persistenceDenied);
 
   return (
     <>
@@ -165,7 +175,7 @@ export default function GameCards({ physical, open }: { physical: React.RefObjec
           </div>
           <p className="games-note">Import only game files (.nds) you have permission to use. Games and saves stay in this browser.</p>
           <button type="button" ref={controlsTrigger} onClick={openControls} aria-haspopup="dialog">Controls</button>{" "}
-          <button type="button" ref={dataTrigger} onClick={openData} aria-haspopup="dialog" disabled={dataOpen && !DataPanel}>Device data</button>
+          <button type="button" onClick={(event) => openData(event.currentTarget)} aria-haspopup="dialog" disabled={dataOpen && !DataPanel}>Device data</button>
           {showControls && !ControlsPanel && <p role="status">Loading controls…</p>}
           {controlsError && <p role="alert">Couldn’t load controls. Reconnect and reload to try again.</p>}
           {dataOpen && !DataPanel && <p className="games-notice" role="status">Loading device data…</p>}
@@ -213,14 +223,21 @@ export default function GameCards({ physical, open }: { physical: React.RefObjec
               );
             })}
           </ul>
-          {lib.usage && (
+          {usage && (usage.quotaBytes !== null || usage.usedBytes > 0 || usage.persisted || usage.canRequestPersistence) && (
             <p className="games-usage">
-              Using {fmtBytes(lib.usage.usedBytes)}{lib.usage.quotaBytes ? ` of ${fmtBytes(lib.usage.quotaBytes)}` : ""}.{" "}
-              {lib.usage.persisted ? "Kept by the browser." : (
-                <>The browser may clear this when it needs space. <button className="games-link" onClick={() => void persist()}>Keep my library</button></>
+              {(usage.quotaBytes !== null || usage.usedBytes > 0) &&
+                <>Using {fmtBytes(usage.usedBytes)}{usage.quotaBytes ? ` of ${fmtBytes(usage.quotaBytes)}` : ""}.{" "}</>}
+              {usage.persisted ? "Kept by the browser." : usage.canRequestPersistence && (
+                <>{!backupNeeded && "The browser may clear this when it needs space. "}
+                  <button className="games-link" onClick={() => void persist()}>Keep my library</button></>
               )}
             </p>
           )}
+          {backupNeeded && <p className="games-note" ref={backupReminder}>
+            <span role="status">Your browser can clear console data. Keep a backup to restore it.</span>{" "}
+            <button type="button" onClick={(event) => openData(event.currentTarget)} aria-haspopup="dialog"
+              disabled={dataOpen && !DataPanel}>Back up device data</button>
+          </p>}
         </div>
       )}
     </>

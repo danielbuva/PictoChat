@@ -276,13 +276,13 @@ describe("local game library", () => {
       const library = getLibrary();
       expect(library).toBe(getLibrary());
       await expect(library.list()).rejects.toMatchObject({ code: "storage_unavailable" });
-      expect(await library.usage()).toEqual({ usedBytes: 0, quotaBytes: null, persisted: false });
+      expect(await library.usage()).toEqual({ usedBytes: 0, quotaBytes: null, persisted: false, canRequestPersistence: false });
       expect(await library.requestPersistence()).toBe(false);
     } finally {
       vi.unstubAllGlobals();
     }
     const injected = createLibrary(new MemoryBackend());
-    expect(await injected.usage()).toEqual({ usedBytes: 12, quotaBytes: 34, persisted: false });
+    expect(await injected.usage()).toEqual({ usedBytes: 12, quotaBytes: 34, persisted: false, canRequestPersistence: true });
     expect(await injected.requestPersistence()).toBe(true);
   });
 });

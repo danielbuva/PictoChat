@@ -34,7 +34,8 @@ function transactionView(transaction: IDBTransaction): LibraryTransaction {
 }
 
 function storageManager(): StorageManager | undefined {
-  return globalThis.navigator?.storage;
+  try { return globalThis.navigator?.storage; }
+  catch { return undefined; }
 }
 
 async function romDirectory(create: boolean): Promise<FileSystemDirectoryHandle | null> {
@@ -151,12 +152,16 @@ export function createBrowserBackend(): LibraryBackend {
 
     async usage() {
       const storage = storageManager();
-      const [estimate, persisted] = await Promise.all([storage?.estimate?.(), storage?.persisted?.()]);
-      return { usedBytes: estimate?.usage ?? 0, quotaBytes: estimate?.quota ?? null, persisted: persisted ?? false };
+      const [estimate, persisted] = await Promise.allSettled([storage?.estimate?.(), storage?.persisted?.()]);
+      const measured = estimate.status === "fulfilled" ? estimate.value : undefined;
+      return { usedBytes: measured?.usage ?? 0, quotaBytes: measured?.quota ?? null,
+        persisted: persisted.status === "fulfilled" && persisted.value === true,
+        canRequestPersistence: typeof storage?.persist === "function" };
     },
 
     async requestPersistence() {
-      return await storageManager()?.persist?.() ?? false;
+      try { return await storageManager()?.persist?.() === true; }
+      catch { return false; }
     },
   };
 }
