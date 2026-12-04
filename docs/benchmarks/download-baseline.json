@@ -449,13 +449,13 @@
   },
   "exceptions": {
     "model/lite/code": {
-      "br": 20320,
-      "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. The integrated opt-in build at 2173be6 measures 20,317 B Brotli. The ceiling increases by 20 B (0.099%). The new assembled High mesh is smaller than the preceding one."
+      "br": 20324,
+      "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. The default 43cd558 build measures 20,324 B Brotli after the keyboard focus changes affected generated references. The ceiling rises by 4 B."
     },
     "feature/offline-shell": {
-      "br": 137353,
-      "gzip": 159753,
-      "reason": "The larger opt-in 5e9a64a build measures 137,353 B Brotli and 159,753 B gzip. The keyboard focus fixes and their generated references lower the Brotli ceiling by 89 B and add 34 B to the gzip ceiling."
+      "br": 137436,
+      "gzip": 159774,
+      "reason": "The larger opt-in 43cd558 build measures 137,436 B Brotli and 159,774 B gzip. The focus and contrast fixes lower the Brotli ceiling by 6 B and add 55 B to the gzip ceiling from f9a2403."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1680,
@@ -463,9 +463,9 @@
       "reason": "The on-demand Accessories panel uses the DS Lite stylus animation for keyboard removal and return. The integrated opt-in panel measures 1,656 B Brotli and 1,908 B gzip."
     },
     "first-view/flat": {
-      "br": 121885,
-      "gzip": 143054,
-      "reason": "The larger opt-in 5e9a64a build measures 121,885 B Brotli and 143,054 B gzip. The shared entry references the focus and contrast fixes and its ceiling falls 96 B Brotli and grows 22 B gzip."
+      "br": 121924,
+      "gzip": 143053,
+      "reason": "The larger opt-in 43cd558 build measures 121,924 B Brotli and 143,053 B gzip. The shared entry references the focus and contrast fixes and its ceiling falls 57 B Brotli and grows 21 B gzip from f9a2403."
     },
     "lazy/src/ui/DeviceData.tsx": {
       "br": 7250,
