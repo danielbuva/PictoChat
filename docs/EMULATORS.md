@@ -69,6 +69,34 @@ On **SwiftShader** the 3D scene itself drops to rAF p95 133 ms (DPR 1) /
 250 ms (DPR 2) while the worker-hosted emulator still runs at 59.8 fps with no
 underruns — the scene, not the core, is the bottleneck without a GPU.
 
+### Five minutes in the production console
+
+The `b990c3c` production High scene ran the repository's 3D homebrew fixture
+for 300 seconds in headless Chromium on an Apple M2 Pro with Metal. The
+runner started recording after 120 emulated frames. It measured 17,949
+frames at 59.827 fps, with 30-second rates from 59.806 to 59.838 fps.
+The slowest per-window core p95 was 12.0 ms. Worker pacing and presentation
+counters reported zero drops, and the WebAssembly memory stayed at 64 MiB.
+The audio worklet reported zero underruns, overflows and starved frames
+across 112,508 quanta. This measures a single desktop workload.
+[Raw samples](benchmarks/emulator-sustained-b990c3c.json)
+
+To repeat, serve a production build created with `VITE_SCENE_HOOK=1 npm run build`.
+Use High at 1100 × 760 CSS pixels and DPR 1, open the repository's 3D homebrew
+through Games, and keep the page visible. After the frame counter reaches 120,
+sample the instrumented core from the browser console.
+
+```js
+const { core } = window.__pictochat.app;
+await core.runnerStats(true);
+core.resetAudioStats();
+for (let sample = 0; sample < 10; sample++) {
+  await new Promise(resolve => setTimeout(resolve, 30_000));
+  const stats = await core.runnerStats(true);
+  console.log({ stats, fps: 1000 * stats.frames / stats.wallMs, audio: await core.audioStats() });
+}
+```
+
 ### CPU throttled 4× (CDP; core on the main thread — CDP does not slow workers)
 
 | Workload | melonDS | melonDS SIMD | melonDS 0.9.3 | DeSmuME 2015 | DeSmuME |
