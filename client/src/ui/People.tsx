@@ -4,6 +4,7 @@ import { currentNet } from "../apps/pictochat/session";
 import { system } from "../os/System";
 
 const subscribeToConsole = (listener: () => void) => system.subscribe(listener);
+const loadPeoplePanel = () => import("./PeoplePanel");
 
 /** Participant controls live outside the virtual console. */
 export function People() {
@@ -14,7 +15,13 @@ export function People() {
   const net = useSyncExternalStore(subscribeToConsole, currentNet);
   useEffect(() => {
     if (!net) return;
-    const off = net.on(bump);
+    // The join event follows the confirmed roster. Warm the module without opening the panel.
+    const warm = () => { void loadPeoplePanel().catch(() => {}); };
+    const off = net.on((event) => {
+      if (event.t === "joined") warm();
+      bump();
+    });
+    if (net.room !== null && net.status === "online") warm();
     bump();
     return () => { off(); };
   }, [net]);
@@ -25,7 +32,7 @@ export function People() {
     if (open || Panel) return;
     setFailed(false);
     try {
-      const { default: View } = await import("./PeoplePanel");
+      const { default: View } = await loadPeoplePanel();
       setPanel(() => View);
     } catch {
       setFailed(true);
