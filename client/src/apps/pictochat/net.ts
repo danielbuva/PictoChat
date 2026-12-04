@@ -363,6 +363,12 @@ export class ChatNet {
 
   // ---- server messages -----------------------------------------------------
 
+  private clearRoom(room: number) {
+    this.room = null;
+    this.members = [];
+    this.emit({ t: "left", room });
+  }
+
   private onServer(m: ServerMsg) {
     switch (m.t) {
       case "welcome": {
@@ -376,12 +382,7 @@ export class ChatNet {
         this.serverRoom = m.room;
         this.setStatus("online");
         this.emit({ t: "counts", counts: m.counts });
-        if (m.room === null && this.wantRoom === null && this.room !== null) {
-          const room = this.room;
-          this.room = null;
-          this.members = [];
-          this.emit({ t: "left", room });
-        }
+        if (m.room === null && this.wantRoom === null && this.room !== null) this.clearRoom(this.room);
         this.syncRoom();
         return;
       }
@@ -414,19 +415,13 @@ export class ChatNet {
         this.joining = null;
         if (this.wantRoom === m.room) this.wantRoom = this.serverRoom;
         this.emit({ t: "full", room: m.room });
-        if (this.serverRoom === null && this.wantRoom === null) {
-          this.room = null;
-          this.members = [];
-          this.emit({ t: "left", room: m.room });
-        }
+        if (this.serverRoom === null && this.wantRoom === null) this.clearRoom(m.room);
         this.syncRoom();
         this.flushPending();
         return;
       case "left":
-        this.room = null;
         this.roomReady = false;
-        this.members = [];
-        this.emit({ t: "left", room: m.room });
+        this.clearRoom(m.room);
         return;
       case "member_join":
         if (m.room !== this.room) return;
@@ -556,7 +551,7 @@ export class ChatNet {
 
   /** Report a member (optionally a specific message by seq) to the operator. */
   report(memberId: string, seq?: number) {
-    return this.raw(seq === undefined ? { t: "report", member: memberId } : { t: "report", member: memberId, seq });
+    return this.raw({ t: "report", member: memberId, seq });
   }
 
   close() {

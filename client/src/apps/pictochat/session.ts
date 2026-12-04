@@ -87,12 +87,10 @@ export function getNet(): ChatNet {
       }
     });
     // Keep the server in sync when the user edits their public profile in settings.
-    let prev = useStore.getState().profile;
-    unsubscribeProfile = useStore.subscribe((s) => {
-      if (s.profile.nickname !== prev.nickname || s.profile.color !== prev.color || s.profile.message !== prev.message) {
+    unsubscribeProfile = useStore.subscribe(({ profile }, { profile: previous }) => {
+      if (profile.nickname !== previous.nickname || profile.color !== previous.color || profile.message !== previous.message) {
         net?.updateProfile();
       }
-      prev = s.profile;
     });
   }
   return net;
