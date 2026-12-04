@@ -58,6 +58,8 @@ test("the feedback diagnostic preview can be reached and scrolled by keyboard", 
   await expect(preview).toHaveCSS("outline-width", "2px");
   await page.keyboard.press("PageDown");
   await expect.poll(() => preview.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  await page.keyboard.press("PageUp");
+  await expect.poll(() => preview.evaluate((element) => element.scrollTop)).toBe(0);
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
 });

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import {
   FEEDBACK_CATEGORIES, FEEDBACK_LABELS, FEEDBACK_MAX_DESCRIPTION, FEEDBACK_WAIT_MS,
   isFeedbackResult, normalizeFeedbackDescription, type FeedbackCategory, type FeedbackDiagnostics, type FeedbackResult,
@@ -20,6 +20,18 @@ function request(path: string, options: RequestInit = {}) {
   return fetch(path, {
     method: "POST", credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer", redirect: "error", ...options,
   });
+}
+
+function scrollDiagnosticsPage(event: KeyboardEvent<HTMLPreElement>) {
+  const down = event.key === "PageDown";
+  if ((!down && event.key !== "PageUp") || event.defaultPrevented ||
+    event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+
+  const preview = event.currentTarget;
+  const { scrollTop, scrollHeight, clientHeight } = preview;
+  if (down ? scrollTop >= scrollHeight - clientHeight : scrollTop <= 0) return;
+  preview.scrollTop = scrollTop + (down ? clientHeight : -clientHeight);
+  if (preview.scrollTop !== scrollTop) event.preventDefault();
 }
 
 export default function FeedbackPanel({ close }: { close(): void }) {
@@ -136,7 +148,7 @@ export default function FeedbackPanel({ close }: { close(): void }) {
           {diagnostics && <section>
             <h3 id="feedback-preview-title">Diagnostic preview</h3>
             <pre role="region" aria-labelledby="feedback-preview-title" tabIndex={0}
-              data-testid="feedback-preview">{JSON.stringify(diagnostics, null, 2)}</pre>
+              data-testid="feedback-preview" onKeyDown={scrollDiagnosticsPage}>{JSON.stringify(diagnostics, null, 2)}</pre>
           </section>}
           <label className="feedback-check"><input type="checkbox" checked={acknowledged} required disabled={sending}
             onChange={(event) => setAcknowledged(event.target.checked)} /> I understand this report will be public.</label>
