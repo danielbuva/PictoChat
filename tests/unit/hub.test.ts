@@ -472,7 +472,7 @@ describe("resume", () => {
     b.send();
     const lastSeen = a.sock.last("message")!.msg.seq;
     a.drop();
-    b.send();
+    b.raw({ t: "send", id: "described-drawing", w: COMPOSE_W, h: COMPOSE_LINE_H, data: DATA, description: "A mountain" });
     b.send();
     vi.advanceTimersByTime(900); // still within grace (1000)
     const a2 = client("SESS1", "alice", { resume: a.welcome.resume });
@@ -481,6 +481,8 @@ describe("resume", () => {
     a2.join(1, lastSeen);
     expect(a2.sock.last("joined")?.seq).toBe(3);
     expect(a2.sock.of("message").map((m) => m.msg.seq)).toEqual([2, 3]);
+    expect(a2.sock.of("message")[0].msg).toMatchObject({ data: DATA, description: "A mountain" });
+    expect(a2.sock.of("message")[1].msg).not.toHaveProperty("description");
     // Nobody saw a leave/join for alice.
     expect(b.sock.of("member_leave")).toHaveLength(0);
     expect(b.sock.of("member_join")).toHaveLength(0);

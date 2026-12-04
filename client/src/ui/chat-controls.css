@@ -1,0 +1,27 @@
+.chat-controls {
+  box-sizing: border-box;
+  width: min(450px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 16px;
+  border: 1px solid var(--chip-border);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--ink);
+}
+.chat-controls::backdrop { background: rgb(0 0 0 / 40%); }
+.chat-controls header, .chat-controls-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.chat-controls header { justify-content: space-between; align-items: center; }
+.chat-controls h2, .chat-controls h3 { margin: 0; font-size: 1rem; }
+.chat-controls :is(select, textarea, button) {
+  min-height: 36px; padding: 6px 8px;
+  border: 1px solid currentColor; border-radius: 6px;
+  background: var(--panel-button); color: var(--ink); font: inherit;
+}
+.chat-controls :is(label, form) { display: grid; gap: 6px; }
+.chat-controls form, .chat-controls-actions { margin-block: 12px; }
+.chat-controls textarea { min-width: 0; }
+.chat-controls p { margin: 4px 0; overflow-wrap: anywhere; }
+.chat-controls [role="log"] {
+  min-height: 44px; max-height: 7rem; overflow-y: auto;
+  border: 1px solid currentColor; border-radius: 6px; padding: 6px;
+}

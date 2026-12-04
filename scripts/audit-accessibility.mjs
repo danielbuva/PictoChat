@@ -73,7 +73,12 @@ for (const [name, engine] of [["chromium", chromium], ["webkit", webkit]]) {
         await page.getByRole("button", { name: "Show QR code", exact: true }).press("Enter");
         await page.getByRole("img", { name: "QR code for this invitation link" }).waitFor();
         await scan("Private invitations with QR code");
-        await close(page, "Private room invitations");
+        await page.getByRole("button", { name: "Join Room A on this console" }).press("Enter");
+        await page.getByRole("dialog", { name: "Private room invitations", exact: true }).waitFor({ state: "hidden" });
+        await page.getByRole("button", { name: "Chat controls", exact: true }).press("Enter");
+        await page.getByRole("log", { name: "Messages" }).waitFor();
+        await scan("Private chat controls and message log");
+        await close(page, "Chat controls");
         await page.route("**/api/feedback/prepare", (route) => route.fulfill({ json: { available: true, challenge: "local-audit" } }));
         await page.getByRole("button", { name: "Feedback", exact: true }).press("Enter");
         await page.getByLabel("Include diagnostics").check();

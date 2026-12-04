@@ -531,6 +531,7 @@ export class Hub {
       w: msg.w,
       h: msg.h,
       data: msg.data,
+      ...(msg.description ? { description: msg.description } : {}),
       ts: t,
     };
     s.recentIds.set(msg.id, chat.seq);
@@ -562,7 +563,7 @@ export class Hub {
 
   private replaySize(msg: ChatMessage) {
     const statuses = this.replayStatuses.get(msg);
-    return msg.data.length * 2 + 256 + (msg.from.peer?.length ?? 0) * 2 +
+    return (msg.data.length + (msg.description?.length ?? 0)) * 2 + 256 + (msg.from.peer?.length ?? 0) * 2 +
       (statuses ? 128 + statuses.size * 64 : 0);
   }
 

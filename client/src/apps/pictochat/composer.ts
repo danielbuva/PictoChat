@@ -31,6 +31,7 @@ export class Composer {
   cursorLine = 0;
   private rainbowIdx = INK_RAINBOW_FIRST;
   private last: { x: number; y: number } | null = null;
+  private drawing = false;
   dirty = true;
   inkDirty = true;
 
@@ -48,11 +49,13 @@ export class Composer {
     this.cursorLine = 0;
     this.cursorX = this.nameTagW + 2;
     this.typed = [];
+    this.hardBreaks.clear();
   }
 
   clear() {
     this.bitmap.px.fill(0);
     this.home();
+    this.drawing = false;
     this.inkDirty = true;
     this.dirty = true;
   }
@@ -85,6 +88,7 @@ export class Composer {
     }
     this.bitmap = fresh;
     this.home();
+    this.drawing = true;
     this.inkDirty = true;
     this.dirty = true;
     return true;
@@ -149,6 +153,7 @@ export class Composer {
   }
 
   strokeStart(x: number, y: number) {
+    this.drawing = true;
     const p = { x: Math.floor(x), y: Math.floor(y) };
     this.last = p;
     this.plot(p.x, p.y, this.ink());
@@ -173,6 +178,13 @@ export class Composer {
 
   /** Cells of characters typed with the keyboard, so backspace removes exactly one. */
   private typed: { line: number; x: number; adv: number; ch: string }[] = [];
+  private hardBreaks = new Set<number>();
+
+  typedDescription(): string {
+    if (this.drawing) return "";
+    return this.typed.map((cell, index) =>
+      (cell.line !== this.typed[index - 1]?.line && this.hardBreaks.has(cell.line) ? " " : "") + cell.ch).join("");
+  }
 
   private lineStart(line: number) {
     return line === 0 ? this.nameTagW + 2 : 2;
@@ -198,7 +210,7 @@ export class Composer {
     if (ch === "\n") return this.newline();
     const g = glyph(ch);
     if (this.cursorX + g.w > COMPOSE_W) {
-      if (!this.newline()) return false;
+      if (!this.newline(false)) return false;
     }
     this.stampGlyph(ch, this.cursorX, this.cursorLine * COMPOSE_LINE_H + 2);
     this.typed.push({ line: this.cursorLine, x: this.cursorX, adv: g.advance, ch });
@@ -238,6 +250,7 @@ export class Composer {
     const gx = Math.round(x - g.w / 2);
     const gy = Math.round(y - g.h / 2);
     if (gx + g.w <= 0 || gy + g.h <= 0 || gx >= COMPOSE_W || gy >= COMPOSE_H) return false;
+    this.drawing = true;
     this.stampGlyph(ch, gx, gy);
     const line = Math.max(0, Math.min(COMPOSE_LINES - 1, Math.floor((gy + g.h / 2) / COMPOSE_LINE_H)));
     this.cursorLine = line;
@@ -247,9 +260,10 @@ export class Composer {
     return true;
   }
 
-  newline(): boolean {
+  newline(hardBreak = true): boolean {
     if (this.cursorLine >= COMPOSE_LINES - 1) return false;
     this.cursorLine++;
+    if (hardBreak) this.hardBreaks.add(this.cursorLine);
     this.cursorX = 2;
     this.dirty = true;
     return true;
@@ -274,6 +288,7 @@ export class Composer {
     }
     if (this.cursorX <= this.lineStart(this.cursorLine)) {
       if (this.cursorLine === 0) return;
+      this.hardBreaks.delete(this.cursorLine);
       this.cursorLine--;
       // Move back to the end of ink on the previous line.
       const t = this.cursorLine * COMPOSE_LINE_H;
@@ -285,6 +300,7 @@ export class Composer {
       return;
     }
     const w = measure("m");
+    this.drawing = true;
     const x0 = Math.max(this.lineStart(this.cursorLine) - 2, this.cursorX - w);
     eraseCell(x0, this.cursorX);
     this.cursorX = x0;

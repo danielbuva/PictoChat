@@ -10,6 +10,7 @@ import {
   cloneBitmap,
   decodeBitmap,
   encodeBitmap,
+  sanitizeDrawingDescription,
   trimToLines,
   type InkBitmap,
   type Member,
@@ -95,7 +96,7 @@ const LOG_BOTTOM = SCREEN_H - 2;
 const SCROLLBAR: Rect = { x: 6, y: 36, w: 10, h: SCREEN_H - 40 };
 
 type LogEntry =
-  | { kind: "msg"; from: Member; bmp: InkBitmap; seq: number }
+  | { kind: "msg"; from: Member; bmp: InkBitmap; seq: number; description?: string }
   | { kind: "notice"; verb: "entering" | "leaving" | "birthday"; room: number; who: Member };
 
 /** Scroll animation speed (px per ms), roughly the handheld's 4px/frame. */
@@ -292,7 +293,7 @@ export class PictoChatApp implements App {
         if (this.mode !== "chat") break;
         const bmp = decodeBitmap(e.msg.data, e.msg.w, e.msg.h);
         if (!bmp) return;
-        this.push({ kind: "msg", from: e.msg.from, bmp, seq: e.msg.seq });
+        this.push({ kind: "msg", from: e.msg.from, bmp, seq: e.msg.seq, description: e.msg.description });
         if (e.msg.from.id !== this.net.me?.id) this.ctx.sound(hasRainbowInk(bmp) ? "receiveRainbow" : "receive");
         break;
       }
@@ -543,22 +544,59 @@ export class PictoChatApp implements App {
     this.dirty |= ScreenChange.Top;
   }
 
-  private send() {
-    const c = this.composer;
+  private sendComposer(c: Composer, description?: string) {
     if (c.isEmpty()) {
       this.ctx.sound("error");
-      return;
+      return false;
     }
     const bmp = trimToLines(c.snapshot());
-    if (!this.net.send(bmp.w, bmp.h, encodeBitmap(bmp))) {
+    const spoken = description ?? sanitizeDrawingDescription(c.typedDescription()) ?? undefined;
+    if (!this.net.send(bmp.w, bmp.h, encodeBitmap(bmp), spoken || undefined)) {
       this.ctx.sound("error");
-      return;
+      return false;
     }
     this.ctx.sound("send");
     if (this.scroll !== 0) this.dirty |= ScreenChange.Top;
     this.scroll = 0;
     c.clear();
     this.dirty |= ScreenChange.Bottom;
+    return true;
+  }
+
+  private send() {
+    return this.sendComposer(this.composer);
+  }
+
+  sendTextMessage(message: string): "sent" | "full" | "unavailable" {
+    const draft = new Composer();
+    draft.setNameTag(nameTagWidth(this.me().nickname) + 1);
+    for (const letter of message) if (!draft.type(letter)) return "full";
+    return this.sendComposer(draft, message) ? "sent" : "unavailable";
+  }
+
+  sendDescribedDrawing(description: string): "sent" | "empty" | "unavailable" {
+    if (this.composer.isEmpty()) return "empty";
+    return this.sendComposer(this.composer, description || undefined) ? "sent" : "unavailable";
+  }
+
+  chatControls(action: "pen" | "eraser" | "thick" | "thin" | "copy" | "clear") {
+    this.dirty |= ScreenChange.Bottom;
+    if (action === "copy") return this.copy();
+    this.activate(action);
+    return true;
+  }
+
+  get activeRoom() {
+    return this.chatRoom;
+  }
+
+  get drawingTool() {
+    const { tool, size, rainbow } = this.composer;
+    return { tool, size, rainbow };
+  }
+
+  *recentMessages() {
+    for (const entry of this.log) if (entry.kind === "msg") yield entry;
   }
 
   /** COPY takes the lowest visible drawing. A room notice does not contain ink. */
@@ -592,7 +630,7 @@ export class PictoChatApp implements App {
     const target = this.copyTarget();
     if (!target) {
       this.ctx.sound("error");
-      return;
+      return false;
     }
     if (!this.composer.load(target.bmp)) {
       this.ctx.sound("error");
@@ -600,21 +638,23 @@ export class PictoChatApp implements App {
       return;
     }
     this.ctx.sound("copy");
+    return true;
   }
 
-  private joinRoom(i: number) {
+  joinRoom(i: number) {
     const net = this.net;
     if (net.status === "online" && (net.counts[i] ?? 0) >= ROOM_CAPACITY) {
       this.ctx.sound("error");
       this.flash("This chat room is full.");
-      return;
+      return false;
     }
     this.ctx.sound("select");
     // ChatNet sends the latest room choice after the server welcomes us.
     net.join(i);
+    return true;
   }
 
-  private quit() {
+  quit() {
     this.ctx.sound("back");
     if (this.mode === "chat") {
       this.net.leave();

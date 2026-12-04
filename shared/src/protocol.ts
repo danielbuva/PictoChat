@@ -11,6 +11,7 @@ import { decodeBitmap } from "./bitmap";
 
 export const PROTOCOL_VERSION = 1;
 export const PROFILE_MESSAGE_MAX = 26;
+export const DRAWING_DESCRIPTION_MAX = 256;
 export const PRIVATE_PREFERENCE_LIMIT = 64;
 export const PRIVATE_CREDENTIAL = /^[a-f0-9]{64}$/;
 export const PRIVATE_PEER = /^[A-Za-z0-9_-]{22}$/;
@@ -40,6 +41,7 @@ export interface ChatMessage {
   h: number;
   /** base64(RLE(ink indices)) */
   data: string;
+  description?: string;
   ts: number;
 }
 
@@ -58,7 +60,7 @@ export type ClientMsg =
     }
   | { t: "join"; room: number; /** last seq seen, for replay on resume */ since?: number; birthday?: boolean }
   | { t: "leave" }
-  | { t: "send"; id: string; w: number; h: number; data: string }
+  | { t: "send"; id: string; w: number; h: number; data: string; description?: string }
   | { t: "profile"; nickname: string; color: number; message?: string }
   | { t: "ping"; n: number }
   | { t: "private_block"; peer: string; blocked: boolean }
@@ -99,7 +101,7 @@ export const validSessionCode = (code: unknown): code is string => typeof code =
 const ID_RE = /^[A-Za-z0-9_-]{6,40}$/;
 const TOKEN_RE = /^[A-Za-z0-9_-]{8,64}$/;
 /** Upper bound for a raw client frame before we even try JSON.parse. */
-const MAX_RAW_FRAME = Math.ceil(MAX_ENCODED_BYTES / 3) * 4 + 512;
+const MAX_RAW_FRAME = Math.ceil(MAX_ENCODED_BYTES / 3) * 4 + 512 + DRAWING_DESCRIPTION_MAX * 6;
 
 /**
  * Invisible / layout-affecting code points we never allow in names:
@@ -130,6 +132,10 @@ export function sanitizeNickname(raw: unknown): string | null {
 
 export function sanitizeProfileMessage(raw: unknown): string | null {
   return sanitizeProfileText(raw, PROFILE_MESSAGE_MAX);
+}
+
+export function sanitizeDrawingDescription(raw: unknown): string | null {
+  return sanitizeProfileText(raw, DRAWING_DESCRIPTION_MAX);
 }
 
 const safeInt = (n: unknown, min = 0): n is number => Number.isSafeInteger(n) && (n as number) >= min;
@@ -203,7 +209,9 @@ export function parseClientMsg(raw: string): ClientMsg | null {
       if (typeof m.data !== "string" || m.data.length > Math.ceil(MAX_ENCODED_BYTES / 3) * 4) return null;
       // Full structural decode guarantees every client can render it identically.
       if (!decodeBitmap(m.data, m.w, m.h)) return null;
-      return { t: "send", id: m.id, w: m.w, h: m.h, data: m.data };
+      const description = m.description === undefined ? undefined : sanitizeDrawingDescription(m.description);
+      if (description === null) return null;
+      return { t: "send", id: m.id, w: m.w, h: m.h, data: m.data, ...(description ? { description } : {}) };
     }
     default:
       return null;

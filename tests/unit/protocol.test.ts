@@ -3,6 +3,7 @@ import {
   COMPOSE_H,
   COMPOSE_LINE_H,
   COMPOSE_W,
+  DRAWING_DESCRIPTION_MAX,
   NICKNAME_MAX,
   PROFILE_MESSAGE_MAX,
   PROTOCOL_VERSION,
@@ -40,6 +41,14 @@ describe("parseClientMsg: well-formed", () => {
     const m = parseClientMsg(hello({ admin: true, extra: { a: 1 } })) as any;
     expect(m.admin).toBeUndefined();
     expect(m.extra).toBeUndefined();
+  });
+
+  it("keeps optional plain drawing descriptions with the bitmap", () => {
+    expect(parseClientMsg(send())).not.toHaveProperty("description");
+    expect(parseClientMsg(send({ description: "  A bee\n in the garden \u202E" })))
+      .toHaveProperty("description", "A bee in the garden");
+    expect(parseClientMsg(send({ description: "a".repeat(DRAWING_DESCRIPTION_MAX + 1) }))).toBeNull();
+    expect(parseClientMsg(send({ description: { text: "A bee" } }))).toBeNull();
   });
 
   it("validates and bounds invitation safety credentials and block frames", () => {

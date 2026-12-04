@@ -167,6 +167,7 @@ export default function InvitePanel({ code, incoming, onSession, onClose, openLi
             <button type="button" onClick={() => void copy()}>Copy link</button>
             {typeof navigator.share === "function" && <button type="button" onClick={() => void share()}>Share link</button>}
             <button type="button" aria-expanded={showQr} onClick={() => void toggleQr()}>{showQr ? "Hide QR code" : "Show QR code"}</button>
+            <button type="button" onClick={() => join({ code, room })}>Join Room {ROOM_NAMES[room]} on this console</button>
           </div>
           {sharing && <p role="status">{sharing}</p>}
           {showQr && (Qr ? <Qr url={url} /> : qrError

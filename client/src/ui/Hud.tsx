@@ -6,6 +6,7 @@ import { MODEL_NAMES, MODEL_SHELLS, isCustomShell } from "../hardware/palettes";
 import { system } from "../os/System";
 import { useStore, type ConsoleModel } from "../store/profile";
 import { InviteControls } from "./InviteControls";
+import { ChatControls } from "./ChatControls";
 import { AccessoryPicker } from "../hardware/accessories/AccessoryPicker";
 import type { Orientation } from "../orientation";
 import { useThemeMode, type Appearance } from "./theme";
@@ -166,6 +167,7 @@ export function Hud({
           OLED
         </button>
         {import.meta.env.VITE_PUBLIC_ROOMS === "true" ? <PublicRoomsEntry /> : <PublicGuestDataEntry />}
+        <ChatControls />
       </div>
       {view === "3d" && webgl && <>
         <button type="button" className="graphics-trigger games-chip" aria-haspopup="dialog" onClick={() => void openGraphics()}

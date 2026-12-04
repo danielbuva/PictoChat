@@ -507,11 +507,11 @@ export class ChatNet {
   }
 
   /** Queue a composed message; retried on reconnect until acked (server de-dupes by id). */
-  send(w: number, h: number, data: string) {
+  send(w: number, h: number, data: string, description?: string) {
     if (this.wantRoom === null) return;
     const room = this.room ?? this.wantRoom;
     const id = uuid().replace(/-/g, "").slice(0, 24);
-    this.pending.set(id, { room, drawing: { t: "send", id, w, h, data } });
+    this.pending.set(id, { room, drawing: { t: "send", id, w, h, data, description } });
     this.flushPending();
     return id;
   }
