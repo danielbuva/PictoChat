@@ -72,6 +72,8 @@ The script builds production, serves a private copy of the client bundle from th
 
 ## Runtime budgets
 
+The report keeps drawing render counts, per-screen uploads, draw calls and triangles per render alongside the frame intervals. These counters come from the same stroke used for the timing.
+
 The [Runtime performance workflow](../.github/workflows/runtime-performance.yml)
 builds the candidate and the pinned [reference](benchmarks/runtime-baseline.json)
 on the same Linux runner. The builds take turns on the same localhost origin.
@@ -125,6 +127,27 @@ git worktree add --detach "$reference" "$revision"
 VITE_SCENE_HOOK=1 npm run build
 node scripts/check-runtime.mjs "$reference" "$PWD" --out /tmp/pictochat-runtime.json
 ```
+
+### High drawing workload
+
+The drawing probe switched DS Lite to the original DS, entered private Room A and used the runtime gate’s touch/flush sequence at 800 × 600 and DPR 1. It waited 4.5 seconds after the switch and 1.5 seconds after joining. Chromium 159 on an Apple M2 Pro compared `e58d1f6` with `1e2f36e` on the same origin, with the service worker disabled.
+
+| Instrumented ANGLE Metal result, two alternating pairs | Reference | Candidate |
+| --- | ---: | ---: |
+| Median animation-frame interval in each run | 16.7 ms | 16.7 ms |
+| Draw calls per rendered frame | 73 | 73 |
+| Triangles per rendered frame | 278,886 | 281,872 |
+| Top LCD texture uploads over both strokes | 0 | 0 |
+| Bottom LCD texture uploads / scene renders over both strokes | 363 / 364 | 362 / 363 |
+| Shadow-map refreshes during the strokes | 0 | 0 |
+
+The extra 2,986 triangles per draw correspond to the revised original DS scene. A changed bottom LCD generated one texture upload and one mipmap update. Both builds reused the cached key-light shadow, and every renderer submission targeted the main scene. JavaScript submission took 0.4–0.6 ms at the median. The Metal sample reached the 60 Hz display limit on both builds.
+
+In a subsequent SwiftShader pair with zero measured CPU from other browsers, the candidate recorded 283.4 ms p50 and 300.1 ms p95. The reference recorded 300.0 ms p50 and 316.7 ms p95. Both drew 20 frames with 20 bottom-screen uploads, zero top-screen uploads, 73 draw calls per frame and no key-light shadow refresh. Render submission took 0.6 ms p50 on both. Each browser used about 10.4–10.7 CPU cores during the stroke. An earlier candidate sample taken with a second browser suite using about 4.4 cores measured 400.0 ms p50.
+
+A controlled repeat kept the candidate, browser configuration and primary scene fixed. Its p50 was 283.4 ms alone, 383.3 ms while a second independent SwiftShader browser drew in an equivalent room, then 283.3 ms after closing the second browser. Each sample issued 73 draw calls and 281,872 triangles per frame. This reproduced a 35% CPU-contention slowdown. The earlier shared-host sample reached 883 ms, beyond the delay measured in this repeat. [Instrumented samples](benchmarks/drawing-1e2f36e.json).
+
+The separate ten-pair shared-host gate for earlier candidate `f579dc7` reported a +0.11% median paired change for drawing relative to `e58d1f6`. The isolated measurements characterize this desktop renderer. Physical phone drawing latency remains unmeasured.
 
 ## Method
 

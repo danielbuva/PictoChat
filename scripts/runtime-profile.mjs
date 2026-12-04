@@ -160,6 +160,13 @@ async function sceneMetrics(page, cdp, durationMs) {
       idleP50Ms: idle.p50Ms, drawingP50Ms: drawing.p50Ms, gameplayP50Ms: gameplay.p50Ms,
       idleP95Ms: idle.p95Ms, drawingP95Ms: drawing.p95Ms, gameplayP95Ms: gameplay.p95Ms,
     },
+    // Keep the measured work with the timings so a slower sample can be compared at the same draw load.
+    drawingWorkload: {
+      renders: drawing.renders,
+      uploads: drawing.uploads,
+      drawsPerFrame: drawing.drawsPerFrame,
+      trianglesPerFrame: drawing.trianglesPerFrame,
+    },
     core: { unthrottledFps: await coreThroughput(page, durationMs) },
   };
 }
