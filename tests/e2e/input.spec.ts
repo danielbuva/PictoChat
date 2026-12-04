@@ -78,6 +78,7 @@ test("game bindings leave PictoChat typing and D-pad arrows intact", async ({ pa
   await expect(page.getByRole("heading", { name: "Controls" })).toBeFocused();
   await page.keyboard.press("k");
   expect(await state()).toEqual({ ink: false, held: [] });
+  await page.getByRole("button", { name: "Back to game cards", exact: true }).press("Enter");
   await chip.click();
 
   await page.keyboard.press("k");
