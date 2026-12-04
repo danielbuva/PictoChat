@@ -2,6 +2,11 @@
 const switches = ["phat", "dsi", "dsixl", "lite"];
 const timeout = 120_000;
 
+// The geometry-cache workloads require all final meshes to reach IndexedDB.
+export function selectHighGeometry() {
+  localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "high", overrides: {} }));
+}
+
 /** Measure a fresh navigation or a return after priming the profile. */
 export async function benchmarkPerceived(browser, base, renderBackend, repeats, {
   cpus = [1, 4, 6], profiles = ["fresh", "returning"], throughputs = [300, 25, 10],
@@ -12,6 +17,7 @@ export async function benchmarkPerceived(browser, base, renderBackend, repeats, 
       try {
         await context.addInitScript(observePerceivedPaints);
         if (profile === "returning") {
+          await context.addInitScript(selectHighGeometry);
           const prime = await context.newPage();
           await openConsole(prime, base);
           await waitForSavedModels(prime, ["lite"]);
@@ -134,6 +140,7 @@ export function observePerceivedPaints() {
 }
 
 export async function benchmarkScene(page, base, renderBackend) {
+  await page.addInitScript(selectHighGeometry);
   await page.addInitScript(() => {
     window.__sceneLongTasks = [];
     new PerformanceObserver((list) => window.__sceneLongTasks.push(...list.getEntries()))

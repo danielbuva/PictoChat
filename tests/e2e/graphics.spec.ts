@@ -1,5 +1,27 @@
 import { expect, test } from "@playwright/test";
 
+test("fresh Auto uses a Low 3D console on the Chromium software renderer", async ({ browserName, page }) => {
+  test.skip(browserName !== "chromium", "The Chromium project explicitly selects ANGLE SwiftShader.");
+  await page.goto("/");
+  await expect(page.locator(".startup-scene.live")).toBeAttached({ timeout: 40_000 });
+  const adapter = await page.locator(".stage canvas").evaluate((canvas: HTMLCanvasElement) => {
+    const gl = canvas.getContext("webgl2")!;
+    const debug = gl.getExtension("WEBGL_debug_renderer_info")!;
+    return { name: gl.getParameter(debug.UNMASKED_RENDERER_WEBGL), antialias: gl.getContextAttributes()?.antialias };
+  });
+  expect(adapter.name).toMatch(/SwiftShader/i);
+  expect(adapter.antialias).toBe(false);
+  await page.getByRole("button", { name: "Graphics", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Graphics" });
+  await expect(dialog.getByRole("status").filter({ hasText: "Auto is using Low." })).toBeVisible();
+  await dialog.getByText("Advanced", { exact: true }).click();
+  await expect(dialog.getByRole("combobox", { name: "Model detail" })).toHaveValue("");
+  await expect(dialog.getByRole("combobox", { name: "Model detail" }).locator("option:checked")).toContainText("Low");
+  await expect(dialog.getByRole("combobox", { name: "Shadows" }).locator("option:checked")).toContainText("Off");
+  expect(await page.evaluate(() => localStorage.getItem("pictochat:graphics"))).toBeNull();
+});
+
+
 test("Low loads only its small console and reopens offline with the same settings", async ({ page, context }) => {
   test.setTimeout(100_000);
   await page.addInitScript(() => {

@@ -1,5 +1,6 @@
 import { getGPUTier, type ModelEntry } from "detect-gpu";
 import { applyGpuTier } from "./store";
+import { isSoftwareRenderer, rendererName } from "./renderer";
 
 // Only the matching vendor's table is fetched, from the same release and origin.
 const tables = import.meta.glob("../../../node_modules/detect-gpu/dist/benchmarks/*.json", { eager: true, import: "default", query: "?url&no-inline" });
@@ -7,8 +8,8 @@ let checking: Promise<void> | undefined;
 export function classifyGpu(context: WebGLRenderingContext | WebGL2RenderingContext) {
   if (checking) return checking;
   // Supplying the renderer string keeps benchmark probes off the live console framebuffer.
-  const debug = context.getExtension("WEBGL_debug_renderer_info");
-  const renderer = context.getParameter(debug?.UNMASKED_RENDERER_WEBGL ?? context.RENDERER) as string;
+  const renderer = rendererName(context);
+  if (isSoftwareRenderer(renderer)) return applyGpuTier(0);
   if (!renderer) return;
   return checking = getGPUTier({ override: {
     renderer,

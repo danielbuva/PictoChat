@@ -12,7 +12,8 @@ import { Scrapbook } from "./ui/Scrapbook";
 import { Games, type InsertRequest } from "./ui/Games";
 import { useLibrary } from "./library/useLibrary";
 import type { CartridgeControls } from "./hardware/cartridge/CartridgeShelf";
-import { useGraphics } from "./graphics/store";
+import { applyGpuTier, useGraphics } from "./graphics/store";
+import { isSoftwareRenderer, rendererName } from "./graphics/renderer";
 import { PROFILES, type Graphics } from "./graphics/policy";
 import type { AvailableModel } from "./hardware/loadModel";
 import { bakedGeometry, storedDigests } from "./hardware/models/geometryStorage";
@@ -223,7 +224,10 @@ class SceneBoundary extends Component<{ children: ReactNode; onError(): void }> 
 function hasWebGL() {
   try {
     const c = document.createElement("canvas");
-    const gl = c.getContext("webgl2") || c.getContext("webgl");
+    // Match the 3D Canvas adapter. Flat View only needs a capability check.
+    const options: WebGLContextAttributes | undefined = useStore.getState().view === "3d" ? { powerPreference: "high-performance" } : undefined;
+    const gl = c.getContext("webgl2", options) || c.getContext("webgl", options);
+    if (options && gl && isSoftwareRenderer(rendererName(gl))) applyGpuTier(0);
     gl?.getExtension("WEBGL_lose_context")?.loseContext();
     return !!gl;
   } catch {

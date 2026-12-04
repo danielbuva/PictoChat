@@ -52,6 +52,8 @@ test("reuses a saved JPEG for the same layout without encoding it again", async 
     });
   });
   await page.addInitScript(() => {
+    // Matched JPEGs are captured from the High scene.
+    localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "high" }));
     const originalDataUrl = HTMLCanvasElement.prototype.toDataURL;
     HTMLCanvasElement.prototype.toDataURL = function (...args) {
       // Exercise the same fallback even on engines that support WebP encoding.

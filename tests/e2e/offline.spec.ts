@@ -48,6 +48,8 @@ test("warms the first and newly displayed 3D models for a disconnected reload", 
   // Chromium's software renderer compiles shaders again after the reload.
   test.setTimeout(100_000);
   await seedView(page, "3d");
+  // This fixture checks the final asset group across model changes.
+  await page.addInitScript(() => localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "high" })));
   await page.goto("/");
   await expect(page.locator(".startup-scene.live")).toBeAttached({ timeout: 40_000 });
   await expect.poll(async () => (await cachedAssets(page)).some((name) => /\/console-lite-\w+\.meshbin$/.test(name)), { timeout: 15_000 }).toBe(true);

@@ -1,6 +1,6 @@
 // Build with VITE_SCENE_HOOK=1, start the server, then run this with Playwright Chromium.
 import { chromium } from "@playwright/test";
-import { observePerceivedPaints, openConsole, waitForSavedModels } from "./scene-benchmark.mjs";
+import { observePerceivedPaints, openConsole, selectHighGeometry, waitForSavedModels } from "./scene-benchmark.mjs";
 
 const base = process.argv[2] ?? "http://localhost:8787/";
 const args = ["--enable-gpu", ...(process.platform === "darwin" ? ["--use-gl=angle", "--use-angle=metal"] : [])];
@@ -13,6 +13,7 @@ try {
       const context = await browser.newContext({ serviceWorkers, viewport: { width: 1100, height: 760 }, deviceScaleFactor: 1 });
       try {
         await context.addInitScript(observePerceivedPaints);
+        await context.addInitScript(selectHighGeometry);
         const prime = await context.newPage();
         await openConsole(prime, base);
         await waitForSavedModels(prime, ["lite"]);
