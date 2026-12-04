@@ -3,7 +3,7 @@ import { GRAPHICS_KEY } from "../graphics/policy";
 import { hasErrorName } from "../library/backend";
 import { createBrowserBackend, DATABASE_NAME, ROM_DIRECTORY } from "../library/browser";
 import { useStore } from "../store/profile";
-import { HARDWARE_FEEDBACK_KEY, OPFS_ROM_HINT } from "./keys";
+import { HARDWARE_FEEDBACK_KEY, OPFS_ROM_HINT, PRIVATE_SAFETY_PREFIX } from "./keys";
 
 function deleteDatabase(name: string) {
   return new Promise<void>((resolve, reject) => {
@@ -68,6 +68,8 @@ function clearSettings() {
   for (const key of [useStore.persist.getOptions().name, "pictochat:controls", GRAPHICS_KEY, ROOM_PREFERENCE_KEY, HARDWARE_FEEDBACK_KEY, "pc:slot"]) {
     if (key) localStorage.removeItem(key);
   }
+  const localKeys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index));
+  for (const key of localKeys) if (key?.startsWith(PRIVATE_SAFETY_PREFIX)) localStorage.removeItem(key);
   const privateKeys = Array.from({ length: sessionStorage.length }, (_, index) => sessionStorage.key(index))
     .filter((key): key is string => !!key && (key.startsWith("pc:resume:") || key.startsWith("pc:mute:")));
   privateKeys.forEach((key) => sessionStorage.removeItem(key));

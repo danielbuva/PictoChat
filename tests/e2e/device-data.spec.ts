@@ -117,6 +117,7 @@ test("prepares a local backup lazily and restores it without replacing an existi
   await page.getByTestId("games-file").setInputFiles(ROM);
   await expect(page.getByTestId("games-card")).toHaveCount(1);
   const png = await seedLocalCollections(page);
+  await page.evaluate(() => localStorage.setItem("pc:private-safety:ARCHIVE", "private-safety-never-backs-up"));
   expect(chunks).toHaveLength(0);
   const source = await openData(page);
   await expect(source).toBeVisible();
@@ -136,6 +137,7 @@ test("prepares a local backup lazily and restores it without replacing an existi
   expect(download.suggestedFilename()).toMatch(/\.pictochat-backup$/);
   const bytes = await readFile((await download.path())!);
   expect(bytes.includes(GUEST)).toBe(false);
+  expect(bytes.includes("private-safety-never-backs-up")).toBe(false);
   expect(bytes.includes("transient-chat-never-backs-up")).toBe(false);
   expect(bytes.includes(await readFile(ROM))).toBe(true);
   await context.setOffline(false);
@@ -209,6 +211,8 @@ test("device erase requires confirmation and exclusive access, then clears local
   await seedLocalCollections(page);
   await page.evaluate(() => {
     sessionStorage.setItem("pc:resume:TEST", "private-room-seat");
+    localStorage.setItem("pc:private-safety:TEST", "private-safety-fixture");
+    localStorage.setItem("pc:private-safety:TEST:4", "private-blocks-fixture");
     localStorage.setItem("unrelated", "keep");
   });
 
@@ -248,12 +252,13 @@ test("device erase requires confirmation and exclusive access, then clears local
       hasRomDirectory,
       guest: localStorage.getItem("pictochat:public-guest"),
       privateSeat: sessionStorage.getItem("pc:resume:TEST"),
+      privateSafety: ["pc:private-safety:TEST", "pc:private-safety:TEST:4"].map((key) => localStorage.getItem(key)),
       unrelated: localStorage.getItem("unrelated"),
     };
   });
   expect(cleared).toEqual({
     settings: [null, null, null, null, null, null], hasPersonalDatabase: false, hasRomDirectory: false,
-    guest: GUEST, privateSeat: null, unrelated: "keep",
+    guest: GUEST, privateSeat: null, privateSafety: [null, null], unrelated: "keep",
   });
   await page.getByRole("link", { name: "Open PictoChat" }).click();
   await page.getByTestId("games-chip").click();

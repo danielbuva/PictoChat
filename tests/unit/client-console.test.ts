@@ -76,9 +76,10 @@ beforeAll(async () => {
 
 afterAll(() => vi.unstubAllGlobals());
 
-function welcome() {
+async function welcome() {
   const socket = TestSocket.latest;
   socket.onopen?.();
+  await vi.waitFor(() => expect(socket.sent[0]?.t).toBe("hello"));
   socket.receive({ t: "welcome", room: null, resume: "token-" + ++seat, you: me, counts: [0, 0, 0, 0] });
   return socket;
 }
@@ -92,6 +93,7 @@ beforeEach(async () => {
   system.register("pictochat", () => (app = new PictoChatAppClass()));
   system.register("menu", () => ({ id: "menu", start() {}, stop() {}, frame: () => false, touch() {}, button() {} }));
   system.powerOn("pictochat");
+  await welcome();
 });
 
 afterEach(() => {
@@ -105,7 +107,6 @@ function join(room = 0) {
 }
 
 function startRoom() {
-  welcome();
   join();
 }
 
@@ -119,7 +120,7 @@ it("clears the displayed chat log when the acknowledged room changes", () => {
   expect(state().log.map(({ kind, room }) => [kind, room])).toEqual([["notice", 1]]);
 });
 
-it("power-off leaves and closes the singleton even after switching away from PictoChat", () => {
+it("power-off leaves and closes the singleton even after switching away from PictoChat", async () => {
   startRoom();
   const net = getNet();
   const socket = TestSocket.latest;
@@ -130,7 +131,7 @@ it("power-off leaves and closes the singleton even after switching away from Pic
   expect(socket.readyState).toBe(3);
   system.powerOn("pictochat");
   expect(getNet()).not.toBe(net);
-  welcome();
+  await welcome();
   expect(TestSocket.latest.sent[0]).not.toHaveProperty("resume");
 });
 

@@ -116,11 +116,22 @@ exempt so local development and same-host reverse proxies are not capped
 
 ## Safety features
 
-- **Mute (client-only)**: `ChatNet.mute(id)`, `unmute(id)`, `isMuted(id)`.
-  Muted members' messages are dropped before they reach the UI. The list is
-  stored per session in `sessionStorage` (`pc:mute:<session>`), so it lasts
-  for the tab's lifetime and nobody else is told. Member ids are per seat:
-  someone who comes back as a new seat after the grace period is not muted.
+- **Mute and block**: The browser creates a random credential for each invite
+  when PictoChat connects. The relay derives a separate alias for that invite
+  and gives it to participants alongside the existing seat ID. A mute hides
+  new drawings on the viewer's browser. A block prevents drawings in both
+  directions, including reconnect replay. Both apply in rooms A–D and can be
+  reversed in People. Previously received copies and room presence can remain.
+  Each browser keeps credentials and preferences for up to 64 invites, with up
+  to 64 mutes and 64 blocks per invite. A device erase clears these records.
+  Old clients and browsers without available storage can still mute by seat.
+  A participant who starts with fresh site data has a different identity.
+- The relay keeps active block preferences in that invitation's in-memory
+  session, discards them when the associated seats expire, and receives saved
+  blocks again during the next handshake. A bounded exclusion accompanies a
+  drawing in the existing replay ring when needed. The room and total replay
+  caps and report retention stay the same. Private safety records are excluded
+  from device backups and never sent to Convex.
 - **Report**: `ChatNet.report(memberId, seq?)` sends
   `{t:"report", member, seq?}`. A member-only report looks up the member in
   the session. A drawing report matches the sequence and author in the

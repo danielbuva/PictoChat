@@ -1,5 +1,6 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import {
+  PRIVATE_PREFERENCE_LIMIT,
   ROOM_CAPACITY,
   ROOM_COUNT,
   ROOM_REPLAY_BUFFER,
@@ -11,6 +12,7 @@ import {
   type ClientMsg,
   type ErrorCode,
   type Member,
+  type PrivateBlocks,
   type ServerMsg,
 } from "@pictochat/shared";
 
@@ -56,6 +58,7 @@ interface Session {
   code: string;
   rooms: Room[];
   seats: Set<Seat>;
+  safety: Map<string, { seats: number; blocked: Set<string>; revision: number }>;
   /**
    * client message id -> assigned seq. Session-wide (not per seat) so that a
    * retry still de-duplicates when the sender's seat could not be resumed and
@@ -65,12 +68,11 @@ interface Session {
 }
 
 const newId = (bytes = 9) => randomBytes(bytes).toString("base64url");
+const privatePeer = (session: string, credential: string) => createHash("sha256")
+  .update("pictochat/private-peer/v1\0").update(session).update("\0").update(credential).digest("base64url").slice(0, 22);
 
 const RECENT_IDS_PER_SESSION = 512;
 export const MAX_REPLAY_BYTES = 16 * 1024 * 1024;
-
-/** Account conservatively for UTF-16 payloads and per-entry metadata. */
-const replaySize = (msg: ChatMessage) => msg.data.length * 2 + 256;
 
 export interface HubOptions {
   graceMs?: number;
@@ -133,6 +135,7 @@ export class Hub {
   private replayBytes = 0;
   /** Insertion order gives us the oldest buffered message across all sessions. */
   private replayRooms = new Map<ChatMessage, Room>();
+  private replayVisibility = new WeakMap<ChatMessage, { sent: Set<string>; now: Set<string> }>();
   private graceMs: number;
   private now: () => number;
   private opts: Required<Omit<HubOptions, "graceMs" | "now">>;
@@ -220,6 +223,7 @@ export class Hub {
       s = {
         code,
         seats: new Set(),
+        safety: new Map(),
         rooms: Array.from({ length: ROOM_COUNT }, () => ({ seats: new Set<Seat>(), seq: 0, replay: [] })),
         recentIds: new Map(),
       };
@@ -230,7 +234,8 @@ export class Hub {
 
   private hello(socket: Socket, msg: Extract<ClientMsg, { t: "hello" }>): Seat | null {
     const prior = msg.resume ? this.byResume.get(msg.resume) : undefined;
-    if (prior && prior.session.code === msg.session) {
+    const peer = msg.privateSafety && privatePeer(msg.session, msg.privateSafety.credential);
+    if (prior && prior.session.code === msg.session && (!peer || !prior.member.peer || prior.member.peer === peer)) {
       // Reclaim the seat: cancel grace, swap sockets.
       if (prior.graceTimer) clearTimeout(prior.graceTimer);
       prior.graceTimer = null;
@@ -238,6 +243,10 @@ export class Hub {
       prior.socket = socket;
       prior.awaitingReplay = prior.room !== null;
       if (old && old !== socket) old.close(CLOSE.REPLACED, "replaced");
+      if (peer && !prior.member.peer) {
+        this.identify(prior, peer, msg.privateSafety!);
+        if (prior.room !== null) this.toRoom(prior.session, prior.room, { t: "member_update", room: prior.room, member: prior.member });
+      }
       // A resumed seat receives its current profile in welcome and the roster on join.
       this.profile(prior, msg);
       socket.send({
@@ -246,6 +255,7 @@ export class Hub {
         resume: prior.resume,
         counts: this.counts(prior.session),
         room: prior.room,
+        privateBlocks: peer ? this.privateBlocks(prior) : undefined,
       });
       return prior;
     }
@@ -272,10 +282,12 @@ export class Hub {
       sendTimes: [],
       reportTimes: [],
     };
+    if (peer) this.identify(seat, peer, msg.privateSafety!);
     session.seats.add(seat);
     this.seatCount++;
     this.byResume.set(seat.resume, seat);
-    socket.send({ t: "welcome", you: seat.member, resume: seat.resume, counts: this.counts(session), room: null });
+    socket.send({ t: "welcome", you: seat.member, resume: seat.resume, counts: this.counts(session), room: null,
+      privateBlocks: peer ? this.privateBlocks(seat) : undefined });
     return seat;
   }
 
@@ -295,6 +307,8 @@ export class Hub {
         return this.post(seat, msg);
       case "report":
         return this.report(seat, msg.member, msg.seq);
+      case "private_block":
+        return this.setBlock(seat, msg.peer, msg.blocked);
     }
   }
 
@@ -321,7 +335,11 @@ export class Hub {
       seat.socket?.send({ t: "joined", room: roomIdx, members: [...room.seats].map((x) => x.member), seq: room.seq });
       if (since !== undefined) {
         const floor = Math.max(since, seat.joinedAtSeq);
-        for (const m of room.replay) if (m.seq > floor) seat.socket?.send({ t: "message", msg: m });
+        for (const m of room.replay) {
+          const hidden = this.replayVisibility.get(m);
+          if (m.seq > floor && !hidden?.sent.has(seat.member.id) && !hidden?.now.has(seat.member.id) &&
+              this.canDraw(s, m.from.peer, seat.member.peer)) seat.socket?.send({ t: "message", msg: m });
+        }
       }
       seat.awaitingReplay = false;
       return;
@@ -359,7 +377,7 @@ export class Hub {
   private profile(seat: Seat, { nickname, color, message: rawMessage }: Omit<Member, "id">) {
     const message = rawMessage === undefined ? seat.member.message : rawMessage || undefined;
     if (seat.member.nickname === nickname && seat.member.color === color && seat.member.message === message) return;
-    seat.member = { id: seat.member.id, nickname, color, message };
+    seat.member = { ...seat.member, nickname, color, message };
     if (seat.room !== null) this.toRoom(seat.session, seat.room, { t: "member_update", room: seat.room, member: seat.member });
   }
 
@@ -381,36 +399,115 @@ export class Hub {
     }
     seat.sendTimes.push(t);
     const room = s.rooms[seat.room];
-    const { id, nickname, color } = seat.member;
+    const { id, nickname, color, peer } = seat.member;
     const chat: ChatMessage = {
       seq: ++room.seq,
       room: seat.room,
       id: msg.id,
-      from: { id, nickname, color },
+      from: { id, nickname, color, ...(peer ? { peer } : {}) },
       w: msg.w,
       h: msg.h,
       data: msg.data,
       ts: t,
     };
+    const hidden = new Set<string>();
+    for (const recipient of room.seats) {
+      if (!this.canDraw(s, peer, recipient.member.peer)) hidden.add(recipient.member.id);
+    }
+    if (hidden.size) this.replayVisibility.set(chat, { sent: hidden, now: new Set() });
     room.replay.push(chat);
     this.replayRooms.set(chat, room);
-    this.replayBytes += replaySize(chat);
+    this.replayBytes += this.replaySize(chat);
     if (room.replay.length > ROOM_REPLAY_BUFFER) this.releaseReplay(room.replay.shift()!);
-    while (this.replayBytes > this.opts.maxReplayBytes) {
-      const [oldest, oldestRoom] = this.replayRooms.entries().next().value!;
-      oldestRoom.replay.shift();
-      this.releaseReplay(oldest);
-    }
+    this.trimReplay();
     s.recentIds.set(msg.id, chat.seq);
     if (s.recentIds.size > RECENT_IDS_PER_SESSION) s.recentIds.delete(s.recentIds.keys().next().value!);
     // Everyone (including the sender) receives the canonical message in seq order.
-    this.toRoom(s, seat.room, { t: "message", msg: chat });
+    for (const recipient of room.seats) {
+      if (!recipient.awaitingReplay && !hidden.has(recipient.member.id)) recipient.socket?.send({ t: "message", msg: chat });
+    }
     seat.socket?.send({ t: "ack", id: msg.id, seq: chat.seq });
   }
 
   private releaseReplay(msg: ChatMessage) {
     this.replayRooms.delete(msg);
-    this.replayBytes -= replaySize(msg);
+    this.replayBytes -= this.replaySize(msg);
+    this.replayVisibility.delete(msg);
+  }
+
+  private replaySize(msg: ChatMessage) {
+    const hidden = this.replayVisibility.get(msg);
+    return msg.data.length * 2 + 256 + (msg.from.peer?.length ?? 0) * 2 +
+      (hidden ? 128 + (hidden.sent.size + hidden.now.size) * 64 : 0);
+  }
+
+  private trimReplay() {
+    while (this.replayBytes > this.opts.maxReplayBytes) {
+      const [oldest, room] = this.replayRooms.entries().next().value!;
+      room.replay.shift();
+      this.releaseReplay(oldest);
+    }
+  }
+
+  private identify(seat: Seat, peer: string, { blocked, revision }: PrivateBlocks) {
+    const policies = seat.session.safety;
+    const policy = policies.get(peer) ?? { blocked: new Set(blocked.filter((target) => target !== peer)), revision, seats: 0 };
+    policy.seats++;
+    policies.set(peer, policy);
+    seat.member = { ...seat.member, peer };
+    if (!seat.session.seats.has(seat)) return;
+    // A legacy client can present its existing seat's resume secret on upgrade.
+    // Associate only the buffered drawings already authenticated to that seat.
+    for (const room of seat.session.rooms) for (const msg of room.replay) {
+      if (msg.from.id !== seat.member.id || msg.from.peer) continue;
+      msg.from.peer = peer;
+      this.replayBytes += peer.length * 2;
+    }
+    this.trimReplay();
+  }
+
+  private privateBlocks(seat: Seat) {
+    const policy = seat.session.safety.get(seat.member.peer!);
+    return { blocked: [...(policy?.blocked ?? [])], revision: policy?.revision ?? 0 };
+  }
+
+  private canDraw(session: Session, author?: string, viewer?: string) {
+    return !author || !viewer ||
+      (!session.safety.get(author)?.blocked.has(viewer) && !session.safety.get(viewer)?.blocked.has(author));
+  }
+
+  private setBlock(seat: Seat, target: string, blocked: boolean) {
+    const peer = seat.member.peer;
+    const session = seat.session;
+    const policy = peer && session.safety.get(peer);
+    if (!peer || !policy || peer === target) return this.err(seat.socket, "bad_request", "invalid private preference");
+    const changed = policy.blocked.has(target) !== blocked;
+    if (changed && policy.revision === Number.MAX_SAFE_INTEGER) return this.err(seat.socket, "bad_request", "private preference limit reached");
+    if (changed && blocked) {
+      if (policy.blocked.size >= PRIVATE_PREFERENCE_LIMIT) return this.err(seat.socket, "bad_request", "too many private blocks");
+      policy.blocked.add(target);
+      // Keep withheld replay hidden even after an author leaves or either peer unblocks.
+      for (const room of session.rooms) for (const msg of room.replay) {
+        const other = msg.from.peer === peer ? target : msg.from.peer === target ? peer : undefined;
+        if (!other) continue;
+        for (const recipient of room.seats) {
+          if (recipient.member.peer !== other || msg.seq <= recipient.joinedAtSeq) continue;
+          const hidden = this.replayVisibility.get(msg);
+          if (hidden?.sent.has(recipient.member.id) || hidden?.now.has(recipient.member.id)) continue;
+          const before = this.replaySize(msg);
+          const visibility = hidden ?? { sent: new Set<string>(), now: new Set<string>() };
+          visibility.now.add(recipient.member.id);
+          this.replayVisibility.set(msg, visibility);
+          this.replayBytes += this.replaySize(msg) - before;
+        }
+      }
+      this.trimReplay();
+    } else if (changed) policy.blocked.delete(target);
+    if (changed) policy.revision++;
+    const message: ServerMsg = { t: "private_blocks", ...this.privateBlocks(seat) };
+    for (const current of session.seats) {
+      if (current.member.peer === peer) current.socket?.send(message);
+    }
   }
 
   /**
@@ -434,7 +531,8 @@ export class Hub {
     } else {
       const msg = seat.room === null || seq <= seat.joinedAtSeq
         ? undefined
-        : seat.session.rooms[seat.room].replay.find((x) => x.seq === seq && x.from.id === memberId);
+        : seat.session.rooms[seat.room].replay.find((x) => x.seq === seq && x.from.id === memberId &&
+            !this.replayVisibility.get(x)?.sent.has(seat.member.id));
       if (!msg) return this.err(seat.socket, "bad_request", "unknown drawing");
       nickname = msg.from.nickname;
       room = msg.room;
@@ -466,6 +564,9 @@ export class Hub {
     this.leave(seat, false);
     const s = seat.session;
     if (s.seats.delete(seat)) this.seatCount--;
+    const peer = seat.member.peer;
+    const policy = peer ? s.safety.get(peer) : undefined;
+    if (peer && policy && --policy.seats === 0) s.safety.delete(peer);
     this.byResume.delete(seat.resume);
     if (s.seats.size === 0) this.sessions.delete(s.code);
   }

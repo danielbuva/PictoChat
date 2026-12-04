@@ -1,4 +1,5 @@
 import { uuid } from "../../util/uuid";
+import type { PrivateSafety } from "./privateSafety";
 import {
   PROTOCOL_VERSION,
   RATE_LIMIT_MESSAGES,
@@ -24,6 +25,7 @@ export type NetEvent =
   | { t: "member_update"; member: Member }
   | { t: "message"; msg: ChatMessage }
   | { t: "mute"; id: string; muted: boolean }
+  | { t: "private_safety"; warning?: string }
   | { t: "reported"; member: string }
   | { t: "error"; code: string; message: string; id?: string };
 
@@ -108,12 +110,14 @@ export class ChatNet {
   private closed = false;
   private handlers = new Set<(e: NetEvent) => void>();
   private muted: Set<string>;
+  privateSafety: PrivateSafety | null = null;
   private unlisten: (() => void) | null = null;
 
   constructor(
     readonly session: string,
     private profile: () => Omit<Member, "id">,
     private isBirthday?: () => boolean,
+    private loadSafety?: () => Promise<PrivateSafety | null>,
   ) {
     this.resume = store.get(`pc:resume:${session}`);
     this.muted = new Set(this.loadMuted());
@@ -187,11 +191,23 @@ export class ChatNet {
     this.connectTimer = setTimeout(() => {
       if (this.ws === ws) this.lost();
     }, CONNECT_TIMEOUT_MS);
-    ws.onopen = () => {
+    const hello = () => {
       if (this.ws !== ws) return;
       const p = this.publicProfile();
-      this.raw({ t: "hello", v: PROTOCOL_VERSION, session: this.session, ...p, resume: this.resume ?? undefined });
+      this.raw({ t: "hello", v: PROTOCOL_VERSION, session: this.session, ...p, resume: this.resume ?? undefined,
+        privateSafety: this.privateSafety?.hello() });
       this.startPings();
+    };
+    ws.onopen = () => {
+      if (!this.loadSafety || this.privateSafety) return hello();
+      void this.loadSafety().then((safety) => {
+        if (this.ws !== ws) return;
+        this.privateSafety = safety;
+        safety?.observe((warning) => this.emit({ t: "private_safety", warning }));
+        hello();
+      }, () => {
+        if (this.ws === ws) this.lost();
+      });
     };
     ws.onmessage = (ev) => {
       if (this.ws !== ws) return;
@@ -353,6 +369,7 @@ export class ChatNet {
         this.clearConnectTimer();
         this.retry = 0;
         this.me = m.you;
+        this.privateSafety?.syncBlocks(m.privateBlocks, this.members);
         this.resume = m.resume;
         store.set(`pc:resume:${this.session}`, m.resume);
         this.counts = m.counts;
@@ -435,7 +452,7 @@ export class ChatNet {
         this.lastSeq = msg.seq;
         this.seenIds.add(key);
         if (this.seenIds.size > SEEN_IDS_MAX) this.seenIds.delete(this.seenIds.values().next().value!);
-        if (this.muted.has(msg.from.id)) return;
+        if (this.muted.has(msg.from.id) || this.privateSafety?.hides(msg.from.peer)) return;
         this.emit({ t: "message", msg });
         return;
       }
@@ -448,6 +465,9 @@ export class ChatNet {
         return;
       case "reported":
         this.emit({ t: "reported", member: m.member });
+        return;
+      case "private_blocks":
+        this.privateSafety?.syncBlocks(m, this.members);
         return;
       case "pong":
         return;
@@ -528,6 +548,12 @@ export class ChatNet {
     return this.muted.has(id);
   }
 
+  changeBlock(peer: string, blocked: boolean) {
+    if (this.privateSafety?.supported && this.status === "online" && peer !== this.me?.peer) {
+      this.raw({ t: "private_block", peer, blocked });
+    }
+  }
+
   /** Report a member (optionally a specific message by seq) to the operator. */
   report(memberId: string, seq?: number) {
     return this.raw(seq === undefined ? { t: "report", member: memberId } : { t: "report", member: memberId, seq });
@@ -535,6 +561,7 @@ export class ChatNet {
 
   close() {
     this.closed = true;
+    this.privateSafety?.dispose();
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     this.unlisten?.();

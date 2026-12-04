@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseClientMsg, type ChatMessage, type ClientMsg, type Member, type ServerMsg } from "@pictochat/shared";
 import { ChatNet, type NetEvent } from "../../client/src/apps/pictochat/net";
+import { PrivateSafety } from "../../client/src/apps/pictochat/privateSafety";
 
 /** Minimal browser-ish environment: WebSocket, sessionStorage, location. */
 class FakeWS {
@@ -355,5 +356,68 @@ describe("ChatNet", () => {
     online();
     expect(net.report(bob.id, 3)).toBe(true);
     expect(ws().of("report")).toEqual([{ t: "report", member: bob.id, seq: 3 }]);
+  });
+
+  it("falls back to seat-local mute when an older relay ignores private safety", async () => {
+    net.close();
+    const safety = new PrivateSafety("pc:private-safety:SESS1", { credential: "1".repeat(64), muted: {} });
+    net = new ChatNet("SESS1", () => ({ nickname: "me", color: 1 }), undefined, async () => safety);
+    ws().open();
+    await Promise.resolve();
+    expect(ws().of("hello")[0]?.privateSafety?.blocked).toEqual([]);
+    ws().recv({ t: "welcome", you: me, resume: "token-aaaaaaaa", counts: [0, 0, 0, 0], room: null });
+    expect(net.privateSafety?.supported).toBe(false);
+    net.changeBlock("a".repeat(22), true);
+    expect(ws().of("private_block")).toEqual([]);
+    net.mute(bob.id);
+    expect(net.isMuted(bob.id)).toBe(true);
+  });
+
+  it("keeps the latest block acknowledgement across same-invitation tabs", () => {
+    const key = "pc:private-safety:SESS1";
+    const saved = { credential: "1".repeat(64), muted: {} };
+    const data = new Map([[key, JSON.stringify(saved)]]);
+    let interleave = false;
+    vi.stubGlobal("localStorage", {
+      get length() { return data.size; },
+      key: (index: number) => [...data.keys()][index],
+      getItem: (name: string) => data.get(name) ?? null,
+      setItem: (name: string, value: string) => {
+        if (interleave) data.set(key + ":6", "{}");
+        data.set(name, value);
+      },
+      removeItem: (name: string) => data.delete(name),
+    });
+    const first = new PrivateSafety(key, saved);
+    const second = new PrivateSafety(key, saved);
+    const peer = "a".repeat(22);
+    first.syncBlocks({ blocked: [], revision: 2 }, []);
+    second.syncBlocks({ blocked: [peer], revision: 1 }, []);
+    expect(second.hello()).toMatchObject({ blocked: [], revision: 2 });
+    first.syncBlocks({ blocked: [peer], revision: 4 }, []);
+    second.syncBlocks({ blocked: [], revision: 3 }, []);
+    expect(new PrivateSafety(key, saved).hello()).toMatchObject({ blocked: [peer], revision: 4 });
+    expect([...data.keys()]).toEqual([key, key + ":4"]);
+    interleave = true;
+    first.syncBlocks({ blocked: [peer], revision: 5 }, []);
+    expect(first.hello()).toMatchObject({ blocked: [], revision: 6 });
+    expect([...data.keys()]).toEqual([key, key + ":6"]);
+  });
+
+  it("retries a failed private-safety load before sending a new handshake", async () => {
+    net.close();
+    const safety = new PrivateSafety("pc:private-safety:SESS1", { credential: "1".repeat(64), muted: {} });
+    const load = vi.fn<() => Promise<PrivateSafety>>().mockRejectedValueOnce(new Error("asset unavailable")).mockResolvedValue(safety);
+    net = new ChatNet("SESS1", () => ({ nickname: "me", color: 1 }), undefined, load);
+    const initial = ws();
+    initial.open();
+    await Promise.resolve();
+    expect(initial.of("hello")).toEqual([]);
+    expect(initial.readyState).toBe(3);
+    await vi.advanceTimersByTimeAsync(400);
+    ws().open();
+    await Promise.resolve();
+    expect(ws()).not.toBe(initial);
+    expect(ws().of("hello")[0]?.privateSafety?.revision).toBe(0);
   });
 });

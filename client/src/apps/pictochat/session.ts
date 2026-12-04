@@ -1,5 +1,6 @@
 import { ROOM_NAMES } from "@pictochat/shared";
 import { useStore } from "../../store/profile";
+import { PRIVATE_SAFETY_PREFIX } from "../../device/keys";
 import { virtualNow } from "../../os/time";
 import { ChatNet } from "./net";
 
@@ -66,13 +67,24 @@ let unsubscribeProfile: (() => void) | null = null;
 /** One connection per page; survives app switches and console-model changes. */
 export function getNet(): ChatNet {
   if (!net) {
-    net = new ChatNet(currentSessionCode(), () => {
+    const code = currentSessionCode();
+    net = new ChatNet(code, () => {
       const p = useStore.getState().profile;
       return { nickname: p.nickname, color: p.color, message: p.message };
     }, () => {
       const { profile, settings } = useStore.getState();
       const today = virtualNow(settings.clockOffsetMs);
       return today.getMonth() + 1 === profile.birthMonth && today.getDate() === profile.birthDay;
+    }, async () => {
+      try {
+        const { openPrivateSafety } = await import("./privateSafety");
+        return await openPrivateSafety(code);
+      } catch (error) {
+        let known = false;
+        try { known = Boolean(localStorage.getItem(PRIVATE_SAFETY_PREFIX + code)); } catch {}
+        if (known) throw error;
+        return null;
+      }
     });
     // Keep the server in sync when the user edits their public profile in settings.
     let prev = useStore.getState().profile;

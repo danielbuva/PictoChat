@@ -11,9 +11,18 @@ import { decodeBitmap } from "./bitmap";
 
 export const PROTOCOL_VERSION = 1;
 export const PROFILE_MESSAGE_MAX = 26;
+export const PRIVATE_PREFERENCE_LIMIT = 64;
+export const PRIVATE_CREDENTIAL = /^[a-f0-9]{64}$/;
+export const PRIVATE_PEER = /^[A-Za-z0-9_-]{22}$/;
+export interface PrivateBlocks {
+  blocked: string[];
+  revision: number;
+}
 
 export interface Member {
   id: string;
+  /** Safety identity scoped to this invitation, independent of the room seat. */
+  peer?: string;
   nickname: string;
   /** Index into FAVORITE_COLORS. */
   color: number;
@@ -45,18 +54,20 @@ export type ClientMsg =
       message?: string;
       /** Opaque token from a previous `welcome`, to reclaim a seat. */
       resume?: string;
+      privateSafety?: PrivateBlocks & { credential: string };
     }
   | { t: "join"; room: number; /** last seq seen, for replay on resume */ since?: number; birthday?: boolean }
   | { t: "leave" }
   | { t: "send"; id: string; w: number; h: number; data: string }
   | { t: "profile"; nickname: string; color: number; message?: string }
   | { t: "ping"; n: number }
+  | { t: "private_block"; peer: string; blocked: boolean }
   /** Flag a member (optionally a specific message) for moderator review. */
   | { t: "report"; member: string; seq?: number };
 
 // ---- server -> client ----------------------------------------------------
 export type ServerMsg =
-  | { t: "welcome"; you: Member; resume: string; counts: number[]; room: number | null }
+  | { t: "welcome"; you: Member; resume: string; counts: number[]; room: number | null; privateBlocks?: PrivateBlocks }
   | { t: "counts"; counts: number[] }
   | { t: "joined"; room: number; members: Member[]; seq: number; birthday?: boolean }
   | { t: "full"; room: number }
@@ -65,6 +76,7 @@ export type ServerMsg =
   | { t: "member_leave"; room: number; member: Member }
   | { t: "member_update"; room: number; member: Member }
   | { t: "message"; msg: ChatMessage }
+  | ({ t: "private_blocks" } & PrivateBlocks)
   | { t: "ack"; id: string; seq: number }
   | { t: "error"; code: ErrorCode; message: string; id?: string }
   | { t: "pong"; n: number }
@@ -149,7 +161,16 @@ export function parseClientMsg(raw: string): ClientMsg | null {
         return null;
       if (!nickname || !validColor(m.color) || message === null) return null;
       if (m.resume !== undefined && (typeof m.resume !== "string" || !TOKEN_RE.test(m.resume))) return null;
-      return { t: "hello", v: m.v, session: m.session, nickname, color: m.color, resume: m.resume, message };
+      let privateSafety: Extract<ClientMsg, { t: "hello" }>["privateSafety"];
+      if (m.privateSafety !== undefined) {
+        const s = m.privateSafety;
+        if (!s || typeof s.credential !== "string" || !PRIVATE_CREDENTIAL.test(s.credential) ||
+            (s.revision !== undefined && !safeInt(s.revision)) ||
+            !Array.isArray(s.blocked) || s.blocked.length > PRIVATE_PREFERENCE_LIMIT ||
+            !s.blocked.every((peer: unknown) => typeof peer === "string" && PRIVATE_PEER.test(peer))) return null;
+        privateSafety = { credential: s.credential, blocked: [...new Set<string>(s.blocked)], revision: s.revision ?? 0 };
+      }
+      return { t: "hello", v: m.v, session: m.session, nickname, color: m.color, resume: m.resume, message, privateSafety };
     }
     case "join":
       if (!validRoom(m.room)) return null;
@@ -170,6 +191,9 @@ export function parseClientMsg(raw: string): ClientMsg | null {
       if (typeof m.member !== "string" || !ID_RE.test(m.member)) return null;
       if (m.seq !== undefined && !safeInt(m.seq, 1)) return null;
       return { t: "report", member: m.member, seq: m.seq };
+    case "private_block":
+      return typeof m.peer === "string" && PRIVATE_PEER.test(m.peer) && typeof m.blocked === "boolean"
+        ? { t: "private_block", peer: m.peer, blocked: m.blocked } : null;
     case "send": {
       if (typeof m.id !== "string" || !ID_RE.test(m.id)) return null;
       if (m.w !== COMPOSE_W) return null;

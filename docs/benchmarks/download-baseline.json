@@ -54,6 +54,10 @@
       "br": 1889,
       "gzip": 2067
     },
+    "lazy/src/apps/pictochat/privateSafety.ts": {
+      "br": 1349,
+      "gzip": 1510
+    },
     "lazy/src/configurations/ConfigurationPanel.tsx": {
       "br": 3044,
       "gzip": 3500
@@ -175,8 +179,8 @@
       "gzip": 4020
     },
     "lazy/src/ui/PeoplePanel.tsx": {
-      "br": 746,
-      "gzip": 865
+      "br": 1139,
+      "gzip": 1337
     },
     "lazy/src/ui/ScrapbookPanel.tsx": {
       "br": 2139,

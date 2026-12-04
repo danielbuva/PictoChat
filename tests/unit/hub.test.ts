@@ -46,11 +46,13 @@ function makeHub(opts: HubOptions = {}) {
 }
 
 /** A connected client driven through the real frame parser. */
-function client(session = "SESS1", nickname = "user", opts: { resume?: string; color?: number; message?: string } = {}) {
+function client(session = "SESS1", nickname = "user", opts: {
+  resume?: string; color?: number; message?: string; privateSafety?: { credential: string; blocked: string[] };
+} = {}) {
   const sock = new FakeSocket();
   const conn = hub.connect(sock);
   const raw = (o: unknown) => conn.frame(typeof o === "string" ? o : JSON.stringify(o));
-  raw({ t: "hello", v: PROTOCOL_VERSION, session, nickname, color: opts.color ?? 3, resume: opts.resume, message: opts.message });
+  raw({ t: "hello", v: PROTOCOL_VERSION, session, nickname, ...opts, color: opts.color ?? 3 });
   const welcome = sock.last("welcome");
   let n = 0;
   return {
@@ -76,6 +78,108 @@ beforeEach(() => {
   makeHub();
 });
 afterEach(() => vi.useRealTimers());
+
+describe("private invitation safety", () => {
+  const identity = (digit: string, blocked: string[] = []) => ({ privateSafety: { credential: digit.repeat(64), blocked } });
+
+  it("keeps the seat and resume capability separate from the invitation identity", () => {
+    const first = client("ROOM123", "first", identity("a"));
+    const other = client("ROOM123", "other", identity("b"));
+    const legacy = client("ROOM123", "legacy");
+    first.join(0);
+    other.join(0);
+    legacy.join(0);
+    const peer = first.welcome.you.peer;
+    expect(peer).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    expect(legacy.welcome.privateBlocks).toBeUndefined();
+    expect(legacy.welcome.you.peer).toBeUndefined();
+    expect(JSON.stringify(other.sock.out)).not.toContain("a".repeat(64));
+    expect(legacy.sock.last("joined")?.members).toContainEqual(expect.objectContaining({ id: first.id, peer }));
+
+    const mismatch = client("ROOM123", "mismatch", { ...identity("b"), resume: first.welcome.resume });
+    expect(mismatch.id).not.toBe(first.id);
+    expect(first.sock.closed).toBeNull();
+    const resumed = client("ROOM123", "again", { ...identity("a"), resume: first.welcome.resume });
+    expect(resumed.id).toBe(first.id);
+    expect(resumed.welcome.you.peer).toBe(peer);
+    resumed.drop();
+    vi.advanceTimersByTime(1_001);
+    const fresh = client("ROOM123", "new seat", identity("a"));
+    expect(fresh.id).not.toBe(first.id);
+    expect(fresh.welcome.you.peer).toBe(peer);
+    const isolated = client("OTHER123", "separate", identity("a"));
+    expect(isolated.welcome.you.peer).not.toBe(peer);
+  });
+
+  it("blocks in both directions across every room, keeps replay private, and restores future delivery", () => {
+    const a = client("ROOM123", "a", identity("a"));
+    const b = client("ROOM123", "b", identity("b"));
+    const witness = client("ROOM123", "witness");
+    const target = b.welcome.you.peer!;
+    a.raw({ t: "private_block", peer: target, blocked: true });
+    expect(a.sock.last("private_blocks")).toMatchObject({ blocked: [target], revision: 1 });
+    expect(b.sock.of("private_blocks")).toEqual([]);
+    for (let room = 0; room < 4; room++) {
+      a.join(room);
+      b.join(room);
+      witness.join(room);
+      a.sock.clear();
+      b.sock.clear();
+      witness.sock.clear();
+      const sentA = a.send();
+      const sentB = b.send();
+      expect(a.sock.of("message").map(({ msg }) => msg.id)).toEqual([sentA]);
+      expect(b.sock.of("message").map(({ msg }) => msg.id)).toEqual([sentB]);
+      expect(witness.sock.of("message").map(({ msg }) => msg.id)).toEqual([sentA, sentB]);
+    }
+
+    a.drop();
+    const withheld = b.send();
+    const secondTab = client("ROOM123", "same tab", identity("a"));
+    expect(secondTab.welcome.privateBlocks).toEqual({ blocked: [target], revision: 1 });
+    secondTab.raw({ t: "private_block", peer: target, blocked: false });
+    expect(secondTab.sock.last("private_blocks")).toMatchObject({ blocked: [], revision: 2 });
+    const allowed = b.send();
+    const resumed = client("ROOM123", "a", { ...identity("a"), resume: a.welcome.resume });
+    resumed.join(3, 2);
+    expect(resumed.sock.of("message").map(({ msg }) => msg.id)).toEqual([allowed]);
+    resumed.raw({ t: "report", member: b.id, seq: 3 });
+    expect(resumed.sock.last("error")?.code).toBe("bad_request");
+    expect(logs).toEqual([]);
+    expect(resumed.sock.of("message").some(({ msg }) => msg.id === withheld)).toBe(false);
+    expect(resumed.send()).toBe(b.sock.last("message")?.msg.id);
+  });
+
+  it("applies a block to buffered drawings from an authenticated legacy-seat upgrade", () => {
+    const viewer = client("ROOM123", "viewer", identity("a"));
+    const legacy = client("ROOM123", "legacy");
+    viewer.join(0);
+    legacy.join(0);
+    viewer.drop();
+    legacy.send();
+    const upgraded = client("ROOM123", "legacy", { ...identity("b"), resume: legacy.welcome.resume });
+    expect(upgraded.id).toBe(legacy.id);
+    const resumed = client("ROOM123", "viewer", { ...identity("a"), resume: viewer.welcome.resume });
+    resumed.raw({ t: "private_block", peer: upgraded.welcome.you.peer, blocked: true });
+    resumed.join(0, 0);
+    expect(resumed.sock.of("message")).toEqual([]);
+  });
+
+  it("accounts private replay metadata without retaining a room or policy after its seats expire", () => {
+    const a = client("ROOM123", "a", identity("a"));
+    const b = client("ROOM123", "b", identity("b"));
+    a.join(0);
+    b.join(0);
+    b.send();
+    const before = hub.stats().replayBytes;
+    a.raw({ t: "private_block", peer: b.welcome.you.peer, blocked: true });
+    expect(hub.stats().replayBytes).toBeGreaterThan(before);
+    a.drop();
+    b.drop();
+    vi.advanceTimersByTime(1_001);
+    expect(hub.stats()).toMatchObject({ sessions: 0, seats: 0, replayBytes: 0 });
+  });
+});
 
 describe("hello / welcome", () => {
   it("requires hello first", () => {

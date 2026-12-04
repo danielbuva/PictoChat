@@ -1,4 +1,5 @@
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { randomBytes } from "node:crypto";
 import { test } from "./peers";
 import { bootIntoPictoChat, collectMessages, messages, oneLinePayload } from "./helpers";
 
@@ -40,4 +41,76 @@ test("people panel is absent until PictoChat opens a room, and opens no connecti
   await expect(page.getByTestId("people-chip")).toHaveCount(0);
   // No chat connection exists until PictoChat asks for one.
   expect(await page.evaluate(() => (window as any).__pictochat.currentNet())).toBeNull();
+});
+
+test("private mutes and blocks follow the invitation across new seats and rooms", async ({ page: alice, newPeer }) => {
+  const code = () => "SAFE" + randomBytes(4).toString("hex").toUpperCase();
+  const invitation = code();
+  const bob = await newPeer();
+  const witness = await newPeer();
+  const peers = [[alice, "Alice"], [bob, "Bob"], [witness, "Witness"]] as const;
+  const join = async (page: Page, session: string, name: string, room: number) => {
+    await bootIntoPictoChat(page, session, name);
+    await page.evaluate((room) => (window as any).__pictochat.getNet().join(room), room);
+    await expect.poll(() => page.evaluate(() => (window as any).__pictochat.currentNet()?.room)).toBe(room);
+    await collectMessages(page);
+  };
+  const who = (page: Page) => page.evaluate(() => {
+    const { id, peer } = (window as any).__pictochat.currentNet().me;
+    return { id, peer };
+  });
+  const row = (page: Page, nickname: string) => page.getByRole("dialog", { name: "People in this room" })
+    .getByRole("listitem").filter({ hasText: nickname });
+  const send = (page: Page) => page.evaluate((data) => (window as any).__pictochat.getNet().send(228, 16, data), oneLinePayload());
+  const authors = async (page: Page) => (await messages(page)).map(({ from }) => from.nickname);
+  const proveBlocked = async () => {
+    await send(alice);
+    await send(bob);
+    await expect.poll(() => authors(witness)).toEqual(expect.arrayContaining(["Alice", "Bob"]));
+    await send(witness);
+    await expect.poll(() => authors(alice)).toContain("Witness");
+    await expect.poll(() => authors(bob)).toContain("Witness");
+    expect(await authors(alice)).not.toContain("Bob");
+    expect(await authors(bob)).not.toContain("Alice");
+  };
+  await Promise.all(peers.map(([page, name]) => join(page, invitation, name, 0)));
+  const before = await Promise.all([who(alice), who(bob)]);
+  await bob.getByTestId("people-chip").click();
+  await row(bob, "Alice").getByRole("button", { name: "Mute", exact: true }).click();
+  await row(bob, "Alice").getByRole("button", { name: "Block", exact: true }).click();
+  await expect(row(bob, "Alice").getByRole("button", { name: "Unblock" })).toBeVisible();
+  await proveBlocked();
+
+  // Leave the resumable seats behind, then join D as fresh seats.
+  await Promise.all(peers.map(([page]) => page.evaluate(() => (window as any).__pictochat.currentNet().shutdown())));
+  await Promise.all(peers.map(([page, name]) => join(page, invitation, name, 3)));
+  const after = await Promise.all([who(alice), who(bob)]);
+  for (let i = 0; i < after.length; i++) {
+    expect(after[i].id).not.toBe(before[i].id);
+    expect(after[i].peer).toBe(before[i].peer);
+  }
+  await bob.getByTestId("people-chip").click();
+  await expect(row(bob, "Alice").getByRole("button", { name: "Unmute" })).toBeVisible();
+  await expect(row(bob, "Alice").getByRole("button", { name: "Unblock" })).toBeVisible();
+  await proveBlocked();
+
+  // A different invite uses distinct identities and preferences in the same browsers.
+  const separate = code();
+  await Promise.all(peers.slice(0, 2).map(([page, name]) => join(page, separate, name, 0)));
+  const isolated = await Promise.all([who(alice), who(bob)]);
+  for (let i = 0; i < isolated.length; i++) expect(isolated[i].peer).not.toBe(after[i].peer);
+  await send(alice);
+  await send(bob);
+  await expect.poll(() => authors(alice)).toContain("Bob");
+  await expect.poll(() => authors(bob)).toContain("Alice");
+
+  await Promise.all(peers.slice(0, 2).map(([page, name]) => join(page, invitation, name, 1)));
+  await bob.getByTestId("people-chip").click();
+  await row(bob, "Alice").getByRole("button", { name: "Unmute" }).click();
+  await row(bob, "Alice").getByRole("button", { name: "Unblock" }).click();
+  await expect(row(bob, "Alice").getByRole("button", { name: "Block", exact: true })).toBeVisible();
+  await send(alice);
+  await send(bob);
+  await expect.poll(() => authors(alice)).toContain("Bob");
+  await expect.poll(() => authors(bob)).toContain("Alice");
 });

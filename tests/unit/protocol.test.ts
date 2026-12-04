@@ -6,6 +6,7 @@ import {
   NICKNAME_MAX,
   PROFILE_MESSAGE_MAX,
   PROTOCOL_VERSION,
+  PRIVATE_PREFERENCE_LIMIT,
   createBitmap,
   encodeBitmap,
   parseClientMsg,
@@ -39,6 +40,18 @@ describe("parseClientMsg: well-formed", () => {
     const m = parseClientMsg(hello({ admin: true, extra: { a: 1 } })) as any;
     expect(m.admin).toBeUndefined();
     expect(m.extra).toBeUndefined();
+  });
+
+  it("validates and bounds invitation safety credentials and block frames", () => {
+    const credential = "a".repeat(64);
+    const peer = "b".repeat(22);
+    expect(parseClientMsg(hello({ privateSafety: { credential, blocked: [peer, peer], extra: true } })))
+      .toMatchObject({ privateSafety: { credential, blocked: [peer] } });
+    expect(parseClientMsg(hello({ privateSafety: { credential, blocked: Array(PRIVATE_PREFERENCE_LIMIT + 1).fill(peer) } }))).toBeNull();
+    expect(parseClientMsg(hello({ privateSafety: { credential: peer, blocked: [] } }))).toBeNull();
+    expect(parseClientMsg(hello({ privateSafety: { credential, blocked: ["room-wide-id"] } }))).toBeNull();
+    expect(parseClientMsg(JSON.stringify({ t: "private_block", peer, blocked: false }))).toEqual({ t: "private_block", peer, blocked: false });
+    expect(parseClientMsg(JSON.stringify({ t: "private_block", peer, blocked: "false" }))).toBeNull();
   });
 });
 
