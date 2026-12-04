@@ -139,12 +139,16 @@
       "gzip": 1594
     },
     "lazy/src/ui/DeviceData.tsx": {
-      "br": 6373,
-      "gzip": 7110
+      "br": 6542,
+      "gzip": 7295
     },
     "lazy/src/ui/FlatSystemControls.tsx": {
       "br": 1182,
       "gzip": 1432
+    },
+    "lazy/src/ui/GameCards.tsx": {
+      "br": 2300,
+      "gzip": 2621
     },
     "lazy/src/ui/GraphicsSettings.tsx": {
       "br": 1234,

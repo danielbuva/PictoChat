@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { parseSettings, snapshotSettings, writeSettings } from "../../client/src/backup/settings";
+import { ROOM_PREFERENCE_KEY } from "../../client/src/environments/preference";
 import { GRAPHICS_KEY } from "../../client/src/graphics/policy";
 import { readBindings } from "../../client/src/input/bindings";
 import { useStore } from "../../client/src/store/profile";
@@ -29,7 +30,7 @@ it("includes migrated profile defaults when an old local profile omits fields", 
       profile: { nickname: "Old", color: 2, message: "", birthMonth: 1, birthDay: 1, configured: false },
       settings: { brightness: 3, alarm: { enabled: false, hour: 7, minute: 0 } },
     });
-    expect(JSON.parse(values.get(PROFILE_KEY)!).version).toBe(4);
+    expect(JSON.parse(values.get(PROFILE_KEY)!).version).toBe(useStore.persist.getOptions().version);
   } finally {
     useStore.setState(previous, true);
   }
@@ -57,9 +58,10 @@ it("writes the active app storage formats without touching unrelated data and ca
   const { values, storage } = useStorage([["pictochat:unrelated", "unchanged"]]);
   const settings = snapshotSettings();
   writeSettings(settings);
-  const { controls, graphics, ...state } = settings;
-  expect(JSON.parse(values.get(PROFILE_KEY)!)).toEqual({ version: 4, state });
+  const { controls, graphics, environment, ...state } = settings;
+  expect(JSON.parse(values.get(PROFILE_KEY)!)).toEqual({ version: useStore.persist.getOptions().version, state });
   expect(readBindings()).toEqual(controls);
+  expect(JSON.parse(values.get(ROOM_PREFERENCE_KEY)!)).toEqual(environment);
   expect(JSON.parse(values.get(GRAPHICS_KEY)!)).toEqual(graphics);
   expect(values.get("pictochat:unrelated")).toBe("unchanged");
   storage.setItem.mockClear();
@@ -75,4 +77,31 @@ it("rolls back changes already made when a later storage write fails", () => {
   });
   expect(() => writeSettings(snapshotSettings())).toThrow("Device settings could not be saved.");
   expect([...values]).toEqual([[PROFILE_KEY, "original"]]);
+});
+
+it("preserves custom shells, valid sticker placements and environment choices", () => {
+  const { values } = useStorage();
+  const snapshot = snapshotSettings();
+  const stickerPlacement = { orbit: { x: 0.2, y: 0.5, rotation: -18, scale: 1.25 } };
+  const settings = parseSettings({
+    ...snapshot,
+    hardware: { ...snapshot.hardware, shell: "#1a5276", stickers: ["orbit"], stickerPlacement },
+    environment: { room: "desk", daylight: "sunset", failed: true },
+  });
+  writeSettings(settings);
+  expect(JSON.parse(values.get(PROFILE_KEY)!).state.hardware).toMatchObject({ shell: "#1a5276", stickerPlacement });
+  expect(JSON.parse(values.get(ROOM_PREFERENCE_KEY)!)).toEqual({ room: "desk", daylight: "sunset" });
+  expect(() => parseSettings({ ...settings, environment: { room: "other", daylight: "day" } })).toThrow("Invalid room");
+  expect(() => parseSettings({ ...settings, hardware: {
+    ...settings.hardware, stickerPlacement: { orbit: { ...stickerPlacement.orbit, scale: 3 } },
+  } })).toThrow("Invalid sticker placement.");
+});
+
+it("preserves the environment preference when restoring an earlier archive", () => {
+  const earlier = snapshotSettings();
+  delete earlier.environment;
+  const room = JSON.stringify({ room: "bedroom", daylight: "night" });
+  const { values } = useStorage([[ROOM_PREFERENCE_KEY, room]]);
+  writeSettings(earlier);
+  expect(values.get(ROOM_PREFERENCE_KEY)).toBe(room);
 });

@@ -1,9 +1,10 @@
 import { sanitizeNickname, sanitizeProfileMessage, validColor } from "@pictochat/shared";
 import { readAppearance } from "../configurations/format";
+import { ROOM_PREFERENCE_KEY, useRoom, type RoomPreference } from "../environments/preference";
 import { GRAPHICS_KEY, OPTIONS, PRESETS, readPreferences, type Preferences } from "../graphics/policy";
 import { useGraphics } from "../graphics/store";
 import { DS_BUTTONS, GAMEPAD_BUTTON_COUNT, KEYBOARD_SLOTS, isBindableKey, useControls } from "../input/bindings";
-import { MODEL_NAMES, isShellForModel } from "../hardware/palettes";
+import { MODEL_NAMES, isCustomShell, isShellForModel } from "../hardware/palettes";
 import type { Orientation } from "../orientation";
 import type { Appearance } from "../ui/theme";
 import { useStore, type ConsoleModel, type Hardware, type Profile, type SystemSettings } from "../store/profile";
@@ -20,6 +21,8 @@ export interface BackupSettings {
   oled: boolean;
   controls: Controls;
   graphics: Preferences;
+  /** Archives from before environments keep the current room on restore. */
+  environment?: RoomPreference;
 }
 
 function record(value: unknown, label: string): Record<string, unknown> {
@@ -67,7 +70,11 @@ function parseSystem(value: unknown): SystemSettings {
 
 function parseHardware(value: unknown): Hardware {
   const raw = record(value, "console hardware");
-  const appearance = readAppearance({ model: raw.model, shell: raw.shell, charms: raw.charms, stickers: raw.stickers, strap: raw.strap });
+  const placement = raw.stickerPlacement ?? (isCustomShell(raw.shell) ? {} : undefined);
+  const appearance = readAppearance({
+    model: raw.model, shell: raw.shell, charms: raw.charms, stickers: raw.stickers, strap: raw.strap,
+    ...(placement !== undefined ? { stickerPlacement: placement } : {}),
+  });
   const savedShells = record(raw.shellByModel, "remembered shells");
   const shellByModel: Hardware["shellByModel"] = {};
   for (const model of Object.keys(MODEL_NAMES) as ConsoleModel[]) {
@@ -117,7 +124,12 @@ function parseGraphics(value: unknown): Preferences {
 /** Projects validated device settings into the backup's allowlisted shape. */
 export function parseSettings(value: unknown): BackupSettings {
   const raw = record(value, "device settings");
+  const environment = raw.environment === undefined ? undefined : record(raw.environment, "environment");
   return {
+    ...(environment ? { environment: {
+      room: option(environment.room, ["minimal", "desk", "bedroom"], "room"),
+      daylight: option(environment.daylight, ["day", "sunset", "night"], "room lighting"),
+    } } : {}),
     profile: parseProfile(raw.profile), settings: parseSystem(raw.settings), hardware: parseHardware(raw.hardware),
     view: option(raw.view, ["3d", "flat"], "console view"),
     orientation: option(raw.orientation, ["normal", "book-right", "book-left"], "screen orientation"),
@@ -132,19 +144,20 @@ export function snapshotSettings(): BackupSettings {
   return parseSettings({ ...active,
     profile: { ...initial.profile, ...active.profile },
     settings: { ...initial.settings, ...active.settings, alarm: { ...initial.settings.alarm, ...active.settings.alarm } },
-    controls: useControls.getState(), graphics: useGraphics.getState().prefs,
+    controls: useControls.getState(), graphics: useGraphics.getState().prefs, environment: useRoom.getState(),
   });
 }
 
 /** Save the active store formats for the next reload, or throw if storage rejects the update. */
 export function writeSettings(settings: BackupSettings): void {
-  const { controls, graphics, ...state } = parseSettings(settings);
+  const { controls, graphics, environment, ...state } = parseSettings(settings);
   const profileStore = useStore.persist.getOptions();
-  const entries = [
+  const entries: [string, string][] = [
     [profileStore.name ?? "pictochat:v1", JSON.stringify({ state, version: profileStore.version })],
     ["pictochat:controls", JSON.stringify({ version: 1, ...controls })],
     [GRAPHICS_KEY, JSON.stringify(graphics)],
-  ] as const;
+  ];
+  if (environment) entries.push([ROOM_PREFERENCE_KEY, JSON.stringify(environment)]);
   const written: { key: string; value: string; previous: string | null }[] = [];
   try {
     for (const [key, value] of entries) {

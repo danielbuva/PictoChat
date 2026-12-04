@@ -105,7 +105,7 @@ function measureDownloads(dist) {
     groups[group] = size(filesForChunk(chunk));
   }
 
-  const offlineControls = staticFiles(entry("src/ui/FlatSystemControls.tsx"));
+  const offlineControls = staticFiles(entry("src/ui/FlatSystemControls.tsx"), entry("src/ui/GameCards.tsx"));
   groups["feature/offline-shell"] = size([...flat, ...offlineControls, "service-worker.js", "icons/app-512.png"]);
   const emulator = staticFiles("src/emu/GameHost.ts", "src/emu/melonds/index.ts", entry("src/emu/worker.ts", true),
     entry("src/emu/audio.worklet.ts", true)).filter((file) => !flat.includes(file));

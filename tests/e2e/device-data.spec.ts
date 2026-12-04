@@ -12,12 +12,16 @@ async function boot(page: Page, source = false) {
     if (sessionStorage.getItem("backup-test-seeded")) return;
     sessionStorage.setItem("backup-test-seeded", "1");
     localStorage.setItem("pictochat:v1", JSON.stringify({
-      state: { view: "flat", profile: {
+      state: { view: "flat", ...(source && { hardware: {
+        model: "lite", shell: "#1a5276", stickers: ["orbit"],
+        stickerPlacement: { orbit: { x: 0.2, y: 0.5, rotation: -18, scale: 1.25 } },
+      } }), profile: {
         nickname: source ? profile : "Recipient", color: 4, message: "", birthMonth: 1, birthDay: 1, configured: true,
       } },
       version: 4,
     }));
     if (source) {
+      localStorage.setItem("pictochat:environment", JSON.stringify({ room: "desk", daylight: "sunset" }));
       localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "low", overrides: { fps: 60 } }));
       localStorage.setItem("pictochat:public-guest", guest);
       sessionStorage.setItem("chat-transient", "transient-chat-never-backs-up");
@@ -55,7 +59,8 @@ async function seedLocalCollections(page: Page) {
     const bytes = await png.arrayBuffer();
     await seed("pictochat-scrapbook", "drawings", (store) => { store.add({ bytes }); }, true);
     await seed("pictochat-console-configurations", "configurations", (store) => {
-      store.put([{ name: "My spare console", appearance: { model: "lite", shell: "jet-black", charms: [], stickers: [], strap: null } }], "saved");
+      store.put([{ name: "My spare console", appearance: { model: "lite", shell: "#342954", charms: [], stickers: ["sprout"], strap: null,
+        stickerPlacement: { sprout: { x: 0.25, y: 0.5, rotation: 30, scale: 0.75 } } } }], "saved");
     });
     const lib = (window as any).__pictochat.getLibrary();
     const [card] = await lib.list();
@@ -87,12 +92,14 @@ async function restoredCollections(page: Page) {
     return {
       nickname: JSON.parse(localStorage.getItem("pictochat:v1")!).state.profile.nickname,
       graphics: JSON.parse(localStorage.getItem("pictochat:graphics")!),
+      environment: JSON.parse(localStorage.getItem("pictochat:environment")!),
+      hardware: JSON.parse(localStorage.getItem("pictochat:v1")!).state.hardware,
       guest: localStorage.getItem("pictochat:public-guest"),
       card: { label: card.label, labelColor: card.labelColor, lastPlayedAt: card.lastPlayedAt },
       previous: (await read("pictochat-library", "saves", head.previous)).data[0],
       current: (await lib.readSave(card.gameId)).data[0],
       drawings: (await read("pictochat-scrapbook", "drawings")).map(({ bytes }: { bytes: ArrayBuffer }) => [...new Uint8Array(bytes)]),
-      consoles: (await read("pictochat-console-configurations", "configurations", "saved")).map(({ name }: { name: string }) => name),
+      consoles: (await read("pictochat-console-configurations", "configurations", "saved")),
       romSize: (await lib.readRom(card.gameId)).byteLength,
       artwork: [...new Uint8Array(await (await lib.readArtwork(card.artworkId)).arrayBuffer())],
     };
@@ -157,10 +164,14 @@ test("prepares a local backup lazily and restores it without replacing an existi
     await recipient.setOffline(false);
     await Promise.all([destination.waitForEvent("load"), reload.click()]);
     await expect(panel).toBeHidden();
-    expect(await restoredCollections(destination)).toEqual({
+    expect(await restoredCollections(destination)).toMatchObject({
       nickname: PROFILE, graphics: { preset: "low", overrides: { fps: 60 } }, guest: null,
+      environment: { room: "desk", daylight: "sunset" },
+      hardware: { shell: "#1a5276", stickerPlacement: { orbit: { x: 0.2, y: 0.5, rotation: -18, scale: 1.25 } } },
       card: { label: "Archive cart", labelColor: "#a1b2c3", lastPlayedAt: 123 },
-      previous: 2, current: 3, drawings: [png], consoles: ["My spare console"],
+      previous: 2, current: 3, drawings: [png], consoles: [{ name: "My spare console", appearance: {
+        shell: "#342954", stickerPlacement: { sprout: { x: 0.25, y: 0.5, rotation: 30, scale: 0.75 } },
+      } }],
       romSize: (await readFile(ROM)).length, artwork: png,
     });
     await destination.evaluate(async () => {
@@ -177,7 +188,7 @@ test("prepares a local backup lazily and restores it without replacing an existi
     await Promise.all([destination.waitForEvent("load"), reload.click()]);
     await expect(panel).toBeHidden();
     expect(await restoredCollections(destination)).toMatchObject({
-      previous: 3, current: 7, drawings: [png], consoles: ["My spare console"],
+      previous: 3, current: 7, drawings: [png], consoles: [{ name: "My spare console" }],
     });
     await destination.getByTestId("games-chip").click();
     await expect(destination.getByTestId("games-card")).toHaveCount(1);
