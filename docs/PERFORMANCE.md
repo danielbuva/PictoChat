@@ -358,6 +358,14 @@ little change. All 24 visits painted the matching saved poster. This trace
 covers navigation through the poster, and the hosted comparison measures
 live geometry and the active workloads. [Trace reductions](benchmarks/runtime-entry-7753669.json)
 
+A same-build SwiftShader experiment held 15 scene-only module preloads
+until HUD paint on cached returning visits. In six paired visits per CPU
+rate, all 24 navigations showed the saved poster and reached final High
+with cached geometry. At 1×, FCP changed +2 ms, the poster changed 0 ms,
+and final live draw changed +17.25 ms by paired median. At 4× those changes
+were −10 ms, −16 ms and +2.05 ms. One throttled saved image was 68 ms later.
+The experiment uses synthetic scheduling in desktop Chromium. [Experiment summary](benchmarks/warm-preload-hud-7753669.json)
+
 ### Painting the saved console before the WebGL probe
 
 A returning 3D visit schedules the synchronous WebGL probe one frame later
