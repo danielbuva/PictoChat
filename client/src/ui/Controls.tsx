@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { BUTTON_LABELS, DS_BUTTONS, isBindableKey, useControls, type KeyboardSlot } from "../input/bindings";
+import { hardwareFeedbackEnabled, setHardwareFeedback } from "../os/sound";
 import "./controls.css";
 
 // Index order follows the Gamepad API's standard layout.
@@ -67,6 +68,8 @@ export default function Controls({ back }: { back: () => void }) {
         <h2 id="controls-title" ref={heading} tabIndex={-1}>Controls</h2>
         <button type="button" onClick={back}>Back to game cards</button>
       </div>
+      <label className="games-note"><input type="checkbox" defaultChecked={hardwareFeedbackEnabled()}
+        onChange={e => setHardwareFeedback(e.currentTarget.checked)} /> Hardware sounds and vibration</label>
       <p className="games-note">Choose a binding to change it. If it is already in use, the two controls swap bindings.</p>
       <p className="games-note">In PictoChat, typing and arrow keys work as usual. The controller’s left stick moves the D-pad.</p>
       <p className="controls-notice" role="status">{notice}</p>

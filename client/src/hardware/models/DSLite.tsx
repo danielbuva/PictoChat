@@ -1,6 +1,6 @@
-import { useModelFrame } from "./modelActivity";
+import { ModelActive, useModelFrame } from "./modelActivity";
 import { useThree, type ThreeEvent } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { TessellateModifier } from "three/addons/modifiers/TessellateModifier.js";
 import type { CartridgeSlots, ConsoleModelProps, StrapAttachment } from "../types";
@@ -473,6 +473,9 @@ export function DSLite(p: ConsoleModelProps) {
   const stylusOut = useRef(false);
   const stylusPos = useRef(0);
   const stylusHeld = useRef(false);
+  const stylusRestPending = useRef(false);
+  const active = useContext(ModelActive);
+  useLayoutEffect(() => { if (!active) stylusRestPending.current = false; }, [active]);
 
   const onStylusDown = (e: ThreeEvent<PointerEvent>, grip = false) => {
     const slot = stylus.current?.parent;
@@ -482,6 +485,7 @@ export function DSLite(p: ConsoleModelProps) {
     if (hit.x < 0 && !grip) return;
     e.stopPropagation();
     stylusHeld.current = true;
+    stylusRestPending.current = false;
     latest.current.onGrab?.(true);
 
     const world = slot.matrixWorld.clone();
@@ -497,7 +501,9 @@ export function DSLite(p: ConsoleModelProps) {
     followPointer(e.pointerId, move, (event) => {
       if (event) {
         move(event);
-        stylusOut.current = dragged ? stylusPos.current >= 0.5 : !stylusOut.current;
+        const next = dragged ? stylusPos.current >= 0.5 : !stylusOut.current;
+        stylusRestPending.current = next !== stylusOut.current;
+        stylusOut.current = next;
       }
       stylusHeld.current = false;
       latest.current.onGrab?.(false);
@@ -544,7 +550,14 @@ export function DSLite(p: ConsoleModelProps) {
     if (volKnob.current) volKnob.current.position.x = (volShown.current - 0.5) * VOL_TRAVEL;
 
     // Stylus slides out of / back into its silo.
-    if (!stylusHeld.current) stylusPos.current = approach(stylusPos.current, stylusOut.current ? 1 : 0, 9, dt);
+    if (!stylusHeld.current) {
+      const target = stylusOut.current ? 1 : 0;
+      stylusPos.current = approach(stylusPos.current, target, 9, dt);
+      if (stylusRestPending.current && Math.abs(target - stylusPos.current) < 0.012) {
+        stylusRestPending.current = false;
+        latest.current.onStylusRest?.();
+      }
+    }
     if (stylus.current) stylus.current.position.x = stylusPos.current * STYLUS_TRAVEL;
   });
 

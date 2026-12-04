@@ -91,3 +91,30 @@ A sideways book orientation requests the app’s fully open presentation pose. T
 A desktop Chromium pointer check on the High DSi XL at 170094f dragged the upper panel in Inspect mode. A release from 119.54° settled at 120.00°. Dragging back and releasing at 154.63° settled at 155.00°. The run read the final rotation of the assembled lid with reduced motion enabled. It verifies the browser input path and resting poses. Spring timing and hinge feel still need separate comparison.
 
 For each available console, record the model code and hinge condition. Lay the base level, view the hinge end-on, and measure the included angle between straight edges parallel to the inner panels. Record every stable position reached on gentle opening and closing and the end of free travel separately. Repeat three times and record readings, tool resolution and spread. Stop at mechanical resistance. Record the numbers in the owner checklist. Reference photographs stay outside the repository. [Owner actions](OWNER_ACTIONS.md#physical-hardware).
+
+## Mechanical sounds and vibration
+
+The 3D console synthesizes brief filtered-noise and sine transients through the existing volume control. The original DS and XL have a lower shell resonance than the Lite and DSi. These are original acoustic design choices. No recording or physical measurement was used to tune them.
+
+| Direct interaction | Cue timing | Requested vibration |
+| --- | --- | ---: |
+| Face, shoulder or D-pad button | Initial depression. Rolling a held D-pad into another direction stays quiet. | 6 ms |
+| Power switch or face power/reset button | The accepted power or reset action | 9 ms |
+| Hinge | The spring reaches its stop after a direct lid drag or a tap on the closed shell | 12 ms |
+| Game card | The insertion animation seats the card. Restoring an inserted game on reload stays quiet. | 10 ms |
+| DS Lite stylus | The moving stylus reaches its withdrawn or stored position | 5 ms |
+
+**Games → Controls → Hardware sounds and vibration** saves the choice on this browser. A reduced-motion preference suppresses vibration. Muting the volume silences the sound. Unsupported or denied vibration leaves the hardware controls usable. The existing PictoChat sound set and game audio path retain their own behavior.
+
+On the production Chromium and WebKit clients, a physical button press scheduled one noise transient and requested one vibration. Drag movement, cancellation and reload produced no extra requests. The tests observed the native Web Audio filter and **simulated the vibration API**. Actual pointer presses on the A meshes produced filter centres of 1,909 Hz on the original DS, 2,438 Hz on Lite, 2,300 Hz on DSi and 2,047 Hz on XL. On the DS Lite side controls, a tap activated the power switch after release (4 ms Chromium, 2 ms WebKit) and the stylus arrived in 480–496 ms across both browsers. These measurements describe browser event timing. Actuator strength, sound quality and perceived synchrony on a physical handset still require device review.
+
+The release manifest has the same static dependency graph as the previous build. The flat entry gained 317 Brotli bytes and the default DS Lite 3D budget group gained 644 bytes. The app makes no additional startup requests for sound or vibration. The High DS Lite front-edge and inner-bottom reference images matched pixel for pixel.
+
+```sh
+npm run build -w client -- --manifest
+node scripts/check-downloads.mjs
+E2E_PORT=9005 E2E_PREBUILT=1 npx playwright test tests/e2e/hardware-feedback.spec.ts tests/e2e/sounds.spec.ts --workers=1
+# The side-view pointer probe requires a diagnostic production build served on port 9005.
+VITE_SCENE_HOOK=1 npm run build -w client -- --manifest
+node scripts/check-hardware-feedback.mjs http://127.0.0.1:9005
+```

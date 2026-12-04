@@ -57,7 +57,8 @@ export interface ConsoleModelProps {
   bottomScreenRef: React.RefObject<THREE.Mesh | null>;
   /** Buttons currently held (from any input source) — for visual depression. */
   held: ReadonlySet<Button>;
-  onButton(b: Button, down: boolean): void;
+  onButton(b: Button, down: boolean, rolling?: boolean): void;
+  onStylusRest?(): void;
   onPower(): void;
   /** Short press of a power/reset button while running. */
   onReset?(): void;

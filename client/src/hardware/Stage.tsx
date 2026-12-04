@@ -8,7 +8,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExt
 import * as THREE from "three";
 import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
 import { system } from "../os/System";
-import { getVolume, setVolume } from "../os/sound";
+import { hardwareFeedback, primeHardwareAudio, getVolume, setVolume } from "../os/sound";
 import { attachTouchBridge } from "../input/touchBridge";
 import { getNet } from "../apps/pictochat/session";
 import { useStore, type Hardware } from "../store/profile";
@@ -258,6 +258,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
   };
   const lid = useRef(lidOpen ? (flatterLid ? 1 : normalOpening) : 0);
   const lidVel = useRef(0);
+  const lidRest = useRef<{ model: Hardware["model"]; open: boolean } | null>(null);
   const drag = useRef<{ active: boolean; value: number }>({ active: false, value: 0 });
   const backlight = useRef(0);
   const [volume, setVol] = useState(getVolume);
@@ -421,6 +422,14 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
       }
       if ((lid.current === 0 && lidVel.current < 0) || (lid.current >= limit && lidVel.current > 0)) lidVel.current = 0;
     }
+    const rest = lidRest.current;
+    if (rest) {
+      if (rest.model !== hw.model || rest.open !== latest.current.lidOpen) lidRest.current = null;
+      else if (!drag.current.active && lidVel.current === 0) {
+        lidRest.current = null;
+        hardwareFeedback(hw.model, "hinge");
+      }
+    }
     system.setLid(lid.current > 0.35);
     if (modelGroup.current) {
       moveConsole(modelGroup.current, controls.current, mode === "inspect", lid.current,
@@ -466,6 +475,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
   }, -0.5); // After orbit controls (-1), before the model and accessories read the pose.
 
   const onGrab = (active: boolean) => {
+    if (active) primeHardwareAudio();
     if (controls.current) controls.current.enabled = !active && !cartridgeGrab.current;
   };
 
@@ -476,6 +486,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
 
   const onLidDrag: NonNullable<ConsoleModelProps["onLidDrag"]> = (phase, value) => {
     if (phase === "start" || phase === "move") {
+      lidRest.current = null;
       drag.current = { active: true, value };
       return;
     }
@@ -483,6 +494,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
     if (phase === "cancel") return;
     // Fling-aware decision: where would the lid be in ~0.15 s?
     const open = value + lidVel.current * 0.15 > 0.5;
+    lidRest.current = { model: hw.model, open };
     if (open && dims) setReleasedPose({ model: hw.model, angle: releasedLidAngle(dims, value) });
     if (open !== latest.current.lidOpen) latest.current.onLidToggle();
   };
@@ -518,10 +530,17 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
             controls={{
               topTexture, bottomTexture, lid, backlight, bottomScreenRef: bottomRef,
               powered: system.power !== "off", asleep: system.power === "sleep",
-              held: system.heldButtons, onButton: (b, d) => system.button(b, d),
-              onPower: () => system.togglePower(),
-              onReset: () => { if (system.awake && !system.shuttingDownNow) system.transition("menu"); },
-              onLidToggle, onLidDrag, onGrab, volume, wireless, onVolume,
+              held: system.heldButtons, onButton: (b, down, rolling) => {
+                if (down && !rolling) hardwareFeedback(hw.model, "button");
+                system.button(b, down);
+              },
+              onPower: () => { hardwareFeedback(hw.model, "power"); system.togglePower(); },
+              onReset: () => {
+                if (system.awake && !system.shuttingDownNow) { hardwareFeedback(hw.model, "power"); system.transition("menu"); }
+              },
+              onStylusRest: () => hardwareFeedback(hw.model, "stylus"),
+              onLidToggle: () => { lidRest.current = { model: hw.model, open: !lidOpen }; onLidToggle(); },
+              onLidDrag, onGrab, volume, wireless, onVolume,
               onVolumeStep: (delta) => onVolume(getVolume() + delta), colors: shell,
             }} />
           <ConsoleAccessories consoleRef={modelGroup} attachment={strapAttachment} hardware={hw} dims={dims} lid={lid} tableY={TABLE_Y} />
@@ -531,8 +550,10 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
       {cartridgeShelf && (
         <CartridgeShelf {...cartridgeShelf} consoleRef={modelGroup} slot={cartridgeSlots.ds}
           consoleWidth={dims?.width ?? W} tableY={TABLE_Y} powered={system.power !== "off"}
+          onInsert={id => { hardwareFeedback(hw.model, "cartridge"); cartridgeShelf.onInsert?.(id); }}
           onMotion={frame.request}
           onGrab={(active) => {
+            if (active) primeHardwareAudio();
             cartridgeGrab.current = active;
             onGrab(active);
           }} />

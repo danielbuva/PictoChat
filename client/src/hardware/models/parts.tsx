@@ -249,7 +249,7 @@ export function DPad({
 }: {
   material: THREE.Material;
   held: ReadonlySet<Button>;
-  onButton(b: Button, d: boolean): void;
+  onButton(b: Button, d: boolean, rolling?: boolean): void;
   onGrab?(a: boolean): void;
   position: [number, number, number];
   size?: number;
@@ -304,7 +304,7 @@ export function DPad({
         const next = dirAt(local);
         if (next !== cur) {
           if (cur) onButton(cur, false);
-          if (next) onButton(next, true);
+          if (next) onButton(next, true, true);
           cur = next;
         }
       },
