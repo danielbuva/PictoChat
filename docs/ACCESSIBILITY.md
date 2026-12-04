@@ -165,6 +165,13 @@ fully obscured pads in the repeated forward and reverse keyboard walks.
 Uncovered buttons and pointer operation kept the panel open.
 [Focus geometry](benchmarks/games-pad-focus-152918c.json) · [Regression](../tests/e2e/ui-accessibility.spec.ts)
 
+In a full 16-person private room at 568 × 280, People placed ten guest
+rows entirely above the viewport. Its roster now scrolls within the
+visible screen. Chromium, WebKit and Firefox followed all 45 guest
+actions by Tab and used the wheel to reach the first Mute and last
+Block and Report. The panel stays open during pointer drawing and closes
+when an overlapping Flat button takes keyboard focus. [Roster checks](benchmarks/people-roster-focus-cb6ed0c.json) · [Regression](../tests/e2e/people-accessibility.spec.ts)
+
 A separate browser accessibility-tree check at 320 × 256 confirmed the
 Controls heading and loading status, keyboard capture and cancel focus,
 and focus return to the launcher. Both named Flat System sliders took
