@@ -2,9 +2,13 @@
 
 PictoChat is a browser recreation of a handheld's picture-chat app with real-time
 multiplayer. The relay is a single Node process. Private room state lives in
-memory. The relay discards buffered drawings when a room empties. The v1
-architecture uses Convex for durable state such as public-room discovery,
-moderation, reports, blocks, invitations and optional settings sync.
+memory. The relay discards buffered drawings when a room empties. Convex backs
+public-room discovery, moderation, public reports and preferences, and feedback.
+Private invitations are account-free capabilities generated in the browser.
+Durable invitation ownership, expiry and revocation are deferred for v1 until
+they can be implemented with scoped authorization and recovery that preserves
+revocation. Hosted settings sync has its own opt-in and recovery requirements.
+[Release checklist](STATUS.md#infrastructure-and-gates)
 
 ```
  Browser (React + Three.js)                         Node process (server/)
