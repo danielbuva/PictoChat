@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { access, cp, mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { cp, mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
 import { createServer } from "node:net";
 import { arch, platform, tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -11,14 +12,19 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { register } from "tsx/esm/api";
 import { convexConnection, relayConnection } from "./connections.mjs";
 
+const here = dirname(fileURLToPath(import.meta.url));
+const repo = join(here, "../..");
+const relay = join(repo, "server/dist/main.js");
+if (!existsSync(relay)) {
+  console.error("Historical Node/Convex probe: build the Node relay at commit b6918f0 (see docs/TRANSPORT_PROBE.md). For the local Worker use scripts/benchmark-private-relay.mjs.");
+  process.exit(1);
+}
+
 const unregister = register();
 const { COMPOSE_W, PROTOCOL_VERSION, createBitmap, encodeBitmap, trimToLines } =
   await import("../../shared/src/index.ts");
 unregister();
 
-const here = dirname(fileURLToPath(import.meta.url));
-const repo = join(here, "../..");
-const relay = join(repo, "server/dist/main.js");
 const backendVersion = "precompiled-2026-11-30-e48d3c8";
 const port = Number(process.env.TRANSPORT_PROBE_PORT ?? 33170);
 const convexUrl = `http://127.0.0.1:${port}`;
@@ -221,7 +227,6 @@ async function profile(connect, { roomCount, seats, messages, spacingMs }) {
 
 assert(platform() === "darwin" || platform() === "linux", "This probe uses Unix process groups");
 assert(Number.isInteger(port) && port >= 1024 && port <= 65533, "Invalid TRANSPORT_PROBE_PORT");
-await access(relay);
 await Promise.all([port, port + 1, port + 2].map(freePort));
 const scratch = await mkdtemp(join(tmpdir(), "pictochat-transport-"));
 const children = [];

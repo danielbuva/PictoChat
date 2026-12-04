@@ -46,8 +46,7 @@ Build and serve the diagnostic production client, then capture the six High ligh
 
 ```sh
 VITE_SCENE_HOOK=1 npm run build -w client -- --manifest
-npm run build -w server
-PORT=9005 npm start
+npx wrangler dev --local --env test --ip 127.0.0.1 --port 9005 --inspector-port 0
 # In another terminal
 node scripts/environment-views.mjs http://127.0.0.1:9005 /tmp/environment-views
 ```

@@ -27,8 +27,7 @@ Build and serve the production app with the Playwright browsers installed. The p
 
 ```sh
 npm run build -w client -- --manifest
-npm run build -w server
-PORT=9018 npm start
+npx wrangler dev --local --env test --ip 127.0.0.1 --port 9018 --inspector-port 0
 ```
 
 Run the checks from another terminal in the repository.

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { fork, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
+import { existsSync } from "node:fs";
 import { cp, mkdtemp, rm } from "node:fs/promises";
 import { createServer } from "node:net";
 import os from "node:os";
@@ -11,6 +12,11 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { chromium } from "@playwright/test";
 import { register } from "tsx/esm/api";
 import WebSocket from "ws";
+
+if (!existsSync(new URL("../../server/src/main.ts", import.meta.url))) {
+  console.error("Historical Node benchmark: run this script from commit b6918f0. For the local Worker use scripts/benchmark-private-relay.mjs (see docs/DEPLOYMENT.md).");
+  process.exit(1);
+}
 
 const unregister = register();
 const {

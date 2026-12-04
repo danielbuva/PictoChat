@@ -1,12 +1,25 @@
-# PictoChat transport probe
+# Historical Node and Convex transport probe
 
-The probe compares the existing Node relay with a Convex mutation and a reactive room query. Both validate the same generated PictoChat drawing through the shared protocol parser. Each participant gets a separate client connection. The sender and peers receive the acknowledged sequence from the relay or the committed Convex query result.
+The historical probe compared the private Node relay with a Convex mutation and a reactive room query. The current private relay uses Cloudflare Durable Objects. The matched loopback benchmark covers delivery, fanout and resuming after hibernation. [Current benchmark](../scripts/benchmark-private-relay.mjs) · [Worker and Node measurements](DEPLOYMENT.md#loopback-load-and-cost-estimate)
 
-## Reproduce on macOS or Linux
+To run the current Worker benchmark, build the client and start Wrangler's local test environment in one terminal. Run the load script in a second terminal.
 
-Run these commands from the repository root with Node 22 or newer.
+```sh
+npm run build -w client -- --manifest
+npx wrangler dev --local --env test --ip 127.0.0.1 --port 8787 --inspector-port 0
+# In another terminal
+node scripts/benchmark-private-relay.mjs http://127.0.0.1:8787 --keepalive=fixed --verify-hibernation
+```
+
+Both historical transports validate the same generated PictoChat drawing through the shared protocol parser. Each participant gets a separate client connection. The sender and peers receive the acknowledged sequence from the relay or the committed Convex query result.
+
+## Reproduce the historical probe on macOS or Linux
+
+Create a detached checkout of `b6918f0`, which contains the Node runtime and the matching protocol. Run the historical commands there with Node 22 or newer.
 
 ```bash
+git worktree add --detach ../pictochat-node-probe b6918f0
+cd ../pictochat-node-probe
 npm ci
 npm run build -w server
 npm --prefix scripts/transport-probe ci
@@ -24,11 +37,11 @@ The [recorded run](ARCHITECTURE.md#realtime-transport-decision) used an Apple M2
 - **Delivery.** Elapsed time from the sender invoking its transport to the peer's receive callback. Complete fanout measures the last arrival for each drawing, including the sender. The same monotonic clock timestamps all clients. Percentiles use the nearest rank. The harness checks every drawing's room, data, sequence, unique delivery and acknowledgement.
 - **Recovery.** Two participants race writes to an empty room, then one disconnects while the other sends two more drawings. The disconnected participant reconnects from its last sequence and receives both missed drawings in order. Resending an existing identifier returns its original sequence. The next new drawing advances the sequence once. The relay additionally checks that resume preserves the participant identity. Convex exercises re-subscribing with a remembered cursor in the probe client. The query returns a 64-drawing tail and the client skips sequences it already received.
 
-The Convex test writes a room counter and a drawing atomically. It reuses the mutation result for retries keyed by room and drawing ID. Its reactive query returns a bounded snapshot, which can cover multiple committed drawings when updates are coalesced. The relay validates, sequences and forwards drawings with its existing in-memory state machine. Its resume grace period, age of retained history and session-wide deduplication come from the shipped relay. [Relay protocol](NETWORKING.md)
+The Convex test writes a room counter and a drawing atomically. It reuses the mutation result for retries keyed by room and drawing ID. Its reactive query returns a bounded snapshot, which can cover multiple committed drawings when updates are coalesced. The relay validates, sequences and forwards drawings with its existing in-memory state machine. Its resume grace period, age of retained history and session-wide deduplication come from the Node relay at that revision. [Relay protocol](NETWORKING.md)
 
 These are Node clients on one machine. Delivery figures exclude browser rendering, the internet, TLS termination and hosted Convex queueing. The 50-room load exercises concurrent connections and progressive fanout over a brief run. It cannot establish hosted capacity, long-session stability, browser wake-up behavior, recovery after exceeding the replay window, or recovery across relay restarts. The isolated Convex database stores generated drawings throughout each run and is deleted with the scratch directory. An application using durable drawing transport would need membership authorization, explicit retention and deletion, and production usage measurements.
 
-## Free-plan estimates
+## Historical Convex Free-plan estimates
 
 Convex Free uses the S16 tier, with 1,000 concurrent sessions, 16 concurrent queries and 16 concurrent mutations per deployment. Team allowances include 1 million function calls per month, 0.5 GB database storage including indexes, and 1 GB/month database I/O. A changed query result delivered to a subscriber counts as a function call even when subscribers can share cached query execution. [Convex limits](https://docs.convex.dev/production/state/limits) · [Convex subscription batching example](https://stack.convex.dev/batched-replay-component)
 
