@@ -4,6 +4,22 @@ import { measureRuntime } from "../../scripts/runtime-profile.mjs";
 
 afterEach(() => vi.useRealTimers());
 
+it("fits ten pairs at the recent hosted cadence within the comparison deadline", async () => {
+  vi.useFakeTimers({ toFake: ["performance", "setTimeout", "clearTimeout"] });
+  const sampleMs = 123_000;
+  const deadline = performance.now() + runtimeObservation.comparisonTimeoutMs;
+  const measured = vi.fn(() => new Promise(resolve => setTimeout(resolve, sampleMs)));
+  const run = async () => {
+    for (let variant = 0; variant < 20; variant++) {
+      await observeRuntimeVariant({ label: `Variant ${variant + 1}`, deadline, onProgress: vi.fn() }, measured);
+    }
+  };
+  const report = expect(run()).resolves.toBeUndefined();
+  await vi.advanceTimersByTimeAsync(20 * sampleMs);
+  await report;
+  expect(measured).toHaveBeenCalledTimes(20);
+});
+
 it("allows a stalled variant past 120 seconds and reports its last runtime phase at 180 seconds", async () => {
   vi.useFakeTimers({ toFake: ["performance", "setTimeout", "clearTimeout"] });
   const onProgress = vi.fn();

@@ -1,9 +1,9 @@
-export const runtimeObservation = { variantTimeoutMs: 180_000, comparisonTimeoutMs: 35 * 60_000 };
+export const runtimeObservation = { variantTimeoutMs: 180_000, comparisonTimeoutMs: 50 * 60_000 };
 
 export async function observeRuntimeVariant({ label, deadline, onProgress }, measure) {
   const startedAt = performance.now();
   const remainingMs = deadline - startedAt;
-  if (remainingMs <= 0) throw new Error("Runtime comparison exceeded 35 minutes before all pairs completed");
+  if (remainingMs <= 0) throw new Error("Runtime comparison reached its deadline before all pairs completed");
   const availableMs = Math.min(runtimeObservation.variantTimeoutMs, remainingMs);
   const controller = new AbortController();
   let finished = false;
