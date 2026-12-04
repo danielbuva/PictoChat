@@ -26,6 +26,7 @@ Record results inline: date, device, OS, browser, pass/fail, notes.
 - [ ] Touch: drawing never rotates the camera; two-finger gestures don't zoom the page
 - [ ] Audio: UI sounds play after the first tap (autoplay unlock) and respect the console volume slider and the phone's mute switch. On each phone, try the 3D face buttons, power control, lid stop, stylus and DS card. Record sound timing, whether the browser exposes vibration, and whether the hardware feedback preference and the system's reduced-motion setting suppress vibration.
 - [ ] Rotation portrait ↔ landscape keeps the console framed and input aligned
+- [ ] With Safari or Chrome bars visible in landscape, open Games → Controls and tap Back. Check that the title and button stay on screen and focus returns to Controls. In 3D, pull and return the DS Lite, DSi and DSi XL styluses by touch and through Accessories.
 - [ ] Backgrounding the browser and returning reconnects PictoChat and resumes the console
 - [ ] iPhone Safari: on a slow connection, enter PictoChat and tap a room once before it finishes connecting. Verify that the room opens as soon as the connection is ready. Repeat and leave the room picker before it connects. Verify that the room stays closed.
 - [ ] iPhone Safari: switch from Wi-Fi to cellular while PictoChat is connecting. Check that the connection recovers and the most recent room choice opens. Repeat after returning from the background.
