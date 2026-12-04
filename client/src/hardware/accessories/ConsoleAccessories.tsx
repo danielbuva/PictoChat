@@ -30,6 +30,7 @@ interface Props {
   dims?: ClamshellDimensions;
   lid: RefObject<number>;
   tableY: number;
+  motionPreference: MediaQueryList;
 }
 
 export function ConsoleAccessories(props: Props) {
@@ -67,7 +68,7 @@ function StrapHole({ position, outward }: StrapAttachment) {
   );
 }
 
-function HangingAccessories({ consoleRef, attachment, hardware, dims, lid, tableY }: Props) {
+function HangingAccessories({ consoleRef, attachment, hardware, dims, lid, tableY, motionPreference }: Props) {
   const quality = useGraphics((s) => s.effective.physics);
   const passes = { full: 9, balanced: 6, simple: 3 }[quality];
   const worldGroup = useRef<THREE.Group>(null);
@@ -92,6 +93,7 @@ function HangingAccessories({ consoleRef, attachment, hardware, dims, lid, table
     color: new THREE.Color(strap === "blue" ? "#526e96" : "#e18fa5"),
     needsReset: true,
   } : null, [strap]);
+  const rest = useMemo(() => ({ matrix: new THREE.Matrix4(), opening: NaN }), [items, wrist]);
   useEffect(() => () => items.forEach(({ geometry }) => geometry.dispose()), [items]);
   useEffect(() => () => wrist?.geometry.dispose(), [wrist]);
   useLayoutEffect(() => {
@@ -148,10 +150,17 @@ function HangingAccessories({ consoleRef, attachment, hardware, dims, lid, table
     if (!console || !world || !cords?.count) return;
     console.updateWorldMatrix(true, false);
     const matrix = console.matrixWorld;
+    const reduced = motionPreference.matches;
+    const opening = dims ? Math.min(1, lid.current) : lid.current;
+    if (reduced) {
+      if (rest.opening === opening && rest.matrix.equals(matrix)) return;
+      rest.opening = opening;
+      rest.matrix.copy(matrix);
+    } else {
+      rest.opening = NaN;
+    }
     world.matrix.copy(matrix).invert(); // Keep the falling cords in world space.
     world.matrixWorldNeedsUpdate = true;
-
-    const opening = dims ? Math.min(1, lid.current) : lid.current;
     frame.hinge.makeRotationX(-frame.angle * opening);
     frame.shells[0].setTransform(frame.transform.multiplyMatrices(matrix, frame.baseOffset));
     frame.shells[1].setTransform(frame.transform.multiplyMatrices(matrix, frame.hinge).multiply(frame.lidOffset));
@@ -175,21 +184,25 @@ function HangingAccessories({ consoleRef, attachment, hardware, dims, lid, table
       instance++;
     };
 
+    // A reduced-motion cord follows the mount and contacts at the current pose,
+    // including a directly manipulated lid. Reset also clears its stored velocity.
     items.forEach((item, i) => {
-      if (item.needsReset) {
+      if (reduced || item.needsReset) {
         frame.fan.copy(frame.outward).applyAxisAngle(UP, CHAIN_ANGLES[i]).addScaledVector(UP, -0.2).normalize();
         item.cord.reset(frame.anchor, frame.fan, tableY, frame.shells);
-        item.cord.impulse(frame.fan.multiplyScalar(32));
+        if (!reduced) item.cord.impulse(frame.fan.multiplyScalar(32));
         item.needsReset = false;
       }
     });
     for (const { cord, mesh, neighbours } of items) {
       if (!mesh) continue;
-      cord.advance(dt, frame.anchor, tableY, frame.shells, neighbours, passes);
+      if (!reduced) cord.advance(dt, frame.anchor, tableY, frame.shells, neighbours, passes);
 
       const tip = cord.points[CHAIN_LINKS];
-      frame.up.subVectors(cord.points[CHAIN_LINKS - 1], tip).normalize();
-      const flattened = 1 - THREE.MathUtils.smoothstep(tip.y - tableY, CHARM_HALF_THICKNESS + 0.15, CHARM_RADIUS + 0.2);
+      frame.up.subVectors(cord.points[CHAIN_LINKS - 1], tip);
+      if (reduced) frame.up.y = 0;
+      frame.up.normalize();
+      const flattened = reduced ? 1 : 1 - THREE.MathUtils.smoothstep(tip.y - tableY, CHARM_HALF_THICKNESS + 0.15, CHARM_RADIUS + 0.2);
       frame.front.set(0, flattened, 1 - flattened);
       frame.right.crossVectors(frame.up, frame.front);
       if (frame.right.lengthSq() < 0.001) frame.right.set(1, 0, 0);
@@ -203,12 +216,15 @@ function HangingAccessories({ consoleRef, attachment, hardware, dims, lid, table
       }
     }
     if (wrist) {
-      if (wrist.needsReset) {
-        frame.fan.copy(frame.outward).applyAxisAngle(UP, items.length > 0 ? 0.48 : -0.15);
+      if (reduced || wrist.needsReset) {
+        // Leave the fanned pendants room beside a stationary loop.
+        const angle = !items.length ? -0.15 : reduced ? -Math.PI / 2 : 0.48;
+        frame.fan.copy(frame.outward).applyAxisAngle(UP, angle);
+        if (reduced) frame.fan.addScaledVector(UP, -0.2).normalize();
         wrist.cord.reset(frame.anchor, frame.fan, tableY, frame.shells);
         wrist.needsReset = false;
       }
-      wrist.cord.advance(dt, frame.anchor, tableY, frame.shells, undefined, passes);
+      if (!reduced) wrist.cord.advance(dt, frame.anchor, tableY, frame.shells, undefined, passes);
       const shellMoved = frame.wristOpening === undefined || Math.abs(opening - frame.wristOpening) > SHELL_MOTION_TOLERANCE ||
         matrix.elements.some((value, i) => Math.abs(value - frame.wristMatrix.elements[i]) > SHELL_MOTION_TOLERANCE);
       if (shellMoved) {

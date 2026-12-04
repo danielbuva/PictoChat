@@ -52,6 +52,15 @@ a live change also stopped decorative table sway and seated a changing model. Li
 gestures continued to follow the pointer. Native settings on real devices still
 need verification. [Chat test](../tests/e2e/chat.spec.ts) · [3D scene tests](../tests/e2e/console-motion.spec.ts)
 
+With Reduce Motion enabled, newly fitted charms and wrist straps sit still.
+Changing the preference while they swing seats them on the next scene frame.
+The instrumented browser test also checks that the cords stay pinned during
+lid, orbit, model and book-orientation changes. A separate High scene capture
+checked actual accessory mesh vertices against the table and both shell
+colliders across four consoles, two lid positions and two accessory sets in
+desktop Chromium and WebKit. Native device preference changes remain on the
+device checklist. [Accessory motion test](../tests/e2e/hanging-motion.spec.ts)
+
 At 320 × 256 CSS pixels, the earlier Flat layout collapsed both screen canvases.
 The narrow layout now keeps its display and control sizes in a vertical scroll
 container. Chromium and WebKit verified logical touch coordinates, access to the
