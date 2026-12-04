@@ -170,13 +170,17 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
 }
 
 /* ---- people / safety panel (outside the console) ---- */
-.people { position: absolute; left: 16px; bottom: max(28px, calc(env(safe-area-inset-bottom) + 20px)); z-index: 3; font-size: 13px; }
+.people {
+  --people-bottom: max(28px, calc(env(safe-area-inset-bottom) + 20px));
+  position: absolute; left: 16px; bottom: var(--people-bottom); z-index: 3; font-size: 13px;
+}
 .people-chip {
   font: inherit; color: var(--ink); background: var(--chip); border: 1px solid var(--chip-border);
   border-radius: 999px; padding: 6px 12px; cursor: pointer;
 }
 .people-panel {
   position: absolute; bottom: 40px; left: 0; width: min(300px, calc(100vw - 32px));
+  max-height: min(520px, 100dvh - var(--people-bottom) - 40px - max(8px, env(safe-area-inset-top))); overflow: auto;
   background: var(--panel); border: 1px solid var(--chip-border); border-radius: 12px;
   padding: 10px 12px; box-shadow: 0 8px 24px var(--shadow);
 }
@@ -189,7 +193,7 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
 .people-empty, .people-note { margin: 4px 0; color: var(--muted); font-size: 12px; }
 @media (max-width: 640px) {
   /* Share the bottom row with the session chip so nothing covers the screens. */
-  .people { left: 12px; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 30px); font-size: 12px; }
+  .people { --people-bottom: calc(max(8px, env(safe-area-inset-bottom)) + 30px); left: 12px; font-size: 12px; }
   .people-chip { padding: 5px 10px; }
   .session { justify-content: flex-end; padding-right: 12px; }
   .session-label { display: none; }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLibrary } from "../library/useLibrary";
+import { useRevealFocusedFlatPad } from "./useRevealFocusedFlatPad";
 
 export interface InsertRequest {
   /** In 3D, play the physical insert animation; resolves through the shelf's onInsert. */
@@ -18,20 +19,7 @@ export function Games({ physical }: { physical: React.RefObject<InsertRequest | 
     if (!lib.loaded) void lib.refresh();
   }, [lib]);
 
-  useEffect(() => {
-    if (!open) return;
-    // Keep the shelf available alongside the console until it would cover a focused pad.
-    const revealPad = ({ target }: FocusEvent) => {
-      if (!(target instanceof HTMLElement) || !target.matches(".flat-controls .pad:focus-visible")) return;
-      const cards = trigger.current?.parentElement?.querySelector('[role="dialog"]')?.getBoundingClientRect();
-      const pad = target.getBoundingClientRect();
-      if (cards && pad.left < cards.right && pad.right > cards.left && pad.top < cards.bottom && pad.bottom > cards.top) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("focusin", revealPad);
-    return () => document.removeEventListener("focusin", revealPad);
-  }, [open]);
+  useRevealFocusedFlatPad(open, trigger, setOpen);
 
   const toggle = () => {
     setOpen(!open);

@@ -1,7 +1,8 @@
-import { useEffect, useReducer, useState, useSyncExternalStore } from "react";
+import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { ROOM_NAMES } from "@pictochat/shared";
 import { currentNet } from "../apps/pictochat/session";
 import { system } from "../os/System";
+import { useRevealFocusedFlatPad } from "./useRevealFocusedFlatPad";
 
 const subscribeToConsole = (listener: () => void) => system.subscribe(listener);
 const loadPeoplePanel = () => import("./PeoplePanel");
@@ -13,6 +14,8 @@ export function People() {
   const [Panel, setPanel] = useState<typeof import("./PeoplePanel").default>();
   const [failed, setFailed] = useState(false);
   const net = useSyncExternalStore(subscribeToConsole, currentNet);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useRevealFocusedFlatPad(open, trigger, setOpen);
   useEffect(() => {
     if (!net) return;
     // The join event follows the confirmed roster. Warm the module without opening the panel.
@@ -40,7 +43,7 @@ export function People() {
     }
   }
   return <div className="people" onKeyDown={(event) => event.stopPropagation()}>
-    <button className="people-chip" onClick={() => void toggle()} aria-expanded={open} data-testid="people-chip">
+    <button ref={trigger} className="people-chip" onClick={() => void toggle()} aria-expanded={open} data-testid="people-chip">
       Room {ROOM_NAMES[net.room]} · {net.members.length}/16
     </button>
     {Panel && <Panel net={net} open={open} />}

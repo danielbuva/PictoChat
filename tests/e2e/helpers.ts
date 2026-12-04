@@ -136,7 +136,7 @@ export class RawClient {
   closed: { code: number; reason: string } | null = null;
   private waiters: { pred: (m: any) => boolean; resolve: (m: any) => void }[] = [];
 
-  static async connect(baseURL: string, session: string, nickname: string, color = 0): Promise<RawClient> {
+  static async connect(baseURL: string, session: string, nickname: string, color = 0, credential?: string): Promise<RawClient> {
     const { WebSocket } = await import("ws");
     const c = new RawClient();
     c.ws = new WebSocket(baseURL.replace(/^http/, "ws") + "/ws");
@@ -151,7 +151,8 @@ export class RawClient {
       c.ws.once("error", rej);
     });
     const welcome = c.next((m) => m.t === "welcome");
-    c.send({ t: "hello", v: 1, session, nickname, color });
+    c.send({ t: "hello", v: 1, session, nickname, color,
+      privateSafety: credential ? { credential, blocked: [] } : undefined });
     c.me = (await welcome).you;
     return c;
   }

@@ -29,6 +29,7 @@ let index: number;
 vi.mock("react", async (original) => ({
   ...await original<typeof import("react")>(),
   useReducer: () => [0, () => {}],
+  useRef: (current: unknown) => ({ current }),
   useEffect: (effect: () => void | (() => void)) => { effects.push(effect); },
   useSyncExternalStore: (_subscribe: unknown, getSnapshot: () => unknown) => getSnapshot(),
   useState: (initial: unknown) => {
