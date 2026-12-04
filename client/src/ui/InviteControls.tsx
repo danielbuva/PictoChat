@@ -37,7 +37,7 @@ export function InviteControls({ openLid }: { openLid(): void }) {
 
   return (
     <>
-      <div className="session">
+      <div className="session" data-constrained={import.meta.env.VITE_PUBLIC_ROOMS === "true" || code.length > 8 || undefined}>
         <span title="Private session — only people with the link or code can join">
           🔒 <span className="session-label">Private session </span><b data-testid="session-code">{code}</b>
         </span>

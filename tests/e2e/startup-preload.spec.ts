@@ -54,3 +54,20 @@ test("an explicit low detail override suppresses the final mesh preload", async 
   await expect(page.locator('link[data-console-chunk][href*="/Stage-"]')).toHaveCount(1);
   expect(await page.evaluate(() => Object.hasOwn(window, "__pictochatGeometryPreload"))).toBe(false);
 });
+
+test("a standard private invite strip leaves the wide stock poster aligned", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ colorScheme: "light" });
+  let resumeScene!: () => void;
+  const sceneReady = new Promise<void>((resolve) => { resumeScene = resolve; });
+  await page.route("**/assets/Stage-*.js", async (route) => {
+    await sceneReady;
+    await route.continue();
+  });
+  try {
+    await page.goto("/?s=FRAMING", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".scene-poster")).toHaveAttribute("src", /\/console-posters\/lite-1440x900(?:-wk)?\.webp$/);
+  } finally {
+    resumeScene();
+  }
+});

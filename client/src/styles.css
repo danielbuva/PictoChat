@@ -59,7 +59,8 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
   padding: 0 16px; z-index: 2;
 }
 .hud { top: max(12px, env(safe-area-inset-top)); left: 0; max-width: calc(100% - var(--session-width)); }
-.session { top: max(12px, env(safe-area-inset-top)); right: 0; max-width: var(--session-width); overflow-wrap: anywhere; font-size: 13px; color: var(--muted); }
+.session { top: max(12px, env(safe-area-inset-top)); right: 0; font-size: 13px; color: var(--muted); }
+.session[data-constrained] { max-width: var(--session-width); overflow-wrap: anywhere; }
 .session b { color: var(--ink); letter-spacing: 0.08em; }
 .hud button, .hud select, .session button {
   font: inherit; font-size: 13px; color: var(--ink);
@@ -150,7 +151,8 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
 @media (max-width: 640px) {
   .hud { gap: 5px; padding: 0 12px; max-width: 100%; }
   .hud button, .hud select { padding: 5px 10px; font-size: 12px; }
-  .session { top: auto; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 30px); left: 0; max-width: none; justify-content: center; font-size: 12px; }
+  .session { top: auto; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 30px); left: 0; justify-content: center; font-size: 12px; }
+  .session[data-constrained] { max-width: none; }
   .power-hint { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 76px); }
   .flat-book { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 100px); }
   .app:has(.power-hint) .flat-book { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 116px); }
