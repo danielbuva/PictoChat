@@ -449,13 +449,13 @@
   },
   "exceptions": {
     "model/lite/code": {
-      "br": 20300,
-      "reason": "The DS Lite uses the common pointer and keyboard stylus control shared with the DSi models. The integrated Node 22 build measures 20,224 B Brotli by default and 20,261 B with public discovery, 15 B above the original Brotli ceiling in the opt-in build. The Lite mesh and seated High framing match the preceding candidate."
+      "br": 20320,
+      "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. The integrated opt-in build at 2173be6 measures 20,317 B Brotli. The ceiling increases by 20 B (0.099%). The new assembled High mesh is smaller than the preceding one."
     },
     "feature/offline-shell": {
-      "br": 137675,
-      "gzip": 159975,
-      "reason": "The offline shell contains console controls and the device lease. The measured opt-in build at 24c0638 uses 137,596 B Brotli and 159,974 B gzip after compacting the wide HUD. The layout reserves the invitation's natural width and keeps the wide startup frame aligned across fonts. The gzip ceiling increases by 25 B (0.016%) and the Brotli ceiling stays fixed."
+      "br": 137690,
+      "gzip": 160050,
+      "reason": "The offline shell contains console controls and the device lease. The integrated opt-in build at 2173be6 measures 137,685 B Brotli and 160,047 B gzip with short Flat View reflow and live reduced motion. The ceilings increase by 15 B Brotli (0.011%) and 75 B gzip (0.047%)."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1680,
@@ -463,9 +463,9 @@
       "reason": "The on-demand Accessories panel uses the DS Lite stylus animation for keyboard removal and return. The integrated opt-in panel measures 1,656 B Brotli and 1,908 B gzip."
     },
     "first-view/flat": {
-      "br": 121850,
-      "gzip": 142920,
-      "reason": "Flat View keeps keyboard, pointer, focus and screen controls available on first view. The measured opt-in build at 24c0638 uses 121,780 B Brotli and 142,918 B gzip after compacting the wide HUD. The layout reserves the invitation's natural width and keeps wide controls reachable across fonts. The gzip ceiling increases by 20 B (0.014%) and the Brotli ceiling stays fixed."
+      "br": 121880,
+      "gzip": 143000,
+      "reason": "Flat View keeps both LCDs and input reachable at short viewports. The integrated build at 2173be6 measures 121,878 B Brotli by default and 142,998 B gzip with public discovery. The ceilings increase by 30 B Brotli (0.025%) and 80 B gzip (0.056%)."
     },
     "lazy/src/ui/DeviceData.tsx": {
       "br": 7250,
