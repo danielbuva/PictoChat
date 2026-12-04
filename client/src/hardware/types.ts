@@ -67,6 +67,8 @@ export interface ConsoleModelProps {
   onLidDrag?(phase: "start" | "move" | "end" | "cancel", value: number): void;
   /** A pointer is manipulating a part of the console (camera controls should ignore it). */
   onGrab?(active: boolean): void;
+  /** Wake the scene when a control starts moving outside a canvas pointer event. */
+  requestMotion?(): void;
   /** Sound volume 0..1. */
   volume?: number;
   onVolume?(v: number): void;

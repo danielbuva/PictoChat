@@ -541,7 +541,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
               },
               onStylusRest: () => hardwareFeedback(hw.model, "stylus"),
               onLidToggle: () => { lidRest.current = { model: hw.model, open: !lidOpen }; onLidToggle(); },
-              onLidDrag, onGrab, volume, wireless, onVolume,
+              onLidDrag, onGrab, requestMotion: frame.request, volume, wireless, onVolume,
               onVolumeStep: (delta) => onVolume(getVolume() + delta), colors: shell,
             }} />
           <ConsoleAccessories consoleRef={modelGroup} attachment={strapAttachment} hardware={hw} dims={dims} lid={lid} tableY={TABLE_Y} />

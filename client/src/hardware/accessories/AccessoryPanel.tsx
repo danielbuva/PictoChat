@@ -1,5 +1,6 @@
 import { useRef, useState, type ComponentType } from "react";
 import { useStore } from "../../store/profile";
+import { toggleStylus, useStylusRemoved } from "../stylus";
 import { CHARMS, MAX_CHARMS, STICKERS, STRAPS, isAccessoryId, type CharmId, type StickerId } from "./catalog";
 import "./picker.css";
 
@@ -7,6 +8,7 @@ type Dialog = ComponentType<{ close(): void }>;
 
 export function AccessoryPanel({ panelId }: { panelId: string }) {
   const { charms, stickers, strap } = useStore((s) => s.hardware);
+  const removed = useStylusRemoved();
   const setHardware = useStore((s) => s.setHardware);
   const [Panel, setPanel] = useState<Dialog>();
   const [loadError, setLoadError] = useState(false);
@@ -25,6 +27,9 @@ export function AccessoryPanel({ panelId }: { panelId: string }) {
 
   return <>
     <section className="accessory-panel" id={panelId} aria-label="Console accessories">
+      {removed !== undefined && <button type="button" onClick={toggleStylus}>
+        {removed ? "Return stylus" : "Remove stylus"}
+      </button>}
       <fieldset>
         <legend>Charms <span>{charms.length}/{MAX_CHARMS}</span></legend>
         <div className="accessory-options">

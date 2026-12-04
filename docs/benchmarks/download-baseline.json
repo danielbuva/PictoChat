@@ -437,6 +437,11 @@
       "gzip": 159500,
       "reason": "The offline shell includes game cards, console controls and the lease required for consistent local device data erasure. It also carries the compact startup frame selector. The exact integrated Node 22 build measured 136,978 B Brotli / 159,071 B gzip by default and 137,105 B / 159,359 B with public discovery. The erasure operation, mechanical audio synthesis and stock images load on demand."
     },
+    "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
+      "br": 1680,
+      "gzip": 1917,
+      "reason": "The on-demand Accessories panel offers a native keyboard control for the DS Lite stylus and keeps the control in sync with the existing drag gesture. The panel measures 1,656 B Brotli and 1,906 B gzip, 80 B above the reference in each encoding."
+    },
     "first-view/flat": {
       "br": 121450,
       "gzip": 142450,

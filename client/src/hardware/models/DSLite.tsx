@@ -3,6 +3,7 @@ import { useThree, type ThreeEvent } from "@react-three/fiber";
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { TessellateModifier } from "three/addons/modifiers/TessellateModifier.js";
+import { registerStylus } from "../stylus";
 import type { CartridgeSlots, ConsoleModelProps, StrapAttachment } from "../types";
 import {
   BASE_TOP,
@@ -474,8 +475,34 @@ export function DSLite(p: ConsoleModelProps) {
   const stylusPos = useRef(0);
   const stylusHeld = useRef(false);
   const stylusRestPending = useRef(false);
+  const stylusControl = useRef<ReturnType<typeof registerStylus> | null>(null);
   const active = useContext(ModelActive);
-  useLayoutEffect(() => { if (!active) stylusRestPending.current = false; }, [active]);
+
+  function setStylusOut(out: boolean, feedback = false) {
+    const changed = out !== stylusOut.current;
+    stylusRestPending.current = changed && feedback;
+    if (changed) {
+      stylusOut.current = out;
+      stylusControl.current?.changed();
+    }
+    latest.current.requestMotion?.();
+  }
+
+  useLayoutEffect(() => {
+    if (!active) {
+      stylusRestPending.current = false;
+      return;
+    }
+    const control = registerStylus({
+      removed: () => stylusOut.current,
+      toggle: () => { if (!stylusHeld.current) setStylusOut(!stylusOut.current); },
+    });
+    stylusControl.current = control;
+    return () => {
+      stylusControl.current = null;
+      control.dispose();
+    };
+  }, [active]);
 
   const onStylusDown = (e: ThreeEvent<PointerEvent>, grip = false) => {
     const slot = stylus.current?.parent;
@@ -501,9 +528,7 @@ export function DSLite(p: ConsoleModelProps) {
     followPointer(e.pointerId, move, (event) => {
       if (event) {
         move(event);
-        const next = dragged ? stylusPos.current >= 0.5 : !stylusOut.current;
-        stylusRestPending.current = next !== stylusOut.current;
-        stylusOut.current = next;
+        setStylusOut(dragged ? stylusPos.current >= 0.5 : !stylusOut.current, true);
       }
       stylusHeld.current = false;
       latest.current.onGrab?.(false);
