@@ -217,7 +217,17 @@ test("Games exposes a covered Flat pad when keyboard focus reaches it", async ({
     await games.press("Enter");
   }
 
-  await page.setViewportSize({ width: 1280, height: 800 });
+  // The backup guidance can put the taller Games panel over B at 1280px.
+  // Exercise the desktop path where Games and the Flat controls do not overlap.
+  await page.setViewportSize({ width: 1440, height: 800 });
+  expect(await cards.evaluate((panel) => {
+    const box = panel.getBoundingClientRect();
+    return [...document.querySelectorAll(".flat-controls .pad")].every((pad) => {
+      const bounds = pad.getBoundingClientRect();
+      return bounds.right <= box.left || bounds.left >= box.right ||
+        bounds.bottom <= box.top || bounds.top >= box.bottom;
+    });
+  })).toBe(true);
   for (let i = 0; i < 16 && !await focusedPad.count(); i++) await page.keyboard.press(previous);
   await expect(focusedPad).toBeFocused();
   await expect(games).toHaveAttribute("aria-expanded", "true");
