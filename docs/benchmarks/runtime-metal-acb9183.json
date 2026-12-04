@@ -1,0 +1,57 @@
+{
+  "revision": "acb9183",
+  "browser": "159.0.8154.6",
+  "settings": {
+    "viewport": {
+      "width": 800,
+      "height": 600
+    },
+    "deviceScaleFactor": 1,
+    "downloadMbps": 25,
+    "rttMs": 30,
+    "cpu": 1,
+    "durationMs": 3000
+  },
+  "sample": {
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+    "cold": {
+      "fcpMs": 272,
+      "firstConsoleMs": 352,
+      "finalModelMs": 843.7
+    },
+    "warm": {
+      "fcpMs": 100,
+      "firstConsoleMs": 112,
+      "finalModelMs": 343.2
+    },
+    "modelSwitch": {
+      "firstVisualMs": 242.7999999821186,
+      "finalMs": 459.39999998211863
+    },
+    "memory": {
+      "jsHeapBytes": 11416772,
+      "backingStorageBytes": 18064747,
+      "geometryBytes": 15622897
+    },
+    "frames": {
+      "idleP50Ms": 16.699999999999818,
+      "drawingP50Ms": 16.69999999999891,
+      "gameplayP50Ms": 16.700000000000728,
+      "idleP95Ms": 16.799999999999272,
+      "drawingP95Ms": 16.799999999999272,
+      "gameplayP95Ms": 16.700000000000728
+    },
+    "drawingWorkload": {
+      "renders": 182,
+      "uploads": {
+        "top": 0,
+        "bottom": 181
+      },
+      "drawsPerFrame": 73,
+      "trianglesPerFrame": 281872
+    },
+    "core": {
+      "unthrottledFps": 88.1728984359509
+    }
+  }
+}
