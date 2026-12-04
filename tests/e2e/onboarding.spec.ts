@@ -56,3 +56,60 @@ test("an unconfigured visitor powers on, sets a nickname and sends a drawing wit
     body: JSON.stringify({ powerControlMs, joinedRoomMs, drawingEchoMs: performance.now() - start }),
   });
 });
+
+test("the native setup completes first boot with labelled fields and keyboard submission", async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("pictochat:v1")) {
+      localStorage.setItem("pictochat:v1", JSON.stringify({ version: 4, state: { view: "flat" } }));
+    }
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Power on", exact: true }).press("Enter");
+  const trigger = page.getByRole("button", { name: "Console setup", exact: true });
+  const panel = page.getByRole("dialog", { name: "Console setup", exact: true });
+  const heading = panel.getByRole("heading", { name: "Console setup", exact: true });
+  await trigger.press("Enter");
+  await expect(heading).toBeFocused();
+  await expect(panel.getByRole("heading", { name: "Notice - fan project" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await trigger.press("Enter");
+  await panel.getByRole("button", { name: "Continue", exact: true }).press("Enter");
+
+  const nickname = panel.getByRole("textbox", { name: "Nickname (required)" });
+  const color = panel.getByRole("combobox", { name: "Favorite color" });
+  const birthday = panel.getByRole("group", { name: "Birthday" });
+  const month = birthday.getByRole("combobox", { name: "Month" });
+  const day = birthday.getByRole("combobox", { name: "Day" });
+  const message = panel.getByRole("textbox", { name: "Personal message (optional)" });
+  const finish = panel.getByRole("button", { name: "Finish setup" });
+  await expect(nickname).toBeEmpty();
+  await expect.poll(() => consoleState(page)).toMatchObject({ app: "setup", transitioning: false });
+  await expect(heading).toBeFocused();
+  const tab = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+  for (const control of [panel.getByRole("button", { name: "Close", exact: true }), nickname, color, month, day, message, finish]) {
+    await page.keyboard.press(tab);
+    await expect(control).toBeFocused();
+    await expect(control).toBeInViewport();
+  }
+  await page.keyboard.press("Enter");
+  await expect(nickname).toBeFocused();
+  await expect(nickname).toHaveAttribute("aria-invalid", "true");
+  await expect(panel.getByRole("alert")).toHaveText("Enter a nickname with 1 to 10 visible characters.");
+
+  await nickname.pressSequentially("  Key User");
+  await color.selectOption({ label: "Navy" });
+  await day.selectOption("31");
+  await month.selectOption({ label: "February" });
+  await expect(day).toHaveValue("29");
+  await expect(day.getByRole("option", { name: "30" })).toHaveCount(0);
+  await message.pressSequentially("Hello!");
+  await message.press("Enter");
+  await expect(panel).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Console model" })).toBeFocused();
+  await expect.poll(() => consoleState(page)).toMatchObject({ app: "menu", transitioning: false });
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("pictochat:v1")!).state.profile)).toMatchObject({
+    nickname: "Key User", color: 12, birthMonth: 2, birthDay: 29, message: "Hello!", configured: true,
+  });
+});

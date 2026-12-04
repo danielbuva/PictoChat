@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import type { CameraMode } from "../hardware/Stage";
 import { Feedback } from "../feedback/Feedback";
 import { noteFeedbackError } from "../feedback/recentErrors";
@@ -11,6 +11,7 @@ import type { Orientation } from "../orientation";
 import { useThemeMode, type Appearance } from "./theme";
 import { PublicRoomsEntry } from "../publicRooms/PublicRoomsEntry";
 import { PublicGuestDataEntry } from "../publicRooms/PublicGuestDataEntry";
+import { SetupEntry } from "./SetupEntry";
 
 const ORIENTATIONS = [
   { id: "normal", text: "Normal", label: "Normal orientation" },
@@ -54,6 +55,7 @@ export function Hud({
   const setOrientation = useStore((s) => s.setOrientation);
   const hw = useStore((s) => s.hardware);
   const setHardware = useStore((s) => s.setHardware);
+  const modelPicker = useRef<HTMLSelectElement>(null);
   const power = useSyncExternalStore(
     (cb) => system.subscribe(cb),
     () => system.power,
@@ -108,7 +110,8 @@ export function Hud({
             {view === "3d" ? "Flat view" : "3D view"}
           </button>
         )}
-        <select value={hw.model} onChange={(e) => setHardware({ model: e.target.value as ConsoleModel })} aria-label="Console model"
+        <SetupEntry fallback={modelPicker} />
+        <select ref={modelPicker} value={hw.model} onChange={(e) => setHardware({ model: e.target.value as ConsoleModel })} aria-label="Console model"
           onPointerEnter={() => warmPicker()}
           onPointerDown={() => warmPicker()}
           onFocus={() => warmPicker()}

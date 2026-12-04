@@ -1,0 +1,17 @@
+.setup-panel {
+  width: min(390px, calc(100% - 24px)); max-height: calc(100dvh - 24px);
+  padding: 16px; overflow: auto; border: 1px solid var(--muted); border-radius: 14px;
+  color: var(--ink); background: var(--panel);
+}
+.setup-panel::backdrop { background: rgb(0 0 0 / 45%); }
+.setup-panel header { display: flex; gap: 8px; justify-content: space-between; align-items: center; }
+.setup-panel h2 { margin: 0; font-size: 1.25rem; }
+.setup-panel p { overflow-wrap: anywhere; }
+.setup-panel label { display: grid; gap: 4px; margin-block: 8px; }
+.setup-panel fieldset { min-width: 0; border: 1px solid var(--muted); display: flex; flex-wrap: wrap; gap: 8px; }
+.setup-panel :is(button, input, select) {
+  min-height: 44px; min-width: 0; max-width: 100%; padding: 6px 10px;
+  border: 1px solid var(--muted); border-radius: 8px;
+  background: var(--panel-button); color: inherit; font: inherit;
+}
+.setup-panel :is(button, input, select):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }

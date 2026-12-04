@@ -211,6 +211,21 @@ short Controls and original DS display light. No automated violations
 were reported. The main matrix and short Controls requested contrast
 review in 38 and 18 scans. [Combined scan summary](benchmarks/accessibility-axe-68f094c.json)
 
+## First-boot setup
+
+Console setup opens the startup notice and a native profile form from the
+HUD. The form names each field, announces an invalid nickname and returns
+focus to that field. It uses the same profile validators and console
+transition as the LCD setup.
+
+Desktop Chromium, WebKit and Firefox verified the 320 × 568 keyboard sequence,
+the nickname error and focus return, a February 29 birthday, the saved
+profile, and the transition to the console menu. The native form opened
+on its first use after a disconnected reload in all three engines.
+Chromium and WebKit also completed the original LCD setup and sent an
+invitation-room drawing.
+[Onboarding regression](../tests/e2e/onboarding.spec.ts) · [Offline regression](../tests/e2e/offline.spec.ts)
+
 ## Open verification
 
 The assessment remains partial. The LCD contents, the rest of the retro firmware, other app features and unsampled errors were outside this audit. Real iPhone and Android runs, VoiceOver, TalkBack, NVDA or JAWS, and switch access remain pending. Browser zoom and text-spacing overrides, bypass of repeated content, focus obscuration and focus order across all routes, nontext contrast, real touch target spacing, and live announcement behavior still need manual evaluation. [Physical device checklist](DEVICE_CHECKLIST.md) · [WCAG 2.2 conformance requirements](https://www.w3.org/TR/WCAG22/#conformance)

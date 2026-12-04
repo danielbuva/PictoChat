@@ -108,8 +108,17 @@ function measureDownloads(dist) {
     groups[group] = size(filesForChunk(chunk));
   }
 
-  const offlineControls = staticFiles(entry("src/ui/FlatSystemControls.tsx"), entry("src/ui/GameCards.tsx"));
-  groups["feature/offline-shell"] = size([...flat, ...offlineControls, "service-worker.js", "icons/app-512.png"]);
+  const offlineWorker = "service-worker.js";
+  const workerSource = readFileSync(join(dist, offlineWorker), "utf8");
+  const release = workerSource.match(/^const RELEASE = (.*);$/m)?.[1];
+  if (!release) throw new Error("Missing service worker release manifest");
+  const { shell } = JSON.parse(release);
+  if (!Array.isArray(shell) || !shell.includes("index.html") ||
+      shell.some((file) => typeof file !== "string" || !/^[\w.-]+(?:\/[\w.-]+)*$/.test(file) ||
+        file.split("/").some((segment) => segment === "." || segment === ".."))) {
+    throw new Error("Invalid service worker shell manifest");
+  }
+  groups["feature/offline-shell"] = size([...shell, offlineWorker]);
   const emulator = staticFiles("src/emu/GameHost.ts", "src/emu/melonds/index.ts", entry("src/emu/worker.ts", true),
     entry("src/emu/audio.worklet.ts", true)).filter((file) => !flat.includes(file));
   for (const variant of ["melonds", "melonds-simd"]) {

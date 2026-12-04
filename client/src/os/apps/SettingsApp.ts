@@ -1,7 +1,7 @@
 import { FAVORITE_COLORS, NICKNAME_MAX, PROFILE_MESSAGE_MAX, SCREEN_H, SCREEN_W, sanitizeNickname, sanitizeProfileMessage } from "@pictochat/shared";
 import { isDSiModel, type App, type AppContext, type Button, type TouchEvent } from "../types";
 import { drawText, measure } from "../../screens/font";
-import { useStore, type ConsoleModel } from "../../store/profile";
+import { useStore, type ConsoleModel, type Profile } from "../../store/profile";
 import { system } from "../System";
 import { DSI_BLUE, dsiHeader, dsiSilver } from "../ui/dsiDraw";
 import { daysInMonth, monthGrid, pad2, withDate, withTime, wrap } from "../time";
@@ -44,6 +44,7 @@ import {
  * Options / Touch Screen / Language are omitted: nothing meaningful to set.
  */
 export type SettingsMode = "settings" | "setup" | "alarm";
+export type SetupProfile = Omit<Profile, "configured">;
 
 type Page = "root" | "user" | "clock" | "name" | "message" | "color" | "birthday" | "date" | "time" | "alarm" | "brightness";
 
@@ -86,7 +87,7 @@ const SETUP_HELP: Partial<Record<Page, string>> = {
   message: "Enter a personal message, if you like. You can leave it blank.",
 };
 
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 const INK = "#303030";
 const GREY = "#8a8a8a";
@@ -158,6 +159,32 @@ export class SettingsApp implements App {
     this.enter(this.page);
   }
   stop() {}
+
+  setupProfile(): SetupProfile {
+    const p = useStore.getState().profile;
+    return {
+      color: this.page === "color" ? this.dColor : p.color,
+      birthMonth: this.page === "birthday" ? this.dMonth : p.birthMonth,
+      birthDay: this.page === "birthday" ? this.dDay : p.birthDay,
+      nickname: this.page === "name" ? this.dName : this.page === "message" ? p.nickname : "",
+      message: this.page === "message" ? this.dMessage : p.message,
+    };
+  }
+
+  completeSetup(values: SetupProfile) {
+    if (this.mode !== "setup" || this.leaving || system.activeApp !== this || !system.awake || system.shuttingDownNow || system.transitioning) return "wait";
+    const nickname = sanitizeNickname(values.nickname);
+    if (nickname === null) return "nickname";
+    const message = sanitizeProfileMessage(values.message);
+    if (message === null) return "message";
+    this.finishSetup({ ...values, nickname, message });
+    this.ctx.sound("select");
+  }
+
+  private finishSetup(values?: SetupProfile) {
+    useStore.getState().setProfile({ ...values, configured: true });
+    this.exitTo("menu");
+  }
 
   // ---- navigation ---------------------------------------------------------
 
@@ -289,8 +316,7 @@ export class SettingsApp implements App {
     if (this.mode === "setup") {
       const i = SETUP_STEPS.indexOf(this.page);
       if (i < SETUP_STEPS.length - 1) return this.enter(SETUP_STEPS[i + 1]);
-      store.setProfile({ configured: true });
-      return this.exitTo("menu");
+      return this.finishSetup();
     }
     this.returnToParent();
   }

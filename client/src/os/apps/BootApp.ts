@@ -15,11 +15,15 @@ import { drawBold, iconWarning, textCenter, wrapText } from "../ui/draw";
  * The notice text is our own (an unofficial fan-project notice), set in the
  * original layout: bold heading with warning triangle, centred upper-case body.
  */
-const HEADING = "NOTICE - FAN PROJECT";
-const BODY = [
-  "THIS IS AN UNOFFICIAL, NON-COMMERCIAL FAN RECREATION. IT IS NOT AFFILIATED WITH OR ENDORSED BY NINTENDO.",
-  "PLEASE TAKE A BREAK EVERY HOUR, AND BE KIND TO EVERYONE YOU CHAT WITH.",
-];
+export const BOOT_NOTICE = {
+  heading: "Notice - fan project",
+  body: [
+    "This is an unofficial, non-commercial fan recreation. It is not affiliated with or endorsed by Nintendo.",
+    "Please take a break every hour, and be kind to everyone you chat with.",
+  ],
+};
+const HEADING = BOOT_NOTICE.heading.toUpperCase();
+const BODY = BOOT_NOTICE.body.map((paragraph) => paragraph.toUpperCase());
 const PROMPT = "Touch the Touch Screen to continue.";
 
 /** Seconds: intro (white + chime) then warning fade-in. */
@@ -35,6 +39,7 @@ export class BootApp implements App {
   private dsi = false;
   private done = false;
   private drawnWarning = false;
+  private continueRequested = false;
 
   constructor(model = useStore.getState().hardware.model) {
     this.setModel(model);
@@ -53,6 +58,7 @@ export class BootApp implements App {
 
   frame(dt: number) {
     this.t += dt;
+    if (this.continueRequested) this.advance();
     const { top, bottom } = this.ctx.screens;
     if (this.t < INTRO) {
       // Backlight ramps up from black to white.
@@ -110,9 +116,17 @@ export class BootApp implements App {
   private advance() {
     if (this.done || this.t < ACCEPT_AFTER) return;
     this.done = true;
+    this.continueRequested = false;
     this.ctx.sound("select");
     const configured = useStore.getState().profile.configured;
     this.ctx.transition(configured ? "menu" : "setup", { color: "#fff", duration: 0.35 });
+  }
+
+  /** Queue a native Continue activation if the boot warning has only just opened. */
+  requestContinue() {
+    this.continueRequested = true;
+    this.advance();
+    return () => { this.continueRequested = false; };
   }
 
   touch(e: TouchEvent) {

@@ -453,9 +453,9 @@
       "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. Generated import references in the default 0fff5ab build add 12 B to its measured Brotli ceiling."
     },
     "feature/offline-shell": {
-      "br": 138104,
-      "gzip": 160327,
-      "reason": "Worker invitation routing, hibernation keep-alive and reuse of the saved poster during resizing add 258 B Brotli and 200 B gzip to the largest measured offline shell."
+      "br": 140039,
+      "gzip": 162748,
+      "reason": "The service worker precaches the native first-boot form for disconnected setup. Counting the generated shell list gives 139,951 B Brotli and 162,521 B gzip by default. The opt-in public build sets the cap."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1680,
@@ -463,9 +463,14 @@
       "reason": "The on-demand Accessories panel uses the DS Lite stylus animation for keyboard removal and return. The integrated opt-in panel measures 1,656 B Brotli and 1,908 B gzip."
     },
     "first-view/flat": {
-      "br": 122469,
-      "gzip": 143458,
-      "reason": "Worker routing, hibernation keep-alive and saved-poster reuse add 185 B Brotli and 143 B gzip to the largest measured initial Flat View."
+      "br": 122738,
+      "gzip": 143908,
+      "reason": "The HUD entry and native setup hooks keep the form lazy. First Flat View measures 122,692 B Brotli and 143,725 B gzip by default. The opt-in public build sets the cap."
+    },
+    "lazy/src/ui/SetupPanel.tsx": {
+      "br": 1570,
+      "gzip": 1865,
+      "reason": "The separate native first-boot form includes the console notice, labelled fields, and focus and validation feedback. The default build sets the cap."
     },
     "lazy/src/ui/DeviceData.tsx": {
       "br": 7250,

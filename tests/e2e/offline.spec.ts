@@ -39,6 +39,12 @@ test("flat view opens offline without warming 3D or game files", async ({ contex
   await page.reload();
   await expect(page.locator(".flat-screen")).toHaveCount(2);
   await expect(page.getByTestId("session-code")).toHaveText("OFFLINE");
+  await page.getByTestId("power-on").press("Enter");
+  const setup = page.getByRole("button", { name: "Console setup", exact: true });
+  await setup.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Console setup" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(setup).toBeFocused();
   await page.getByTestId("games-chip").click();
   await expect(page.getByRole("dialog", { name: "Your game cards" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Import game…" })).toBeVisible();
