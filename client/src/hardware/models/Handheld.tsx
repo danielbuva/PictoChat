@@ -494,7 +494,7 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
         {geo.base ? <mesh {...staticTransform} geometry={geo.base} material={mats.base} position={[0, baseTop - baseThickness + lower - baseWallHeight / 2, baseCentre + (xl ? XL_PAN_REAR_INSET / 2 : 0)]} castShadow receiveShadow />
           : <OriginalDSUnderside thickness={lower} color={mats.base.color} position={[0, baseTop - baseThickness, baseCentre]} />}
         {dsi && <DsiUnderside base={mats.base} y={baseTop - baseThickness} controls={p} />}
-        {xl && <DsiXLUnderside shell={shell} inner={inner} y={baseTop - baseThickness} />}
+        {xl && <DsiXLUnderside shell={shell} inner={inner} y={baseTop - baseThickness} controls={p} />}
         <mesh {...staticTransform} geometry={deck} material={mats.deck && mats.deckFloor && mats.deckSeam && mats.deckLip
           ? [mats.deck, mats.dark, mats.deckFloor, mats.deckSeam, mats.deckLip] : xl ? [mats.face, mats.xlDeckEdge!, mats.digitizerEdge!, mats.dark] : dsi ? [mats.dsiDeck!, mats.dark, mats.chin] : mats.face}
           position={[0, baseTop - (baseThickness - lower) / 2, baseCentre]} castShadow receiveShadow />

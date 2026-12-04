@@ -85,6 +85,14 @@ The seated DSi matched the earlier High render pixel for pixel in front, rear, r
 
 ![White Nintendo DSi underside with the stylus seated above and fully withdrawn below](media/dsi-stylus.webp)
 
+## DSi XL stylus
+
+The UTL-004 that fits inside the DSi XL measures approximately 96.0 mm. Nintendo also supplied a separate 129.3 mm pen. In the model, the original underside grip pulls out from the right side. Drag it in Inspect mode or use **Remove stylus** and **Return stylus** in Accessories. [Nintendo DSi XL specifications](https://www.nintendo.co.jp/ds/dsiLL/spec.html), [Nintendo’s two XL styluses](https://www.nintendo.co.jp/ds/dsiLL/touchpen.html).
+
+The High and Preview meshes each measure 96.0 mm from grip to tip. Full travel is 97.2 mm, leaving 1.2 mm between the tip and the shell. The taper, cross-section and release feel still need a physical comparison. All 19 fixed High views of the seated XL matched the previous model pixel for pixel in Chromium with Metal and desktop WebKit. Both engines covered dragging halfway, withdrawing, returning and changing graphics detail after keyboard removal. [Mesh measurements](../tests/unit/hardware/xlStylus.test.ts), [browser checks](../tests/e2e/stylus-accessibility.spec.ts).
+
+![The writing tip just outside the right-side holder of the Natural White DSi XL](media/xl-stylus.webp)
+
 ## Hinge stops and travel
 
 Angles are the included angle between the two inner screen planes, with closed defined as 0°. Nintendo’s hardware designer Yoneyama gives one normal stop around 155° for DSi and explains that XL adds another around 120° for tabletop use. The interview supplies neither an upper travel limit nor an angle for the original DS or Lite. [Nintendo’s hardware-team interview](https://www.nintendo.com/en-gb/Iwata-Asks/Iwata-Asks-Nintendo-DSi-XL/Iwata-Asks-Nintendo-DSi-XL/4-Leaving-the-console-on-the-table-top/4-Leaving-the-console-on-the-table-top-211942.html).
@@ -114,7 +122,7 @@ The 3D console synthesizes brief filtered-noise and sine transients through the 
 | Power switch or face power/reset button | The accepted power or reset action | 9 ms |
 | Hinge | The spring reaches its stop after a direct lid drag or a tap on the closed shell | 12 ms |
 | Game card | The insertion animation seats the card. Restoring an inserted game on reload stays quiet. | 10 ms |
-| DS Lite and DSi stylus | The moving stylus reaches its withdrawn or stored position | 5 ms |
+| DS Lite, DSi and DSi XL stylus | The moving stylus reaches its withdrawn or stored position | 5 ms |
 
 **Games → Controls → Hardware sounds and vibration** saves the choice on this browser. A reduced-motion preference suppresses vibration. Muting the volume silences the sound. Unsupported or denied vibration leaves the hardware controls usable. The existing PictoChat sound set and game audio path retain their own behavior.
 

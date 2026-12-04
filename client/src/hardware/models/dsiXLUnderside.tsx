@@ -1,7 +1,9 @@
 import { useEffect, useMemo } from "react";
 import { geometryPart, persistentCache, useGeometryPart } from "./persistentMemo";
 import * as THREE from "three";
-import { canvasTexture, roundedRectShape } from "../geometry";
+import { canvasTexture, indexedMesh, roundedRectShape } from "../geometry";
+import type { ConsoleModelProps } from "../types";
+import { SlidingStylus } from "./parts";
 import { DSI_XL_DIMENSIONS } from "./dimensions";
 import { dsiXLOuterBottomHeight } from "./dsiXLSurfaces";
 
@@ -17,6 +19,9 @@ const frontRadius = XL_BASE_FRONT_RADIUS;
 const label = { left: 0.378, top: 0.813, right: 0.622, bottom: 0.883 };
 const bodyZ = (fraction: number) => depth * fraction - XL_PAN_REAR_INSET;
 const stylusZ = bodyZ(0.554);
+// Nintendo's enclosed UTL-004 is 96 mm from the tip to the end of the grip.
+const stylusLength = 9.6;
+export const XL_STYLUS_TRAVEL = stylusLength + 0.12;
 const floor = 0.035; // The rubber soles, rather than the plastic, touch the table.
 const rollWidth = 0.27;
 const minRollHeight = 0.207;
@@ -255,10 +260,18 @@ function makePan(preview = false) {
   loft(ramp, Finish.Plastic, false, false);
   const [scoopFloor, scoopDepth, scoopShade] = ramp[ramp.length - 1];
   cap(scoopFloor, scoopDepth, Finish.Plastic, [], scoopShade);
+  const gripStart = positions.length / 3;
+  const gripCapStart = capVertices.length;
   const stylus = (i: number) => roundStylusEnd(W * 0.060 - i, depth * 0.031 - i, depth * 0.031 - i);
   cap(stylus(0.063), 0.012, Finish.Stylus);
   loft([[stylus(0.063), 0.012], [stylus(0.043), 0.014], [stylus(0.021), 0.026],
     [stylus(0.013), 0.047]], Finish.Stylus, true, false);
+  const gripPositions = positions.splice(gripStart * 3);
+  colors.length = gripStart * 3;
+  uv.length = gripStart * 2;
+  const grip = indexedMesh(gripPositions, batches[Finish.Stylus].splice(0).map(i => i - gripStart));
+  shadeCaps(grip, gripPositions, capVertices.splice(gripCapStart).map(i => i - gripStart));
+  // The dark clearance around the grip belongs to the stationary finger recess.
   loft([[stylus(0.013), 0.047], [stylus(0), 0.077], [stylus(0), 0.155]], Finish.Joint, true, false);
 
   const cardZ = bodyZ(0.034);
@@ -312,14 +325,21 @@ function makePan(preview = false) {
   cap(sticker(-0.025), 0.044, Finish.Plastic);
   cap(sticker(0), 0.034, Finish.Sticker);
 
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  const geo = indexedMesh(positions, batches.flat(), uv);
   geo.setAttribute("color", new THREE.Uint8BufferAttribute(colors, 3, true));
-  geo.setIndex(batches.flat());
   let start = 0;
   batches.forEach((indices, material) => { geo.addGroup(start, indices.length, material); start += indices.length; });
-  geo.computeVertexNormals();
+  shadeCaps(geo, positions, capVertices);
+
+  // The inner barrel tapers to a rounded writing tip. Its wider end backs the curved grip.
+  const profile = [[0, 0], [0.046, 0.055], [0.143, 0.41], [0.158, stylusLength - 0.82],
+    [0.178, stylusLength - 0.66], [0.178, stylusLength - 0.28], [0.063, stylusLength - 0.055], [0, stylusLength - 0.04]];
+  const shaft = new THREE.LatheGeometry(profile.map(([r, x]) => pt(r, x)), preview ? 12 : 24)
+    .rotateZ(-Math.PI / 2).translate(W / 2 - stylusLength, 0.208, panRear + stylusZ);
+  return { pan: geo, grip, shaft };
+}
+
+function shadeCaps(geo: THREE.BufferGeometry, positions: number[], capVertices: number[]) {
   const normals = geo.attributes.normal;
   const n = new THREE.Vector3();
   // The floor triangulation follows the openings. Its shading follows the mold,
@@ -330,7 +350,6 @@ function makePan(preview = false) {
     n.set(skin(x - e, z) - skin(x + e, z), -2 * e, skin(x, z + e) - skin(x, z - e)).normalize();
     normals.setXYZ(i, n.x, n.y, n.z);
   }
-  return geo;
 }
 
 function shellPrint(color: THREE.Color, wall: THREE.Color) {
@@ -471,8 +490,8 @@ export function xlPanColor(shell: string, inner: string) {
 
 const built = persistentCache("dsiXLUnderside");
 export const dsiXLPanPart = geometryPart(built, "pan", makePan);
-export function DsiXLUnderside({ shell, inner, y }: { shell: string; inner: string; y: number }) {
-  const geometry = useGeometryPart(dsiXLPanPart);
+export function DsiXLUnderside({ shell, inner, y, controls }: { shell: string; inner: string; y: number; controls: ConsoleModelProps }) {
+  const { pan, grip, shaft } = useGeometryPart(dsiXLPanPart);
   const materials = useMemo(() => {
     const color = new THREE.Color(xlPanColor(shell, inner));
     const wall = new THREE.Color(inner);
@@ -486,5 +505,9 @@ export function DsiXLUnderside({ shell, inner, y }: { shell: string; inner: stri
       new THREE.MeshStandardMaterial({ map: serial, emissiveMap: serial, emissive: "#999999", roughness: 0.83 })];
   }, [shell, inner]);
   useEffect(() => () => { materials.forEach(m => { m.map?.dispose(); m.dispose(); }); }, [materials]);
-  return <mesh name="XL lower shell" geometry={geometry} material={materials} position-y={y} castShadow receiveShadow />;
+  return <group position-y={y}>
+    <mesh name="XL lower shell" geometry={pan} material={materials} castShadow receiveShadow />
+    <SlidingStylus name="DSi XL stylus" controls={controls} travel={XL_STYLUS_TRAVEL}
+      mouthX={W / 2} grip={grip} shaft={shaft} material={materials[Finish.Stylus]} />
+  </group>;
 }
