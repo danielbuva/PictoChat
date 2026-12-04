@@ -11,6 +11,14 @@ export const DSI_TOUCH_OFFSET = 0.122;
 export const DSI_TOUCH_VERTICAL_BORDER = 0.106;
 const shoulderRadius = 0.255;
 
+/** Join corresponding samples of two closed contours with the DSi deck winding. */
+function stitchContours(indices: number[], previous: number, next: number, count: number) {
+  for (let i = 0; i < count; i++) {
+    const j = (i + 1) % count;
+    indices.push(previous + i, next + i, previous + j, previous + j, next + i, next + j);
+  }
+}
+
 // Dimensions in cm. The touch window sits slightly forward of the platform centre.
 export function dsiTouchSeat(surface: FaceHeight, width: number, z: number) {
   const windowDepth = width * 0.75;
@@ -23,19 +31,16 @@ export function dsiTouchSeat(surface: FaceHeight, width: number, z: number) {
     const points = roundedRectContour(w, d, radius);
     const start = positions.length / 3;
     const indexStart = indices.length;
-    points.forEach((point, i) => {
+    points.forEach((point) => {
       const x = point.x, dz = point.y + forward;
       const nx = x - THREE.MathUtils.clamp(x, radius - w / 2, w / 2 - radius);
       const nz = point.y - THREE.MathUtils.clamp(point.y, radius - d / 2, d / 2 - radius);
       const normal = new THREE.Vector3(nx * slope / radius, 1, nz * endSlope / radius).normalize();
       positions.push(x, surface(x, z + dz) + height, dz);
       normals.push(normal.x, normal.y, normal.z);
-      if (start) {
-        const j = (i + 1) % points.length;
-        indices.push(previous + i, start + i, previous + j, previous + j, start + i, start + j);
-      }
     });
     if (start) {
+      stitchContours(indices, previous, start, points.length);
       const count = indices.length - indexStart;
       const group = geometry.groups[geometry.groups.length - 1];
       if (group?.materialIndex === material) group.count += count;
@@ -88,23 +93,17 @@ export function dsiHingeFoot(width: number, radius: number, endCap = false) {
     // Round the exposed tip into the cap and keep the joint at the other end fine.
     const tipRadius = endCap ? 0.12 : 0.014;
     const ring = roundedRectContour(2 * halfDepth, width, 0.014, tipRadius);
-    for (const [j, point] of ring.entries()) {
+    for (const point of ring) {
       const x = point.y, dz = -point.x, corner = x > 0 ? tipRadius : 0.014;
       positions.push(x, y - 0.0002, dz + (rear + z) / 2);
       const nx = x - THREE.MathUtils.clamp(x, corner - width / 2, width / 2 - corner);
       const nz = dz - THREE.MathUtils.clamp(dz, corner - halfDepth, halfDepth - corner);
       const n = new THREE.Vector3(nx, Math.max(0, nz) * slope, nz).normalize();
       normals.push(n.x, n.y, n.z);
-      if (i === 0) continue;
-      const a = (i - 1) * ring.length + j, b = (i - 1) * ring.length + (j + 1) % ring.length;
-      indices.push(a, a + ring.length, b, b, a + ring.length, b + ring.length);
     }
+    if (i > 0) stitchContours(indices, (i - 1) * ring.length, i * ring.length, ring.length);
   }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
-  geometry.setIndex(indices);
-  return geometry;
+  return indexedMesh(positions, indices, undefined, normals);
 }
 
 export const DSI_LED = { firstX: -0.455 * DSI_DIMENSIONS.width, z: 0.030, spacing: 0.30, inset: 0.021, scale: 1.05, widthScale: 1.02 };
@@ -117,12 +116,10 @@ export function dsiLedFlange(surface: FaceHeight) {
   for (const [margin, drop] of [[0.014, DSI_LED.inset - 0.005], [-0.003, DSI_LED.inset + 0.003]]) {
     const r = ledRadius + margin, length = 2 * (ledHalfLength + margin);
     const contour = roundedRectContour(2 * r, length, r, r, 10);
-    for (const [i, { x, y: z }] of contour.entries()) {
+    for (const { x, y: z } of contour) {
       positions.push(x, surface(x, DSI_LED.z + z) - drop, z);
-      if (margin > 0) continue;
-      const j = (i + 1) % contour.length;
-      indices.push(i, i + contour.length, j, j, i + contour.length, j + contour.length);
     }
+    if (margin <= 0) stitchContours(indices, 0, contour.length, contour.length);
   }
   return indexedMesh(positions, indices);
 }
@@ -240,21 +237,18 @@ export function dsiPadGeometry(size: number) {
   const ring = (inset: number, y: number, angle: number) => {
     const outline = padOutline(size, inset);
     const start = positions.length / 3;
+    const up = Math.sin(angle), out = Math.cos(angle);
     for (const [i, p] of outline.entries()) {
       const x = p.x, z = p.y;
       const before = p.clone().sub(outline[(i + outline.length - 1) % outline.length]).normalize();
       const after = outline[(i + 1) % outline.length].clone().sub(p).normalize();
       const tangent = before.add(after).normalize();
-      const up = Math.sin(angle), out = Math.cos(angle);
       const normal = new THREE.Vector3(tangent.y * out, up, -tangent.x * out).normalize();
       positions.push(x, y, z);
       normals.push(normal.x, normal.y, normal.z);
       uv.push(0.5 + x / size, 0.5 - z / size);
-      if (start) {
-        const j = (i + 1) % outline.length, previous = start - outline.length;
-        indices.push(previous + i, start + i, previous + j, previous + j, start + i, start + j);
-      }
     }
+    if (start) stitchContours(indices, start - outline.length, start, outline.length);
     return outline.length;
   };
   const count = ring(0, 0, 0);
