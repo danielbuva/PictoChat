@@ -255,9 +255,9 @@ node scripts/check-runtime.mjs "$reference" "$PWD" --out /tmp/pictochat-runtime.
 
 ### Hosted runtime pass for the previous candidate
 
-GitHub Actions passed all 15 runtime metrics for PR head `1d88f24` (CI merge `864b571`) against `e58d1f6`. The first six alternating pairs were within the 5% limits, so the workflow did not extend to ten. Median paired change was −11.20% cold and −4.42% returning for the first visible console. Drawing frame interval changed −1.93%, gameplay +0.44%, and core speed −0.49%. The renderer was headless Linux Chromium with SwiftShader. [GitHub run](https://github.com/danielbuva/PictoChat/actions/runs/47236329461) · [Full report](benchmarks/runtime-hosted-1d88f24.json)
+GitHub Actions passed all 15 runtime metrics for PR head `1d88f24` (CI merge `864b571`) against `e58d1f6`. The first six alternating pairs were within the 5% limits, so the workflow did not extend to ten. Median paired change was −11.20% cold and −4.42% returning for the first visible console. Drawing frame interval changed −1.93%, gameplay +0.44%, and core speed −0.49%. The renderer was headless Linux Chromium with SwiftShader. [GitHub run](https://github.com/danielbuva/dualscreen-space/actions/runs/47236329461) · [Full report](benchmarks/runtime-hosted-1d88f24.json)
 
-The first hosted runtime job for `6636750` stopped on its pinned reference before opening a candidate tab. The reference produced 18 renders and 17 touch-screen uploads in 30 seconds. The follow-up gave active samples 40 seconds to collect the same 20 real renders. A deterministic test reproduces this cadence and reaches 20 renders at 33.4 seconds. The retry completed the reference, then the candidate reached the old measurement deadline before the first pair finished. The follow-up allowed up to 180 seconds per revision within a 35-minute comparison. Incomplete reports identify the pair, revision and last phase reached. [Hosted workload failure](https://github.com/danielbuva/PictoChat/actions/runs/47242143358/job/144735473176) · [Sampler regression](../tests/unit/runtime-workload.test.ts)
+The first hosted runtime job for `6636750` stopped on its pinned reference before opening a candidate tab. The reference produced 18 renders and 17 touch-screen uploads in 30 seconds. The follow-up gave active samples 40 seconds to collect the same 20 real renders. A deterministic test reproduces this cadence and reaches 20 renders at 33.4 seconds. The retry completed the reference, then the candidate reached the old measurement deadline before the first pair finished. The follow-up allowed up to 180 seconds per revision within a 35-minute comparison. Incomplete reports identify the pair, revision and last phase reached. [Hosted workload failure](https://github.com/danielbuva/dualscreen-space/actions/runs/47242143358/job/144735473176) · [Sampler regression](../tests/unit/runtime-workload.test.ts)
 
 The hosted run for PR head `0f144ac` completed ten pairs. Thirteen metrics met
 the limit. Returning first-console time rose 11.04% by paired median
@@ -265,7 +265,7 @@ the limit. Returning first-console time rose 11.04% by paired median
 5.88% (both standalone medians 300 ms). Six of ten pairs exceeded the limit
 for each metric, leaving both inconclusive. Every variant completed 20 actual
 drawing and 20 gameplay renders. The report records the separate budget failure.
-[Hosted job](https://github.com/danielbuva/PictoChat/actions/runs/47251067166/job/144766611364) · [Raw report](benchmarks/runtime-hosted-0f144ac.json)
+[Hosted job](https://github.com/danielbuva/dualscreen-space/actions/runs/47251067166/job/144766611364) · [Raw report](benchmarks/runtime-hosted-0f144ac.json)
 
 The run for `d5e2aa5` completed eight pairs. The 35-minute comparison
 deadline expired during gameplay on the ninth reference arm. Fourteen
@@ -273,7 +273,7 @@ metrics were within range in the partial report. Returning first-console
 time was inconclusive at +15.54% by paired median, with standalone medians
 of 128 and 148 ms. The follow-up raised the comparison limit to 50 minutes within a 60-minute job.
 Each variant has up to 180 seconds, and the sample still requires 20 real
-renders and the LCD uploads in both active workloads. [Hosted job](https://github.com/danielbuva/PictoChat/actions/runs/47255463373/job/144782142752) · [Partial report](benchmarks/runtime-hosted-d5e2aa5-incomplete.json)
+renders and the LCD uploads in both active workloads. [Hosted job](https://github.com/danielbuva/dualscreen-space/actions/runs/47255463373/job/144782142752) · [Partial report](benchmarks/runtime-hosted-d5e2aa5-incomplete.json)
 
 The setup now uses native Enter on the same Games and Insert actions. It
 waits for physical seating, a closed panel and at least 30 core frames before
@@ -307,7 +307,7 @@ and 17 uploads on each LCD while playing. The comparison took 16 minutes
 | Gameplay callback interval | 241.70 ms | 258.35 ms | +0.02% |
 
 Paired change is the median of each pair's percentage change. The measured
-renderer and network profile are desktop simulations. [Hosted job](https://github.com/danielbuva/PictoChat/actions/runs/47258028608/job/144797665506) · [Raw report](benchmarks/runtime-hosted-b990c3c.json)
+renderer and network profile are desktop simulations. [Hosted job](https://github.com/danielbuva/dualscreen-space/actions/runs/47258028608/job/144797665506) · [Raw report](benchmarks/runtime-hosted-b990c3c.json)
 
 The `65d8125` hosted comparison completed ten pairs under the same limits.
 Twelve metrics passed. Returning FCP (+7.28%), returning first console
@@ -316,7 +316,7 @@ with mixed paired results. Every observation completed 20 actual drawing and
 20 gameplay renders. The paired gameplay render-submission median changed
 +4.86% and time to finish the 20-render sample changed −2.67%. Those trace
 measurements describe frame submission and callback timing. The three
-inconclusive metrics keep this run's gate open. [Hosted job](https://github.com/danielbuva/PictoChat/actions/runs/47263684040/job/144809037600) · [Raw report](benchmarks/runtime-hosted-65d8125.json)
+inconclusive metrics keep this run's gate open. [Hosted job](https://github.com/danielbuva/dualscreen-space/actions/runs/47263684040/job/144809037600) · [Raw report](benchmarks/runtime-hosted-65d8125.json)
 
 Each of the 20 hosted returning visits showed its saved image first. The
 paired FCP delay was 8 ms and the FCP-to-poster gap grew by 16 ms. Ten local
@@ -334,7 +334,7 @@ test of 0.0547. The gate classified that result as inconclusive. In the same
 pairs the saved poster was the first console image in all 20 visits, appeared
 10 ms sooner by paired median, and followed FCP 18 ms sooner. Returning final
 geometry was 9.51% sooner by paired median. Headless Chromium used SwiftShader
-on the GitHub Linux runner. [Hosted job](https://github.com/danielbuva/PictoChat/actions/runs/47266850131/job/144825623227) · [Raw report](benchmarks/runtime-hosted-d906680.json)
+on the GitHub Linux runner. [Hosted job](https://github.com/danielbuva/dualscreen-space/actions/runs/47266850131/job/144825623227) · [Raw report](benchmarks/runtime-hosted-d906680.json)
 
 Subsequent artifacts record native navigation and entry-script milestones,
 resource transfer bytes, the poster load timestamp when it is available,
@@ -354,7 +354,7 @@ The interval from that response to FCP grew by 7.0 ms, and the end of
 DOMContentLoaded shifted by +5.35 ms. The saved image loaded 5.15 ms later.
 The paired FCP-to-poster interval had zero median change. These timings
 locate the difference between resource delivery and page paint on the
-headless SwiftShader runner. [Hosted job](https://github.com/danielbuva/PictoChat/actions/runs/47273034476/job/144842095890) · [Raw report](benchmarks/runtime-hosted-ad412ee.json)
+headless SwiftShader runner. [Hosted job](https://github.com/danielbuva/dualscreen-space/actions/runs/47273034476/job/144842095890) · [Raw report](benchmarks/runtime-hosted-ad412ee.json)
 
 The `8f21e05` hosted run completed ten pairs and passed 14 of 15 limits.
 Returning FCP remained inconclusive at +7.69%, with an 8 ms paired median
@@ -363,7 +363,7 @@ moved 1.05 ms earlier, while its interval to first paint grew 6.95 ms.
 Every warm visit used its saved poster. The first visible console passed its
 limit, and cold first console improved by about 1.8 seconds by paired
 median. Each observation completed 20 drawing and 20 gameplay renders.
-[Hosted job](https://github.com/danielbuva/PictoChat/actions/runs/47277008738/job/144853826258) · [Raw report](benchmarks/runtime-hosted-8f21e05.json)
+[Hosted job](https://github.com/danielbuva/dualscreen-space/actions/runs/47277008738/job/144853826258) · [Raw report](benchmarks/runtime-hosted-8f21e05.json)
 
 The hosted comparison of PR head `7753669` archived seven complete pairs.
 Each completed observation recorded 20 real drawing and 20 gameplay
@@ -373,7 +373,7 @@ The comparison exited incomplete. Returning FCP (+6.06%) and median
 gameplay frame interval (+24.98%) were inconclusive in the partial sample,
 with four of seven pairs above each limit. Every complete warm visit used
 its saved poster, and the paired median first visible time moved 4 ms
-earlier. [Hosted job](https://github.com/danielbuva/PictoChat/actions/runs/47280220515/job/144868170511) · [Partial report](benchmarks/runtime-hosted-7753669-incomplete.json)
+earlier. [Hosted job](https://github.com/danielbuva/dualscreen-space/actions/runs/47280220515/job/144868170511) · [Partial report](benchmarks/runtime-hosted-7753669-incomplete.json)
 
 The next hosted run for `92cfa87` archived nine complete pairs. It reached
 the older 50-minute comparison deadline as the pinned reference entered
@@ -383,7 +383,7 @@ metric with an inconclusive result above its limit (+6.06%, five pairs
 above 5%). Its paired median changed +8 ms. Cached entry response end moved
 +0.9 ms and the interval from that response to first paint grew +6.6 ms.
 All returning visits showed their saved poster and paired first visible
-time moved +4 ms. [Hosted job](https://github.com/danielbuva/PictoChat/actions/runs/47284750517/job/144886278215) · [Partial report](benchmarks/runtime-hosted-92cfa87-incomplete.json)
+time moved +4 ms. [Hosted job](https://github.com/danielbuva/dualscreen-space/actions/runs/47284750517/job/144886278215) · [Partial report](benchmarks/runtime-hosted-92cfa87-incomplete.json)
 
 A local Chromium trace comparing `8f21e05` with the pinned reference
 reproduced the frame delay at 4× CPU throttling. The candidate’s initial
@@ -777,7 +777,7 @@ On the hosted Linux runner, the wide private-session test found that neither eng
 
 ### Compact landscape startup frames
 
-The longer model names made the wide HUD wrap from 44 px to 82 px with some Linux system and fallback fonts. At widths from 1400 px, the invite strip shows its lock, code and button, and exposes the private-session label to assistive technology. This leaves more room for the console labels and preserves the authored 44 px inset. All six system and fallback font cases, the short 3D viewport and the long-code layout passed locally in Chromium and WebKit. The hosted workflow checks each engine in its own required job. [Hosted reproduction](https://github.com/danielbuva/PictoChat/actions/runs/47327893531) · [Poster tests](../tests/e2e/startup-preload.spec.ts)
+The longer model names made the wide HUD wrap from 44 px to 82 px with some Linux system and fallback fonts. At widths from 1400 px, the invite strip shows its lock, code and button, and exposes the private-session label to assistive technology. This leaves more room for the console labels and preserves the authored 44 px inset. All six system and fallback font cases, the short 3D viewport and the long-code layout passed locally in Chromium and WebKit. The hosted workflow checks each engine in its own required job. [Hosted reproduction](https://github.com/danielbuva/dualscreen-space/actions/runs/47327893531) · [Poster tests](../tests/e2e/startup-preload.spec.ts)
 
 A cold 800 × 600 window previously waited for the 3D renderer because the stock asset selector required an exact viewport size. A returning window waited for the cartridge library, layout measurement and saved-frame lookup in sequence. The client now reads the last saved frame while loading the app, measures framing while the library loads and reveals an image only after the library confirms an empty shelf. The image request has high priority.
 

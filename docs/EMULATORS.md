@@ -330,7 +330,7 @@ single-threaded and does not need them.
   the DualScreen Space deployment a distributor of a GPL-3 binary. `COPYING`,
   `THIRD-PARTY-NOTICES.txt` and `SOURCE.md` (exact upstream commit, our frontend,
   Dockerfile, reproducible hashes, written offer) ship next to it. The
-  [application source](https://github.com/danielbuva/PictoChat) is also licensed
+  [application source](https://github.com/danielbuva/dualscreen-space) is also licensed
   under [GPL-3.0-or-later](../LICENSE).
 - Benchmark-only cores (DeSmuME GPL-2.0, melonDS-libretro GPL-3.0) are never
   shipped; their build scripts pin exact commits.

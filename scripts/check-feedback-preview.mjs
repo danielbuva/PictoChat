@@ -27,7 +27,7 @@ try {
   const result = await submit("", { challenge: ready.challenge, website: "" });
   const number = result.previewIssue?.number;
   if (Number.isSafeInteger(number) && number > 0) {
-    console.log(JSON.stringify({ status: result.status, issue: `https://github.com/danielbuva/PictoChat/issues/${number}`,
+    console.log(JSON.stringify({ status: result.status, issue: `https://github.com/danielbuva/dualscreen-space/issues/${number}`,
       labelled: result.previewIssue.labelled === true }, null, 2));
   }
   assert((result.status === "submitted" || result.status === "duplicate") && result.previewIssue?.labelled === true && number > 0,

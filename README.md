@@ -103,4 +103,4 @@ Built as an independent engineering project. All 3D geometry, pixel glyphs, UI s
 
 ## Licence
 
-DualScreen Space is free software under the [GNU General Public License, version 3 or later](LICENSE). See [licences and attribution](docs/LICENSES.md) and the [melonDS corresponding source offer](client/public/cores/melonds/SOURCE.md).
+DualScreen Space is free software under the [GNU General Public License, version 3 or later](LICENSE). Get the application source from the [DualScreen Space repository](https://github.com/danielbuva/dualscreen-space). See [licences and attribution](docs/LICENSES.md) and the [melonDS corresponding source offer](client/public/cores/melonds/SOURCE.md).

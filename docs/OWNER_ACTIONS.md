@@ -28,7 +28,7 @@ Store all values in the provider dashboards or a local secret store. Use encrypt
 
 | Where | Required configuration |
 | --- | --- |
-| Production Convex | Create an expiring fine-grained GitHub token restricted to `danielbuva/PictoChat` with repository **Issues write** permission. Store it as `GITHUB_ISSUES_TOKEN` only here. Add `PICTOCHAT_FEEDBACK_SECRET` for normal delivery. |
+| Production Convex | Create an expiring fine-grained GitHub token restricted to `danielbuva/dualscreen-space` with repository **Issues write** permission. Store it as `GITHUB_ISSUES_TOKEN` only here. Add `PICTOCHAT_FEEDBACK_SECRET` for normal delivery. |
 | Production Worker | Set `CONVEX_SITE_URL` to the production Convex HTTP actions origin. Set `PICTOCHAT_FEEDBACK_SECRET` to the matching production value. |
 | Preview Worker and production Convex | Set a separate matching `PICTOCHAT_FEEDBACK_PREVIEW_SECRET`. Set `CONVEX_SITE_URL` on the preview Worker to the production HTTP actions origin. On production Convex set `PICTOCHAT_FEEDBACK_PREVIEW_EXPIRES_AT` to the agreed test window end as Unix milliseconds, no more than 24 hours after the test starts. |
 | Preview Worker and operator secret store | Store a third credential as `PICTOCHAT_FEEDBACK_PREVIEW_TRIGGER_SECRET`. The authorized test runner loads it from the secret store. |

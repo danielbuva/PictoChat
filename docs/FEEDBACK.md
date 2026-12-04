@@ -35,7 +35,7 @@ connection address.
 
 Convex authenticates its feedback routes with the dedicated bearer secret and
 requires a GitHub token. The internal action opens issues only on
-`danielbuva/PictoChat`. It assigns one existing label by category
+`danielbuva/dualscreen-space`. It assigns one existing label by category
 (`bug`, `enhancement` or `documentation`) and renders the reporter's text as
 a literal code block. The deployment allows a burst of four submissions and
 refills at 20 per day. A shared network bucket allows a burst of two and
@@ -53,7 +53,7 @@ feature within the Free deployment's database budget.
 ## Owner configuration
 
 Provision an expiring fine-grained `GITHUB_ISSUES_TOKEN` restricted to
-`danielbuva/PictoChat` with Issues write permission. Put it in the **production
+`danielbuva/dualscreen-space` with Issues write permission. Put it in the **production
 Convex deployment** environment only. Leave Convex preview deployments,
 project-wide defaults and Cloudflare free of this token. The token owner needs
 repository push access for GitHub to apply labels. Keep the normal `bug`,
@@ -89,12 +89,12 @@ deduplicates the single synthetic issue across challenges and key rotation.
 Create the label if the repository does not already have it.
 
 ```sh
-gh label create feedback-preview --repo danielbuva/PictoChat --description "Operator synthetic feedback checks"
+gh label create feedback-preview --repo danielbuva/dualscreen-space --description "Operator synthetic feedback checks"
 ```
 
 ```sh
 node scripts/check-feedback-preview.mjs "$PREVIEW_ORIGIN" --confirm-public-synthetic-issue
-gh issue close "$ISSUE_NUMBER" --repo danielbuva/PictoChat
+gh issue close "$ISSUE_NUMBER" --repo danielbuva/dualscreen-space
 ```
 
 Use the issue number returned by the probe. Confirm the `feedback-preview`

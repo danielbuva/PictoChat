@@ -78,7 +78,7 @@ describe("feedback submission", () => {
     expect(await (await submit(t, 1)).json()).toEqual({ status: "submitted" });
     expect(github).toHaveBeenCalledTimes(1);
     const [target, request] = github.mock.calls[0];
-    expect(target).toBe("https://api.github.com/repos/danielbuva/PictoChat/issues");
+    expect(target).toBe("https://api.github.com/repos/danielbuva/dualscreen-space/issues");
     expect(request).toMatchObject({
       method: "POST", redirect: "error", headers: { Authorization: "Bearer mock-issues-token" },
     });

@@ -16,7 +16,7 @@ The browser fetches them only when you start an imported game.
   `ff972523f8a70e877dd054439876c3c8c6b79197` (2026-11-22), unmodified.
 - Our frontend (replaces melonDS's Qt/SDL frontend with a small C ABI for the
   browser; GPL-3.0-or-later): `scripts/cores/melonds/frontend/pictochat_melonds.cpp`
-  in the [DualScreen Space repository](https://github.com/danielbuva/PictoChat).
+  in the [DualScreen Space repository](https://github.com/danielbuva/dualscreen-space).
 - Build recipe: `scripts/cores/melonds/Dockerfile`, `build-inner.sh`, `build.sh`.
 - Toolchain: Docker image `emscripten/emsdk:4.0.10` (amd64,
   `sha256:90b757eb11fa9a0e3ce4d2d9f76d932a56018e4accc37b5a28b2783751e60eb7`)

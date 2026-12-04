@@ -58,8 +58,8 @@ node scripts/check-feedback-preview.mjs "$PREVIEW_ORIGIN" --confirm-public-synth
 Create the test label if it is missing. The script publishes a fixed synthetic report and returns its verified label and issue URL. Record the issue number as `ISSUE_NUMBER`, then close that issue and confirm its state.
 
 ```sh
-gh issue close "$ISSUE_NUMBER" --repo danielbuva/PictoChat
-gh issue view "$ISSUE_NUMBER" --repo danielbuva/PictoChat --json number,url,state,labels
+gh issue close "$ISSUE_NUMBER" --repo danielbuva/dualscreen-space
+gh issue view "$ISSUE_NUMBER" --repo danielbuva/dualscreen-space --json number,url,state,labels
 ```
 
 On an ambiguous result, locate the synthetic issue before repeating the test. Close a confirmed test issue even if its label is missing. Verify closure, then revoke the temporary secret and expiry in Convex before removing the temporary Worker secrets. Cloudflare creates a new Worker version when secrets change. Rerun the release smoke and record its new version and cache ID. If there is only one verified compatible version, remove and reapply the preview label while PR #1 is open, redeploy the same approved SHA and verify the second version. Keep these two version IDs for the rehearsal. [Feedback procedure](FEEDBACK.md) · [Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/)

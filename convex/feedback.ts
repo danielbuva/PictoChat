@@ -10,7 +10,7 @@ import { env, internalAction } from "./_generated/server";
 import { previewIssueValidator } from "./feedbackReceipts";
 import { DAY, restoreMode } from "./model/policy";
 
-const GITHUB_ISSUES_URL = "https://api.github.com/repos/danielbuva/PictoChat/issues";
+const GITHUB_ISSUES_URL = "https://api.github.com/repos/danielbuva/dualscreen-space/issues";
 const LABEL: Record<FeedbackCategory, string> = { bug: "bug", suggestion: "enhancement", documentation: "documentation" };
 
 function choices<const T extends readonly (string | number)[]>(values: T) {

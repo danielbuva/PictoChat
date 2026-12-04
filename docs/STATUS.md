@@ -1,6 +1,6 @@
 # Release and vision status
 
-DualScreen Space v1 ships private PictureChat invitations, the four consoles, local games, graphics, offline play, scrapbook, device data and feedback. PR #1 is the release candidate. Work after v1 is suspended. [Launch scope](V1_GOAL.md) · [Launch steps](LAUNCH.md) · [PR #1](https://github.com/danielbuva/PictoChat/pull/1)
+DualScreen Space v1 ships private PictureChat invitations, the four consoles, local games, graphics, offline play, scrapbook, device data and feedback. PR #1 is the release candidate. Work after v1 is suspended. [Launch scope](V1_GOAL.md) · [Launch steps](LAUNCH.md) · [PR #1](https://github.com/danielbuva/dualscreen-space/pull/1)
 
 ## v1.0 checklist
 
@@ -64,7 +64,7 @@ This inventory follows the sections in [VISION.md](VISION.md). The launch checkl
 | Interactive hinges/lids and tactile animated buttons | Done | Lid drag, spring motion and button travel are built. [Stage](../client/src/hardware/Stage.tsx), [shared model](../client/src/hardware/models/Handheld.tsx). |
 | Functional physical buttons, D-pad and shoulders, removable and interactive stylus | Done | Mesh input and stylus controls exist. Accessible alternatives are tracked in the v1 hardware checklist. [Shared model](../client/src/hardware/models/Handheld.tsx), [hardware types](../client/src/hardware/types.ts). |
 | Power and communication LEDs, volume and brightness | Done | Virtual power/connection drive indicators and settings drive sound and backlight. [Stage](../client/src/hardware/Stage.tsx), [System](../client/src/os/System.ts). |
-| Functional cartridge slots | Partial | DS slot is live with geometry and insertion state. Concurrent and replacement insertion passed locally after [1adb2ec](https://github.com/danielbuva/PictoChat/commit/1adb2ec). Hosted and device verification remain. [Cartridge shelf](../client/src/hardware/cartridge/CartridgeShelf.tsx), [insert test](../tests/e2e/library.spec.ts). |
+| Functional cartridge slots | Partial | DS slot is live with geometry and insertion state. Concurrent and replacement insertion passed locally after [1adb2ec](https://github.com/danielbuva/dualscreen-space/commit/1adb2ec). Hosted and device verification remain. [Cartridge shelf](../client/src/hardware/cartridge/CartridgeShelf.tsx), [insert test](../tests/e2e/library.spec.ts). |
 | Game Boy Advance slots on original DS and DS Lite | Deferred (post-v1) | Physical slot geometry ships. Interactive GBA cards depend on a separate GBA core. [Emulator assessment](EMULATORS.md) |
 | Microphone and camera on compatible models | Deferred (post-v1) | Device permissions, capture and emulator input require a separate implementation. Original hardware photography already renders locally. |
 | Authentic sleep/wake and power on/off | Partial | Lid-driven sleep, wake and power transitions have code and browser tests. Model timing, haptics and real-device interactions need comparison. [System](../client/src/os/System.ts), [game e2e](../tests/e2e/game.spec.ts). |
@@ -212,7 +212,7 @@ This inventory follows the sections in [VISION.md](VISION.md). The launch checkl
 | Exclude commercial ROMs, proprietary BIOS/firmware, commercial artwork, extracted assets and unauthorized links | Done | Current shipping asset inventory is original and includes a lawful reimplementation of game boot support. Homebrew fixture exclusions run on the build. Keep those checks when adding features. [Licences](LICENSES.md), [distribution check](../scripts/check-dist.mjs), [core notices](../client/public/cores/melonds/THIRD-PARTY-NOTICES.txt). |
 | User-provided files and fully local game content, including absence from analytics, uploads and social traffic | Partial | Local DS imports/saves and no game data in captured traffic for the import test. Retail BIOS, firmware and artwork flows still need product coverage, and future reporting/social paths must preserve the boundary. [Local storage](../client/src/library/browser.ts), [network-capture test](../tests/e2e/library.spec.ts). |
 | Privacy for personal information, messages, recordings, photos, saves and original creative work | Partial | The privacy page covers transient private chat, public moderation, local saves, photos and backups. Private invites use origin-only referrers, and private reports use opaque references. The production contact and retention details, and policies for future shared creative work, remain open. [Privacy page](../client/public/legal/privacy.html), [networking](NETWORKING.md), [owner actions](OWNER_ACTIONS.md#hosting-and-public-moderation). |
-| Clear unofficial status, respect for IP and attribution | Partial | Footer, boot and repository docs identify an independent project using original assets. Public licences are in [dd7224b](https://github.com/danielbuva/PictoChat/commit/dd7224b). Terms and install/store metadata need release evidence. [Footer](../client/src/ui/Hud.tsx), [licences](LICENSES.md). |
+| Clear unofficial status, respect for IP and attribution | Partial | Footer, boot and repository docs identify an independent project using original assets. Public licences are in [dd7224b](https://github.com/danielbuva/dualscreen-space/commit/dd7224b). Terms and install/store metadata need release evidence. [Footer](../client/src/ui/Hud.tsx), [licences](LICENSES.md). |
 
 ### 15. Performance and quality
 
@@ -240,7 +240,7 @@ This inventory follows the sections in [VISION.md](VISION.md). The launch checkl
 | Independently demonstrable functionality, clear documentation and known limitations | Partial | README, dev lab and original fixtures give a reproducible local demo. Update product documentation after integrated feature checks. [README](../README.md), [emulator dev lab](EMULATORS.md#dev-lab). |
 | Accurate parity, compatibility information and comprehensive verification | Partial | The parity and compatibility notes contain verified and approximate details. Complete release-candidate browser/device and visual checks. [Parity](PARITY.md), [emulators](EMULATORS.md), [device checklist](DEVICE_CHECKLIST.md). |
 | Reproducible performance benchmarks and engineering case study | Done | Reproduction commands, limitations, raw data and engineering write-up are available. [Performance](PERFORMANCE.md), [emulators](EMULATORS.md), [case study](CASE_STUDY.md). |
-| Attribution and licensing | Done | Repository GPL, workspace metadata and public notices landed in [dd7224b](https://github.com/danielbuva/PictoChat/commit/dd7224b). [Licences](LICENSES.md), [licences page](../client/public/licenses/index.html). |
+| Attribution and licensing | Done | Repository GPL, workspace metadata and public notices landed in [dd7224b](https://github.com/danielbuva/dualscreen-space/commit/dd7224b). [Licences](LICENSES.md), [licences page](../client/public/licenses/index.html). |
 
 ### 18. Execution expectations
 
@@ -248,5 +248,5 @@ This inventory follows the sections in [VISION.md](VISION.md). The launch checkl
 | --- | --- | --- |
 | Inventory every feature with completion status and evidence | Done | The preceding sections inventory the vision at this baseline. Update affected rows when integrating changes. |
 | Roadmap expansion | Suspended | The current authorization covers v1 and moderated public rooms. [Goal boundary](V1_GOAL.md#after-v10) |
-| Preserve working functionality, make reversible decisions, continue development with verification and distinguish partial, blocked and unverified scope | Partial | The open PR and associated tests provide ongoing evidence. Subsequent changes need release-candidate gates and updated statuses. [PR #1](https://github.com/danielbuva/PictoChat/pull/1), [CI](../.github/workflows/ci.yml). |
+| Preserve working functionality, make reversible decisions, continue development with verification and distinguish partial, blocked and unverified scope | Partial | The open PR and associated tests provide ongoing evidence. Subsequent changes need release-candidate gates and updated statuses. [PR #1](https://github.com/danielbuva/dualscreen-space/pull/1), [CI](../.github/workflows/ci.yml). |
 | Record physical and owner dependencies | Done | The preview phone runs and later hardware measurements are tracked separately. [Owner actions](OWNER_ACTIONS.md) |
