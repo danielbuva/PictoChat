@@ -177,7 +177,7 @@ seconds on the pinned reference and 10.30 to 8.50 seconds on the candidate.
 Physical seating still accounted for about seven seconds in the candidate.
 [Setup code](../scripts/runtime-profile.mjs)
 
-Future reports include the source of the first visible console and its live
+Reports include the source of the first visible console and its live
 frame timing. The active workload traces distinguish animation callbacks,
 scene-render calls and individual LCD uploads. Gameplay includes draw and
 triangle counts. The gate uses the existing timing metrics and 5% limits.
@@ -185,6 +185,54 @@ A local SwiftShader run recorded 20 draws in each active workload, accounted
 for 19 touch-screen drawing uploads and 20 gameplay uploads on each screen,
 and measured 78 draw calls and 285,858 triangles per gameplay render.
 [Runtime report code](../scripts/runtime-profile.mjs) · [Sampler checks](../tests/unit/runtime-workload.test.ts)
+
+The hosted Linux SwiftShader comparison for PR head `b990c3c` (CI merge
+`929f53a`) passed all 15 metrics at the 5% limits in six alternating pairs.
+All 12 observations completed 20 scene renders in each active workload.
+The minimum observed upload counts were 19 bottom LCD uploads while drawing
+and 17 uploads on each LCD while playing. The comparison took 16 minutes
+55 seconds, including the reference and candidate observations.
+
+| Metric | Reference median | Candidate median | Paired change |
+| --- | ---: | ---: | ---: |
+| Cold first visible console | 1,778 ms | 328 ms | −81.51% |
+| Returning first visible console | 112 ms | 118 ms | +0.12% |
+| Returning final geometry | 1,342 ms | 1,187 ms | −10.93% |
+| Drawing callback interval | 699.95 ms | 683.35 ms | −1.19% |
+| Gameplay callback interval | 241.70 ms | 258.35 ms | +0.02% |
+
+Paired change is the median of each pair's percentage change. The measured
+renderer and network profile are desktop simulations. [Hosted job](https://github.com/danielbuva/PictoChat/actions/runs/47258028608/job/144797665506) · [Raw report](benchmarks/runtime-hosted-b990c3c.json)
+
+### Painting the saved console before the WebGL probe
+
+A returning 3D visit schedules the synchronous WebGL probe one frame later
+when the matching saved image has already been mounted at the usual probe
+time. A cold visit, a cache miss and an occupied cartridge slot retain the
+original probe schedule. In two local headless Chromium SwiftShader repeats
+with 12 and 14 pairs, median time from saved image insertion to paint fell
+4.55 ms in each repeat. Median paired first-visible time improved by 6 and
+4 ms. The first live frame already had final geometry in all sampled warm
+visits. Its time from image insertion changed −18 ms across six pairs and
++6.8 ms across eight pairs, against roughly 4.49 seconds to live 3D. Some
+navigations were delayed before entry, so the image-to-paint interval
+isolates the browser task affected by the change. A Chromium fixture also
+verified pixel-identical saved-image reuse and suppressed the image after
+seating a synthetic DS cartridge. [Startup tests](../tests/e2e/startup-poster.spec.ts)
+
+The integrated `91f9c8b` build ran six alternating local headless Chromium
+Metal pairs against `b990c3c` at 800 × 600, DPR 1, 25 Mbps and 30 ms RTT.
+Cold first visible medians were 326 and 328 ms. Both returning medians were
+114 ms and both FCP medians were 100 ms. The returning final model median
+was 342.0 and 357.9 ms, a paired change of +4.77%. Each returning visit showed
+its saved frame first. [Raw comparison](benchmarks/startup-metal-91f9c8b.json) · [Startup comparison script](../scripts/compare-startup.mjs)
+
+A separate complete Metal observation on `91f9c8b` exercised the revised
+cartridge setup before measuring three seconds each of drawing and gameplay.
+The drawing sample recorded 181 real renders and 180 bottom LCD uploads.
+Gameplay recorded 182 real renders and 166 uploads per LCD. Both callback
+medians were 16.7 ms. The unthrottled synthetic core workload measured
+89.16 fps. These are short observations on a headless desktop profile.
 
 Six local headless SwiftShader startup pairs compared the pinned reference
 `e58d1f6` with `d5e2aa5` at 800 × 600 and the hosted network settings. Every
@@ -378,6 +426,26 @@ One fresh-context run per engine against the local `d621fc4` production build on
 | --- | ---: | ---: | ---: |
 | Chromium with SwiftShader | 1.16 s | 8.07 s | 8.34 s |
 | WebKit | 0.25 s | 5.49 s | 5.52 s |
+
+### First visit through the default 3D view
+
+Three fresh 1280 × 720 headless desktop contexts on the Apple M2 Pro opened
+the bare `91f9c8b` URL with empty storage. Each used the visible Power control
+and real LCD pointer input to complete setup, join private Room A, draw and
+send. The relay connection opened after setup, and each received an echo with
+the same drawing ID and bitmap, containing 32 or 33 ink pixels.
+
+| Engine | First visible console | LCD ready | Room A joined | Drawing echoed |
+| --- | ---: | ---: | ---: | ---: |
+| Chromium with Metal | 112 ms | 355 ms | 4.78 s | 5.03 s |
+| WebKit | 174 ms | 455 ms | 5.09 s | 5.19 s |
+| Chromium with forced SwiftShader | 1.10 s | 7.16 s | 40.40 s | 44.91 s |
+
+Chromium records poster Element Timing. WebKit estimates poster presentation
+after image decoding and two animation frames. Boot and setup state waits
+accounted for about 21 seconds of the SwiftShader gap, excluding Playwright
+pointer actionability waits in those intervals. Each row is one local sample.
+[Raw onboarding samples](benchmarks/onboarding-3d-91f9c8b.json)
 
 ## 3D perceived loading baseline
 

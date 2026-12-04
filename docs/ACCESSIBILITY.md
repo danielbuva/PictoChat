@@ -11,7 +11,7 @@ Each engine ran seven Flat View states in every theme and viewport combination. 
 | Light secondary text in the session strip, footer and Feedback launcher | 3.71:1 against the page background, flagged in 12 scans | 4.64:1 with a slightly darker light-theme text colour |
 | Feedback diagnostic preview | The scrollable region was outside the keyboard tab order, flagged in 8 scans | A named region receives focus, shows an outline, and scrolls with Page Down in both engines |
 
-The final 60 scans returned zero automated violations for the selected WCAG A and AA tags. Axe requested further review for `bypass` in 16 scans and `color-contrast` in 46 scans. The scripts only report on rendered states where the selected axe rules apply. [Axe rule tags](https://github.com/dequelabs/axe-core/blob/v4.11.0/doc/API.md#axe-core-tags) · [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
+The original 60-scan matrix returned zero automated violations for the selected WCAG A and AA tags. Axe requested further review for `bypass` in 16 scans and `color-contrast` in 46 scans. The scripts only report on rendered states where the selected axe rules apply. [Axe rule tags](https://github.com/dequelabs/axe-core/blob/v4.11.0/doc/API.md#axe-core-tags) · [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
 
 ## Keyboard checks
 
@@ -73,10 +73,17 @@ The repeat at 1280 × 800 and 320 × 256 CSS pixels used 60 axe scans, including
 28 at the shorter viewport. Both the initial and native-landmark builds returned
 zero automated violations. The named main landmark eliminated 16 bypass review
 flags in Flat View. Chromium and WebKit also verified that the renderer fallback
-replaces the 3D landmark with the Flat landmark. Forty color-contrast reviews
-remain. Computed idle glyph contrast on all 13 Flat controls measured 12.20:1 in
+replaces the 3D landmark with the Flat landmark. Forty scans requested
+color-contrast review. Computed idle glyph contrast on all 13 Flat controls measured 12.20:1 in
 both engines and themes. The colors of other elements and interaction states
 need review. [Startup fallback test](../tests/e2e/startup-poster.spec.ts)
+
+The power prompt formerly faded to 55% opacity during its idle pulse. In
+desktop Chromium and WebKit with normal motion, the composited light-theme
+text measured 2.99:1 at 1280 × 800 and 3.44:1 at 320 × 568. The prompt now
+stays at full opacity and measures 6.72:1 and 12.13:1 at those sizes. The
+dark-theme prompt measures at least 11.74:1. Enter still powers on the
+console. [Power prompt regression](../tests/e2e/flat-accessibility.spec.ts)
 
 ## Open verification
 
