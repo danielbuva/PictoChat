@@ -154,6 +154,8 @@ The gates start closed. Hosted activation still requires a private safety
 contact, the age and content policy, an assigned operator with working
 alerts and review access, trusted proxy verification, capacity measurement,
 and deployment and recovery checks. A guest suspension follows its
-credential. Reconnect-resistant sanctions across new credentials and
-stronger new-guest controls remain open.
+credential. Operators can also pause new enrollment on a suspended guest's
+trusted keyed network cohort for up to 15 minutes and reverse the pause.
+Existing guests on the same network keep their own access. Hosted proxy and
+abuse verification remains open.
 [Owner launch checks](OWNER_ACTIONS.md#hosting-and-public-moderation)
