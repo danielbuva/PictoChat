@@ -26,6 +26,7 @@ import {
   leaseIsValid,
   publicConfig,
   requirePublicEnabled,
+  restoreMode,
   room,
 } from "./model/policy";
 import { canSeeDrawing, openCase } from "./model/visibility";
@@ -38,7 +39,7 @@ export const visibilityRevision = internalQuery({
   returns: v.number(),
   handler: async (ctx) => {
     const config = await publicConfig(ctx);
-    if (process.env.PICTOCHAT_PUBLIC_ROOMS !== "true" || !config?.enabled) fail("disabled");
+    if (restoreMode() || process.env.PICTOCHAT_PUBLIC_ROOMS !== "true" || !config?.enabled) fail("disabled");
     return config.revision ?? 0;
   },
 });

@@ -133,7 +133,8 @@ plans keep up to two manual backups per deployment for up to seven days.
 Periodic backups require Pro. Production data restoration replaces existing
 data. It calls for the operator's explicit approval, a fresh checkpoint, and
 reapplying the verified deployment code and environment settings as needed.
-[Convex backup and restore](https://docs.convex.dev/database/backup-restore)
+The [Convex recovery runbook](CONVEX_RECOVERY.md) has the verified local
+rehearsal, recovery gates and procedure for prior guest deletions.
 
 ## Verification status
 
@@ -143,6 +144,6 @@ certificate, negotiated HTTP/2, and opened secure WebSockets to the same build.
 The local rollback rehearsal replaced build `b9d24f9` (cache ID
 `7ead8a466417554701b2b4a2`) with `8639e41` (`3af1ec33d4be3ea423ff8e51`), then
 restored `b9d24f9`. The expected cache ID and private chat passed at each step.
-Public TLS, edge headers and ALPN, the hosted rollback drill and Convex recovery
-await the selected host and owner access. The local Docker daemon was unavailable
-for a container run.
+Public TLS, edge headers and ALPN, the hosted rollback drill and hosted Convex
+recovery await the selected host and owner access. The local Docker daemon was
+unavailable for a container run.

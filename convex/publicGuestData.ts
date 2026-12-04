@@ -1,9 +1,10 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import { internalMutation } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
+import { internalMutation, type MutationCtx } from "./_generated/server";
 import { findMember, hashCredential, lookupGuest } from "./model/guests";
 import { limits } from "./model/limits";
-import { PREFERENCE_LIMIT, REPORTS_PER_CASE, invalidateVisibility, rooms } from "./model/policy";
+import { PREFERENCE_LIMIT, REPORTS_PER_CASE, fail, invalidateVisibility, publicConfig, requirePublicDataAvailable, restoreMode, rooms } from "./model/policy";
 
 const REFERENCE_BATCH = 32;
 const CASE_BATCH = 4;
@@ -12,58 +13,78 @@ export const erase = internalMutation({
   args: { credential: v.string() },
   returns: v.object({ guestId: v.union(v.id("guests"), v.null()) }),
   handler: async (ctx, { credential }) => {
+    requirePublicDataAvailable();
     const guest = await lookupGuest(ctx, await hashCredential(credential));
     if (!guest) return { guestId: null };
-    if (guest.deleted) return { guestId: guest._id };
-
-    const member = await findMember(ctx, guest._id);
-    if (member) await ctx.db.delete("members", member._id);
-    const ownedPreferences = await ctx.db.query("preferences")
-      .withIndex("by_guestId_and_targetGuestId", (q) => q.eq("guestId", guest._id))
-      .take(PREFERENCE_LIMIT);
-    for (const row of ownedPreferences) await ctx.db.delete("preferences", row._id);
-
-    // The two room rings are the complete set of live drawings, at most 64 IDs each.
-    for (const { id } of rooms) {
-      const ring = await ctx.db.query("drawingRings").withIndex("by_room", (q) => q.eq("room", id)).unique();
-      if (!ring) continue;
-      const drawings = await Promise.all(ring.drawingIds.map((id) => ctx.db.get("drawings", id)));
-      const remaining = [];
-      for (const drawing of drawings) {
-        if (!drawing) continue;
-        if (drawing.authorId === guest._id) {
-          await ctx.db.delete("drawings", drawing._id);
-        } else {
-          if (drawing.audience.includes(guest._id)) {
-            await ctx.db.patch("drawings", drawing._id, { audience: drawing.audience.filter((id) => id !== guest._id) });
-          }
-          remaining.push(drawing._id);
-        }
-      }
-      if (remaining.length !== ring.drawingIds.length) {
-        await ctx.db.patch("drawingRings", ring._id, { drawingIds: remaining });
-      }
-    }
-
-    await limits.reset(ctx, "join", { key: guest._id });
-    await limits.reset(ctx, "send", { key: guest._id });
-    await limits.reset(ctx, "report", { key: guest._id });
-    await limits.reset(ctx, "preference", { key: guest._id });
-
-    if (guest.suspendedUntil !== undefined && guest.suspendedUntil > Date.now()) {
-      // Preserve only the existing revocation and its original deadline.
-      await ctx.db.patch("guests", guest._id, { deleted: true, expiresAt: guest.suspendedUntil });
-    } else {
-      await ctx.db.delete("guests", guest._id);
-    }
-
-    await invalidateVisibility(ctx);
-    await ctx.scheduler.runAfter(0, internal.publicGuestData.scrubReferences, {
-      guestId: guest._id, cursor: null, casesDone: false,
-    });
+    if (!guest.deleted) await eraseGuestData(ctx, guest);
     return { guestId: guest._id };
   },
 });
+
+export const reapplyErasure = internalMutation({
+  args: { guestId: v.id("guests") },
+  returns: v.null(),
+  handler: async (ctx, { guestId }) => {
+    const config = await publicConfig(ctx);
+    if (!restoreMode() || process.env.PICTOCHAT_PUBLIC_ROOMS !== "false" || config?.enabled) fail("recovery_gates_open");
+    const guest = await ctx.db.get("guests", guestId);
+    if (guest && !guest.deleted) await eraseGuestData(ctx, guest);
+    else await scheduleScrub(ctx, guestId);
+    return null;
+  },
+});
+
+async function eraseGuestData(ctx: MutationCtx, guest: Doc<"guests">) {
+  const member = await findMember(ctx, guest._id);
+  if (member) await ctx.db.delete("members", member._id);
+  const ownedPreferences = await ctx.db.query("preferences")
+    .withIndex("by_guestId_and_targetGuestId", (q) => q.eq("guestId", guest._id))
+    .take(PREFERENCE_LIMIT);
+  for (const row of ownedPreferences) await ctx.db.delete("preferences", row._id);
+
+  // The two room rings are the complete set of live drawings, at most 64 IDs each.
+  for (const { id } of rooms) {
+    const ring = await ctx.db.query("drawingRings").withIndex("by_room", (q) => q.eq("room", id)).unique();
+    if (!ring) continue;
+    const drawings = await Promise.all(ring.drawingIds.map((id) => ctx.db.get("drawings", id)));
+    const remaining = [];
+    for (const drawing of drawings) {
+      if (!drawing) continue;
+      if (drawing.authorId === guest._id) {
+        await ctx.db.delete("drawings", drawing._id);
+      } else {
+        if (drawing.audience.includes(guest._id)) {
+          await ctx.db.patch("drawings", drawing._id, { audience: drawing.audience.filter((id) => id !== guest._id) });
+        }
+        remaining.push(drawing._id);
+      }
+    }
+    if (remaining.length !== ring.drawingIds.length) {
+      await ctx.db.patch("drawingRings", ring._id, { drawingIds: remaining });
+    }
+  }
+
+  await limits.reset(ctx, "join", { key: guest._id });
+  await limits.reset(ctx, "send", { key: guest._id });
+  await limits.reset(ctx, "report", { key: guest._id });
+  await limits.reset(ctx, "preference", { key: guest._id });
+
+  if (guest.suspendedUntil !== undefined && guest.suspendedUntil > Date.now()) {
+    // Preserve only the existing revocation and its original deadline.
+    await ctx.db.patch("guests", guest._id, { deleted: true, expiresAt: guest.suspendedUntil });
+  } else {
+    await ctx.db.delete("guests", guest._id);
+  }
+
+  await invalidateVisibility(ctx);
+  await scheduleScrub(ctx, guest._id);
+}
+
+async function scheduleScrub(ctx: MutationCtx, guestId: Doc<"guests">["_id"]) {
+  await ctx.scheduler.runAfter(0, internal.publicGuestData.scrubReferences, {
+    guestId, cursor: null, casesDone: false,
+  });
+}
 
 export const scrubReferences = internalMutation({
   args: { guestId: v.id("guests"), cursor: v.union(v.string(), v.null()), casesDone: v.boolean() },

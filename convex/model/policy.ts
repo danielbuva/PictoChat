@@ -42,8 +42,16 @@ export async function publicConfig(ctx: QueryCtx) {
   return ctx.db.query("publicConfig").withIndex("by_key", (q) => q.eq("key", "public")).unique();
 }
 
+export function restoreMode() {
+  return process.env.PICTOCHAT_RESTORE_MODE === "true";
+}
+
+export function requirePublicDataAvailable() {
+  if (restoreMode()) fail("disabled");
+}
+
 export async function publicEnabled(ctx: QueryCtx) {
-  if (process.env.PICTOCHAT_PUBLIC_ROOMS !== "true") return false;
+  if (restoreMode() || process.env.PICTOCHAT_PUBLIC_ROOMS !== "true") return false;
   return (await publicConfig(ctx))?.enabled === true;
 }
 

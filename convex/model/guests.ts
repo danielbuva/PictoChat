@@ -1,6 +1,6 @@
 import type { Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { digestIsValid, fail } from "./policy";
+import { digestIsValid, fail, requirePublicDataAvailable } from "./policy";
 
 export async function hashCredential(credential: string) {
   if (!digestIsValid(credential)) fail("invalid_credential");
@@ -16,6 +16,7 @@ export function lookupGuest(ctx: QueryCtx, credentialHash: string) {
 }
 
 export async function requireGuest(ctx: QueryCtx, credential: string) {
+  requirePublicDataAvailable();
   const guest = await lookupGuest(ctx, await hashCredential(credential));
   if (!guest || guest.deleted) fail("invalid_credential");
   return guest;

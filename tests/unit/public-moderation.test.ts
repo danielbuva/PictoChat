@@ -280,4 +280,59 @@ describe("public moderation", () => {
     expect(await t.run((ctx) => ctx.db.get("guests", target.guestId))).toBeNull();
     expect(await caseQueue(t, "suspended")).toMatchObject([{ caseId: targetCase.caseId, suspendedUntil: deadline }]);
   });
+
+  it("fences guest access and permits operator erasure replay only during a closed restore", async () => {
+    const t = await start();
+    const saved = await guest(t, 1);
+    const replay = () => t.mutation(internal.publicGuestData.reapplyErasure, { guestId: saved.guestId });
+    await expect(replay()).rejects.toThrow("recovery_gates_open");
+
+    vi.stubEnv("PICTOCHAT_RESTORE_MODE", "true");
+    expect((await t.query(api.publicRooms.discover, {})).rooms).toEqual([]);
+    await expect(t.query(api.publicRooms.preferences, { credential: saved.member.credential })).rejects.toThrow("disabled");
+    await expect(t.mutation(internal.publicGuestData.erase, { credential: saved.member.credential })).rejects.toThrow("disabled");
+    await expect(t.mutation(internal.moderation.setEnabled, { enabled: true })).rejects.toThrow("disabled");
+    await expect(replay()).rejects.toThrow("recovery_gates_open");
+
+    vi.stubEnv("PICTOCHAT_PUBLIC_ROOMS", "false");
+    await expect(replay()).rejects.toThrow("recovery_gates_open");
+    await t.mutation(internal.moderation.setEnabled, { enabled: false });
+    await replay();
+    await replay();
+    await t.finishAllScheduledFunctions(() => vi.runAllTimers());
+
+    vi.stubEnv("PICTOCHAT_RESTORE_MODE", "false");
+    expect((await t.query(api.publicRooms.discover, {})).rooms).toEqual([]);
+    await expect(t.query(api.publicRooms.preferences, { credential: saved.member.credential })).rejects.toThrow("invalid_credential");
+    await expect(replay()).rejects.toThrow("recovery_gates_open");
+  });
+
+  it("restarts missing scheduled privacy cleanup for a guest already absent from the snapshot", async () => {
+    const t = await start();
+    const erased = await guest(t, 1);
+    const witness = await guest(t, 2);
+    await t.mutation(api.publicRooms.report, {
+      ...witness.member, targetGuestId: erased.guestId, reason: "spam",
+    });
+    await t.mutation(api.publicRooms.setPreference, {
+      credential: witness.member.credential, targetGuestId: erased.guestId, muted: true, blocked: false,
+    });
+    // Simulate the snapshot after primary removal and before the background scrub.
+    await t.run(async (ctx) => {
+      const member = await ctx.db.query("members").withIndex("by_guestId", (q) => q.eq("guestId", erased.guestId)).unique();
+      await ctx.db.delete("members", member!._id);
+      await ctx.db.delete("guests", erased.guestId);
+    });
+    vi.stubEnv("PICTOCHAT_RESTORE_MODE", "true");
+    vi.stubEnv("PICTOCHAT_PUBLIC_ROOMS", "false");
+    await t.mutation(internal.moderation.setEnabled, { enabled: false });
+    await t.mutation(internal.publicGuestData.reapplyErasure, { guestId: erased.guestId });
+    await t.finishAllScheduledFunctions(() => vi.runAllTimers());
+
+    expect(await t.run((ctx) => ctx.db.query("preferences").take(5))).toEqual([]);
+    const [report] = await t.run((ctx) => ctx.db.query("reports").take(5));
+    expect(report).toMatchObject({ reason: "spam", reporterId: witness.guestId });
+    expect(report).not.toHaveProperty("nickname");
+    expect(report).not.toHaveProperty("color");
+  });
 });

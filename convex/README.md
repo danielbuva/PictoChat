@@ -170,6 +170,11 @@ or an explicitly separate device-only reset. This leaves the need to confirm
 provider access-log retention, backup expiry and post-restore treatment of
 prior deletions with the production operator.
 
+The [Convex recovery runbook](../docs/CONVEX_RECOVERY.md) covers an older
+snapshot that contains previously erased guests. During recovery, the
+deployment fence blocks public guest access until operators replay the
+verified erasure inventory and check the restored records.
+
 ## Local verification
 
 The public browser CI job builds with public rooms enabled, checks its download

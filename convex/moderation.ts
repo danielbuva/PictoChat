@@ -2,7 +2,7 @@ import { paginationResultValidator } from "convex/server";
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
 import { findMember } from "./model/guests";
-import { DAY, REPORTS_PER_CASE, caseStatus, drawing, fail, invalidateVisibility, publicConfig, reason, room } from "./model/policy";
+import { DAY, REPORTS_PER_CASE, caseStatus, drawing, fail, invalidateVisibility, publicConfig, reason, restoreMode, room } from "./model/policy";
 
 const caseRecord = v.object({
   caseId: v.id("moderationCases"),
@@ -20,7 +20,7 @@ export const setEnabled = internalMutation({
   args: { enabled: v.boolean() },
   returns: v.null(),
   handler: async (ctx, { enabled }) => {
-    if (enabled && process.env.PICTOCHAT_PUBLIC_ROOMS !== "true") fail("disabled");
+    if (enabled && (restoreMode() || process.env.PICTOCHAT_PUBLIC_ROOMS !== "true")) fail("disabled");
     const setting = await publicConfig(ctx);
     if (setting) await ctx.db.patch("publicConfig", setting._id, { enabled, revision: (setting.revision ?? 0) + 1 });
     else await ctx.db.insert("publicConfig", { key: "public", enabled, revision: 0 });
