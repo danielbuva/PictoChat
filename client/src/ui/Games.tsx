@@ -18,6 +18,21 @@ export function Games({ physical }: { physical: React.RefObject<InsertRequest | 
     if (!lib.loaded) void lib.refresh();
   }, [lib]);
 
+  useEffect(() => {
+    if (!open) return;
+    // Keep the shelf available alongside the console until it would cover a focused pad.
+    const revealPad = ({ target }: FocusEvent) => {
+      if (!(target instanceof HTMLElement) || !target.matches(".flat-controls .pad:focus-visible")) return;
+      const cards = trigger.current?.parentElement?.querySelector('[role="dialog"]')?.getBoundingClientRect();
+      const pad = target.getBoundingClientRect();
+      if (cards && pad.left < cards.right && pad.right > cards.left && pad.top < cards.bottom && pad.bottom > cards.top) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("focusin", revealPad);
+    return () => document.removeEventListener("focusin", revealPad);
+  }, [open]);
+
   const toggle = () => {
     setOpen(!open);
     if (!open && !Cards) {

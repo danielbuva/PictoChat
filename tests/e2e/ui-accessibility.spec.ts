@@ -167,6 +167,47 @@ test("short Controls keeps rebind feedback and every focused binding exposed", a
   await expect(trigger).toBeFocused();
 });
 
+test("Games exposes a covered Flat pad when keyboard focus reaches it", async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 320, height: 256 });
+  await page.goto("/?s=A11Y234");
+  await page.getByTestId("power-on").press("Enter");
+  const games = page.getByTestId("games-chip");
+  await games.press("Enter");
+  await page.getByTestId("games-file").setInputFiles("tests/fixtures/roms/dist/dual-screen-input.nds");
+  await page.getByTestId("games-card").waitFor();
+  const macWebKit = browserName === "webkit" && process.platform === "darwin";
+  const previous = macWebKit ? "Alt+Shift+Tab" : "Shift+Tab";
+  const next = macWebKit ? "Alt+Tab" : "Tab";
+  const focusedPad = page.locator(".flat-controls .pad:focus-visible");
+
+  await page.keyboard.press(next);
+  await expect(page.getByTestId("games-import")).toBeFocused();
+  await expect(games).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press(previous);
+  await expect(games).toBeFocused();
+
+  for (const direction of [previous, next]) {
+    await expect(games).toHaveAttribute("aria-expanded", "true");
+    for (let i = 0; i < 64 && await games.getAttribute("aria-expanded") === "true"; i++) {
+      await page.keyboard.press(direction);
+    }
+    await expect(games).toHaveAttribute("aria-expanded", "false");
+    await expect(focusedPad).toBeFocused();
+    expect(await focusedPad.evaluate(pad => {
+      const r = pad.getBoundingClientRect();
+      return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === pad;
+    })).toBe(true);
+    await games.press("Enter");
+  }
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (let i = 0; i < 16 && !await focusedPad.count(); i++) await page.keyboard.press(previous);
+  await expect(focusedPad).toBeFocused();
+  await expect(games).toHaveAttribute("aria-expanded", "true");
+  await page.getByRole("button", { name: "A", exact: true }).click();
+  await expect(games).toHaveAttribute("aria-expanded", "true");
+});
+
 test.describe("short landscape viewport", () => {
   test.use({ viewport: { width: 568, height: 280 }, hasTouch: true });
 
