@@ -138,7 +138,7 @@ function StartupScene({ canRender, ...props }: Omit<ComponentProps<PreparedScene
       const next = startupPosterSpec(hardware, orientation, theme, lidOpen, mode);
       setSpec((previous) => previous?.key === next.key ? previous : next);
     };
-    measure();
+    // The first observer delivery measures the mounted HUD after layout.
     const observer = new ResizeObserver(measure);
     for (const element of document.querySelectorAll(".app, .hud, .session, .disclaimer")) observer.observe(element);
     window.addEventListener("resize", measure);
