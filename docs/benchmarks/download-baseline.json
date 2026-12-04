@@ -230,6 +230,14 @@
       "br": 14518,
       "gzip": 14518
     },
+    "poster/dsi-1280x720-wk.webp": {
+      "br": 15560,
+      "gzip": 15560
+    },
+    "poster/dsi-1280x720.webp": {
+      "br": 15048,
+      "gzip": 15048
+    },
     "poster/dsi-1440x900-wk.webp": {
       "br": 19296,
       "gzip": 19296
@@ -246,6 +254,14 @@
       "br": 12884,
       "gzip": 12884
     },
+    "poster/dsi-860x600-wk.webp": {
+      "br": 10572,
+      "gzip": 10572
+    },
+    "poster/dsi-860x600.webp": {
+      "br": 9974,
+      "gzip": 9974
+    },
     "poster/dsixl-1100x760-wk.webp": {
       "br": 16476,
       "gzip": 16476
@@ -253,6 +269,14 @@
     "poster/dsixl-1100x760.webp": {
       "br": 15972,
       "gzip": 15972
+    },
+    "poster/dsixl-1280x720-wk.webp": {
+      "br": 16974,
+      "gzip": 16974
+    },
+    "poster/dsixl-1280x720.webp": {
+      "br": 16698,
+      "gzip": 16698
     },
     "poster/dsixl-1440x900-wk.webp": {
       "br": 22202,
@@ -270,6 +294,14 @@
       "br": 15260,
       "gzip": 15260
     },
+    "poster/dsixl-860x600-wk.webp": {
+      "br": 11804,
+      "gzip": 11804
+    },
+    "poster/dsixl-860x600.webp": {
+      "br": 10992,
+      "gzip": 10992
+    },
     "poster/lite-1100x760-wk.webp": {
       "br": 19038,
       "gzip": 19038
@@ -277,6 +309,14 @@
     "poster/lite-1100x760.webp": {
       "br": 18640,
       "gzip": 18640
+    },
+    "poster/lite-1280x720-wk.webp": {
+      "br": 19462,
+      "gzip": 19462
+    },
+    "poster/lite-1280x720.webp": {
+      "br": 18872,
+      "gzip": 18872
     },
     "poster/lite-1440x900-wk.webp": {
       "br": 25082,
@@ -294,6 +334,14 @@
       "br": 16674,
       "gzip": 16674
     },
+    "poster/lite-860x600-wk.webp": {
+      "br": 13110,
+      "gzip": 13110
+    },
+    "poster/lite-860x600.webp": {
+      "br": 12764,
+      "gzip": 12764
+    },
     "poster/phat-1100x760-wk.webp": {
       "br": 19460,
       "gzip": 19460
@@ -301,6 +349,14 @@
     "poster/phat-1100x760.webp": {
       "br": 18768,
       "gzip": 18768
+    },
+    "poster/phat-1280x720-wk.webp": {
+      "br": 19464,
+      "gzip": 19464
+    },
+    "poster/phat-1280x720.webp": {
+      "br": 18072,
+      "gzip": 18072
     },
     "poster/phat-1440x900-wk.webp": {
       "br": 27154,
@@ -317,6 +373,14 @@
     "poster/phat-390x635.webp": {
       "br": 22274,
       "gzip": 22274
+    },
+    "poster/phat-860x600-wk.webp": {
+      "br": 13480,
+      "gzip": 13480
+    },
+    "poster/phat-860x600.webp": {
+      "br": 12462,
+      "gzip": 12462
     },
     "worker/liteUnderside": {
       "br": 7784,

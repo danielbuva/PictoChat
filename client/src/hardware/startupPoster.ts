@@ -10,9 +10,9 @@ declare const __GEOMETRY_SOURCE__: string;
 
 type Insets = ReturnType<typeof hudInsets>;
 interface StaticPoster {
-  model: ConsoleModel;
-  file: string;
+  suffix: string;
   width: number;
+  minWidth: Partial<Record<ConsoleModel, number>>;
   height: number;
   insets: Insets;
 }
@@ -33,9 +33,10 @@ export function startupPosterSpec(hardware: Hardware, orientation: Orientation, 
   // The stock assets show this exact play framing and contain no personal accessories.
   const plain = shell === DEFAULT_SHELL[model] && buttons === "default" && stylus === "default" &&
     !charms.length && !strap && !stickers.length && orientation === "normal" && theme === "light" && lidOpen && mode === "play";
-  const stock = plain ? posters.find((poster) => poster.model === model && poster.width === width && poster.height === height &&
+  const stock = plain ? posters.find((poster) => poster.height === height &&
+    width >= (poster.minWidth[model] ?? Infinity) && width <= poster.width && (poster.width - width) % 2 === 0 &&
     poster.insets.top === insets.top && poster.insets.bottom === insets.bottom && poster.insets.side === insets.side) : undefined;
-  return { key, width, height, dpr, stock: stock && `${import.meta.env.BASE_URL}console-posters/${stock.file}` };
+  return { key, width, height, dpr, stock: stock && `${import.meta.env.BASE_URL}console-posters/${model}-${stock.width}x${stock.height}${stock.suffix}.webp` };
 }
 
 function openPosterDb() {
@@ -58,7 +59,7 @@ interface StoredPoster {
 const MAX_BYTES = 512 * 1024;
 
 /** Only the last eligible frame is kept, so storage is bounded across layout changes. */
-export async function readStartupPoster(key: string): Promise<{ key: string | null; blob?: Blob } | undefined> {
+async function readLastPoster(): Promise<StoredPoster | null | undefined> {
   let db: IDBDatabase | undefined;
   try {
     db = await openPosterDb();
@@ -67,16 +68,28 @@ export async function readStartupPoster(key: string): Promise<{ key: string | nu
       read.onsuccess = () => resolve(read.result);
       read.onerror = () => reject(read.error);
     });
-    if (!entry || typeof entry.key !== "string" || !(entry.bytes instanceof ArrayBuffer)) return { key: null };
-    return {
-      key: entry.key,
-      blob: entry.key === key ? new Blob([entry.bytes], { type: entry.type ?? "image/webp" }) : undefined,
-    };
+    return entry && typeof entry.key === "string" && entry.bytes instanceof ArrayBuffer ? entry : null;
   } catch {
     // Storage may be disabled by the browser.
   } finally {
     db?.close();
   }
+}
+
+let startupRead: ReturnType<typeof readLastPoster> | undefined;
+/** Start the returning frame lookup alongside the app, before layout and library hydration. */
+export function preloadStartupPoster() {
+  startupRead ??= readLastPoster();
+}
+export async function readStartupPoster(key: string): Promise<{ key: string | null; blob?: Blob } | undefined> {
+  const read = startupRead ?? readLastPoster();
+  startupRead = undefined;
+  const entry = await read;
+  if (entry === undefined) return;
+  return {
+    key: entry?.key ?? null,
+    blob: entry?.key === key ? new Blob([entry.bytes], { type: entry.type ?? "image/webp" }) : undefined,
+  };
 }
 
 let nativeFormat: PosterFormat | undefined;

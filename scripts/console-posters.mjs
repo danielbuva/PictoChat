@@ -1,13 +1,32 @@
 // Regenerate the public WebP assets from a production build made with VITE_SCENE_HOOK=1.
-// node scripts/console-posters.mjs http://127.0.0.1:8798/ [--gpu]
-import { mkdir, writeFile } from "node:fs/promises";
+// node scripts/console-posters.mjs http://127.0.0.1:8798/ [--gpu] [--missing]
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { tsImport } from "tsx/esm/api";
 import { chromium, webkit } from "@playwright/test";
 
 const base = process.argv[2];
 if (!base) throw new Error("Pass the URL of an instrumented production build");
 const gpu = process.argv.includes("--gpu");
-const sizes = [[1100, 760, 1], [1440, 900, 1], [390, 635, 2]];
+const sizes = [[1100, 760, 1], [1440, 900, 1], [390, 635, 2], [860, 600, 1], [1280, 720, 1]];
+const { computePlayPose } = await tsImport("../client/src/hardware/playPose.ts", import.meta.url);
+const { DS_DIMENSIONS, DSI_DIMENSIONS, DSI_XL_DIMENSIONS } = await tsImport("../client/src/hardware/models/dimensions.ts", import.meta.url);
+const dimensions = { phat: DS_DIMENSIONS, dsi: DSI_DIMENSIONS, dsixl: DSI_XL_DIMENSIONS };
+const manifestPath = new URL("../client/src/hardware/consolePosters.json", import.meta.url);
+const previous = process.argv.includes("--missing") ? JSON.parse(await readFile(manifestPath, "utf8")) : [];
+
+function minCropWidth({ width, height, insets, model }) {
+  const pose = computePlayPose(width, height, insets, dimensions[model]);
+  let min = width;
+  // A narrower viewport can use a centre crop while the exact same model bounds and
+  // HUD still produce the same camera. Stop before the first horizontal or portrait fit change.
+  while (min > 1) {
+    const next = computePlayPose(min - 1, height, insets, dimensions[model]);
+    if (pose.position.distanceToSquared(next.position) > 1e-16 || pose.target.distanceToSquared(next.target) > 1e-16) break;
+    min--;
+  }
+  return min;
+}
 const models = { lite: "polar-white", phat: "platinum-silver", dsi: "matte-black", dsixl: "burgundy" };
 const output = new URL("../client/public/console-posters/", import.meta.url);
 const manifest = [];
@@ -20,6 +39,14 @@ try {
   const encoder = await chrome.newPage();
   for (const [native, browser] of [[true, chrome], [false, safari]]) {
     for (const [model, shell] of Object.entries(models)) for (const [width, height, deviceScaleFactor] of sizes) {
+      const file = `${model}-${width}x${height}${native ? "" : "-wk"}.webp`;
+      const existing = previous.find(layout => layout.width === width && layout.height === height &&
+        layout.suffix === (native ? "" : "-wk") && layout.minWidth[model] !== undefined);
+      if (existing) {
+        const poster = { model, file, width, height, insets: existing.insets };
+        manifest.push({ ...poster, minWidth: minCropWidth(poster) });
+        continue;
+      }
       const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor, colorScheme: "light" });
       try {
         const { insets, type, bytes } = await capture(page, model, shell);
@@ -33,18 +60,24 @@ try {
           if (blob.type !== "image/webp") throw new Error("WebP encoding unavailable");
           return [...new Uint8Array(await blob.arrayBuffer())];
         }, bytes);
-        const file = `${model}-${width}x${height}${native ? "" : "-wk"}.webp`;
         if (webp.length >= 40 * 1024) throw new Error(`${file} is ${webp.length} bytes`);
         await writeFile(new URL(file, output), Uint8Array.from(webp));
-        manifest.push({ model, file, width, height, insets });
+        const poster = { model, file, width, height, insets };
+        manifest.push({ ...poster, minWidth: minCropWidth(poster) });
         console.log(`${file} ${webp.length} bytes`);
       } finally {
         await page.close();
       }
     }
   }
-  const path = new URL("../client/src/hardware/consolePosters.json", import.meta.url);
-  await writeFile(path, JSON.stringify(manifest, null, 2) + "\n");
+  const layouts = new Map();
+  for (const { model, file, width, height, insets, minWidth } of manifest) {
+    const suffix = file.endsWith("-wk.webp") ? "-wk" : "";
+    const key = JSON.stringify([width, height, insets, suffix]);
+    if (!layouts.has(key)) layouts.set(key, { width, height, suffix, insets, minWidth: {} });
+    layouts.get(key).minWidth[model] = minWidth;
+  }
+  await writeFile(manifestPath, JSON.stringify([...layouts.values()], null, 2) + "\n");
 } finally {
   await Promise.all([chrome.close(), safari.close()]);
 }

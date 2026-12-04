@@ -67,7 +67,7 @@ async function readMemory(page, cdp) {
   return { jsHeapBytes: heap.usedSize, backingStorageBytes: heap.backingStorageSize, geometryBytes };
 }
 
-async function startupMetrics(page) {
+export async function startupMetrics(page) {
   return page.evaluate(() => {
     const marks = window.__perceived;
     const fcp = performance.getEntriesByName("first-contentful-paint")[0];
@@ -80,7 +80,7 @@ async function startupMetrics(page) {
   });
 }
 
-async function openProfile(page, base, cpu) {
+export async function openProfile(page, base, cpu) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: cpu });
   await cdp.send("Network.enable");

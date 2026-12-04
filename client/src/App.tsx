@@ -16,7 +16,7 @@ import { useGraphics } from "./graphics/store";
 import { PROFILES, type Graphics } from "./graphics/policy";
 import type { AvailableModel } from "./hardware/loadModel";
 import { bakedGeometry, storedDigests } from "./hardware/models/geometryStorage";
-import { readStartupPoster, saveStartupPoster, startupPosterSpec } from "./hardware/startupPoster";
+import { preloadStartupPoster, readStartupPoster, saveStartupPoster, startupPosterSpec } from "./hardware/startupPoster";
 import type { Hardware } from "./store/profile";
 import { hasOfflineUpdate, prepareOfflineConsole, subscribeOfflineUpdate } from "./offline";
 
@@ -100,8 +100,9 @@ function StartupScene({ canRender, ...props }: Omit<ComponentProps<PreparedScene
   const orientation = useStore((s) => s.orientation);
   const theme = useThemeMode();
   const room = useRoom(s => s.room);
-  const eligibleLibrary = useLibrary((s) => s.loaded && !s.error && s.cartridges.length === 0 && !s.insertedId);
-  const canShowPoster = eligibleLibrary && room === "minimal";
+  const library = useLibrary((s) => s.error || s.cartridges.length || s.insertedId ? "occupied" : s.loaded ? "empty" : "loading");
+  const mayShowPoster = library !== "occupied" && room === "minimal";
+  const canShowPoster = library === "empty" && room === "minimal";
   const [live, setLive] = useState(false);
   const [keepPoster, setKeepPoster] = useState(true);
   const [spec, setSpec] = useState<ReturnType<typeof startupPosterSpec>>();
@@ -120,7 +121,7 @@ function StartupScene({ canRender, ...props }: Omit<ComponentProps<PreparedScene
     return () => { active = false; };
   }, [canRender]);
   useLayoutEffect(() => {
-    if (!canShowPoster || !keepPoster || mode !== "play") {
+    if (!mayShowPoster || !keepPoster || mode !== "play") {
       setSpec(undefined);
       return;
     }
@@ -136,10 +137,10 @@ function StartupScene({ canRender, ...props }: Omit<ComponentProps<PreparedScene
       observer.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [canShowPoster, hardware, keepPoster, lidOpen, mode, orientation, theme]);
+  }, [mayShowPoster, hardware, keepPoster, lidOpen, mode, orientation, theme]);
   const liveRef = useRef(false);
   const storedPosterKey = useRef<string | null | undefined>(undefined);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!spec || liveRef.current) return;
     let cancelled = false;
     let objectUrl: string | undefined;
@@ -182,9 +183,9 @@ function StartupScene({ canRender, ...props }: Omit<ComponentProps<PreparedScene
   const Scene = prepared?.scene;
   return (
     <div className={`startup-scene${live ? " live" : ""}`}>
-      {keepPoster && poster && poster.key === spec?.key && (
+      {canShowPoster && keepPoster && poster && poster.key === spec?.key && (
         <img className="scene-poster" ref={(img) => img?.setAttribute("elementtiming", "console-poster")}
-          src={poster.url} alt="" aria-hidden="true" decoding="async" fetchPriority="low" />
+          src={poster.url} alt="" aria-hidden="true" decoding="async" fetchPriority="high" />
       )}
       {canRender && Scene && <Scene {...props} onFirstDraw={onFirstDraw} />}
     </div>
@@ -199,6 +200,7 @@ export function preloadSavedScene() {
   // The HTML already warms the module graph. Let the app paint its controls
   // before evaluating a returning visitor's cached 3D chunks.
   if (!asset || !storedDigests().has(asset.digest)) void loadScene().catch(() => {});
+  else if (useRoom.getState().room === "minimal") preloadStartupPoster();
 }
 
 class SceneBoundary extends Component<{ children: ReactNode; onError(): void }> {

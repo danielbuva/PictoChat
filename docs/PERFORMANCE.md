@@ -324,6 +324,30 @@ At 4× CPU the returning final-model time rose by 196 ms at 300 Mbps and 181 ms 
 
 To regenerate the stock assets, serve a `VITE_SCENE_HOOK=1` production build and run `node scripts/console-posters.mjs <local-url> --gpu` with Playwright Chromium and WebKit installed. The generator records the exact HUD insets with each artboard. The regular build packages these locally generated WebPs.
 
+### Compact landscape startup frames
+
+A cold 800 × 600 window previously waited for the 3D renderer because the stock asset selector required an exact viewport size. A returning window waited for the cartridge library, layout measurement and saved-frame lookup in sequence. The client now reads the last saved frame while loading the app, measures framing while the library loads and reveals an image only after the library confirms an empty shelf. The image request has high priority.
+
+Two new stock sizes cover compact landscape and 720p windows. Existing stock sizes can also serve narrower windows. The capture tool evaluates the production camera solver at each smaller width and records where camera position or target first changes. At runtime the saved hardware, selected appearance, canvas height, observed HUD insets and whole-pixel centre alignment must match. A half-pixel crop or a changed camera uses the existing live/saved-frame path. Only the selected image is requested. The 16 new Chromium/WebKit captures are 9,974–19,464 bytes each.
+
+An 800 × 600 High DS Lite render and a centred crop of its 860 × 600 counterpart had exactly the same camera position and target on both engines. The mean absolute channel difference across 480,000 pixels was below 0.001 on the 0–255 scale. Chromium had 13 pixels differing by more than four levels and WebKit had 12. These comparisons used raw render buffers before WebP encoding. Both captures used the production High model, materials and play camera.
+
+Ten alternating local Chromium/SwiftShader pairs used the pinned release reference `e58d1f6`, an 800 × 600 viewport, 25 Mbps and 30 ms RTT. Every candidate cold visit painted a stock image and every warm visit painted its saved image. The table gives median milliseconds for each revision. The paired first-console change was −93.57% cold and 0.00% warm. Zero cold and two warm pairs exceeded the 5% first-console limit. Each of the six startup metrics stayed inside its median paired budget. The earlier hosted Linux artifact compared `1d76216` with the same pin. The new local results are macOS software-renderer measurements. [Raw paired samples and build hashes](benchmarks/startup-landscape.json).
+
+| Navigation | FCP · reference / candidate | First console · reference / candidate | Final model · reference / candidate |
+| --- | ---: | ---: | ---: |
+| Cold | 276 / 270 | 5,239.4 / 336 | 6,663.3 / 6,672.2 |
+| Warm | 108 / 108 | 120 / 120 | 4,965.2 / 4,970.9 |
+
+Three separate alternating pairs used the Apple M2 Pro’s Metal GPU and the immediate unmodified `8978f90` source as the reference. Median cold first console went from 609.5 to 332 ms. Median warm first console went from 116 to 112 ms. Cold final model was 826.2 / 826.9 ms and warm final was 343.9 / 340.9 ms. These three desktop GPU samples describe the observed transition. Hosted release acceptance uses the independent full runtime workflow.
+
+To reproduce the startup-only diagnostic, serve diagnostic production builds of the two revisions at separate local URLs. The release workflow continues to exercise the complete runtime workload. A physical iOS or Android owner still needs to measure startup and the transition into touch input on the device.
+
+```sh
+VITE_SCENE_HOOK=1 npm run build
+node scripts/compare-startup.mjs http://127.0.0.1:9024 http://127.0.0.1:9005 --pairs 10 --out /tmp/startup-pairs.json
+```
+
 ### Lightweight body previews
 
 The build simplifies each model’s preview triangles with their normals, material boundaries and UV seams. The original DS and DS Lite represent the speaker bores as flat insets using their original dark material. Both live LCDs and all shell materials come from the same components as High.

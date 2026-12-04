@@ -1,0 +1,433 @@
+{
+  "candidateBase": "8978f90f84709c1efcd4359cbbfeec22a718f1b1",
+  "candidateIndexSha256": "085c1a3c0d7a61d7d867fadf1303e193522f453a98c55d7694052cb910a89db8",
+  "runner": {
+    "cpu": "Apple M2 Pro",
+    "platform": "Darwin 27.2.0",
+    "node": "26.11.0"
+  },
+  "software": {
+    "reference": "e58d1f61ea792cecf193e50bde9ce0cbc37ca8fe",
+    "referenceIndexSha256": "6076758b859a7440ebc22de70a508ed603174b33081db3272da654b9c5d92fe9",
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+    "browser": "159.0.8154.6",
+    "settings": {
+      "viewport": {
+        "width": 800,
+        "height": 600
+      },
+      "deviceScaleFactor": 1,
+      "downloadMbps": 25,
+      "rttMs": 30
+    },
+    "samples": [
+      {
+        "reference": {
+          "cold": {
+            "fcpMs": 1252,
+            "firstConsoleMs": 7694.4,
+            "finalModelMs": 7694.4,
+            "source": "final"
+          },
+          "warm": {
+            "fcpMs": 100,
+            "firstConsoleMs": 108,
+            "finalModelMs": 4889.2,
+            "source": "saved-poster"
+          }
+        },
+        "candidate": {
+          "cold": {
+            "fcpMs": 276,
+            "firstConsoleMs": 336,
+            "finalModelMs": 6675.3,
+            "source": "stock-poster"
+          },
+          "warm": {
+            "fcpMs": 108,
+            "firstConsoleMs": 120,
+            "finalModelMs": 4925.8,
+            "source": "saved-poster"
+          }
+        }
+      },
+      {
+        "candidate": {
+          "cold": {
+            "fcpMs": 272,
+            "firstConsoleMs": 336,
+            "finalModelMs": 6656.7,
+            "source": "stock-poster"
+          },
+          "warm": {
+            "fcpMs": 112,
+            "firstConsoleMs": 124,
+            "finalModelMs": 4978.1,
+            "source": "saved-poster"
+          }
+        },
+        "reference": {
+          "cold": {
+            "fcpMs": 276,
+            "firstConsoleMs": 5222.2,
+            "finalModelMs": 6638.8,
+            "source": "preview"
+          },
+          "warm": {
+            "fcpMs": 108,
+            "firstConsoleMs": 120,
+            "finalModelMs": 4942.4,
+            "source": "saved-poster"
+          }
+        }
+      },
+      {
+        "reference": {
+          "cold": {
+            "fcpMs": 276,
+            "firstConsoleMs": 5253.9,
+            "finalModelMs": 6670.6,
+            "source": "preview"
+          },
+          "warm": {
+            "fcpMs": 104,
+            "firstConsoleMs": 116,
+            "finalModelMs": 4973.1,
+            "source": "saved-poster"
+          }
+        },
+        "candidate": {
+          "cold": {
+            "fcpMs": 280,
+            "firstConsoleMs": 340,
+            "finalModelMs": 6610.7,
+            "source": "stock-poster"
+          },
+          "warm": {
+            "fcpMs": 104,
+            "firstConsoleMs": 116,
+            "finalModelMs": 4971,
+            "source": "saved-poster"
+          }
+        }
+      },
+      {
+        "candidate": {
+          "cold": {
+            "fcpMs": 268,
+            "firstConsoleMs": 356,
+            "finalModelMs": 6674.3,
+            "source": "stock-poster"
+          },
+          "warm": {
+            "fcpMs": 108,
+            "firstConsoleMs": 120,
+            "finalModelMs": 4876.8,
+            "source": "saved-poster"
+          }
+        },
+        "reference": {
+          "cold": {
+            "fcpMs": 272,
+            "firstConsoleMs": 5253.9,
+            "finalModelMs": 6687.2,
+            "source": "preview"
+          },
+          "warm": {
+            "fcpMs": 108,
+            "firstConsoleMs": 120,
+            "finalModelMs": 4975.3,
+            "source": "saved-poster"
+          }
+        }
+      },
+      {
+        "reference": {
+          "cold": {
+            "fcpMs": 276,
+            "firstConsoleMs": 5309.8,
+            "finalModelMs": 6726.4,
+            "source": "preview"
+          },
+          "warm": {
+            "fcpMs": 108,
+            "firstConsoleMs": 120,
+            "finalModelMs": 4976.8,
+            "source": "saved-poster"
+          }
+        },
+        "candidate": {
+          "cold": {
+            "fcpMs": 260,
+            "firstConsoleMs": 324,
+            "finalModelMs": 6610.6,
+            "source": "stock-poster"
+          },
+          "warm": {
+            "fcpMs": 108,
+            "firstConsoleMs": 120,
+            "finalModelMs": 4992.4,
+            "source": "saved-poster"
+          }
+        }
+      },
+      {
+        "candidate": {
+          "cold": {
+            "fcpMs": 264,
+            "firstConsoleMs": 336,
+            "finalModelMs": 6641.9,
+            "source": "stock-poster"
+          },
+          "warm": {
+            "fcpMs": 112,
+            "firstConsoleMs": 124,
+            "finalModelMs": 4977.9,
+            "source": "saved-poster"
+          }
+        },
+        "reference": {
+          "cold": {
+            "fcpMs": 264,
+            "firstConsoleMs": 5222,
+            "finalModelMs": 6638.6,
+            "source": "preview"
+          },
+          "warm": {
+            "fcpMs": 108,
+            "firstConsoleMs": 120,
+            "finalModelMs": 4942.3,
+            "source": "saved-poster"
+          }
+        }
+      },
+      {
+        "reference": {
+          "cold": {
+            "fcpMs": 280,
+            "firstConsoleMs": 5159.1,
+            "finalModelMs": 6592.3,
+            "source": "preview"
+          },
+          "warm": {
+            "fcpMs": 108,
+            "firstConsoleMs": 120,
+            "finalModelMs": 4924.4,
+            "source": "saved-poster"
+          }
+        },
+        "candidate": {
+          "cold": {
+            "fcpMs": 272,
+            "firstConsoleMs": 336,
+            "finalModelMs": 6672,
+            "source": "stock-poster"
+          },
+          "warm": {
+            "fcpMs": 108,
+            "firstConsoleMs": 140,
+            "finalModelMs": 4875.2,
+            "source": "saved-poster"
+          }
+        }
+      },
+      {
+        "candidate": {
+          "cold": {
+            "fcpMs": 276,
+            "firstConsoleMs": 356,
+            "finalModelMs": 6693.5,
+            "source": "stock-poster"
+          },
+          "warm": {
+            "fcpMs": 104,
+            "firstConsoleMs": 116,
+            "finalModelMs": 4923,
+            "source": "saved-poster"
+          }
+        },
+        "reference": {
+          "cold": {
+            "fcpMs": 272,
+            "firstConsoleMs": 5239.3,
+            "finalModelMs": 6656,
+            "source": "preview"
+          },
+          "warm": {
+            "fcpMs": 104,
+            "firstConsoleMs": 120,
+            "finalModelMs": 4957.4,
+            "source": "saved-poster"
+          }
+        }
+      },
+      {
+        "reference": {
+          "cold": {
+            "fcpMs": 280,
+            "firstConsoleMs": 5209.4,
+            "finalModelMs": 6626,
+            "source": "preview"
+          },
+          "warm": {
+            "fcpMs": 108,
+            "firstConsoleMs": 120,
+            "finalModelMs": 5075.5,
+            "source": "saved-poster"
+          }
+        },
+        "candidate": {
+          "cold": {
+            "fcpMs": 264,
+            "firstConsoleMs": 320,
+            "finalModelMs": 7009.4,
+            "source": "stock-poster"
+          },
+          "warm": {
+            "fcpMs": 104,
+            "firstConsoleMs": 112,
+            "finalModelMs": 4989.7,
+            "source": "saved-poster"
+          }
+        }
+      },
+      {
+        "candidate": {
+          "cold": {
+            "fcpMs": 264,
+            "firstConsoleMs": 336,
+            "finalModelMs": 6672.5,
+            "source": "stock-poster"
+          },
+          "warm": {
+            "fcpMs": 104,
+            "firstConsoleMs": 116,
+            "finalModelMs": 4970.7,
+            "source": "saved-poster"
+          }
+        },
+        "reference": {
+          "cold": {
+            "fcpMs": 268,
+            "firstConsoleMs": 5239.4,
+            "finalModelMs": 6672.7,
+            "source": "preview"
+          },
+          "warm": {
+            "fcpMs": 108,
+            "firstConsoleMs": 120,
+            "finalModelMs": 4976.3,
+            "source": "saved-poster"
+          }
+        }
+      }
+    ]
+  },
+  "hardware": {
+    "reference": "8978f90f84709c1efcd4359cbbfeec22a718f1b1",
+    "referenceIndexSha256": "f0883e5b47c5e897b74aa812c7453aeddb91249bd5a925605f322ead7558b619",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+    "browser": "159.0.8154.6",
+    "settings": {
+      "viewport": {
+        "width": 800,
+        "height": 600
+      },
+      "deviceScaleFactor": 1,
+      "downloadMbps": 25,
+      "rttMs": 30
+    },
+    "samples": [
+      {
+        "reference": {
+          "cold": {
+            "fcpMs": 276,
+            "firstConsoleMs": 609.8,
+            "finalModelMs": 843.1,
+            "source": "preview"
+          },
+          "warm": {
+            "fcpMs": 100,
+            "firstConsoleMs": 116,
+            "finalModelMs": 343.9,
+            "source": "saved-poster"
+          }
+        },
+        "candidate": {
+          "cold": {
+            "fcpMs": 260,
+            "firstConsoleMs": 332,
+            "finalModelMs": 843.9,
+            "source": "stock-poster"
+          },
+          "warm": {
+            "fcpMs": 96,
+            "firstConsoleMs": 112,
+            "finalModelMs": 340.9,
+            "source": "saved-poster"
+          }
+        }
+      },
+      {
+        "candidate": {
+          "cold": {
+            "fcpMs": 260,
+            "firstConsoleMs": 332,
+            "finalModelMs": 826.9,
+            "source": "stock-poster"
+          },
+          "warm": {
+            "fcpMs": 100,
+            "firstConsoleMs": 112,
+            "finalModelMs": 342.5,
+            "source": "saved-poster"
+          }
+        },
+        "reference": {
+          "cold": {
+            "fcpMs": 252,
+            "firstConsoleMs": 572.6,
+            "finalModelMs": 772.5,
+            "source": "preview"
+          },
+          "warm": {
+            "fcpMs": 96,
+            "firstConsoleMs": 112,
+            "finalModelMs": 339.7,
+            "source": "saved-poster"
+          }
+        }
+      },
+      {
+        "reference": {
+          "cold": {
+            "fcpMs": 256,
+            "firstConsoleMs": 609.5,
+            "finalModelMs": 826.2,
+            "source": "preview"
+          },
+          "warm": {
+            "fcpMs": 100,
+            "firstConsoleMs": 116,
+            "finalModelMs": 344.9,
+            "source": "saved-poster"
+          }
+        },
+        "candidate": {
+          "cold": {
+            "fcpMs": 260,
+            "firstConsoleMs": 328,
+            "finalModelMs": 757.5,
+            "source": "stock-poster"
+          },
+          "warm": {
+            "fcpMs": 100,
+            "firstConsoleMs": 116,
+            "finalModelMs": 326.1,
+            "source": "saved-poster"
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,4 +1,5 @@
 import { PerspectiveCamera, Vector3 } from "three";
+import posters from "../../../client/src/hardware/consolePosters.json";
 import { describe, expect, it } from "vitest";
 import { BASE_BOTTOM, FRONT, R, W } from "../../../client/src/hardware/dims";
 import { DS_DIMENSIONS, DSI_DIMENSIONS, DSI_XL_DIMENSIONS, modelPoints, tableOffset } from "../../../client/src/hardware/models/dimensions";
@@ -104,4 +105,18 @@ describe("play camera framing", () => {
     const ys = projected.map(({ y }) => y);
     expect(Math.abs((Math.min(...ys) + Math.max(...ys)) / 2 - (height + insets.top - insets.bottom) / 2)).toBeLessThan(5);
   });
+});
+
+it("keeps the camera and both LCDs fixed for every responsive stock poster crop", () => {
+  const dims = { lite: undefined, phat: DS_DIMENSIONS, dsi: DSI_DIMENSIONS, dsixl: DSI_XL_DIMENSIONS };
+  for (const { width, minWidth: limits, height, insets } of posters) for (const [model, minWidth] of Object.entries(limits)) {
+    const pose = (w: number) => computePlayPose(w, height, insets, dims[model as keyof typeof dims]);
+    const full = pose(width);
+    for (const w of [minWidth, Math.round((width + minWidth) / 2), width - 2]) {
+      if (w < minWidth) continue;
+      const crop = pose(w);
+      expect(crop.position.distanceTo(full.position)).toBeLessThan(1e-8);
+      expect(crop.target.distanceTo(full.target)).toBeLessThan(1e-8);
+    }
+  }
 });

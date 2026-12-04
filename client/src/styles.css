@@ -47,7 +47,7 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
 .app { position: fixed; inset: 0; --session-width: clamp(0px, 100% - 390px, 300px); }
 .stage { position: absolute; inset: 0; touch-action: none; }
 .startup-scene { position: absolute; inset: 0; }
-.scene-poster { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.scene-poster { object-fit: cover; display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .startup-scene > .stage { opacity: 0; transition: opacity 150ms ease; }
 .startup-scene.live > .stage { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {

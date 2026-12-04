@@ -1,266 +1,174 @@
 [
   {
-    "model": "lite",
-    "file": "lite-1100x760.webp",
     "width": 1100,
     "height": 760,
+    "suffix": "",
     "insets": {
       "top": 90,
       "bottom": 29,
       "side": 14
+    },
+    "minWidth": {
+      "lite": 693,
+      "phat": 670,
+      "dsi": 704,
+      "dsixl": 679
     }
   },
   {
-    "model": "lite",
-    "file": "lite-1440x900.webp",
     "width": 1440,
     "height": 900,
+    "suffix": "",
     "insets": {
       "top": 54,
       "bottom": 29,
       "side": 14
+    },
+    "minWidth": {
+      "lite": 882,
+      "phat": 851,
+      "dsi": 897,
+      "dsixl": 864
     }
   },
   {
-    "model": "lite",
-    "file": "lite-390x635.webp",
     "width": 390,
     "height": 635,
+    "suffix": "",
     "insets": {
       "top": 147,
       "bottom": 76,
       "side": 14
+    },
+    "minWidth": {
+      "lite": 249,
+      "phat": 269,
+      "dsi": 260,
+      "dsixl": 268
     }
   },
   {
-    "model": "phat",
-    "file": "phat-1100x760.webp",
-    "width": 1100,
-    "height": 760,
+    "width": 860,
+    "height": 600,
+    "suffix": "",
+    "insets": {
+      "top": 128,
+      "bottom": 29,
+      "side": 14
+    },
+    "minWidth": {
+      "lite": 482,
+      "phat": 480,
+      "dsi": 489,
+      "dsixl": 480
+    }
+  },
+  {
+    "width": 1280,
+    "height": 720,
+    "suffix": "",
     "insets": {
       "top": 90,
       "bottom": 29,
       "side": 14
+    },
+    "minWidth": {
+      "lite": 651,
+      "phat": 629,
+      "dsi": 661,
+      "dsixl": 637
     }
   },
   {
-    "model": "phat",
-    "file": "phat-1440x900.webp",
-    "width": 1440,
-    "height": 900,
-    "insets": {
-      "top": 54,
-      "bottom": 29,
-      "side": 14
-    }
-  },
-  {
-    "model": "phat",
-    "file": "phat-390x635.webp",
-    "width": 390,
-    "height": 635,
-    "insets": {
-      "top": 147,
-      "bottom": 76,
-      "side": 14
-    }
-  },
-  {
-    "model": "dsi",
-    "file": "dsi-1100x760.webp",
     "width": 1100,
     "height": 760,
-    "insets": {
-      "top": 90,
-      "bottom": 29,
-      "side": 14
-    }
-  },
-  {
-    "model": "dsi",
-    "file": "dsi-1440x900.webp",
-    "width": 1440,
-    "height": 900,
-    "insets": {
-      "top": 54,
-      "bottom": 29,
-      "side": 14
-    }
-  },
-  {
-    "model": "dsi",
-    "file": "dsi-390x635.webp",
-    "width": 390,
-    "height": 635,
-    "insets": {
-      "top": 147,
-      "bottom": 76,
-      "side": 14
-    }
-  },
-  {
-    "model": "dsixl",
-    "file": "dsixl-1100x760.webp",
-    "width": 1100,
-    "height": 760,
-    "insets": {
-      "top": 90,
-      "bottom": 29,
-      "side": 14
-    }
-  },
-  {
-    "model": "dsixl",
-    "file": "dsixl-1440x900.webp",
-    "width": 1440,
-    "height": 900,
-    "insets": {
-      "top": 54,
-      "bottom": 29,
-      "side": 14
-    }
-  },
-  {
-    "model": "dsixl",
-    "file": "dsixl-390x635.webp",
-    "width": 390,
-    "height": 635,
-    "insets": {
-      "top": 147,
-      "bottom": 76,
-      "side": 14
-    }
-  },
-  {
-    "model": "lite",
-    "file": "lite-1100x760-wk.webp",
-    "width": 1100,
-    "height": 760,
+    "suffix": "-wk",
     "insets": {
       "top": 88,
       "bottom": 29,
       "side": 14
+    },
+    "minWidth": {
+      "lite": 695,
+      "phat": 672,
+      "dsi": 707,
+      "dsixl": 681
     }
   },
   {
-    "model": "lite",
-    "file": "lite-1440x900-wk.webp",
     "width": 1440,
     "height": 900,
+    "suffix": "-wk",
     "insets": {
       "top": 52,
       "bottom": 29,
       "side": 14
+    },
+    "minWidth": {
+      "lite": 885,
+      "phat": 853,
+      "dsi": 899,
+      "dsixl": 866
     }
   },
   {
-    "model": "lite",
-    "file": "lite-390x635-wk.webp",
     "width": 390,
     "height": 635,
+    "suffix": "-wk",
     "insets": {
       "top": 145,
       "bottom": 76,
       "side": 14
+    },
+    "minWidth": {
+      "lite": 250,
+      "phat": 270,
+      "dsi": 262,
+      "dsixl": 269
     }
   },
   {
-    "model": "phat",
-    "file": "phat-1100x760-wk.webp",
-    "width": 1100,
-    "height": 760,
+    "width": 860,
+    "height": 600,
+    "suffix": "-wk",
+    "insets": {
+      "top": 124,
+      "bottom": 29,
+      "side": 14
+    },
+    "minWidth": {
+      "lite": 486
+    }
+  },
+  {
+    "width": 1280,
+    "height": 720,
+    "suffix": "-wk",
     "insets": {
       "top": 88,
       "bottom": 29,
       "side": 14
+    },
+    "minWidth": {
+      "lite": 653,
+      "phat": 631,
+      "dsi": 664,
+      "dsixl": 640
     }
   },
   {
-    "model": "phat",
-    "file": "phat-1440x900-wk.webp",
-    "width": 1440,
-    "height": 900,
-    "insets": {
-      "top": 52,
-      "bottom": 29,
-      "side": 14
-    }
-  },
-  {
-    "model": "phat",
-    "file": "phat-390x635-wk.webp",
-    "width": 390,
-    "height": 635,
-    "insets": {
-      "top": 145,
-      "bottom": 76,
-      "side": 14
-    }
-  },
-  {
-    "model": "dsi",
-    "file": "dsi-1100x760-wk.webp",
-    "width": 1100,
-    "height": 760,
+    "width": 860,
+    "height": 600,
+    "suffix": "-wk",
     "insets": {
       "top": 88,
       "bottom": 29,
       "side": 14
-    }
-  },
-  {
-    "model": "dsi",
-    "file": "dsi-1440x900-wk.webp",
-    "width": 1440,
-    "height": 900,
-    "insets": {
-      "top": 52,
-      "bottom": 29,
-      "side": 14
-    }
-  },
-  {
-    "model": "dsi",
-    "file": "dsi-390x635-wk.webp",
-    "width": 390,
-    "height": 635,
-    "insets": {
-      "top": 145,
-      "bottom": 76,
-      "side": 14
-    }
-  },
-  {
-    "model": "dsixl",
-    "file": "dsixl-1100x760-wk.webp",
-    "width": 1100,
-    "height": 760,
-    "insets": {
-      "top": 88,
-      "bottom": 29,
-      "side": 14
-    }
-  },
-  {
-    "model": "dsixl",
-    "file": "dsixl-1440x900-wk.webp",
-    "width": 1440,
-    "height": 900,
-    "insets": {
-      "top": 52,
-      "bottom": 29,
-      "side": 14
-    }
-  },
-  {
-    "model": "dsixl",
-    "file": "dsixl-390x635-wk.webp",
-    "width": 390,
-    "height": 635,
-    "insets": {
-      "top": 145,
-      "bottom": 76,
-      "side": 14
+    },
+    "minWidth": {
+      "phat": 510,
+      "dsi": 535,
+      "dsixl": 516
     }
   }
 ]

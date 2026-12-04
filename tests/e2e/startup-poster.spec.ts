@@ -2,12 +2,12 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 const manifest = JSON.parse(readFileSync(new URL("../../client/src/hardware/consolePosters.json", import.meta.url), "utf8")) as {
-  file: string;
+  suffix: string;
   width: number;
   height: number;
   insets: { top: number; bottom: number };
 }[];
-const stock = manifest.find(({ file }) => file === "lite-1100x760.webp");
+const stock = manifest.find(poster => poster.width === 1100 && poster.height === 760 && !poster.suffix);
 if (!stock) throw new Error("The desktop DS Lite stock poster is missing");
 const { width, height } = stock;
 
@@ -55,7 +55,7 @@ test("reuses a saved JPEG for the same layout without encoding it again", async 
   });
   const poster = page.locator(".scene-poster");
   await page.goto("/?s=POSTER01", { waitUntil: "domcontentloaded" });
-  await expect(poster).toHaveAttribute("src", `/console-posters/${stock.file}`);
+  await expect(poster).toHaveAttribute("src", "/console-posters/lite-1100x760.webp");
   releaseStage!();
   await expect(page.locator(".startup-scene.live")).toBeVisible({ timeout: 55_000 });
   await expect(poster).toHaveCount(0);
@@ -92,4 +92,29 @@ test("reuses a saved JPEG for the same layout without encoding it again", async 
   releaseStage!();
   await expect(page.locator(".startup-scene.live")).toBeVisible({ timeout: 55_000 });
   expect(await captureTypes()).toEqual([]);
+});
+
+test("a compact screen crops the stock frame while WebGL is still loading", async ({ page, browserName }) => {
+  const file = `lite-860x600${browserName === "webkit" ? "-wk" : ""}.webp`;
+  const compact = manifest.find(poster => poster.width === 860 && poster.height === 600 && poster.suffix === (browserName === "webkit" ? "-wk" : ""))!;
+  await page.setViewportSize({ width: 800, height: 600 });
+  // Use this captured layout independently of the fonts installed on the test runner.
+  await page.route("**/assets/index-*.css", async (route) => {
+    const css = await route.fetch();
+    await route.fulfill({ contentType: "text/css", body: await css.text() + `
+      .hud { top: 0; height: ${compact.insets.top - 10}px; }
+      .session { top: 0; height: 24px; }
+      .disclaimer { bottom: 0; height: ${compact.insets.bottom - 8}px; }
+    ` });
+  });
+  await page.route("**/assets/Stage-*.js", () => {});
+  await page.goto("/?s=CROPPED", { waitUntil: "domcontentloaded" });
+  const image = page.locator(".scene-poster");
+  await expect(image).toHaveAttribute("src", `/console-posters/${file}`);
+  await expect.poll(() => image.evaluate((img: HTMLImageElement) =>
+    [img.naturalWidth, img.clientWidth, getComputedStyle(img).objectFit])).toEqual([860, 800, "cover"]);
+  await page.setViewportSize({ width: 802, height: 600 });
+  await expect(image).toHaveAttribute("src", `/console-posters/${file}`);
+  await page.setViewportSize({ width: 803, height: 600 });
+  await expect(image).toHaveCount(0);
 });
