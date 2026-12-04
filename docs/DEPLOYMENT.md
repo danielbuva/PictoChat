@@ -202,6 +202,12 @@ cartridge after a loopback deployment and rollback through the same
 origin. With the relay stopped at each stage, fresh offline tabs
 recovered both save generations and committed a new one. [Offline game rollback](benchmarks/offline-save-rollback-92cfa87.json)
 
+The repeat from `6af4573` to `68f094c` and back verified the new packed-font
+shell and all ten cached emulator and runtime files. Both browsers restored
+two checksummed generations before each offline launch and advanced them
+from 2/1 to 3/2 to 4/3. Each fresh tab opened with the origin stopped.
+[Latest offline rollback](benchmarks/offline-save-rollback-68f094c.json)
+
 Public TLS, edge headers and ALPN, the hosted rollback drill and hosted Convex
 recovery await the selected host and owner access. Hosted CI passed both
 container variants for `ad412ee`. [Container verification](https://github.com/danielbuva/PictoChat/actions/runs/47273034708/job/144840008572)
