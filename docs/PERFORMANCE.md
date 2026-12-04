@@ -167,6 +167,20 @@ uploads for each screen. The homebrew emulator workload ran at 88.14 fps
 unthrottled. These are desktop measurements. The paired Linux SwiftShader
 workflow supplies hosted release evidence. [Raw samples](benchmarks/runtime-metal-88add82.json)
 
+The next candidate at `2173be6` opens the DS Lite holder along the stylus's
+full travel. Its simpler Lite body cut the default 3D first view by 28,243 B
+Brotli and 31,960 B gzip. That route measured 2,087,636 B Brotli and 2,419,164 B
+gzip after the change. The default Flat first view measured 121,878 B Brotli
+and 142,800 B gzip with live reduced motion and short-viewport scrolling.
+[Stylus fit evidence](HARDWARE.md#ds-lite-stylus) · [Compressed budgets and exceptions](benchmarks/download-baseline.json)
+
+Six alternating wide Chromium/Metal startup pairs compared `0f144ac` and
+`2173be6`. Median first console was 332 ms cold and 112 ms returning in the
+candidate. The largest paired median increase was 3.13%, for the cold final
+model. A separate desktop run measured 16.7 ms median intervals at idle,
+while drawing and during gameplay, and 87.85 fps in the unthrottled homebrew
+workload. [Raw desktop samples](benchmarks/runtime-metal-2173be6.json)
+
 ### Device erasure startup lease
 
 The production preload acquires the shared device data lease while the entry module downloads. Both Flat View and 3D reuse it before mounting the console. An exclusive reset can finish before another console opens a private database.
