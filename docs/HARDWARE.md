@@ -75,6 +75,18 @@ Directions below assume the open system faces the player. Nintendo’s component
 | DSi | D-pad and power left of the touch panel, ABXY and START/SELECT to the right. Left-side volume/brightness control, right-side SD flap and stylus. Three hinge indicators on the left, camera and mic at the hinge, outer camera on the lid. Rear shoulders, DS card and charging port, front audio connector. | [DSi component drawings](https://assets.nintendo.eu/image/upload/v1635390257/NAL/Support/DSiOperationsManual.pdf#page=5), [body](../client/src/hardware/models/Handheld.tsx), [lower shell](../client/src/hardware/models/dsiUnderside.tsx) |
 | DSi XL | The same control, SD, camera and indicator arrangement as DSi, with larger screens and wider button spacing. Rear DS slot and charging port, front audio and no front GBA slot. | [XL component drawings](https://assets.nintendo.eu/image/upload/v1631838757/NAL/Support/DSiXLOperationsManual.pdf#page=6), [XL deck](../client/src/hardware/models/dsiXLDeck.ts), [body](../client/src/hardware/models/Handheld.tsx) |
 
+## Original DS stylus
+
+Nintendo specifies an NTR-004 stylus approximately 75.0 mm long and 4.0 mm in diameter. Its manual shows the right-hand rear holder beside Slot-1, the short writing tip and the flat-sided grip. The model uses the existing finger recess and extends the narrow chamber behind it. Drag the grip toward the rear in Inspect mode or choose **Remove stylus** in Accessories. [Nintendo specifications](https://www.nintendo.co.jp/ds/spec/index.html), [Nintendo’s component drawing](https://www.nintendo.com/eu/media/downloads/support_1/nintendo_ds_19/NDS_Manual_UK_DE_FR.pdf#page=4).
+
+The High and Preview models measure 75.0 mm from grip to tip with a 4.0 mm maximum diameter. The model travels 76.0 mm so the writing tip clears the opening by 1.0 mm. A mesh test traces the full stored profile through the actual tray. The grip flats, tip taper, insertion clearance and release feel still need measurements on a physical NTR-001 with an NTR-004. [Geometry checks](../tests/unit/hardware/originalStylus.test.ts), [pointer and keyboard checks](../tests/e2e/stylus-accessibility.spec.ts).
+
+In Chromium with Metal and in desktop WebKit, 15 of 19 fixed High views matched the earlier model pixel for pixel. The underside and three rear views show the newly seated grip, chamber and their shading. The detail below shows the previous empty holder on the left and the seated grip on the right.
+
+![Original DS rear holder before and after adding the stored pen](media/original-stylus-holder.webp)
+
+![Original DS stylus fully withdrawn from the rear of the closed Platinum Silver console](media/original-stylus.webp)
+
 ## DSi stylus
 
 Nintendo lists the TWL-004 stylus at approximately 92 mm and shows its holder on the player's right. The seated model uses the original pull tab, exposed shaft and shell finger recess. Dragging the tab along the right-hand axis or choosing **Remove stylus** in Accessories withdraws the same part. Returning it covers the shaft again. [Nintendo DSi specifications](https://www.nintendo.co.jp/ds/series/dsi/spec/index.html), [Nintendo DSi main unit diagram](https://en-americas-support.nintendo.com/app/answers/detail/a_id/6796/~/nintendo-dsi-main-unit-diagram).
@@ -122,7 +134,7 @@ The 3D console synthesizes brief filtered-noise and sine transients through the 
 | Power switch or face power/reset button | The accepted power or reset action | 9 ms |
 | Hinge | The spring reaches its stop after a direct lid drag or a tap on the closed shell | 12 ms |
 | Game card | The insertion animation seats the card. Restoring an inserted game on reload stays quiet. | 10 ms |
-| DS Lite, DSi and DSi XL stylus | The moving stylus reaches its withdrawn or stored position | 5 ms |
+| Original DS, DS Lite, DSi and DSi XL stylus | The moving stylus reaches its withdrawn or stored position | 5 ms |
 
 **Games → Controls → Hardware sounds and vibration** saves the choice on this browser. A reduced-motion preference suppresses vibration. Muting the volume silences the sound. Unsupported or denied vibration leaves the hardware controls usable. The existing PictoChat sound set and game audio path retain their own behavior.
 

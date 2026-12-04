@@ -7,8 +7,8 @@ const partsByModel = {
     return [liteShellPart, litePanPart, litePanDecalPart];
   },
   phat: async () => {
-    const [{ shellPart, deckPart }, { originalLegendsPart }] = await Promise.all([import("./OriginalDS"), import("./originalDSUnderside")]);
-    return [shellPart, deckPart, originalLegendsPart];
+    const [{ shellPart, deckPart }, { originalInsertsPart }] = await Promise.all([import("./OriginalDS"), import("./originalDSUnderside")]);
+    return [shellPart, deckPart, originalInsertsPart];
   },
   dsi: async () => {
     const [{ shellPart, deckPart }, { dsiPanPart }] = await Promise.all([import("./DSi"), import("./dsiUnderside")]);

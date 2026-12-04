@@ -1,10 +1,11 @@
 import { useEffect, useMemo } from "react";
 import { geometryPart, persistentCache, useGeometryPart } from "./persistentMemo";
 import * as THREE from "three";
-import { canvasTexture, profiledSlab, surfaceNoise, type FaceHeight } from "../geometry";
+import { canvasTexture, indexedMesh, profiledSlab, surfaceNoise, type FaceHeight } from "../geometry";
 import { DS_DIMENSIONS } from "./dimensions";
 import { DS_FRONT_CORNER, DS_FRONT_CORNER_DEPTH, dsDeckJointDrop } from "./originalDSDeck";
-import { NO_RAYCAST } from "./parts";
+import type { ConsoleModelProps } from "../types";
+import { NO_RAYCAST, SlidingStylus } from "./parts";
 import { dsOuterBottomHeight } from "./originalDSSurfaces";
 
 const { width: W, depth: D, hingeRadius } = DS_DIMENSIONS;
@@ -74,6 +75,11 @@ const smooth = (lo: number, hi: number, x: number) => THREE.MathUtils.smoothstep
 // The front lands run into the two ends of the cartridge relief.
 const slotLeft = 0.289, slotRight = 0.710, slotTaper = 0.004;
 const stylusX = X(0.732);
+const stylusY = -0.48;
+const stylusLength = 7.5;
+const stylusRadius = 0.20;
+export const DS_STYLUS_TRAVEL = stylusLength + 0.10;
+export const DS_STYLUS_HOLDER: [number, number, number] = [stylusX, stylusY + faceHeight(stylusX, D / 2), D / 2];
 const slotWeight = (u: number) => THREE.MathUtils.smootherstep(u, slotLeft, slotLeft + slotTaper)
   * (1 - THREE.MathUtils.smootherstep(u, slotRight - slotTaper, slotRight));
 function landWeight(u: number) {
@@ -198,11 +204,11 @@ const capSections = [
     .map(z => [1, centreZ - z]),
 ];
 
-function trayGeometry(thickness: number) {
-  const positions: number[] = [], indices: number[] = [];
+export function trayGeometry(thickness: number) {
+  const positions: number[] = [];
+  const batches: number[][] = Array.from({ length: Finish.Bore + 1 }, () => []);
   const boreShade = new Map<number, number>();
   const capFaces: { start: number; end: number; h: number; reverse: boolean }[] = [];
-  const geometry = new THREE.BufferGeometry();
   const vertexRing = (loop: Loop, h: number, formGuide = false, landRise = 0) => {
     const start = positions.length / 3;
     for (const { x, y: z } of loop) {
@@ -222,9 +228,8 @@ function trayGeometry(thickness: number) {
     }
     return start;
   };
-  const group = (start: number, material: Finish) => geometry.addGroup(start, indices.length - start, material);
   const cap = (loop: Loop, h: number, material: Finish, holes: Loop[] = [], reverse = false) => {
-    const first = indices.length;
+    const indices = batches[material];
     const triangles = THREE.ShapeUtils.triangulateShape(loop, holes);
     const points = loop.concat(...holes);
     const start = vertexRing(points, h);
@@ -268,11 +273,10 @@ function trayGeometry(thickness: number) {
     };
     for (const tri of triangles) emit(tri, 0);
     capFaces.push({ start, end: positions.length / 3, h, reverse });
-    group(first, material);
   };
   type Level = [outline: Loop, height: number, formGuide?: boolean, landRise?: number];
   const loft = (levels: Level[], material: Finish) => {
-    const first = indices.length;
+    const indices = batches[material];
     let prior = vertexRing(...levels[0]);
     for (const level of levels.slice(1)) {
       const [loop] = level;
@@ -283,7 +287,6 @@ function trayGeometry(thickness: number) {
       }
       prior = next;
     }
-    group(first, material);
   };
   const levels: Level[] = [];
   // Set the pan back from the feet and sample the last elliptical
@@ -294,7 +297,13 @@ function trayGeometry(thickness: number) {
     const seat = 1 - THREE.MathUtils.smoothstep(drop, 0.43, thickness + pan);
     // Ease the upper front wall under the deck's small parting bevel.
     const joint = THREE.MathUtils.smoothstep(-h, 0.56, 0.89);
-    const loop = perimeter(roll, landInset ?? 0.12 * roll, slot, card, stylus, halfWidth, seat, joint);
+    // Continue the rear pocket into the case at pen height. The upper finger channel and lower sill stay in place.
+    const blend = (thickness + h) / (thickness + pan);
+    const layer = h + THREE.MathUtils.lerp(dsDeckJointDrop(stylusX), faceHeight(stylusX, D / 2), blend);
+    const bore = formGuide ? 0 : (stylusRadius + 0.022) ** 2 - (layer - DS_STYLUS_HOLDER[1]) ** 2;
+    const tunnel = bore > 0 ? stylusLength + 0.10 : stylus;
+    const loop = perimeter(roll, landInset ?? 0.12 * roll, slot, card, tunnel,
+      Math.max(halfWidth, Math.sqrt(Math.max(0, bore))), seat, joint);
     if (joint > 0) {
       for (const p of loop) {
         p.y += 0.014 * joint * (1 - THREE.MathUtils.smoothstep(p.y, -D / 2, -D / 2 + 0.68));
@@ -363,8 +372,6 @@ function trayGeometry(thickness: number) {
   const firstRing = vertexRing(...levels[0]);
   const rimStarts = [firstRing];
   let prior = levels[0][0].map((_, i) => firstRing + i);
-  const lining: number[] = [], slotWall: number[] = [], stylusSill: number[] = [];
-  const shellStart = indices.length;
   for (let row = 1; row < levels.length; row++) {
     const [loop, h] = levels[row];
     const start = vertexRing(...levels[row]);
@@ -379,22 +386,12 @@ function trayGeometry(thickness: number) {
         const stylusSlot = z > Z(0.74) && Math.abs(x - stylusX) <= 0.155 && h <= -0.325 && h >= -0.69;
         const shelfWall = row >= 3 && row <= 7 && z < 0 && x > X(slotLeft) && x < X(slotRight);
         const sill = z > Z(0.94) && Math.abs(x - stylusX) <= 0.155 && h <= -0.70 && h >= -0.704;
-        const target = sill ? stylusSill : gbaSlot || cardSlot || stylusSlot ? lining : shelfWall ? slotWall : indices;
+        const target = batches[sill ? Finish.Bore : gbaSlot || cardSlot || stylusSlot ? Finish.Well : shelfWall ? Finish.SlotWall : Finish.Shell];
         target.push(prior[i], prior[j], next[i], prior[j], next[j], next[i]);
       }
     }
     prior = next;
   }
-  group(shellStart, Finish.Shell);
-  const liningStart = indices.length;
-  for (const index of lining) indices.push(index);
-  group(liningStart, Finish.Well);
-  const slotWallStart = indices.length;
-  for (const index of slotWall) indices.push(index);
-  group(slotWallStart, Finish.SlotWall);
-  const sillStart = indices.length;
-  for (const index of stylusSill) indices.push(index);
-  group(sillStart, Finish.Bore);
   cap(levels[levels.length - 1][0], -thickness, Finish.Shell, [], true);
 
   const holes: Loop[] = [door(0)];
@@ -536,33 +533,22 @@ function trayGeometry(thickness: number) {
 
   cap(levels[0][0], pan, Finish.Shell, holes);
 
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  const uvs = [];
+  for (let i = 0; i < positions.length; i += 3) uvs.push(positions[i] * 0.48, positions[i + 2] * 0.48);
+  for (const i of batches[Finish.Film]) {
+    uvs[2 * i] = 0.5 + (positions[3 * i] - labelX) / (labelW - 0.102);
+    uvs[2 * i + 1] = 0.5 - (positions[3 * i + 2] - labelZ) / (labelD - 0.102);
+  }
+  // Emit each finish directly in its original triangle order.
+  const geometry = indexedMesh(positions, batches.flat(), uvs);
+  let start = 0;
+  batches.forEach((triangles, material) => {
+    if (triangles.length) geometry.addGroup(start, triangles.length, material);
+    start += triangles.length;
+  });
   const colors = new Uint8Array(positions.length).fill(255);
   for (const [i, shade] of boreShade) colors.fill(shade, i * 3, i * 3 + 3);
   geometry.setAttribute("color", new THREE.Uint8BufferAttribute(colors, 3, true));
-  const uvs = [];
-  for (let i = 0; i < positions.length; i += 3) uvs.push(positions[i] * 0.48, positions[i + 2] * 0.48);
-  for (const g of geometry.groups) {
-    if (g.materialIndex !== Finish.Film) continue;
-    for (let j = g.start; j < g.start + g.count; j++) {
-      const i = indices[j];
-      uvs[2 * i] = 0.5 + (positions[3 * i] - labelX) / (labelW - 0.102);
-      uvs[2 * i + 1] = 0.5 - (positions[3 * i + 2] - labelZ) / (labelD - 0.102);
-    }
-  }
-  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-  // Submit the many small wells and edge breaks in one draw per finish.
-  const grouped = geometry.groups.slice().sort((a, b) => a.materialIndex! - b.materialIndex!);
-  geometry.clearGroups();
-  const sorted: number[] = [];
-  for (const { start, count, materialIndex } of grouped) {
-    const previous = geometry.groups.at(-1);
-    if (previous && previous.materialIndex === materialIndex) previous.count += count;
-    else geometry.addGroup(sorted.length, count, materialIndex);
-    for (let i = start; i < start + count; i++) sorted.push(indices[i]);
-  }
-  geometry.setIndex(sorted);
-  geometry.computeVertexNormals();
   // Port folds add rings at irregular intervals. Estimate each side and
   // corner tangent from its two chords, weighted by the opposite length,
   // so a long quad cannot pull the highlight across a closely sampled bend.
@@ -718,7 +704,6 @@ function moldedLegendsTexture() {
 }
 
 function moldedLegendsGeometry() {
-  const geometry = new THREE.BufferGeometry();
   const positions: number[] = [], uvs: number[] = [], indices: number[] = [];
   const patch = (u: number, v: number, width: number, height: number, top: number, bottom: number) => {
     const first = positions.length / 3;
@@ -739,11 +724,7 @@ function moldedLegendsGeometry() {
   patch(0.498, 0.132, 2.23, 0.45, 0, 77);
   patch(0.493, 0.901, 2.47, 0.54, 80, 178);
   patch(0.287, 0.925, 3.02, 0.48, 180, 256);
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  return geometry;
+  return indexedMesh(positions, indices, uvs);
 }
 
 /** The moving shoulders wrap the rear corners of the pan. Both lower faces
@@ -770,10 +751,23 @@ export function dsShoulderGeometry(side: number) {
 }
 
 const built = persistentCache("originalDSUnderside");
-export const originalLegendsPart = geometryPart(built, "legends", moldedLegendsGeometry);
+// The NTR-004 diagram shows a short writing tip and a flat-sided grip. Length and maximum diameter are in cm.
+function undersideInserts(preview = false) {
+  const turn = (profile: number[][]) => new THREE.LatheGeometry(
+    profile.map(([x, r]) => point(r, x)), preview ? 12 : 24).rotateZ(-Math.PI / 2);
+  const shaft = turn([[-stylusLength, 0], [-7.48, 0.061], [-7.43, 0.084], [-7.26, 0.097],
+    [-7.24, 0.154], [-7.16, 0.169], [-1.34, 0.173]]);
+  const grip = turn([[-1.34, 0.173], [-1.30, 0.189], [-1.25, stylusRadius], [-0.075, stylusRadius],
+    [-0.022, 0.185], [0, 0.158], [0, 0]]);
+  const cap = grip.attributes.position;
+  for (let i = 0; i < cap.count; i++) cap.setZ(i, THREE.MathUtils.clamp(cap.getZ(i), -0.157, 0.157));
+  grip.computeVertexNormals();
+  return { legends: moldedLegendsGeometry(), grip, shaft };
+}
+export const originalInsertsPart = geometryPart(built, "inserts", undersideInserts);
 
-export function OriginalDSUnderside({ thickness, color, position }: {
-  thickness: number; color: THREE.Color; position: [number, number, number];
+export function OriginalDSUnderside({ thickness, color, position, controls }: {
+  thickness: number; color: THREE.Color; position: [number, number, number]; controls: ConsoleModelProps;
 }) {
   const geometry = useGeometryPart(geometryPart(built, "tray", () => trayGeometry(thickness), [thickness]));
   const label = useMemo(inventoryLabel, []);
@@ -797,13 +791,17 @@ export function OriginalDSUnderside({ thickness, color, position }: {
     materials[Finish.Film].color.set(0xffffff);
     return materials;
   }, [color, label]);
-  const legends = useGeometryPart(originalLegendsPart);
+  const { legends, grip, shaft } = useGeometryPart(originalInsertsPart);
   const legendTexture = useMemo(moldedLegendsTexture, []);
   useEffect(() => () => materials.forEach(m => m.dispose()), [materials]);
   useEffect(() => () => label.dispose(), [label]);
   useEffect(() => () => legendTexture.dispose(), [legendTexture]);
   return <group position={position} rotation={[Math.PI, 0, 0]}>
     <mesh geometry={geometry} material={materials} castShadow receiveShadow />
+    <group position={DS_STYLUS_HOLDER} rotation-y={-Math.PI / 2}>
+      <SlidingStylus name="Original DS stylus" controls={controls} travel={DS_STYLUS_TRAVEL}
+        mouthX={0} grip={grip} shaft={shaft} material={materials[Finish.Groove]} />
+    </group>
     <mesh geometry={legends} raycast={NO_RAYCAST}>
       <meshStandardMaterial map={legendTexture} transparent depthWrite={false} roughness={0.58} />
     </mesh>

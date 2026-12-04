@@ -4,6 +4,10 @@ These checks need physical hardware. Use physical-device runs to measure phone p
 
 Record results inline: date, device, OS, browser, pass/fail, notes.
 
+## Original DS reference hardware
+
+- [ ] On an original NTR-001 with an NTR-004, measure the cap-to-tip length, shaft diameter, grip flats and seated cap position. Compare the rear extraction direction, visible writing-tip clearance and release feel against the model. Record the device revision and measurement method.
+
 ## Phones and tablets
 
 - [ ] In Accessories → Design shell, use the native colour picker and drag two stickers to overlap near a rounded lid edge. Check layer order, rotation and scale on the closed 3D lid. Repeat on iPhone Safari and Android Chrome in portrait and landscape.

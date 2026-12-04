@@ -45,10 +45,10 @@ test("the DS Lite stylus can be removed and returned from the keyboard", async (
   if (inspectScene) await expect.poll(travel, { timeout: 10_000 }).toBeCloseTo(0, 2);
 
   await page.getByLabel("Console model").selectOption("phat");
-  await expect(remove).toBeHidden({ timeout: 15_000 });
+  await expect(remove).toBeEnabled({ timeout: 15_000 });
 });
 
-for (const [model, label, distance] of [["dsi", "DSi", 9.28], ["dsixl", "DSi XL", 9.72]] as const) {
+for (const [model, label, distance] of [["phat", "Original DS", 7.60], ["dsi", "DSi", 9.28], ["dsixl", "DSi XL", 9.72]] as const) {
   const name = label + " stylus";
   test(`the selected ${label} keeps its withdrawn stylus when detail changes`, async ({ page }) => {
     test.setTimeout(100_000);
@@ -84,8 +84,10 @@ for (const [model, label, distance] of [["dsi", "DSi", 9.28], ["dsixl", "DSi XL"
     await replace.press("Space");
     await expect(remove).toBeFocused();
     if (instrumented) await expect.poll(offset, { timeout: 15_000 }).toBe(0);
-    await page.getByLabel("Console model").selectOption("phat");
-    await expect(remove).toBeHidden({ timeout: 25_000 });
+    await remove.press("Enter");
+    await expect(replace).toBeVisible();
+    await page.getByLabel("Console model").selectOption(model === "phat" ? "dsi" : "phat");
+    await expect(remove).toBeEnabled({ timeout: 25_000 });
   });
 
   test(`the ${label} pull tab follows real pointer travel and returns to its socket`, async ({ page }) => {
@@ -99,19 +101,19 @@ for (const [model, label, distance] of [["dsi", "DSi", 9.28], ["dsixl", "DSi XL"
     await page.goto("/?s=TWLDRAG");
     await expect(page.locator(".startup-scene.live")).toBeAttached({ timeout: 40_000 });
     await page.getByRole("button", { name: "Inspect", exact: true }).click();
-    const [seated, midpoint, withdrawn] = await page.evaluate(({ name, distance }) => {
+    const [seated, midpoint, withdrawn] = await page.evaluate(({ name, distance, rear }) => {
       const { model, camera, controls, gl } = (window as any).__scene;
       const stylus = model.getObjectByName(name);
       const grip = stylus.children.find((mesh: any) => mesh.visible);
       grip.geometry.computeBoundingBox();
       const bounds = grip.geometry.boundingBox;
       const point = bounds.getCenter(grip.position.clone());
-      point.y = bounds.min.y;
+      point.y = rear ? bounds.max.y : bounds.min.y;
       // Frame the underside and the complete pull within the canvas.
       const points = [0, distance / 2, distance].map(x => stylus.localToWorld(point.clone().add(point.clone().set(x, 0, 0))));
       controls.maxPolarAngle = Math.PI;
       controls.target.copy(points[1]);
-      camera.position.copy(controls.target).add(point.clone().set(12, -17, 24));
+      camera.position.copy(controls.target).add(point.clone().set(12, -17, rear ? -24 : 24));
       controls.update();
       camera.updateMatrixWorld();
       const rect = gl.domElement.getBoundingClientRect();
@@ -119,7 +121,7 @@ for (const [model, label, distance] of [["dsi", "DSi", 9.28], ["dsixl", "DSi XL"
         p.project(camera);
         return { x: rect.left + (p.x + 1) * rect.width / 2, y: rect.top + (1 - p.y) * rect.height / 2 };
       });
-    }, { name, distance });
+    }, { name, distance, rear: model === "phat" });
     const travel = () => page.evaluate(name => (window as any).__scene.model.getObjectByName(name).position.x, name);
     await page.mouse.move(seated.x, seated.y);
     await page.mouse.down();
