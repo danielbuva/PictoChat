@@ -454,8 +454,8 @@
     },
     "feature/offline-shell": {
       "br": 137665,
-      "gzip": 160056,
-      "reason": "The opt-in aa7a2d4 offline shell measures 137,665 B Brotli and 160,056 B gzip. Both measured ceilings fall despite the additional compact Controls styling."
+      "gzip": 160076,
+      "reason": "The opt-in 61b7a5b offline shell preserves the same measured Brotli ceiling and adds 20 B gzip after the short Controls layout update."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1680,
@@ -463,9 +463,9 @@
       "reason": "The on-demand Accessories panel uses the DS Lite stylus animation for keyboard removal and return. The integrated opt-in panel measures 1,656 B Brotli and 1,908 B gzip."
     },
     "first-view/flat": {
-      "br": 122131,
-      "gzip": 143308,
-      "reason": "The larger opt-in aa7a2d4 package measures 122,131 B Brotli and 143,308 B gzip. Changed asset references lower the previous Brotli ceiling by 22 B and add 2 B gzip."
+      "br": 122129,
+      "gzip": 143312,
+      "reason": "The opt-in 61b7a5b build measures 122,129 B Brotli and 143,312 B gzip after the short Controls layout changed generated chunk references. The Brotli ceiling falls 2 B and the gzip ceiling adds 4 B."
     },
     "lazy/src/ui/DeviceData.tsx": {
       "br": 7250,
@@ -493,18 +493,18 @@
       "reason": "The on-demand panel validates and exports v2 console files with custom shell colours and sticker position, rotation, scale and layer order. It also accepts v1 files. The combined build measured 3,211 B Brotli and 3,668 B gzip."
     },
     "lazy/src/ui/Controls.tsx": {
-      "br": 1490,
-      "gzip": 1754,
-      "reason": "The lazy Controls panel keeps its physical feedback toggle and adds a visible keyboard focus outline and room for controller bindings in narrow layouts. The measured aa7a2d4 ceilings add 10 B Brotli and 9 B gzip."
+      "br": 1636,
+      "gzip": 1937,
+      "reason": "The 61b7a5b lazy Controls dialog keeps rebind status and the heading outside the scrolling bindings at short heights. Measured ceilings add 146 B Brotli and 183 B gzip, preserving all 28 keyboard targets and the narrow touch path."
     },
     "lazy/src/feedback/FeedbackPanel.tsx": {
       "gzip": 4281,
       "reason": "The Feedback Description field boundary was below 3:1 in all themes. The discernible border requires 9 B above the prior gzip limit in the default 30a2199 build."
     },
     "lazy/src/hardware/loadModel.ts": {
-      "br": 2834,
-      "gzip": 3120,
-      "reason": "The loader still cancels the speculative High worker to avoid the measured 6,559,742 B expanded shape transfer. Changes to generated references in aa7a2d4 add 12 B Brotli and 1 B gzip to the measured loader ceilings."
+      "br": 2824,
+      "gzip": 3118,
+      "reason": "The loader cancels speculative High geometry to avoid the measured expanded shape transfer on software Auto. The 61b7a5b builds lower the measured ceilings to 2,824 B Brotli and 3,118 B gzip."
     },
     "lazy/src/ui/GameCards.tsx": {
       "br": 2436,
@@ -512,12 +512,12 @@
       "reason": "The 0a1a7ce native game card menu closes when focus leaves it so the next button stays reachable by keyboard and pointer. The verified ceilings add 21 B Brotli and 7 B gzip above the five-percent limits."
     },
     "lazy/src/environments/EnvironmentControls.tsx": {
-      "br": 378,
-      "reason": "Updated generated import references in the aa7a2d4 opt-in build add 4 B above the original Brotli limit."
+      "br": 380,
+      "reason": "Generated import references in the 61b7a5b opt-in build add 2 B to the previously measured Brotli ceiling."
     },
     "model/dsi/code": {
-      "br": 25622,
-      "reason": "The default aa7a2d4 DSi code measures 25,622 B Brotli, 30 B above the five-percent ceiling. Its generated import references changed after the narrow controls update."
+      "br": 25601,
+      "reason": "The default 61b7a5b DSi code lowers the measured Brotli ceiling by 21 B after generated import references changed."
     }
   }
 }

@@ -161,8 +161,23 @@ keyboard focus and updated their value text on arrow input. During
 rebinding, the visible button changed to Press a key and then to the new
 binding. The separate status region was above the visual scroll viewport
 in both engines, while Chromium exposed it as a polite live region.
-Actual screen-reader output and the short-height visual status still need
-verification. [Browser semantics trace](benchmarks/controls-semantics-aa7a2d4.json)
+[Browser semantics trace](benchmarks/controls-semantics-aa7a2d4.json)
+
+At short heights the native Controls dialog now reserves space for the
+existing status below its scrolling bindings. In both desktop engines at
+320 × 256, the current press, rebind and cancel messages remained visible
+through all 28 Tab stops. A reserved 17 px scrollbar gutter kept the
+longest controller label readable. The same short layout passed the WCAG
+text-spacing overrides and trusted coordinate taps on the binding and Back.
+The 1280 × 800 geometry matched the previous build. Actual screen-reader
+output remains pending. [Browser geometry](benchmarks/controls-status-layout-61b7a5b.json) · [Regression](../tests/e2e/ui-accessibility.spec.ts)
+
+The short-status build repeated the 60-scan Chromium and WebKit matrix
+with zero automated violations and 42 contrast reviews. A separate
+320 × 256 audit of the bindings list, active capture and completed rebind
+made 18 scans across Chromium, WebKit and Firefox in both themes. Those
+scans returned zero automated violations, with contrast review requested
+in each. [Scan summary](benchmarks/controls-status-axe-61b7a5b.json)
 
 ## Open verification
 

@@ -115,6 +115,12 @@ In six local Chromium Metal pairs, the first visible console measured
 330 → 332 ms cold and 112 ms on both returning profiles. The largest
 paired increase was 2.38% for cold FCP. [Download limits](benchmarks/download-baseline.json) · [Startup pairs](benchmarks/startup-metal-aa7a2d4.json)
 
+The `61b7a5b` package reserves visible status space in the lazy Controls
+dialog at short viewport heights. The two measured packages put that
+group at up to 1,636 B Brotli and 1,937 B gzip. The larger opt-in Flat view
+measures 122,129 B and 143,312 B, and its offline shell measures 137,665 B
+and 160,076 B. [Download limits](benchmarks/download-baseline.json)
+
 ## Retained console models
 
 `node scripts/retained-model-benchmark.mjs` compares a profile that permits one
@@ -332,6 +338,16 @@ limit, and cold first console improved by about 1.8 seconds by paired
 median. Each observation completed 20 drawing and 20 gameplay renders.
 [Hosted job](https://github.com/danielbuva/PictoChat/actions/runs/47277008738/job/144853826258) · [Raw report](benchmarks/runtime-hosted-8f21e05.json)
 
+The hosted comparison of PR head `7753669` archived seven complete pairs.
+Each completed observation recorded 20 real drawing and 20 gameplay
+renders. In pair eight the pinned reference produced 19 scene renders and
+19 bottom-screen uploads in 40,282 ms, reaching the drawing sample cap.
+The comparison exited incomplete. Returning FCP (+6.06%) and median
+gameplay frame interval (+24.98%) were inconclusive in the partial sample,
+with four of seven pairs above each limit. Every complete warm visit used
+its saved poster, and the paired median first visible time moved 4 ms
+earlier. [Hosted job](https://github.com/danielbuva/PictoChat/actions/runs/47280220515/job/144868170511) · [Partial report](benchmarks/runtime-hosted-7753669-incomplete.json)
+
 A local Chromium trace comparing `8f21e05` with the pinned reference
 reproduced the frame delay at 4× CPU throttling. The candidate’s initial
 HUD inset read forced roughly 35 ms of layout. Its resize observer then
@@ -451,6 +467,14 @@ An 800 × 600 run with the new trace recorded 182 draws in each active
 workload, 181 touch-screen drawing uploads and 166 gameplay uploads on
 each LCD. The gameplay median was 16.7 ms and the homebrew core measured
 88.10 fps unthrottled. [Runtime profile](../scripts/runtime-profile.mjs)
+
+Six alternating 800 × 600 desktop Chromium/Metal startup pairs compared
+the `aa7a2d4` and `61b7a5b` Controls builds. Standalone cold first
+console medians were 330 and 324 ms, with a −2 ms paired median change.
+Both returning builds reached first paint at 98 ms and the saved console
+image at 112 ms. The largest paired median timing increase was +1.30% for
+the cold first live draw. Every returning visit showed its saved image
+ahead of live geometry. [Raw comparison](benchmarks/startup-metal-61b7a5b.json)
 
 ### Device erasure startup lease
 
