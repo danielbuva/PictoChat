@@ -173,7 +173,7 @@ async function checkUpgradeRejection(origin, path, browserOrigin, expectedStatus
   }
 }
 
-async function checkOriginRejections(origin, request, expectPrivateOnly) {
+async function checkOriginRejections(origin, request, expectPrivateOnly, expectHostedFeedback) {
   const foreignOrigin = "https://pictochat-smoke.invalid";
   const [feedback, erasure] = await Promise.all([
     request("/api/feedback/prepare", "POST", "identity", foreignOrigin),
@@ -183,17 +183,27 @@ async function checkOriginRejections(origin, request, expectPrivateOnly) {
   assert.equal(feedback.status, 403, "Feedback must reject cross-origin preparation");
   assert.equal(erasure.status, 403, "Public guest erasure must reject cross-origin requests");
   if (expectPrivateOnly) {
-    const [discovery, feedbackPrepare, feedbackSubmit, guestErasure] = await Promise.all([
+    const [discovery, feedbackPrepare, feedbackSubmit, guestErasure, previewProbe] = await Promise.all([
       request("/api/public-rooms"),
       request("/api/feedback/prepare", "POST", "identity", origin.origin),
       request("/api/feedback", "POST", "identity", origin.origin),
       request("/api/public-rooms/delete", "POST", "identity", origin.origin),
+      request("/api/feedback/preview/prepare", "POST", "identity", origin.origin),
       checkUpgradeRejection(origin, "/ws/public", origin.origin, 404),
     ]);
     assert.equal(discovery.status, 404, "Private-only deployment must keep public discovery closed");
     assert.deepEqual(JSON.parse(discovery.body.toString()), { rooms: [] }, "Closed public discovery must return an empty room list");
-    assert.equal(feedbackPrepare.status, 503, "Private-only deployment must keep hosted feedback preparation closed");
-    assert.equal(feedbackSubmit.status, 503, "Private-only deployment must keep hosted feedback submission closed");
+    if (expectHostedFeedback) {
+      assert.equal(feedbackPrepare.status, 200, "Production feedback must provide an available challenge");
+      const { available, challenge } = JSON.parse(feedbackPrepare.body.toString());
+      assert.equal(available, true, "Production feedback must report availability");
+      assert.match(challenge, /^\d{13}\.[a-f0-9]{32}\.[a-f0-9]{64}$/, "Production feedback must return a signed challenge");
+      assert.equal(feedbackSubmit.status, 400, "Production feedback must reject an empty submission");
+    } else {
+      assert.equal(feedbackPrepare.status, 503, "This deployment must keep hosted feedback preparation closed");
+      assert.equal(feedbackSubmit.status, 503, "This deployment must keep hosted feedback submission closed");
+    }
+    assert.equal(previewProbe.status, 404, "The synthetic preview probe must be closed to unauthenticated requests");
     assert.equal(guestErasure.status, 503, "A valid guest-erasure request must report that public service is unavailable");
   }
 }
@@ -254,7 +264,8 @@ async function chatSmoke(origin) {
   }
 }
 
-export async function checkRelease(input, { loopback = false, expectPrivateOnly = false } = {}) {
+export async function checkRelease(input, { loopback = false, expectPrivateOnly = false, expectHostedFeedback = false } = {}) {
+  assert(!expectHostedFeedback || expectPrivateOnly, "Use --expect-hosted-feedback with --expect-private-only");
   const origin = releaseOrigin(input, loopback);
   const session = loopback ? undefined : http2Connect(origin.origin);
   try {
@@ -266,10 +277,11 @@ export async function checkRelease(input, { loopback = false, expectPrivateOnly 
     const request = (path, method = "GET", encoding = "identity", browserOrigin) => session
       ? requestHttp2(session, path, method, encoding, browserOrigin) : requestLocal(origin, path, method, encoding, browserOrigin);
     const release = await checkStaticRelease(request, { expectPrivateOnly });
-    await Promise.all([chatSmoke(origin), checkOriginRejections(origin, request, expectPrivateOnly)]);
+    await Promise.all([chatSmoke(origin), checkOriginRejections(origin, request, expectPrivateOnly, expectHostedFeedback)]);
     return {
       origin: origin.origin, transport: loopback ? "HTTP/1.1 (loopback only)" : "HTTPS / HTTP/2", ...release,
-      privateChat: "passed", originRejections: "passed", ...(expectPrivateOnly && { publicRoomsClosed: "passed", hostedFeedbackClosed: "passed" }),
+      privateChat: "passed", originRejections: "passed", ...(expectPrivateOnly && { publicRoomsClosed: "passed" }),
+      ...(expectPrivateOnly && { [expectHostedFeedback ? "hostedFeedbackAvailable" : "hostedFeedbackClosed"]: "passed" }),
     };
   } finally {
     session?.destroy();
@@ -279,15 +291,17 @@ export async function checkRelease(input, { loopback = false, expectPrivateOnly 
 if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const { values, positionals } = parseArgs({
-      options: { loopback: { type: "boolean" }, "expect-private-only": { type: "boolean" }, help: { type: "boolean" } },
+      options: { loopback: { type: "boolean" }, "expect-private-only": { type: "boolean" },
+        "expect-hosted-feedback": { type: "boolean" }, help: { type: "boolean" } },
       allowPositionals: true,
     });
-    const usage = "Usage: node scripts/check-release.mjs [--loopback] [--expect-private-only] <app-origin>";
+    const usage = "Usage: node scripts/check-release.mjs [--loopback] [--expect-private-only [--expect-hosted-feedback]] <app-origin>";
     if (values.help) console.log(usage);
     else {
       assert.equal(positionals.length, 1, usage);
       console.log(JSON.stringify(await checkRelease(positionals[0], {
         loopback: values.loopback, expectPrivateOnly: values["expect-private-only"],
+        expectHostedFeedback: values["expect-hosted-feedback"],
       }), null, 2));
     }
   } catch (error) {

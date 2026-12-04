@@ -42,7 +42,7 @@ jobs:
       RELEASE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       WORKERS_ENV: ${{ github.event_name == 'pull_request' && 'preview' || 'production' }}
       VITE_PUBLIC_ROOMS: "false"
-      VITE_GITHUB_FEEDBACK: "false"
+      VITE_GITHUB_FEEDBACK: ${{ github.event_name == 'workflow_dispatch' && 'true' || 'false' }}
     steps:
       - name: Bind production dispatch to the approved revision
         if: github.event_name == 'workflow_dispatch'
@@ -83,7 +83,10 @@ jobs:
       - name: Verify hosted release
         env:
           APP_ORIGIN: ${{ env.WORKERS_ENV == 'production' && 'https://dualscreen.space' || steps.cloudflare.outputs.deployment-url }}
-        run: node scripts/check-release.mjs --expect-private-only "$APP_ORIGIN"
+        run: |
+          args=(--expect-private-only)
+          if [[ "$WORKERS_ENV" == production ]]; then args+=(--expect-hosted-feedback); fi
+          node scripts/check-release.mjs "${args[@]}" "$APP_ORIGIN"
 
   rollback:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.rollback_version
@@ -116,4 +119,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --no-install wrangler rollback "$WORKER_GOOD_VERSION" --env "$WORKERS_ENV" --yes --message "Restore verified private release"
       - name: Verify restored release
-        run: node scripts/check-release.mjs --expect-private-only "$APP_ORIGIN"
+        run: |
+          args=(--expect-private-only)
+          if [[ "$WORKERS_ENV" == production ]]; then args+=(--expect-hosted-feedback); fi
+          node scripts/check-release.mjs "${args[@]}" "$APP_ORIGIN"

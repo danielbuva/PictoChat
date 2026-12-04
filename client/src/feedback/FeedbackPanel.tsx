@@ -16,11 +16,11 @@ const LOCAL_MESSAGES = {
 const MESSAGES: Record<FeedbackResult, string> = {
   submitted: "Your report was sent to GitHub.",
   duplicate: "An identical report was already sent.",
-  unconfirmed: "Delivery could not be confirmed. Retrying the same report is safe.",
+  unconfirmed: "Delivery unconfirmed. You can retry this report.",
   unavailable: "Feedback is unavailable here.",
-  rate_limited: "Feedback limit reached. Please try again later.",
+  rate_limited: "Feedback limit reached. Try again later.",
   invalid: `${DESCRIPTION_HINT} Leave out links and private details.`,
-  expired: "The form expired. Review your report and send it again.",
+  expired: "Form expired. Review and resend your report.",
 };
 
 function request(path: string, options: RequestInit = {}) {
@@ -63,7 +63,7 @@ export default function FeedbackPanel({ close }: { close(): void }) {
   const descriptionTooShort = description.trim().length < FEEDBACK_MIN_DESCRIPTION;
   const clean = normalizeFeedbackDescription(description);
   const report = clean && [
-    "PictoChat feedback",
+    "DualScreen Space feedback",
     FEEDBACK_LABELS[category],
     clean,
     ...(diagnostics ? ["Diagnostics\n" + JSON.stringify(diagnostics, null, 2)] : []),
@@ -241,7 +241,7 @@ export default function FeedbackPanel({ close }: { close(): void }) {
             <textarea id="feedback-copy" ref={reportField} value={manual.text} readOnly spellCheck={false} />
           </>}
           {githubFeedback && <>
-            <p>Reports sent to GitHub are published on its public issue tracker.</p>
+            <p>Sending feedback creates a public GitHub issue.</p>
             <label className="feedback-check"><input type="checkbox" checked={acknowledged} required disabled={sending}
               onChange={(event) => setAcknowledged(event.target.checked)} /> I understand this report will be public.</label>
             {availability === "checking" && <p role="status">Checking availability…</p>}

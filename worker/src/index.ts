@@ -1,4 +1,8 @@
 import { validSessionCode } from "@pictochat/shared";
+import { networkBucket } from "../../server/src/ip";
+import {
+  createFeedbackRelay, FEEDBACK_PREPARE, FEEDBACK_SUBMIT, PREVIEW_FEEDBACK_PREPARE, PREVIEW_FEEDBACK_SUBMIT,
+} from "../../shared/relay/feedback";
 import { PrivateRoom, PRIVATE_ROOM_HEADER } from "./PrivateRoom";
 import { serveMesh } from "./static";
 
@@ -14,12 +18,43 @@ interface RelayEnvironment {
   RELAY_DIAGNOSTICS?: string;
   PICTOCHAT_PUBLIC_RELAY?: string;
   PICTOCHAT_FEEDBACK_SUBMISSION?: string;
+  PICTOCHAT_FEEDBACK_PREVIEW_PROBE?: string;
+  CONVEX_SITE_URL?: string;
+  PICTOCHAT_FEEDBACK_SECRET?: string;
+  PICTOCHAT_FEEDBACK_PREVIEW_SECRET?: string;
+  PICTOCHAT_FEEDBACK_PREVIEW_TRIGGER_SECRET?: string;
+  PICTOCHAT_RELAY_SECRET?: string;
+  PICTOCHAT_COHORT_KEY?: string;
   PUBLIC_RELAY?: Fetcher;
-  GITHUB_FEEDBACK?: Fetcher;
 }
 
 const DEVICE_ID = /^[a-f0-9]{32}$/;
 const localHost = new Set(["localhost", "127.0.0.1", "[::1]"]);
+const feedbackRelays = new WeakMap<RelayEnvironment, { regular: ReturnType<typeof createFeedbackRelay>; preview: ReturnType<typeof createFeedbackRelay> }>();
+
+function feedbackRelaysFor(env: RelayEnvironment) {
+  let relays = feedbackRelays.get(env);
+  if (relays) return relays;
+  const relaySecrets = [env.PICTOCHAT_RELAY_SECRET, env.PICTOCHAT_COHORT_KEY];
+  relays = {
+    regular: createFeedbackRelay({
+      enabled: env.PICTOCHAT_FEEDBACK_SUBMISSION === "true",
+      siteUrl: env.CONVEX_SITE_URL,
+      secret: env.PICTOCHAT_FEEDBACK_SECRET,
+      otherSecrets: [...relaySecrets, env.PICTOCHAT_FEEDBACK_PREVIEW_SECRET, env.PICTOCHAT_FEEDBACK_PREVIEW_TRIGGER_SECRET],
+    }),
+    preview: createFeedbackRelay({
+      enabled: env.PICTOCHAT_FEEDBACK_PREVIEW_PROBE === "true",
+      siteUrl: env.CONVEX_SITE_URL,
+      secret: env.PICTOCHAT_FEEDBACK_PREVIEW_SECRET,
+      previewTrigger: env.PICTOCHAT_FEEDBACK_PREVIEW_TRIGGER_SECRET,
+      otherSecrets: [...relaySecrets, env.PICTOCHAT_FEEDBACK_SECRET],
+      preview: true,
+    }),
+  };
+  feedbackRelays.set(env, relays);
+  return relays;
+}
 
 function json(data: unknown, status = 200, allow?: string) {
   const headers = new Headers({
@@ -97,16 +132,18 @@ export default {
       }
       return json({ error: "not found" }, 404);
     }
-    if (url.pathname === "/api/feedback" || url.pathname === "/api/feedback/prepare") {
+    const previewFeedback = url.pathname === PREVIEW_FEEDBACK_PREPARE || url.pathname === PREVIEW_FEEDBACK_SUBMIT;
+    if (previewFeedback || url.pathname === FEEDBACK_PREPARE || url.pathname === FEEDBACK_SUBMIT) {
       if (request.method !== "POST") return json({ status: "invalid" }, 405, "POST");
       if (!allowOrigin(request, url, env)) return json({ status: "invalid" }, 403);
-      if (env.PICTOCHAT_FEEDBACK_SUBMISSION === "true" && env.GITHUB_FEEDBACK) return env.GITHUB_FEEDBACK.fetch(request);
-      return json(url.pathname.endsWith("/prepare") ? { available: false } : { status: "unavailable" }, 503);
+      const relays = feedbackRelaysFor(env);
+      const network = networkBucket(request.headers.get("CF-Connecting-IP") ?? "");
+      return (previewFeedback ? relays.preview : relays.regular)(request, url.pathname.endsWith("/prepare"), network);
     }
     if (url.pathname.startsWith("/api/")) return json({ error: "not found" }, 404);
     const asset = await env.ASSETS.fetch(request);
     if (asset.status !== 404) return asset;
-    const staticPath = /^\/(?:[._]|(?:assets|console-posters|cores|icons|legal|licenses)\/|(?:service-worker\.js|app\.webmanifest)$)/.test(url.pathname);
+    const staticPath = /^\/(?:[._]|(?:assets|console-posters|cores|icons|legal|licenses|social)\/|(?:service-worker\.js|app\.webmanifest)$)/.test(url.pathname);
     if (!staticPath && (request.method === "GET" || request.method === "HEAD")) {
       // Invitation links can use a page path. Keep the browser's address while
       // serving the app, and never serve HTML for a missing versioned asset.

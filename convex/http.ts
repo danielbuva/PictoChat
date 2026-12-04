@@ -1,10 +1,11 @@
 import { isRateLimitError } from "@convex-dev/rate-limiter";
 import { httpRouter, type FunctionArgs } from "convex/server";
 import { ConvexError } from "convex/values";
-import { parseFeedback } from "../shared/src/feedback";
+import { FEEDBACK_MAX_REQUEST, isPreviewFeedback, parseFeedback } from "../shared/src/feedback";
 import { api, internal } from "./_generated/api";
 import { env, httpAction } from "./_generated/server";
-import { digestIsValid } from "./model/policy";
+import { feedbackPreviewOpen } from "./feedback";
+import { digestIsValid, restoreMode } from "./model/policy";
 
 const MAX_REQUEST_BYTES = 16_384;
 
@@ -27,7 +28,7 @@ function authenticated(request: Request, configured = process.env.PICTOCHAT_RELA
   return difference === 0;
 }
 
-async function readBody(request: Request): Promise<unknown> {
+async function readBody(request: Request, maxBytes = MAX_REQUEST_BYTES): Promise<unknown> {
   if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get("Content-Type") ?? "")) {
     throw new ConvexError({ code: "bad_request" });
   }
@@ -41,7 +42,7 @@ async function readBody(request: Request): Promise<unknown> {
       const { done, value } = await reader.read();
       if (done) break;
       bytes += value.byteLength;
-      if (bytes > MAX_REQUEST_BYTES) {
+      if (bytes > maxBytes) {
         await reader.cancel();
         throw new ConvexError({ code: "too_large" });
       }
@@ -130,22 +131,27 @@ const relay = httpAction(async (ctx, request) => {
   }
 });
 
-function feedbackAuthorized(request: Request) {
+function feedbackAuthorized(request: Request, preview: boolean) {
   // An absent feedback key must never fall back to the moderation relay key.
-  const secret = env.PICTOCHAT_FEEDBACK_SECRET;
-  return !!secret && secret !== process.env.PICTOCHAT_RELAY_SECRET && authenticated(request, secret);
+  const normal = env.PICTOCHAT_FEEDBACK_SECRET;
+  const probe = env.PICTOCHAT_FEEDBACK_PREVIEW_SECRET;
+  const secret = preview ? probe : normal;
+  return !!secret && normal !== probe && secret !== process.env.PICTOCHAT_RELAY_SECRET
+    && secret !== process.env.PICTOCHAT_COHORT_KEY && authenticated(request, secret);
 }
 
-const feedbackAvailability = httpAction(async (_ctx, request) => {
-  if (!feedbackAuthorized(request)) return respond({ available: false }, 401);
-  return respond({ available: !!env.GITHUB_ISSUES_TOKEN?.trim() });
+const feedbackAvailability = (preview: boolean) => httpAction(async (_ctx, request) => {
+  if (!feedbackAuthorized(request, preview)) return respond({ available: false }, 401);
+  return respond({ available: !restoreMode() && !!env.GITHUB_ISSUES_TOKEN?.trim() && (!preview || feedbackPreviewOpen()) });
 });
 
-const feedbackSubmission = httpAction(async (ctx, request) => {
-  if (!feedbackAuthorized(request)) return respond({ status: "unavailable" }, 401);
-  if (!env.GITHUB_ISSUES_TOKEN?.trim()) return respond({ status: "unavailable" }, 503);
+const feedbackSubmission = (preview: boolean) => httpAction(async (ctx, request) => {
+  if (!feedbackAuthorized(request, preview)) return respond({ status: "unavailable" }, 401);
+  if (restoreMode() || !env.GITHUB_ISSUES_TOKEN?.trim() || (preview && !feedbackPreviewOpen())) {
+    return respond({ status: "unavailable" }, 503);
+  }
   try {
-    const body = await readBody(request);
+    const body = await readBody(request, FEEDBACK_MAX_REQUEST);
     if (!body || typeof body !== "object" || Array.isArray(body) ||
         !Object.keys(body).every((key) => ["requestId", "bucket", "report"].includes(key))) {
       return respond({ status: "invalid" }, 400);
@@ -153,10 +159,10 @@ const feedbackSubmission = httpAction(async (ctx, request) => {
     const { requestId, bucket, report: value } = body as Record<string, unknown>;
     const report = parseFeedback(value);
     if (typeof requestId !== "string" || !/^[a-f0-9]{32}$/.test(requestId) ||
-        typeof bucket !== "string" || !/^[a-f0-9]{2}$/.test(bucket) || !report) {
+        typeof bucket !== "string" || !/^[a-f0-9]{2}$/.test(bucket) || !report || (preview && !isPreviewFeedback(report))) {
       return respond({ status: "invalid" }, 400);
     }
-    return respond(await ctx.runAction(internal.feedback.submit, { requestId, bucket, report }));
+    return respond(await ctx.runAction(internal.feedback.submit, { requestId, bucket, report, ...(preview && { preview: true }) }));
   } catch (error) {
     if (error instanceof ConvexError) return respond({ status: "invalid" }, 400);
     return respond({ status: "unconfirmed" }, 502);
@@ -165,6 +171,8 @@ const feedbackSubmission = httpAction(async (ctx, request) => {
 
 const http = httpRouter();
 http.route({ pathPrefix: "/public-relay/", method: "POST", handler: relay });
-http.route({ path: "/feedback/availability", method: "POST", handler: feedbackAvailability });
-http.route({ path: "/feedback/submit", method: "POST", handler: feedbackSubmission });
+http.route({ path: "/feedback/availability", method: "POST", handler: feedbackAvailability(false) });
+http.route({ path: "/feedback/submit", method: "POST", handler: feedbackSubmission(false) });
+http.route({ path: "/feedback/preview/availability", method: "POST", handler: feedbackAvailability(true) });
+http.route({ path: "/feedback/preview/submit", method: "POST", handler: feedbackSubmission(true) });
 export default http;

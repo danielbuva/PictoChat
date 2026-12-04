@@ -7,6 +7,7 @@ export default defineSchema({
     requestId: v.string(),
     fingerprint: v.string(),
     state: v.union(v.literal("pending"), v.literal("submitted")),
+    previewIssue: v.optional(v.object({ number: v.number(), labelled: v.boolean() })),
     expiresAt: v.number(),
   })
     .index("by_requestId_and_expiresAt", ["requestId", "expiresAt"])

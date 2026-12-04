@@ -32,6 +32,8 @@ type Env = {
   readonly CONVEX_SITE_URL: string;
   readonly GITHUB_ISSUES_TOKEN: string | undefined;
   readonly PICTOCHAT_FEEDBACK_SECRET: string | undefined;
+  readonly PICTOCHAT_FEEDBACK_PREVIEW_SECRET: string | undefined;
+  readonly PICTOCHAT_FEEDBACK_PREVIEW_EXPIRES_AT: string | undefined;
 };
 
 /**

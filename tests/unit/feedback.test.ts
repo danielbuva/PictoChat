@@ -3,10 +3,11 @@ import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { internal } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
-import { normalizeFeedbackDescription } from "../../shared/src/feedback";
+import { normalizeFeedbackDescription, PREVIEW_FEEDBACK_LABEL, PREVIEW_FEEDBACK_REPORT } from "../../shared/src/feedback";
 
 const modules = import.meta.glob("../../convex/**/*.{ts,js}");
 const secret = "a".repeat(64);
+const previewSecret = "c".repeat(64);
 const now = new Date("2026-01-02T03:04:05Z");
 const validReport = {
   category: "bug",
@@ -59,6 +60,10 @@ describe("feedback submission", () => {
   it("requires its own bearer and a configured server token", async () => {
     const t = setup();
     expect((await http(t, "availability", undefined, "b".repeat(64))).status).toBe(401);
+    vi.stubEnv("PICTOCHAT_RESTORE_MODE", "true");
+    expect(await (await http(t, "availability")).json()).toEqual({ available: false });
+    expect((await submit(t, 1)).status).toBe(503);
+    vi.stubEnv("PICTOCHAT_RESTORE_MODE", "false");
     vi.stubEnv("GITHUB_ISSUES_TOKEN", "");
     expect(await (await http(t, "availability")).json()).toEqual({ available: false });
     expect((await submit(t, 1)).status).toBe(503);
@@ -78,7 +83,7 @@ describe("feedback submission", () => {
       method: "POST", redirect: "error", headers: { Authorization: "Bearer mock-issues-token" },
     });
     const outbound = JSON.parse(request!.body as string);
-    expect(outbound).toMatchObject({ title: "PictoChat feedback: Bug report", labels: ["bug"] });
+    expect(outbound).toMatchObject({ title: "DualScreen Space feedback: Bug report", labels: ["bug"] });
     expect(outbound.body).toContain("    The controller button keeps scrolling the settings list.");
     expect(outbound.body).toContain('"browser": "Safari"');
     expect(outbound.body).not.toContain(requestId(1));
@@ -90,6 +95,50 @@ describe("feedback submission", () => {
     vi.setSystemTime(new Date(receipt.expiresAt + 1));
     await t.mutation(internal.feedbackReceipts.expire, { receiptId: receipt._id });
     expect(await t.run((ctx) => ctx.db.get("feedbackReceipts", receipt._id))).toBeNull();
+  });
+
+  it("authenticates the preview separately, enforces the fixture and returns the one labelled issue on retry", async () => {
+    const t = setup();
+    vi.stubEnv("PICTOCHAT_FEEDBACK_PREVIEW_SECRET", previewSecret);
+    vi.stubEnv("PICTOCHAT_FEEDBACK_PREVIEW_EXPIRES_AT", String(now.getTime() + 60_000));
+    const probe = (id: number, report: unknown = PREVIEW_FEEDBACK_REPORT, bearer = previewSecret) =>
+      http(t, "preview/submit", { requestId: requestId(id), bucket: "0a", report }, bearer);
+    expect((await http(t, "preview/availability")).status).toBe(401);
+    expect((await http(t, "availability", undefined, previewSecret)).status).toBe(401);
+    expect(await (await http(t, "preview/availability", undefined, previewSecret)).json()).toEqual({ available: true });
+    expect((await probe(1, validReport)).status).toBe(400);
+    expect((await probe(2, { ...PREVIEW_FEEDBACK_REPORT, diagnostics: validReport.diagnostics })).status).toBe(400);
+    expect(github).not.toHaveBeenCalled();
+
+    github.mockResolvedValueOnce(Response.json({ number: 123, labels: [{ name: PREVIEW_FEEDBACK_LABEL }] }, { status: 201 }));
+    const previewIssue = { number: 123, labelled: true };
+    const responses = await Promise.all([probe(3), probe(4)]);
+    const results = await Promise.all(responses.map((response) => response.json()));
+    expect(results).toContainEqual({ status: "submitted", previewIssue });
+    expect(JSON.parse(github.mock.calls[0][1]!.body as string)).toMatchObject({
+      title: "Synthetic DualScreen Space preview feedback check", labels: [PREVIEW_FEEDBACK_LABEL],
+    });
+    const rotatedPreviewSecret = "d".repeat(64);
+    vi.stubEnv("PICTOCHAT_FEEDBACK_PREVIEW_SECRET", rotatedPreviewSecret);
+    expect(await (await probe(5, PREVIEW_FEEDBACK_REPORT, rotatedPreviewSecret)).json()).toEqual({ status: "duplicate", previewIssue });
+    expect(github).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(now.getTime() + 60_001);
+    expect(await (await http(t, "preview/availability", undefined, rotatedPreviewSecret)).json()).toEqual({ available: false });
+    expect((await probe(6, PREVIEW_FEEDBACK_REPORT, rotatedPreviewSecret)).status).toBe(503);
+  });
+
+  it("keeps a created preview issue discoverable when GitHub omits the label", async () => {
+    const t = setup();
+    vi.stubEnv("PICTOCHAT_FEEDBACK_PREVIEW_SECRET", previewSecret);
+    vi.stubEnv("PICTOCHAT_FEEDBACK_PREVIEW_EXPIRES_AT", String(now.getTime() + 60_000));
+    github.mockResolvedValueOnce(Response.json({ number: 123, labels: [] }, { status: 201 }));
+    const probe = (id: number) => http(t, "preview/submit", {
+      requestId: requestId(id), bucket: "0a", report: PREVIEW_FEEDBACK_REPORT,
+    }, previewSecret);
+    const previewIssue = { number: 123, labelled: false };
+    expect(await (await probe(1)).json()).toEqual({ status: "unconfirmed", previewIssue });
+    expect(await (await probe(2)).json()).toEqual({ status: "duplicate", previewIssue });
+    expect(github).toHaveBeenCalledTimes(1);
   });
 
   it("collapses concurrent duplicates and suppresses repeats after ambiguous delivery", async () => {

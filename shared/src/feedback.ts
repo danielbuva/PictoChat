@@ -39,6 +39,21 @@ export interface FeedbackContent {
   diagnostics?: FeedbackDiagnostics;
 }
 
+export const PREVIEW_FEEDBACK_REPORT = {
+  category: "bug", description: "This is a synthetic DualScreen Space feedback delivery check.", acknowledgePublic: true,
+} as const satisfies FeedbackContent;
+
+export const PREVIEW_FEEDBACK_LABEL = "feedback-preview";
+
+export function isPreviewFeedback(report: FeedbackContent) {
+  return report.category === PREVIEW_FEEDBACK_REPORT.category && report.description === PREVIEW_FEEDBACK_REPORT.description
+    && report.diagnostics === undefined;
+}
+
+export function isPreviewIssueNumber(number: unknown): number is number {
+  return typeof number === "number" && Number.isSafeInteger(number) && number > 0;
+}
+
 export const FEEDBACK_RESULTS = ["submitted", "duplicate", "unconfirmed", "unavailable", "rate_limited", "invalid", "expired"] as const;
 export type FeedbackResult = typeof FEEDBACK_RESULTS[number];
 

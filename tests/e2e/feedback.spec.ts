@@ -4,7 +4,7 @@ import { useShortTextSpacing } from "./helpers";
 const privateValues = ["SECRETROOM", "Private Profile", "Secret game.nds", "secret stack details"];
 const description = "The Power button loses focus after closing the settings dialog.";
 const githubFeedback = process.env.VITE_GITHUB_FEEDBACK === "true";
-const reportText = `PictoChat feedback
+const reportText = `DualScreen Space feedback
 
 Bug report
 
