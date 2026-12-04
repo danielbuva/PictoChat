@@ -453,9 +453,9 @@
       "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. The integrated opt-in build at 2173be6 measures 20,317 B Brotli. The ceiling increases by 20 B (0.099%). The new assembled High mesh is smaller than the preceding one."
     },
     "feature/offline-shell": {
-      "br": 137690,
-      "gzip": 160050,
-      "reason": "The offline shell contains console controls and the device lease. The integrated opt-in build at 2173be6 measures 137,685 B Brotli and 160,047 B gzip with short Flat View reflow and live reduced motion. The ceilings increase by 15 B Brotli (0.011%) and 75 B gzip (0.047%)."
+      "br": 137755,
+      "gzip": 160085,
+      "reason": "The offline shell contains console controls and the device lease. The native console landmark is available offline. The opt-in build at f331d3e measures 137,750 B Brotli and 160,082 B gzip. The ceilings increase by 65 B Brotli (0.047%) and 35 B gzip (0.022%)."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1680,
@@ -463,9 +463,9 @@
       "reason": "The on-demand Accessories panel uses the DS Lite stylus animation for keyboard removal and return. The integrated opt-in panel measures 1,656 B Brotli and 1,908 B gzip."
     },
     "first-view/flat": {
-      "br": 121880,
-      "gzip": 143000,
-      "reason": "Flat View keeps both LCDs and input reachable at short viewports. The integrated build at 2173be6 measures 121,878 B Brotli by default and 142,998 B gzip with public discovery. The ceilings increase by 30 B Brotli (0.025%) and 80 B gzip (0.056%)."
+      "br": 121910,
+      "gzip": 143015,
+      "reason": "Flat View keeps both LCDs and input reachable at short viewports and exposes the screen-reader landmark from the first view. The opt-in build at f331d3e measures 121,907 B Brotli and 143,011 B gzip. The ceilings increase by 30 B Brotli (0.025%) and 15 B gzip (0.010%)."
     },
     "lazy/src/ui/DeviceData.tsx": {
       "br": 7250,
