@@ -453,9 +453,9 @@
       "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. The default 43cd558 build measures 20,324 B Brotli after the keyboard focus changes affected generated references. The ceiling rises by 4 B."
     },
     "feature/offline-shell": {
-      "br": 137692,
-      "gzip": 160023,
-      "reason": "The opt-in 95a48a8 package measures 84 B more Brotli for the versioned offline shell after changing the poster and touch input modules. The measured gzip limit holds at 160,023 B."
+      "br": 137681,
+      "gzip": 160070,
+      "reason": "The opt-in 0a1a7ce shell includes the focus-leave behavior for an offline game card menu. The measured ceilings lower Brotli by 11 B and add 47 B gzip."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1680,
@@ -463,9 +463,9 @@
       "reason": "The on-demand Accessories panel uses the DS Lite stylus animation for keyboard removal and return. The integrated opt-in panel measures 1,656 B Brotli and 1,908 B gzip."
     },
     "first-view/flat": {
-      "br": 122213,
-      "gzip": 143308,
-      "reason": "The opt-in 95a48a8 build references the revised poster and touch input modules. Its measured Flat limit grows 85 B Brotli and falls 6 B gzip. Meshes and the geometry worker load only with 3D."
+      "br": 122153,
+      "gzip": 143306,
+      "reason": "The opt-in 0a1a7ce package measures 122,153 B Brotli and 143,306 B gzip, dropping the previous ceilings by 60 B and 2 B after the game menu focus fix."
     },
     "lazy/src/ui/DeviceData.tsx": {
       "br": 7250,
@@ -503,12 +503,13 @@
     },
     "lazy/src/hardware/loadModel.ts": {
       "br": 2822,
-      "gzip": 3117,
-      "reason": "The loader tracks cancellation once its worker takes the speculative High stream. The controlled SwiftShader trace avoided a 6,559,742 B expanded shape transfer, and explicit final detail and ordinary fallback still worked. The 95a48a8 builds lower the measured ceilings to 2,822 B Brotli and 3,117 B gzip."
+      "gzip": 3119,
+      "reason": "The loader cancels the speculative High worker to avoid the measured 6,559,742 B expanded shape transfer when software Auto uses Low. The 0a1a7ce gzip limit adds 2 B after generated asset references change."
     },
-    "model/dsi/code": {
-      "br": 25596,
-      "reason": "The opt-in 95a48a8 DSi code records the physical Select touch for the rocker chord. Its 25,596 B measured Brotli limit is 4 B above the original five-percent ceiling."
+    "lazy/src/ui/GameCards.tsx": {
+      "br": 2436,
+      "gzip": 2759,
+      "reason": "The 0a1a7ce native game card menu closes when focus leaves it so the next button stays reachable by keyboard and pointer. The verified ceilings add 21 B Brotli and 7 B gzip above the five-percent limits."
     }
   }
 }

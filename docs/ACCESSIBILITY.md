@@ -134,9 +134,14 @@ values, visible Games menu text, Feedback text and the incoming invitation’s
 Join button. Source colours bound the authored Controls text, visible
 Scrapbook text and the dark Photo Exit button. Rendered native Controls
 states and focus indicators, the desktop Scrapbook’s overlap and obscured
-Flat pads underneath Games remain open. An earlier short WebKit Games walk
-also observed that the More card menu obscured most of the focused Keep my
-library button while both elements were displayed.
+Flat pads underneath Games remain open.
+
+At 320 × 256, WebKit hit Export save at the center of the focused Keep my
+library button while a card’s More panel was open. The menu now closes
+when focus moves to another button outside it. Chromium and WebKit verified
+that Tab reaches an exposed Keep my library button, keyboard Export still
+runs and a pointer can reopen the menu and use its local save file picker.
+[Regression](../tests/e2e/library.spec.ts) · [Browser hit targets](benchmarks/games-menu-focus-0cb8ce4.json)
 
 ## Open verification
 

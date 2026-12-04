@@ -101,6 +101,12 @@ paired median. All measured startup changes stayed within 5% in the native
 profile. Drawing and gameplay each completed 182 actual WebGL renders with
 16.7 ms median callback intervals. [Paired startup trace](benchmarks/startup-touch-layout-95a48a8.json) · [Metal workload](benchmarks/runtime-metal-95a48a8.json)
 
+For `0a1a7ce`, the larger opt-in Flat group measures 122,153 B Brotli and
+143,306 B gzip. The offline shell measures 137,681 B Brotli and 160,070 B
+gzip. The lazy Games card panel’s focus-leave dismissal sets its measured
+ceilings at 2,436 B Brotli and 2,759 B gzip across both builds.
+[Download limits](benchmarks/download-baseline.json)
+
 ## Retained console models
 
 `node scripts/retained-model-benchmark.mjs` compares a profile that permits one
