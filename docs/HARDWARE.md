@@ -86,6 +86,8 @@ Angles are the included angle between the two inner screen planes, with closed d
 | DSi | About 155° | Drag release settles at 155° when open | Pending |
 | DSi XL | About 120° and 155° | Drag release settles at the nearer of the two when open. Opening with the regular lid control selects 155°. | Pending |
 
+A December 2004 launch-day hands-on of a Japanese original DS observed an intermediate click and a second click that held near 180° at full opening. The intermediate angle and measurement tolerance remain unknown. Nintendo publishes closed dimensions for both NTR-001 and USG-001. The original DS and Lite still need the physical measurements below. [Original DS hands-on](https://game.watch.impress.co.jp/docs/20041202/ndsr.htm), [Nintendo’s model specifications](https://www.nintendo.co.jp/ds/spec/index.html)
+
 A sideways book orientation requests the app’s fully open presentation pose. The 180° interaction limit for the DSi family is an app setting. A mechanical travel limit requires a separate observation. [Angle selection](../client/src/hardware/models/dimensions.ts), [lid drag and spring](../client/src/hardware/Stage.tsx), [release tests](../tests/unit/hardware/lidStops.test.ts).
 
 A desktop Chromium pointer check on the High DSi XL at 170094f dragged the upper panel in Inspect mode. A release from 119.54° settled at 120.00°. Dragging back and releasing at 154.63° settled at 155.00°. The run read the final rotation of the assembled lid with reduced motion enabled. It verifies the browser input path and resting poses. Spring timing and hinge feel still need separate comparison.
