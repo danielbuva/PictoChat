@@ -240,6 +240,31 @@ for (const font of ["system", "Arial", "wider Arial"]) {
   });
 }
 
+test("a short 3D viewport keeps power and the console controls operable", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 256 });
+  await page.addInitScript(() => {
+    localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "low" }));
+  });
+  await page.goto("/");
+  await expect(page.getByRole("main", { name: "3D console" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Flat view" })).toBeVisible();
+  const power = page.getByTestId("power-on");
+  const appearance = page.getByRole("radio", { name: "System", exact: true });
+  for (const control of [power, appearance]) {
+    expect(await control.evaluate((element) => {
+      const { left, top, width, height } = element.getBoundingClientRect();
+      return element.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+    })).toBe(true);
+  }
+  await power.click();
+  await expect(power).toHaveCount(0);
+  await page.getByRole("button", { name: /^Games/ }).click();
+  await expect(page.getByRole("dialog", { name: "Your game cards" })).toBeVisible();
+  expect(await page.locator("#root").evaluate((root) => ({
+    scrolled: root.scrollTop > 0, horizontallyFits: root.scrollWidth === root.clientWidth,
+  }))).toEqual({ scrolled: true, horizontallyFits: true });
+});
+
 test("a long private code leaves the wide HUD and phone invite controls reachable", async ({ page }) => {
   const code = "W".repeat(32);
   await page.setViewportSize({ width: 1440, height: 900 });

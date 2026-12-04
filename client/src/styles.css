@@ -171,6 +171,21 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
   .app:has(.power-hint) .flat-book { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 116px); }
 }
 
+@media (max-width: 420px) and (max-height: 380px) {
+  /* Separate the top controls and power button when the 3D shell must scroll. */
+  #root:has(.startup-scene) { overflow-y: auto; }
+  .app:has(.startup-scene) {
+    position: relative; min-height: 440px; display: flex; flex-direction: column; align-items: start;
+  }
+  .app:has(.startup-scene) .hud { position: relative; order: -2; }
+  .app:has(.startup-scene) .power-hint {
+    position: relative; order: -1; inset: auto; transform: none; align-self: center;
+    margin: 24px 12px 0; max-width: calc(100% - 24px);
+  }
+  /* Keep a native touch-scroll gutter outside the drawing and camera surface. */
+  .app:has(.startup-scene) .startup-scene { inset-inline: 12px; }
+}
+
 /* ---- people / safety panel (outside the console) ---- */
 .people {
   --people-bottom: max(28px, calc(env(safe-area-inset-bottom) + 20px));

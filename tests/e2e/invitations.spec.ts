@@ -42,7 +42,7 @@ test("short invitations show the readonly link and code as keyboard focus advanc
   await expect(opener).toBeFocused();
 });
 
-test("keeps the room-code example readable across themes", async ({ page }, testInfo) => {
+test("keeps the room-code example and input boundary readable across themes", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await useFlatConsole(page);
   await page.goto("/");
@@ -61,7 +61,9 @@ test("keeps the room-code example readable across themes", async ({ page }, test
 
     const sample = await field.evaluate((input) => {
       const style = getComputedStyle(input, "::placeholder");
-      const surface = getComputedStyle(input).backgroundColor;
+      const field = getComputedStyle(input);
+      const surface = field.backgroundColor;
+      const dialogSurface = getComputedStyle(input.closest("dialog")!).backgroundColor;
       // Composite the placeholder over the real field background, including
       // its computed alpha and opacity, before comparing luminance.
       const swatch = document.createElement("canvas");
@@ -78,15 +80,27 @@ test("keeps the room-code example readable across themes", async ({ page }, test
       context.fillStyle = style.color;
       context.fillRect(0, 0, 1, 1);
       const foreground = luminance();
-      return { color: style.color, opacity: style.opacity, surface,
-        ratio: (Math.max(background, foreground) + 0.05) / (Math.min(background, foreground) + 0.05) };
+      const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      context.globalAlpha = 1;
+      context.fillStyle = dialogSurface;
+      context.fillRect(0, 0, 1, 1);
+      const adjacent = luminance();
+      context.fillStyle = field.backgroundClip === "border-box" ? surface : dialogSurface;
+      context.fillRect(0, 0, 1, 1);
+      context.fillStyle = field.borderTopColor;
+      context.fillRect(0, 0, 1, 1);
+      return { color: style.color, opacity: style.opacity, surface, placeholderRatio: contrast(background, foreground),
+        borderColor: field.borderTopColor, borderWidth: parseFloat(field.borderTopWidth),
+        borderRatio: contrast(luminance(), adjacent) };
     });
-    expect(sample.ratio, `${theme} room-code example contrast`).toBeGreaterThanOrEqual(4.5);
+    expect(sample.placeholderRatio, `${theme} room-code example contrast`).toBeGreaterThanOrEqual(4.5);
+    expect(sample.borderWidth).toBeGreaterThan(0);
+    expect(sample.borderRatio, `${theme} room-code input boundary contrast`).toBeGreaterThanOrEqual(3);
     expect(sample.opacity).toBe("1");
     samples.push({ theme, ...sample });
     await panel.getByRole("button", { name: "Close", exact: true }).click();
   }
-  await testInfo.attach("room-code-placeholder-contrast", {
+  await testInfo.attach("room-code-field-contrast", {
     body: JSON.stringify(samples), contentType: "application/json",
   });
 });

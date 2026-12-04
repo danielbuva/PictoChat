@@ -11,14 +11,16 @@ const posters = manifest as readonly {
 
 /** Pixels the HUD occupies at the top / bottom edge of the play camera. */
 function hudInsets() {
-  const h = window.innerHeight;
+  const shell = document.querySelector(".app")?.getBoundingClientRect();
+  const h = shell?.height ?? window.innerHeight;
+  const y = shell?.top ?? 0;
   let top = 12;
   let bottom = 20;
   for (const el of document.querySelectorAll(".hud, .session, .disclaimer")) {
     const r = el.getBoundingClientRect();
     if (r.height === 0) continue;
-    if (r.top + r.height / 2 < h / 2) top = Math.max(top, r.bottom);
-    else bottom = Math.max(bottom, h - r.top);
+    if (r.top - y + r.height / 2 < h / 2) top = Math.max(top, r.bottom - y);
+    else bottom = Math.max(bottom, h - r.top + y);
   }
   return { top: top + 10, bottom: bottom + 8, side: 14 };
 }

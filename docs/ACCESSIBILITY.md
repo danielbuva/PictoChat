@@ -256,6 +256,19 @@ and returns focus there, including when the diagnostics are expanded. Twelve
 Chromium and WebKit tests passed in the private package, covering the keyboard
 error path, explicit copy and first opening offline. [Feedback tests](../tests/e2e/feedback.spec.ts)
 
+At 320 × 256 CSS pixels, desktop Chromium’s default 3D HUD covered the power
+prompt and the Games button covered the System appearance radio. The short
+3D shell now scrolls vertically, with power above the scene controls at the
+bottom and camera insets anchored to the shell. Chromium and WebKit hit the
+power and System controls at their centers, powered on, and scrolled to open
+Games without horizontal overflow. The six wide poster cases still pass.
+[3D reflow tests](../tests/e2e/startup-preload.spec.ts)
+
+The editable invitation-code field previously had a 1.26:1 boundary in Light.
+Its border now measures 6.45:1 in Light, 5.31:1 in Dark and 5.77:1 in OLED.
+All 20 focused invitation checks passed in Chromium and desktop WebKit.
+[Invitation tests](../tests/e2e/invitations.spec.ts)
+
 ## Open verification
 
 The assessment remains partial. The LCD contents, the rest of the retro firmware, other app features and unsampled errors were outside this audit. Real iPhone and Android runs, VoiceOver, TalkBack, NVDA or JAWS, and switch access remain pending. Complete route coverage for zoom and text spacing, bypass of repeated content, focus order and visibility, nontext contrast, physical touch target spacing and spoken announcements still needs manual evaluation. [Physical device checklist](DEVICE_CHECKLIST.md) · [WCAG 2.2 conformance requirements](https://www.w3.org/TR/WCAG22/#conformance)
