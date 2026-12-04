@@ -55,4 +55,4 @@ Record results inline: date, device, OS, browser, pass/fail, notes.
 ## Desktop with real GPUs (beyond the dev machine)
 - [ ] A Windows laptop with integrated graphics: 3D console at 60 fps, game full speed
 - [ ] Stock Firefox and Edge on a real desktop GPU: render all four consoles, rejoin a private room after a network drop, and run the homebrew fixture. Headless Playwright Firefox checks have exercised Low graphics, homebrew saves, private mute, first opening of People after a disconnect, offline updates, and local device backup, keyboard restore and erasure.
-- [ ] VoiceOver, TalkBack, NVDA or a switch control: navigate the Flat View pad and system dialog in order, adjust volume and brightness, and return focus to the console after closing the dialog.
+- [ ] With VoiceOver, TalkBack, or NVDA, navigate by landmark to the named console in both views. With a screen reader or switch control, navigate the Flat View pad and system dialog, adjust volume and brightness, and return focus to the console after closing the dialog.

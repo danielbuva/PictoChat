@@ -206,6 +206,14 @@ model. A separate desktop run measured 16.7 ms median intervals at idle,
 while drawing and during gameplay, and 87.85 fps in the unthrottled homebrew
 workload. [Raw desktop samples](benchmarks/runtime-metal-2173be6.json)
 
+Six more wide Chromium/Metal pairs compared `d5e2aa5` and the landmark
+build `f331d3e`. First console medians were 336 ms cold in both builds and
+112 to 114 ms returning. The largest paired median increase was 1.79%.
+An 800 × 600 run with the new trace recorded 182 draws in each active
+workload, 181 touch-screen drawing uploads and 166 gameplay uploads on
+each LCD. The gameplay median was 16.7 ms and the homebrew core measured
+88.10 fps unthrottled. [Runtime profile](../scripts/runtime-profile.mjs)
+
 ### Device erasure startup lease
 
 The production preload acquires the shared device data lease while the entry module downloads. Both Flat View and 3D reuse it before mounting the console. An exclusive reset can finish before another console opens a private database.
