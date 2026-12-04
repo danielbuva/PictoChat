@@ -13,10 +13,8 @@ import { currentNet, getNet } from "./apps/pictochat/session";
 import { useLibrary } from "./library/useLibrary";
 import { createGameApp } from "./apps/game";
 import { getLibrary } from "./library";
-import { deviceResetPending, openDeviceSession } from "./device/session";
+import { openDeviceSession } from "./device/session";
 import "./styles.css";
-
-if (!deviceResetPending()) preloadSavedScene();
 
 system.register("boot", (model) => new BootApp(model));
 system.register("menu", createSystemMenu);
@@ -39,6 +37,7 @@ if (import.meta.env.DEV) void import("./emu/dev").then((m) => m.installEmuDev(sy
 
 const root = createRoot(document.getElementById("root")!);
 openDeviceSession(() => {
+  preloadSavedScene();
   attachKeyboard(system);
   root.render(<StrictMode><App /></StrictMode>);
 }, async (canClear) => {
