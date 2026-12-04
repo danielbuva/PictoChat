@@ -69,6 +69,51 @@ test("malformed files are rejected with a message and create no card", async ({ 
   await expect(page.getByTestId("games-card")).toHaveCount(0);
 });
 
+test("leaving a card’s More options by keyboard exposes Keep my library", async ({ page, browserName }, testInfo) => {
+  await page.setViewportSize({ width: 320, height: 256 });
+  await bootToMenu(page);
+  await page.getByTestId("games-chip").press("Enter");
+  await page.getByTestId("games-file").setInputFiles({
+    name: "local-card.nds", mimeType: "application/octet-stream", buffer: syntheticNds("LOCALCARD"),
+  });
+
+  const card = page.getByTestId("games-card");
+  const more = card.locator("details");
+  const summary = more.locator("summary");
+  const keep = page.getByRole("button", { name: "Keep my library", exact: true });
+  await expect(keep).toBeVisible();
+  await summary.press("Enter");
+  await expect(more).toHaveAttribute("open", "");
+
+  const tab = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+  for (const name of ["Export save", "Import save…", "Remove card"]) {
+    await page.keyboard.press(tab);
+    await expect(more.getByRole("button", { name, exact: true })).toBeFocused();
+    await expect(more).toHaveAttribute("open", "");
+    if (name === "Export save") {
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("status").filter({ hasText: "This game has no save yet." })).toBeVisible();
+    }
+  }
+
+  await page.keyboard.press(tab);
+  await expect(keep).toBeFocused();
+  const center = await keep.evaluate(async (button) => {
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    const { x, y, width, height } = button.getBoundingClientRect();
+    const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+    return { hittable: hit === button, target: hit?.textContent?.trim(), x, y, width, height };
+  });
+  await testInfo.attach("keep-library-hit-target", { body: JSON.stringify(center), contentType: "application/json" });
+  expect(center.hittable).toBe(true);
+  await expect(more).not.toHaveAttribute("open", "");
+
+  await summary.click();
+  const selectingSave = page.waitForEvent("filechooser");
+  await more.getByRole("button", { name: "Import save…", exact: true }).click();
+  await (await selectingSave).setFiles([]);
+});
+
 test("importing the same file twice shares one game and its save", async ({ page }) => {
   await bootToMenu(page);
   await page.getByTestId("games-chip").click();

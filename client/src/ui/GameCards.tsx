@@ -198,7 +198,10 @@ export default function GameCards({ physical, open }: { physical: React.RefObjec
                   ) : (
                     <button onClick={() => insert(c.id)} data-testid="games-insert">Insert</button>
                   )}
-                  <details className="games-more">
+                  <details className="games-more" onBlur={({ currentTarget, relatedTarget }) => {
+                    // A pointer action or native file picker may blur without moving focus to another control.
+                    if (relatedTarget && !currentTarget.contains(relatedTarget)) currentTarget.open = false;
+                  }}>
                     <summary aria-label="More">⋯</summary>
                     <div>
                       <button onClick={() => void exportSave(c.gameId, c.label)}>Export save</button>
