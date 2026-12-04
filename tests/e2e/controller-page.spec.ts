@@ -177,12 +177,15 @@ test("page controls isolate a running homebrew game and preserve independently h
 });
 
 test("a controller with no spare button reaches the 3D HUD using the right stick", async ({ page }) => {
+  test.setTimeout(90_000);
   await setup(page, true);
   const inspect = page.getByRole("button", { name: "Inspect", exact: true });
   await expect(inspect).toBeVisible();
+  // The HUD can paint before the 3D frame loop starts polling controllers.
+  await expect(page.locator(".startup-scene.live .stage canvas")).toBeVisible({ timeout: 60_000 });
   await page.evaluate(() => { (window as any).testPad.connected = true; });
-  await expect(page.getByTestId("power-on")).toBeFocused();
   await expect(page.locator(".controller-hint")).toContainText("Hold the right stick up");
+  await expect(page.getByTestId("power-on")).toBeFocused();
   await press(page, 1);
   await expect(page.getByTestId("power-on")).toHaveCount(0);
   await page.evaluate(() => { (window as any).testPad.axes[3] = -1; });
