@@ -19,7 +19,7 @@ const MESSAGES: Record<FeedbackResult, string> = {
   unconfirmed: "Delivery could not be confirmed. Retrying the same report is safe.",
   unavailable: "Feedback is unavailable here.",
   rate_limited: "Feedback limit reached. Please try again later.",
-  invalid: `${DESCRIPTION_HINT} Leave out links, personal details, room codes, logs and game information.`,
+  invalid: `${DESCRIPTION_HINT} Leave out links and private details.`,
   expired: "The form expired. Review your report and send it again.",
 };
 
@@ -43,6 +43,8 @@ function scrollDiagnosticsPage(event: KeyboardEvent<HTMLPreElement>) {
 
 export default function FeedbackPanel({ close }: { close(): void }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const descriptionField = useRef<HTMLTextAreaElement>(null);
+  const descriptionError = useRef<HTMLSpanElement>(null);
   const reportField = useRef<HTMLTextAreaElement>(null);
   const [category, setCategory] = useState<FeedbackCategory>("bug");
   const [description, setDescription] = useState("");
@@ -69,11 +71,25 @@ export default function FeedbackPanel({ close }: { close(): void }) {
   const local = report === localResult?.text ? localResult : undefined;
   const manual = local?.status === "manual" ? local : undefined;
 
+  function revealDescription() {
+    descriptionField.current?.focus();
+    descriptionError.current?.scrollIntoView({ block: "nearest" });
+  }
+
+  function rejectDescription() {
+    if (invalidDescription) revealDescription();
+    else setResult("invalid");
+  }
+
   useLayoutEffect(() => {
     const dialog = ref.current!;
     if (!dialog.open) dialog.showModal();
     return () => dialog.close();
   }, []);
+
+  useLayoutEffect(() => {
+    if (invalidDescription && !sending) revealDescription();
+  }, [invalidDescription, sending]);
 
   useLayoutEffect(() => {
     if (manual) {
@@ -120,7 +136,7 @@ export default function FeedbackPanel({ close }: { close(): void }) {
 
   async function exportReport(download: boolean) {
     if (!report) {
-      setResult("invalid");
+      rejectDescription();
       return;
     }
     setResult(undefined);
@@ -145,7 +161,7 @@ export default function FeedbackPanel({ close }: { close(): void }) {
   async function send() {
     if (!challenge || !acknowledged || sending || finished) return;
     if (!clean || website) {
-      setResult("invalid");
+      rejectDescription();
       return;
     }
     const controller = new AbortController();
@@ -188,9 +204,10 @@ export default function FeedbackPanel({ close }: { close(): void }) {
             {FEEDBACK_CATEGORIES.map((value) => <option key={value} value={value}>{FEEDBACK_LABELS[value]}</option>)}
           </select>
           <label htmlFor="feedback-description">Description</label>
-          <span id="feedback-description-hint">{DESCRIPTION_HINT}</span>
-          <textarea id="feedback-description" aria-describedby={invalidDescription
-            ? "feedback-description-error" : "feedback-description-hint feedback-privacy"}
+          {invalidDescription ? <span id="feedback-description-error" ref={descriptionError} role="alert">{MESSAGES.invalid}</span>
+            : <span id="feedback-description-hint">{DESCRIPTION_HINT}</span>}
+          <textarea id="feedback-description" ref={descriptionField} aria-describedby={invalidDescription
+            ? "feedback-description-error feedback-privacy" : "feedback-description-hint feedback-privacy"}
             aria-invalid={invalidDescription || undefined} value={description} minLength={FEEDBACK_MIN_DESCRIPTION}
             maxLength={FEEDBACK_MAX_DESCRIPTION} required disabled={sending} onChange={(event) => {
               setDescription(event.target.value);
@@ -236,8 +253,7 @@ export default function FeedbackPanel({ close }: { close(): void }) {
               {sending ? "Sending…" : "Send feedback"}
             </button>
           </>}
-          {result && <p id={invalidDescription ? "feedback-description-error" : undefined}
-            role={invalidDescription ? "alert" : "status"}>{MESSAGES[result]}</p>}
+          {result && !invalidDescription && <p role="status">{MESSAGES[result]}</p>}
         </form>}
     </dialog>
   );

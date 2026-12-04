@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { useShortTextSpacing } from "./helpers";
 
 const privateValues = ["SECRETROOM", "Private Profile", "Secret game.nds", "secret stack details"];
 const description = "The Power button loses focus after closing the settings dialog.";
@@ -18,6 +19,42 @@ test.beforeEach(async ({ page }) => {
     }));
     localStorage.setItem("private-game-test", "Secret game.nds");
   });
+});
+
+test("short Feedback reveals validation and the focused Description", async ({ page, browserName }) => {
+  await useShortTextSpacing(page);
+  await page.goto("/?s=SECRETROOM");
+  const trigger = page.getByRole("button", { name: "Feedback", exact: true });
+  await trigger.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Feedback" });
+  const field = dialog.getByRole("textbox", { name: "Description" });
+  const diagnostics = dialog.getByRole("checkbox", { name: "Include diagnostics" });
+  const copy = dialog.getByRole("button", { name: "Copy report" });
+  const tab = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+  await field.fill("!!!! ???? **** ,,,, ////");
+  await page.keyboard.press(tab);
+  await expect(diagnostics).toBeFocused();
+  await page.keyboard.press("Space");
+  await page.keyboard.press(tab);
+  await expect(dialog.getByRole("region", { name: "Diagnostic preview" })).toBeFocused();
+  await page.keyboard.press(tab);
+  await expect(copy).toBeFocused();
+  await page.keyboard.press("Enter");
+
+  const error = dialog.getByRole("alert");
+  await expect(error).toHaveText(/Write at least 20 characters, including 12 letters/);
+  await expect(error).toHaveCSS("letter-spacing", "1.92px");
+  await expect(error).toBeInViewport({ ratio: 1 });
+  await expect(field).toBeFocused();
+  await expect(field).toBeInViewport({ ratio: 0.25 });
+  await expect(field).toHaveAccessibleDescription(/including 12 letters/);
+
+  await copy.press("Enter");
+  await expect(error).toBeInViewport({ ratio: 1 });
+  await expect(field).toBeFocused();
+  await field.fill(description);
+  await expect(error).toHaveCount(0);
+  await expect(field).not.toHaveAttribute("aria-invalid");
 });
 
 test("private feedback stays local and uses the clipboard only on explicit copy", async ({ page, baseURL }) => {

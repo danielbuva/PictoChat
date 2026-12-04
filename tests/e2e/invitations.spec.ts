@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { RawClient, privateProtocolFrame } from "./helpers";
+import { RawClient, privateProtocolFrame, useShortTextSpacing } from "./helpers";
 
 const newSession = () => "INV" + Math.random().toString(36).slice(2, 8).toUpperCase();
 
@@ -17,6 +17,30 @@ function connection(page: Page) {
     return net && { session: net.session, room: net.room, status: net.status, wantsText: debug.system.wantsText };
   });
 }
+
+test("short invitations show the readonly link and code as keyboard focus advances", async ({ page, browserName }) => {
+  await useShortTextSpacing(page);
+  await useFlatConsole(page);
+  await page.goto(`/?s=${newSession()}`);
+  const opener = page.getByRole("button", { name: "Invite a friend" });
+  await opener.press("Enter");
+  const panel = page.getByRole("dialog", { name: "Private room invitations" });
+  await expect(panel.getByRole("button", { name: "Close" })).toBeFocused();
+  const tab = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+  await page.keyboard.press(tab);
+  await expect(panel.getByRole("combobox", { name: "Room to share" })).toBeFocused();
+  for (const label of ["Room code", "Invitation link"]) {
+    await page.keyboard.press(tab);
+    const field = panel.getByRole("textbox", { name: label, exact: true });
+    await expect(field).toBeFocused();
+    await expect(field).toHaveCSS("letter-spacing", "1.92px");
+    await expect(field).toBeInViewport({ ratio: 1 });
+    expect(await field.evaluate((input: HTMLInputElement) =>
+      input.value.slice(input.selectionStart!, input.selectionEnd!))).toBe(await field.inputValue());
+  }
+  await page.keyboard.press("Escape");
+  await expect(opener).toBeFocused();
+});
 
 test("keeps the room-code example readable across themes", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 320, height: 568 });

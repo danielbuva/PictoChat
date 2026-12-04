@@ -1,11 +1,51 @@
 import { expect } from "@playwright/test";
 import { test } from "./peers";
 import { INK_AREA, MEMBER_CHIPS, PROFILE_CLOSE, SEND, TOOLS, roomRect } from "../../client/src/apps/pictochat/layout";
-import { bootIntoPictoChat, center, collectMessages, messages, netState, stroke, tap } from "./helpers";
+import { bootIntoPictoChat, center, collectMessages, messages, netState, stroke, tap, useShortTextSpacing } from "./helpers";
 
 const ROOM_A = center(roomRect(0));
 const SEND_POINT = center(SEND);
 const CLOSE_PROFILE = center(PROFILE_CLOSE);
+
+test("short chat keeps the keyboard-focused Send button visible after a drawing error", async ({ page, browserName }) => {
+  await useShortTextSpacing(page);
+  const session = "DRAW" + Math.random().toString(36).slice(2, 10).toUpperCase();
+  await bootIntoPictoChat(page, session, "Artist");
+  await page.getByRole("button", { name: "Invite a friend" }).press("Enter");
+  await page.getByRole("button", { name: "Join Room A on this console" }).press("Enter");
+  await expect(page.getByRole("dialog", { name: "Private room invitations" })).toHaveCount(0);
+  await expect.poll(() => netState(page, "net.room")).toBe(0);
+
+  const trigger = page.getByRole("button", { name: "Chat controls" });
+  await trigger.press("Enter");
+  const panel = page.getByRole("dialog", { name: "Chat controls" });
+  await expect(panel.getByRole("heading", { name: "Chat controls" })).toBeFocused();
+  const tab = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+  const sendAs = panel.getByRole("combobox", { name: "Send as" });
+  for (const control of [panel.getByRole("button", { name: "Close" }), panel.getByRole("log"), sendAs]) {
+    await page.keyboard.press(tab);
+    await expect(control).toBeFocused();
+  }
+  await sendAs.selectOption("drawing");
+  await page.keyboard.press(tab);
+  await expect(panel.getByRole("textbox", { name: "Drawing description (optional)" })).toBeFocused();
+  await page.keyboard.press(tab);
+  const send = panel.getByRole("button", { name: "Send drawing" });
+  await expect(send).toBeFocused();
+  await expect(send).toHaveCSS("letter-spacing", "1.92px");
+  await send.evaluate((button) => {
+    // Recreate a dialog scrolled just far enough to expose the focused action.
+    const dialog = button.closest("dialog")!;
+    dialog.scrollTop += button.getBoundingClientRect().bottom - dialog.getBoundingClientRect().bottom + 4;
+  });
+  await expect(send).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Enter");
+  const error = panel.getByRole("alert");
+  await expect(error).toHaveText("Add ink to the drawing pad before sending.");
+  await expect(error).toBeInViewport({ ratio: 1 });
+  await expect(send).toBeFocused();
+  await expect(send).toBeInViewport({ ratio: 1 });
+});
 
 test("private chat has keyboard room controls and a readable live message log", async ({ page: alice, newPeer, browserName }) => {
   const bob = await newPeer();

@@ -33,13 +33,13 @@ test("the named console landmark follows a 3D renderer fallback", async ({ page 
   await expect(main.getByTestId("flat-bottom")).toBeVisible();
 });
 
-test("reuses a saved JPEG for the same layout without encoding it again", async ({ page }) => {
+test("reuses a saved JPEG for the same layout without encoding it again", async ({ page: firstPage, context }) => {
   // Two cold WebGL contexts can take tens of seconds in the SwiftShader project.
   test.setTimeout(120_000);
   // The stock artwork matches measured HUD edges exactly. OS fonts can wrap
   // and size the chips differently, so match the artboard independently of
   // the test machine's installed fonts.
-  await page.route("**/assets/index-*.css", async (route) => {
+  await context.route("**/assets/index-*.css", async (route) => {
     const stylesheet = await route.fetch();
     await route.fulfill({
       status: stylesheet.status(),
@@ -51,7 +51,7 @@ test("reuses a saved JPEG for the same layout without encoding it again", async 
       `,
     });
   });
-  await page.addInitScript(() => {
+  await context.addInitScript(() => {
     // Matched JPEGs are captured from the High scene.
     localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "high" }));
     const originalDataUrl = HTMLCanvasElement.prototype.toDataURL;
@@ -74,14 +74,18 @@ test("reuses a saved JPEG for the same layout without encoding it again", async 
       return originalToBlob.apply(this, args);
     };
   });
+  let page = firstPage;
   const captureTypes = () => page.evaluate(() => (window as Window & { captureTypes?: string[] }).captureTypes);
   let releaseStage: () => void;
   let stage = new Promise<void>((resolve) => { releaseStage = resolve; });
-  await page.route("**/assets/Stage-*.js", async (route) => {
+  let heldRequests = 0;
+  await context.route("**/assets/Stage-*.js", async (route) => {
+    heldRequests++;
     await stage;
-    await route.continue();
+    const response = await route.fetch();
+    await route.fulfill({ response, headers: { ...response.headers(), "cache-control": "no-store" } });
   });
-  const poster = page.locator(".scene-poster");
+  let poster = page.locator(".scene-poster");
   await page.goto("/?s=POSTER01", { waitUntil: "domcontentloaded" });
   await expect(poster).toHaveAttribute("src", "/console-posters/lite-1100x760.webp");
   releaseStage!();
@@ -109,13 +113,31 @@ test("reuses a saved JPEG for the same layout without encoding it again", async 
     }
   })).toEqual({ type: "image/jpeg", jpeg: true });
   expect(await captureTypes()).toEqual(["image/jpeg"]);
+  const coldRequests = heldRequests;
+  // Give the returning document a fresh module map while keeping its IndexedDB.
+  await page.close();
+  page = await context.newPage();
+  poster = page.locator(".scene-poster");
   stage = new Promise<void>((resolve) => { releaseStage = resolve; });
-  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.goto("/?s=POSTER01", { waitUntil: "domcontentloaded" });
+  await expect.poll(() => heldRequests).toBeGreaterThan(coldRequests);
+  expect(await page.evaluate(() => !!navigator.serviceWorker?.controller)).toBe(false);
   await expect(poster).toHaveAttribute("src", /^blob:/);
   await expect.poll(() => poster.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(width);
-  await page.setViewportSize({ width: width + 1, height });
+  // Wait for the actual layout in each direction before inspecting its poster.
+  const resize = async (next: number) => {
+    await page.setViewportSize({ width: next, height });
+    await expect.poll(() => page.evaluate(() => new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        resolve([innerWidth, document.querySelector(".startup-scene")?.getBoundingClientRect().width]);
+      }));
+    }))).toEqual([next, next]);
+  };
+  await resize(width + 1);
   await expect(poster).toHaveCount(0);
-  await page.setViewportSize({ width, height });
+  await expect(page.locator(".startup-scene.live")).toHaveCount(0);
+  await resize(width);
+  await expect(page.locator(".startup-scene.live")).toHaveCount(0);
   await expect(poster).toHaveAttribute("src", /^blob:/);
   await expect.poll(() => poster.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(width);
   expect(await page.evaluate(() => (window as Window & { posterReads?: string[] }).posterReads)).toHaveLength(1);

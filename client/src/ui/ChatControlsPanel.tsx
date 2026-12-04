@@ -15,6 +15,7 @@ export default function ChatControlsPanel({ app, net, close }: {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const statusRegion = useRef<HTMLParagraphElement>(null);
+  const sendButton = useRef<HTMLButtonElement>(null);
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   const [text, setText] = useState("");
   const [kind, setKind] = useState<"text" | "drawing">("text");
@@ -43,6 +44,10 @@ export default function ChatControlsPanel({ app, net, close }: {
     if (previousRoom.current !== room) statusRegion.current?.focus();
     previousRoom.current = room;
   }, [room]);
+  useLayoutEffect(() => {
+    const button = sendButton.current;
+    if (error && button === document.activeElement) button?.scrollIntoView({ block: "nearest" });
+  }, [error]);
 
   function chooseRoom(index: number) {
     setStatus(app.joinRoom(index) ? `Joining Room ${ROOM_NAMES[index]}…` : `Room ${ROOM_NAMES[index]} is full.`);
@@ -105,7 +110,7 @@ export default function ChatControlsPanel({ app, net, close }: {
         </label>
         <p id="chat-text-hint">Up to {DRAWING_DESCRIPTION_MAX} characters. {kind === "text" ? "Text also appears on the console." : "Describe the drawing for people who cannot see it."}</p>
         <p role="alert">{error}</p>
-        <button type="submit">Send {kind === "text" ? "message" : "drawing"}</button>
+        <button ref={sendButton} type="submit">Send {kind === "text" ? "message" : "drawing"}</button>
       </form>
       <div className="chat-controls-actions" aria-label="Drawing tools" role="group">
         {TOOLS.map(([action, label]) => <button type="button" key={action}

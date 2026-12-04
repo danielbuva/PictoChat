@@ -13,7 +13,7 @@ v1 ships private PictoChat invitations, the four consoles, local DS games, graph
 | Offline console and gameplay | Done on loopback | Cached shell, models and game core reopen offline. [Browser tests](../tests/e2e/offline.spec.ts) · [Save rollback](benchmarks/offline-save-rollback-68f094c.json) |
 | Scrapbook and device data | Done on desktop | Local PNG, storage persistence, backup, restore and erasure. [Local backups](LOCAL_BACKUPS.md) |
 | Startup | Done on reference desktop | Returning 3D median 244.95 ms across four runs. [Measurements](PERFORMANCE.md#returning-3d-preload-graph) |
-| Onboarding and WCAG 2.2 AA | Partial | Review keyboard, short viewport and native assistive technology evidence. [Accessibility](ACCESSIBILITY.md) |
+| Onboarding and WCAG 2.2 AA | Partial | Native setup and readable chat passed keyboard checks. Full WCAG review remains open. [Accessibility](ACCESSIBILITY.md#private-workers-candidate) |
 | Local feedback | Done locally | Copy or download a report with optional previewed diagnostics. [Feedback](FEEDBACK.md) |
 | Legal pages and GPL | Done locally | Operator and contact published in the candidate. Check served metadata and retention on preview. [Privacy](../client/public/legal/privacy.html) · [Licences](LICENSES.md) |
 
@@ -21,10 +21,10 @@ v1 ships private PictoChat invitations, the four consoles, local DS games, graph
 
 | Gate | Status | Evidence or remaining check |
 | --- | --- | --- |
-| Unit, typecheck, build, Worker and browser tests | Hard gates | Run against the exact candidate, including the isolated opt-in fixture. [PR checks](https://github.com/danielbuva/PictoChat/pull/1/checks) |
-| Compressed bytes | Hard gates | Brotli and gzip caps apply to private and opt-in packages. [Caps](benchmarks/download-baseline.json) |
+| Unit, typecheck, build, Worker and browser tests | Hard gates | Locally, 545 unit, 4 Worker and 288 browser cases passed. Both isolated opt-ins passed. [PR checks](https://github.com/danielbuva/PictoChat/pull/1/checks) |
+| Compressed bytes | Hard gates | Brotli and gzip passed for 111 private, 113 opt-in public and 111 opt-in feedback groups. [Caps](benchmarks/download-baseline.json) |
 | Runtime | Reference desktop measurement | Hosted pairs are manual and advisory. [Performance](PERFORMANCE.md#runtime-budgets) |
-| Security and recovery | Local checks | Verify Cloudflare edge headers and report logs on preview, then rehearse Worker rollback and disposable Convex restore. [Deployment](DEPLOYMENT.md) |
+| Security and recovery | Local security review passed | Hosted headers, report logs, Worker rollback and disposable Convex restore remain. [Deployment](DEPLOYMENT.md#local-verification) |
 | Preview and production | Pending owner inputs | Cloudflare secret names are configured. Confirm remaining access, retention and later approval on both real phones. [Owner actions](OWNER_ACTIONS.md#needed-for-v1-launch) |
 
 ### Outside the v1 launch

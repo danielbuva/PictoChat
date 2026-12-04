@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FocusEvent, type FormEvent } from "react";
 import { ROOM_NAMES } from "@pictochat/shared";
 import type { NetStatus } from "../apps/pictochat/net";
 import { closeNet, currentNet, inviteUrl, parseInvitationCode, setSessionCode, type Invitation } from "../apps/pictochat/session";
@@ -6,6 +6,11 @@ import { system } from "../os/System";
 import "./invite-panel.css";
 
 type InviteQr = typeof import("./InviteQr").default;
+
+function selectVisibleText({ currentTarget }: FocusEvent<HTMLInputElement>) {
+  currentTarget.select();
+  currentTarget.scrollIntoView({ block: "nearest" });
+}
 
 interface Props {
   code: string;
@@ -161,8 +166,8 @@ export default function InvitePanel({ code, incoming, onSession, onClose, openLi
               {ROOM_NAMES.map((name, index) => <option key={name} value={index}>Room {name}</option>)}
             </select>
           </label>
-          <label>Room code<input readOnly value={roomCode} onFocus={(event) => event.currentTarget.select()} /></label>
-          <label>Invitation link<input ref={linkField} readOnly value={url} onFocus={(event) => event.currentTarget.select()} /></label>
+          <label>Room code<input readOnly value={roomCode} onFocus={selectVisibleText} /></label>
+          <label>Invitation link<input ref={linkField} readOnly value={url} onFocus={selectVisibleText} /></label>
           <div className="invite-actions">
             <button type="button" onClick={() => void copy()}>Copy link</button>
             {typeof navigator.share === "function" && <button type="button" onClick={() => void share()}>Share link</button>}

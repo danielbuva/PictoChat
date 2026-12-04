@@ -18,6 +18,18 @@ export async function useLowGraphics(page: Page) {
   });
 }
 
+/** Apply WCAG text spacing to the real stylesheet while keeping the release CSP. */
+export async function useShortTextSpacing(page: Page, stylesheetUrl = "**/assets/index-*.css") {
+  await page.setViewportSize({ width: 320, height: 256 });
+  await page.route(stylesheetUrl, async (route) => {
+    const stylesheet = await route.fetch();
+    await route.fulfill({ response: stylesheet, body: await stylesheet.text() + `
+      * { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; }
+      p { margin-bottom: 2em !important; }
+    ` });
+  });
+}
+
 export function center({ x, y, w, h }: Rect) {
   return { x: x + Math.floor(w / 2), y: y + Math.floor(h / 2) };
 }

@@ -87,6 +87,8 @@ E2E_PREBUILT=1 npm run test:e2e -- --workers=1
 
 Build first, then run `npm start` for Wrangler on port 8787, or `npm run dev` to build and start together. The browser suite and relay load checks use Wrangler's test environment with local-only diagnostics. The production and preview dry runs resolve separate room namespaces and rate limit counters. Only the test environment allows the higher synthetic loopback concurrency.
 
+Local security review passed for the private candidate. The review covered CSP, origin checks, invite isolation, rate and size limits, replay and block handling of bounded drawing descriptions, private report field exclusions, and the default-off optional routes. The production shell includes local feedback without a GitHub submission endpoint in the shipped JavaScript. The exact lockfile audit returned zero known advisories. Verify the hosted edge and logging separately on preview. [Release smoke](../scripts/check-release.mjs) · [Protocol tests](../tests/unit/protocol.test.ts) · [Worker tests](../tests/worker/private-room.test.ts)
+
 ## Preflight and deploy
 
 `Deploy Workers` publishes the trusted PR #1 head when the owner workflow is ready and the `cloudflare-preview` label is applied. The workflow checks standard CI for the selected commit, packages the default-off client and runs health, asset and private WebSocket verification against the deployed URL. Production dispatch accepts only `main` and follows the owner's approval of the hosted preview and phone results. The Cloudflare account credentials are GitHub Actions secrets. [Exact launch commands](LAUNCH.md) · [Cloudflare GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)

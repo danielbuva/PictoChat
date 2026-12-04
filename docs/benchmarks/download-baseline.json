@@ -453,9 +453,9 @@
       "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. Generated import references in the default 0fff5ab build add 12 B to its measured Brotli ceiling."
     },
     "feature/offline-shell": {
-      "br": 140039,
-      "gzip": 162748,
-      "reason": "The service worker precaches the native first-boot form for disconnected setup. Counting the generated shell list gives 139,951 B Brotli and 162,521 B gzip by default. The opt-in public build sets the cap."
+      "br": 146811,
+      "gzip": 170608,
+      "reason": "The service worker precaches native setup, private chat controls and local reports for first use offline. The private shell is 146,190 B Brotli and 169,900 B gzip. The feedback opt-in package sets the cap."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1680,
@@ -463,9 +463,9 @@
       "reason": "The on-demand Accessories panel uses the DS Lite stylus animation for keyboard removal and return. The integrated opt-in panel measures 1,656 B Brotli and 1,908 B gzip."
     },
     "first-view/flat": {
-      "br": 122738,
-      "gzip": 143908,
-      "reason": "The HUD entry and native setup hooks keep the form lazy. First Flat View measures 122,692 B Brotli and 143,725 B gzip by default. The opt-in public build sets the cap."
+      "br": 123441,
+      "gzip": 144637,
+      "reason": "The private HUD exposes native setup and chat entry points while forms stay lazy. Private Flat View is 123,186 B Brotli and 144,422 B gzip. The public opt-in package sets the cap."
     },
     "lazy/src/ui/SetupPanel.tsx": {
       "br": 1570,
@@ -508,9 +508,9 @@
       "reason": "The original DS needs a named binary Display light control. The warm preload graph changes generated imports, adding 1 B Brotli in the public opt-in package."
     },
     "lazy/src/feedback/FeedbackPanel.tsx": {
-      "br": 3667,
-      "gzip": 4281,
-      "reason": "The Feedback field has a discernible border. The warm preload graph changes generated imports, adding 1 B Brotli in the public opt-in package."
+      "br": 4278,
+      "gzip": 4985,
+      "reason": "The lazy panel supports offline report copy, download, previewed diagnostics and visible validation at short heights. The isolated GitHub opt-in package sets the cap."
     },
     "lazy/src/hardware/loadModel.ts": {
       "br": 2857,
@@ -518,17 +518,17 @@
       "reason": "The loader cancels speculative High geometry on software Auto. The Worker client build changes generated import references, adding 17 B Brotli in the default package."
     },
     "lazy/src/ui/GameCards.tsx": {
-      "br": 2443,
-      "gzip": 2762,
-      "reason": "The native game card menu closes when focus leaves it so the next button stays reachable. Generated references in the Worker build add 1 B Brotli in the default package."
+      "br": 2451,
+      "gzip": 2773,
+      "reason": "The card rename input needs an associated visible label. Cap measured across the three release configurations."
     },
     "lazy/src/environments/EnvironmentControls.tsx": {
       "br": 380,
       "reason": "Generated import references in the 61b7a5b opt-in build add 2 B to the previously measured Brotli ceiling."
     },
     "model/dsi/code": {
-      "br": 25630,
-      "reason": "The warm preload graph changes DSi's generated import references, adding 29 B Brotli in the public opt-in package."
+      "br": 25633,
+      "reason": "Generated shared import references in the isolated feedback opt-in build add 3 B Brotli to the previous ceiling."
     },
     "model/dsixl/code": {
       "br": 28063,
@@ -537,6 +537,15 @@
     "model/phat/code": {
       "br": 27754,
       "reason": "Generated import references in the opt-in 68f094c package put original DS code at 27,754 B Brotli, 22 B above the previous measured ceiling."
+    },
+    "lazy/src/ui/ChatControlsPanel.tsx": {
+      "br": 1903,
+      "gzip": 2204,
+      "reason": "The lazy private chat dialog adds keyboard room selection, a text composer with visible validation and a readable message log. Cap measured across all three release configurations."
+    },
+    "lazy/src/ui/InvitePanel.tsx": {
+      "br": 2241,
+      "reason": "Keep the readonly invitation link visible under native keyboard focus at short viewport heights. The public opt-in package sets the Brotli cap."
     }
   }
 }

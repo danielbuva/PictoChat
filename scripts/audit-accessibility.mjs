@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { chromium, webkit } from "playwright";
@@ -5,7 +6,7 @@ import { chromium, webkit } from "playwright";
 const axeVersion = "4.11.0";
 if (!process.env.AXE_SOURCE) throw new Error(`Set AXE_SOURCE to the axe.min.js file from axe-core ${axeVersion}.`);
 const axeSource = await readFile(process.env.AXE_SOURCE, "utf8");
-const url = `http://localhost:${process.env.E2E_PORT ?? 9018}`;
+const url = `http://127.0.0.1:${process.env.E2E_PORT ?? 9018}`;
 const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const desktop = { width: 1280, height: 800 };
 const mobile = { width: 320, height: 568 };
@@ -26,18 +27,19 @@ async function audit(page, browser, theme, viewport, state) {
   console.log(JSON.stringify({ browser, theme, viewport, state, ...results }));
 }
 
-async function open(browser, theme, viewport, view = "flat") {
+async function open(browser, theme, viewport, view = "flat", configured = true) {
+  const session = `AUDIT${randomBytes(8).toString("hex")}`;
   const context = await browser.newContext({ viewport, colorScheme: theme, reducedMotion: "reduce", hasTouch: viewport === mobile });
   const page = await context.newPage();
-  await page.addInitScript(({ view, appearance }) => {
+  await page.addInitScript(({ view, appearance, configured }) => {
     localStorage.setItem("pictochat:v1", JSON.stringify({ version: 4, state: { view, appearance, profile: {
-      nickname: "Audit", color: 3, message: "", configured: true, birthMonth: 1, birthDay: 1,
+      nickname: "Audit", color: 3, message: "", configured, birthMonth: 1, birthDay: 1,
     } } }));
     localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "low", overrides: {} }));
-  }, { view, appearance: theme });
-  await page.goto(url + "/?s=A11Y234");
+  }, { view, appearance: theme, configured });
+  await page.goto(`${url}/?s=${session}`);
   await page.getByTestId("power-on").waitFor();
-  return { context, page };
+  return { context, page, session };
 }
 
 async function close(page, name) {
@@ -49,7 +51,7 @@ for (const [name, engine] of [["chromium", chromium], ["webkit", webkit]]) {
   const browser = await engine.launch({ args: name === "chromium" ? ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] : [] });
   try {
     for (const theme of ["light", "dark"]) for (const viewport of [desktop, mobile]) {
-      const { context, page } = await open(browser, theme, viewport);
+      const { context, page, session } = await open(browser, theme, viewport);
       const scan = (state) => audit(page, name, theme, viewport, state);
       try {
         await scan("Flat shell, powered off");
@@ -75,19 +77,48 @@ for (const [name, engine] of [["chromium", chromium], ["webkit", webkit]]) {
         await scan("Private invitations with QR code");
         await page.getByRole("button", { name: "Join Room A on this console" }).press("Enter");
         await page.getByRole("dialog", { name: "Private room invitations", exact: true }).waitFor({ state: "hidden" });
+        await page.waitForFunction(() => window.__pictochat?.getNet()?.room === 0);
         await page.getByRole("button", { name: "Chat controls", exact: true }).press("Enter");
         await page.getByRole("log", { name: "Messages" }).waitFor();
         await scan("Private chat controls and message log");
         await close(page, "Chat controls");
-        await page.route("**/api/feedback/prepare", (route) => route.fulfill({ json: { available: true, challenge: "local-audit" } }));
         await page.getByRole("button", { name: "Feedback", exact: true }).press("Enter");
         await page.getByLabel("Include diagnostics").check();
         await page.getByTestId("feedback-preview").waitFor();
-        await scan("Feedback with diagnostic preview, simulated preparation");
+        await page.getByRole("button", { name: "Download report", exact: true }).waitFor();
+        await scan("Local feedback with diagnostic preview");
         await close(page, "Feedback");
-        await page.goto(url + "/?s=A11Y234&r=B");
+        await page.goto(`${url}/?s=${session}&r=B`);
         await page.getByRole("dialog", { name: "PictoChat invitation", exact: true }).waitFor();
         await scan("Incoming private invitation");
+      } finally {
+        await context.close();
+      }
+    }
+    for (const theme of ["light", "dark"]) {
+      const { context, page } = await open(browser, theme, mobile, "flat", false);
+      const scan = (state) => audit(page, name, theme, mobile, state);
+      try {
+        await page.getByTestId("power-on").press("Enter");
+        await page.getByRole("button", { name: "Console setup", exact: true }).press("Enter");
+        await page.getByRole("button", { name: "Continue", exact: true }).waitFor();
+        await scan("First-boot notice");
+        await page.getByRole("button", { name: "Continue", exact: true }).press("Enter");
+        const nickname = page.getByRole("textbox", { name: "Nickname (required)", exact: true });
+        await nickname.fill("");
+        await page.waitForFunction(() => window.__pictochat?.system.transitioning === false);
+        await page.getByRole("button", { name: "Finish setup", exact: true }).press("Enter");
+        await page.getByRole("alert").filter({ hasText: /Enter a nickname/ }).waitFor();
+        await scan("First-boot profile with nickname error");
+        for (const [path, heading] of [
+          ["/legal/privacy.html", "Privacy"],
+          ["/legal/terms.html", "Terms and community rules"],
+          ["/licenses/index.html", "Licences and attribution"],
+        ]) {
+          await page.goto(`${url}${path}`);
+          await page.getByRole("heading", { name: heading, exact: true }).waitFor();
+          await scan(heading);
+        }
       } finally {
         await context.close();
       }

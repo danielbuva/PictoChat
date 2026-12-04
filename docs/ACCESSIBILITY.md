@@ -226,6 +226,36 @@ Chromium and WebKit also completed the original LCD setup and sent an
 invitation-room drawing.
 [Onboarding regression](../tests/e2e/onboarding.spec.ts) · [Offline regression](../tests/e2e/offline.spec.ts)
 
+## Private Workers candidate
+
+The local private package exercised setup, invalid nickname feedback, private
+invitations, readable chat, local report export and the legal pages along with
+the existing Flat and 3D checks. Axe-core 4.11.0 reported zero violations in 88
+scans across Chromium and desktop WebKit. It requested manual contrast review
+in 58 scans. The shared legal stylesheet now gives links a 9.23:1 ratio in
+light mode and 9.75:1 in dark mode. All 12 privacy, terms and licence scans
+passed after the contrast fix. With enlarged text spacing at 320 × 256, the
+contact links wrap within the page in Chromium, WebKit and Firefox.
+[Audit runner](../scripts/audit-accessibility.mjs)
+
+The two-peer chat test checks forward and reverse keyboard navigation and focus
+after a reply. It verifies both typed text and a description on a drawing, and
+the fallback label on a drawing sent without one. Ten targeted desktop Firefox
+checks covered setup, chat, report export, invitations and save recovery on the
+same application bundle. [Private chat test](../tests/e2e/chat.spec.ts)
+
+At 320 × 256 with WCAG text spacing, WebKit could focus the read-only invitation
+link below the dialog viewport. A drawing validation alert could also push the
+still-focused Send drawing button below the viewport. Both panels now reveal
+the focused control. Thirty Chromium and WebKit tests passed, including both
+keyboard regressions. [Invitation checks](../tests/e2e/invitations.spec.ts) ·
+[Private chat checks](../tests/e2e/chat.spec.ts)
+
+The local report form now puts an invalid-description alert beside its field
+and returns focus there, including when the diagnostics are expanded. Twelve
+Chromium and WebKit tests passed in the private package, covering the keyboard
+error path, explicit copy and first opening offline. [Feedback tests](../tests/e2e/feedback.spec.ts)
+
 ## Open verification
 
-The assessment remains partial. The LCD contents, the rest of the retro firmware, other app features and unsampled errors were outside this audit. Real iPhone and Android runs, VoiceOver, TalkBack, NVDA or JAWS, and switch access remain pending. Browser zoom and text-spacing overrides, bypass of repeated content, focus obscuration and focus order across all routes, nontext contrast, real touch target spacing, and live announcement behavior still need manual evaluation. [Physical device checklist](DEVICE_CHECKLIST.md) · [WCAG 2.2 conformance requirements](https://www.w3.org/TR/WCAG22/#conformance)
+The assessment remains partial. The LCD contents, the rest of the retro firmware, other app features and unsampled errors were outside this audit. Real iPhone and Android runs, VoiceOver, TalkBack, NVDA or JAWS, and switch access remain pending. Complete route coverage for zoom and text spacing, bypass of repeated content, focus order and visibility, nontext contrast, physical touch target spacing and spoken announcements still needs manual evaluation. [Physical device checklist](DEVICE_CHECKLIST.md) · [WCAG 2.2 conformance requirements](https://www.w3.org/TR/WCAG22/#conformance)

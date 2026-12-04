@@ -42,7 +42,7 @@ Verify that the hosted Worker has invocation logs off and URL query redaction on
 
 - On **two independent networks**, use separate browser profiles. For example, keep one device on Wi-Fi and one on cellular with Wi-Fi off. Create a private invitation, open the link or scan its QR on the other device, and verify both guests reach the intended room. Draw and send in both directions. Interrupt and restore one connection, then send again. Check presence, order and absence of duplicates. Record both network types and the result. Keep the invite URL, session code, nicknames and drawing contents out of shared evidence.
 - The owner tests this **same preview revision** on a real iPhone in Safari and a real Android phone in Chrome. Check first use, room join, uninterrupted touch drawing, background/reconnect, 3D and Flat controls, orientation, local homebrew play/save/reload, offline reopen and local feedback copy/download. Record device, OS/browser, date, network, revision, results and open issues. Include any VoiceOver/TalkBack checks actually performed. [Phone checklist](DEVICE_CHECKLIST.md#phones-and-tablets) · [Accessibility evidence and limits](ACCESSIBILITY.md)
-- The owner records **approve** or **hold** against the revision after reviewing the cross-network result, both phone results and the release evidence. Fix launch blockers and repeat affected checks before requesting sign-off.
+- The owner records **approve** or **hold** against the revision after reviewing the cross-network result, both phone results and the release evidence. Complete the remaining WCAG 2.2 AA review before requesting production approval. Fix launch blockers and repeat affected checks before requesting sign-off. [Open accessibility verification](ACCESSIBILITY.md#open-verification)
 
 ## 4. Merge, deploy from main and verify
 
@@ -77,19 +77,21 @@ Verify the deployed SHA, Worker version and cache ID. At the production origin r
 
 After production verification, rehearse rollback on the preview Worker. Select its **previous verified Worker version** with matching private-only configuration and a compatible Durable Object migration. Clients may reconnect after the deployment changes. Dispatch the rollback from `main` so GitHub Actions supplies the existing Cloudflare credentials. [Cloudflare version rollback](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)
 
+If preview has only one version, record that verified version, then redeploy the same approved SHA using the preview label. Verify the new version separately and record its ID before rolling back. Both versions will then use the same bindings and migration.
+
 ```sh
 gh workflow run deploy-workers.yml --ref main \
   -f rollback_environment=preview \
   -f rollback_version="$WORKER_GOOD_VERSION" \
   -f rollback_origin="$PREVIEW_ORIGIN"
-node scripts/check-release.mjs --expect-private-only "$ROLLBACK_ORIGIN"
+node scripts/check-release.mjs --expect-private-only "$PREVIEW_ORIGIN"
 ```
 
-For the separate local smoke, set `ROLLBACK_ORIGIN` to the preview HTTPS origin. Verify the previous cache ID, fresh navigation and an existing browser profile’s offline update. Dispatch again with the release candidate's Worker version ID to restore preview. Worker version rollback leaves bound data in place. Use the production environment for a live incident that needs rollback. [Rollback and recovery](DEPLOYMENT.md#rollback-and-recovery)
+Verify the previous version and cache ID, fresh navigation and an existing browser profile’s offline reload. If the rehearsal versions have different cache IDs, also verify the update notice and active cache transition. Dispatch again with the release candidate's Worker version ID to restore preview. Worker version rollback leaves bound data in place. [Rollback and recovery](DEPLOYMENT.md#rollback-and-recovery)
 
 Convex data recovery is a separate procedure. For the rehearsal, take a protected backup including file storage and restore it to an **identified disposable deployment** on the owner’s team. Fence the destination before import, use only authorized data and record the checkpoint, target, verified code revision and results. Restore code and environment settings separately, reapply erasures where applicable and confirm public access stays closed. A production restore requires an incident owner, explicit approval and a fresh checkpoint before replacing live data. [Exact recovery procedure](CONVEX_RECOVERY.md#hosted-procedure)
 
-For a disposable restore rehearsal, use a trusted operator session with access to the two named deployments. Verify the source and disposable target names in the dashboard, choose a restricted local path for `BACKUP_ZIP` and use synthetic preview records. The restore replaces all data in the disposable target. Keep the CLI confirmation enabled and check the displayed destination before accepting.
+For a disposable restore rehearsal, use a fresh logged-in operator shell with access to the two named deployments. Clear `CONVEX_DEPLOY_KEY` if the shell inherited it, since the CLI selects these targets by `--deployment`. Verify the source and disposable target names in the dashboard, choose a restricted local path for `BACKUP_ZIP` and use synthetic preview records. The restore replaces all data in the disposable target. Keep the CLI confirmation enabled and check the displayed destination before accepting.
 
 ```sh
 npx --no-install convex export --deployment "$BACKUP_SOURCE" --include-file-storage --path "$BACKUP_ZIP"
