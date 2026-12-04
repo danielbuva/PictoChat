@@ -1,0 +1,94 @@
+{
+  "reference": "b81dbc3",
+  "candidate": "07420fb",
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+  "setup": {
+    "engine": "headless Chromium",
+    "viewport": [
+      800,
+      600
+    ],
+    "preset": "High",
+    "cpuThrottle": 4,
+    "downloadMbps": 25,
+    "rttMs": 30,
+    "serviceWorkers": "blocked",
+    "cache": "fresh browser context per visit",
+    "timerUnit": "ms",
+    "sampleOrder": "alternating reference/candidate"
+  },
+  "pairs": [
+    {
+      "reference": {
+        "fcp": 376,
+        "first": 1183,
+        "final": 1216.3
+      },
+      "candidate": {
+        "fcp": 328,
+        "first": 1077,
+        "final": 1110.4
+      }
+    },
+    {
+      "reference": {
+        "fcp": 332,
+        "first": 1080.3,
+        "final": 1113.6
+      },
+      "candidate": {
+        "fcp": 340,
+        "first": 1077.7,
+        "final": 1111.1
+      }
+    },
+    {
+      "reference": {
+        "fcp": 328,
+        "first": 1074.2,
+        "final": 1124.1
+      },
+      "candidate": {
+        "fcp": 340,
+        "first": 1097.6,
+        "final": 1130.9
+      }
+    },
+    {
+      "reference": {
+        "fcp": 340,
+        "first": 1081,
+        "final": 1114.3
+      },
+      "candidate": {
+        "fcp": 344,
+        "first": 1096.5,
+        "final": 1129.9
+      }
+    },
+    {
+      "reference": {
+        "fcp": 336,
+        "first": 1064,
+        "final": 1097.4
+      },
+      "candidate": {
+        "fcp": 344,
+        "first": 1081.3,
+        "final": 1114.7
+      }
+    },
+    {
+      "reference": {
+        "fcp": 332,
+        "first": 1057.8,
+        "final": 1091.2
+      },
+      "candidate": {
+        "fcp": 336,
+        "first": 1062,
+        "final": 1095.4
+      }
+    }
+  ]
+}

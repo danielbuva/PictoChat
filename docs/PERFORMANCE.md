@@ -135,6 +135,20 @@ VITE_SCENE_HOOK=1 npm run build
 node scripts/check-runtime.mjs "$reference" "$PWD" --out /tmp/pictochat-runtime.json
 ```
 
+### Device erasure startup lease
+
+The production preload acquires the shared device data lease while the entry module downloads. Both Flat View and 3D reuse it before mounting the console. An exclusive reset can finish before another console opens a private database.
+
+Six alternating fresh-context pairs compared `b81dbc3` with `07420fb` at 800 × 600 in headless Chromium with ANGLE Metal on the M2 Pro. High graphics used 4× CPU throttling, 25 Mbps download, 30 ms added latency and disabled service workers. The result is a local desktop simulation for the lease change.
+
+| Cold timing | Reference median | Candidate median | Median paired change |
+| --- | ---: | ---: | ---: |
+| First contentful paint | 334 ms | 340 ms | +1.79% |
+| First visible console | 1,077 ms | 1,080 ms | +0.92% |
+| First full-detail model | 1,114 ms | 1,113 ms | +0.49% |
+
+[Raw pairs](benchmarks/device-erase-startup.json) · [Concurrent reset browser coverage](../tests/e2e/device-data.spec.ts)
+
 ### High drawing workload
 
 The drawing probe switched DS Lite to the original DS, entered private Room A and used the runtime gate’s touch/flush sequence at 800 × 600 and DPR 1. It waited 4.5 seconds after the switch and 1.5 seconds after joining. Chromium 159 on an Apple M2 Pro compared `e58d1f6` with `1e2f36e` on the same origin, with the service worker disabled.

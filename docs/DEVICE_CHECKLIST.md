@@ -9,7 +9,7 @@ Record results inline: date, device, OS, browser, pass/fail, notes.
 - [ ] In Accessories → Design shell, use the native colour picker and drag two stickers to overlap near a rounded lid edge. Check layer order, rotation and scale on the closed 3D lid. Repeat on iPhone Safari and Android Chrome in portrait and landscape.
 
 - [ ] On iPhone Safari and Android Chrome, switch between Minimal, Desk and Bedroom in Graphics. Try Day, Sunset and Night, rotate into both book orientations and verify taps land on the lower screen. Record device, graphics preset and scene frame pacing.
-- [ ] On a disposable preview profile with a lawful test ROM, prepare and save a Device data backup to Files or Downloads. Restore it in a separate browser profile, verify the shell, environment, saved drawing and homebrew save are restored, and check that both operations work offline after opening Device data online.
+- [ ] On a disposable preview profile with a lawful test ROM, prepare and save a Device data backup to Files or Downloads. Restore it in a separate browser profile, verify the shell, environment, saved drawing and homebrew save are restored, and check that both operations work offline after opening Device data online. Erase the restored profile through Device data and verify the next launch starts fresh. Use only the disposable profile.
 
 - [ ] In iPhone Safari and Android Chrome, open Accessories → Photograph console with a cartridge playing. Compose with touch, hide controls and save a 1920 × 1080 PNG. Check the blank displays and photo dimensions in Photos or Files. Share to a chosen local app, cancel a second share, then exit and check game input.
 
@@ -24,7 +24,7 @@ Record results inline: date, device, OS, browser, pass/fail, notes.
 - [ ] iPhone (Safari): 3D console renders, close-up play camera readable, drawing in PictoChat feels immediate (no visible lag behind the finger)
 - [ ] Android (Chrome): same as above
 - [ ] Touch: drawing never rotates the camera; two-finger gestures don't zoom the page
-- [ ] Audio: UI sounds play after the first tap (autoplay unlock) and respect the console volume slider and the phone's mute switch
+- [ ] Audio: UI sounds play after the first tap (autoplay unlock) and respect the console volume slider and the phone's mute switch. On each phone, try the 3D face buttons, power control, lid stop, stylus and DS card. Record sound timing, whether the browser exposes vibration, and whether the hardware feedback preference and the system's reduced-motion setting suppress vibration.
 - [ ] Rotation portrait ↔ landscape keeps the console framed and input aligned
 - [ ] Backgrounding the browser and returning reconnects PictoChat and resumes the console
 - [ ] iPhone Safari: on a slow connection, enter PictoChat and tap a room once before it finishes connecting. Verify that the room opens as soon as the connection is ready. Repeat and leave the room picker before it connects. Verify that the room stays closed.

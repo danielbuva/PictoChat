@@ -108,7 +108,7 @@ The 3D console synthesizes brief filtered-noise and sine transients through the 
 
 On the production Chromium and WebKit clients, a physical button press scheduled one noise transient and requested one vibration. Drag movement, cancellation and reload produced no extra requests. The tests observed the native Web Audio filter and **simulated the vibration API**. Actual pointer presses on the A meshes produced filter centres of 1,909 Hz on the original DS, 2,438 Hz on Lite, 2,300 Hz on DSi and 2,047 Hz on XL. On the DS Lite side controls, a tap activated the power switch after release (4 ms Chromium, 2 ms WebKit) and the stylus arrived in 480–496 ms across both browsers. These measurements describe browser event timing. Actuator strength, sound quality and perceived synchrony on a physical handset still require device review.
 
-The release manifest has the same static dependency graph as the previous build. The flat entry gained 317 Brotli bytes and the default DS Lite 3D budget group gained 644 bytes. The app makes no additional startup requests for sound or vibration. The High DS Lite front-edge and inner-bottom reference images matched pixel for pixel.
+The initial integration measured 317 additional Brotli bytes in the Flat entry and 644 bytes in the default DS Lite 3D group. The mechanical cue synthesis now loads with the Stage or Controls panel. Sound and vibration use browser APIs and create no asset requests. The High DS Lite front-edge and inner-bottom reference images matched pixel for pixel.
 
 ```sh
 npm run build -w client -- --manifest
