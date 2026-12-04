@@ -467,9 +467,30 @@ test.describe("game lifecycle", () => {
       lib.writeSave = async () => { const e = new Error("There is not enough browser storage for this operation."); (e as any).code = "quota"; throw e; };
     });
     await pressA(page, 1);
-    await expect(page.getByTestId("games-chip")).toContainText("⚠", { timeout: 10_000 });
-    await page.getByTestId("games-chip").click();
-    await expect(page.getByTestId("games-save-error")).toContainText("out of storage space");
+    const games = page.getByTestId("games-chip");
+    await expect(games).toContainText("⚠", { timeout: 10_000 });
+    await games.click();
+    const notice = page.getByTestId("games-save-error");
+    await expect(notice).toContainText("out of storage space");
+    for (const theme of ["light", "dark", "oled"]) {
+      await page.getByTestId(`appearance-${theme}`).click();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      const { foreground, ratio } = await notice.evaluate((message) => {
+        const luminance = (color: string) => {
+          const [r, g, b] = color.match(/\d+/g)!.map((value) => {
+            const channel = Number(value) / 255;
+            return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const foreground = getComputedStyle(message).color;
+        const text = luminance(foreground);
+        const panel = luminance(getComputedStyle(message.closest(".games-panel")!).backgroundColor);
+        return { foreground, ratio: (Math.max(text, panel) + 0.05) / (Math.min(text, panel) + 0.05) };
+      });
+      expect(ratio, `${theme} save warning contrast`).toBeGreaterThanOrEqual(4.5);
+      await expect(games.getByLabel("Save problem")).toHaveCSS("color", foreground);
+    }
     // Space is back: the next poll retries without the game writing again.
     await page.evaluate(() => { const lib = (window as any).__pictochat.getLibrary(); lib.writeSave = (window as any).__realWriteSave; });
     await expect(page.getByTestId("games-save-error")).toHaveCount(0, { timeout: 10_000 });
