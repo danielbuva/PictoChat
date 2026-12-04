@@ -103,9 +103,20 @@ This table shows Convex sensitivity if all visits were public. It counts one wri
 | 30,000 | 153.6 MB | 1,228.8 MB | 33,333 bytes |
 | 300,000 | 1,536 MB | 12,288 MB | 3,333 bytes |
 
-For example, if 10% of the 30,000 monthly visits are public, five maximum-size drawing bodies per visit use 122.88 MB before amplification. At 300,000 visits the existing private baseline already projects 400,000 SQLite writes per day, above the Free limit. Thus the current limits cannot support every workload at the existing traffic estimates. Production needs verified headroom and an owner-approved initial public load bound. Keep the rooms closed if measured usage, available quota or escalation coverage is insufficient. [Deployment cost baseline](DEPLOYMENT.md#loopback-load-and-cost-estimate) · [Convex usage limits](https://docs.convex.dev/production/usage-limits)
+For example, with 3,000 public visits out of 30,000 monthly visits, five maximum-size drawing bodies per visit use 122.88 MB before amplification. Discovery and admission add about 6,000 Worker requests. Four routine lease setup and teardown calls, five writes and 12 heartbeats per visit imply 63,000 Convex HTTP calls, plus up to 172,800 shared visibility calls over a 30-day month with continuously active rooms. Reports, reconciliation, nested functions and other project usage add to those figures. At 300,000 visits the existing private baseline already projects 400,000 SQLite writes per day, above the Free limit. Thus the current limits cannot support every workload at the existing traffic estimates. Production needs verified headroom and an owner-approved initial public load bound. Keep the rooms closed if measured usage, available quota or escalation coverage is insufficient. [Deployment cost baseline](DEPLOYMENT.md#loopback-load-and-cost-estimate) · [Convex usage limits](https://docs.convex.dev/production/usage-limits)
 
-Run the following on a fresh dedicated loopback Worker and matching disposable Convex deployment with loopback test Turnstile keys. Use fresh fixture data for each run so one run's enrollment tokens do not affect the next. The runner exercises admissions, keep-alives, and acknowledgment and fan-out of five drawings per peer. It rejects external origins and prints measured application traffic and timings. Hosted Cloudflare and Convex dashboard readings remain the billing check.
+### Loopback results
+
+The public Worker and disposable Convex backend at `796a2a2` delivered every synthetic drawing after 65 seconds of idle time. Each sender posted five drawings, with every active seat receiving an echo or peer copy. Each row is one run. Time includes the local Convex HTTP instrumentation proxy.
+
+| Active seats | Encoded bytes per drawing | Drawings / peer copies / acknowledgements | Recipient p50 / p95 | Worker-to-Convex drawing request / response bytes |
+| ---: | ---: | ---: | ---: | ---: |
+| 4 | 1,188 | 20 / 60 / 20 | 57.57 / 108.82 ms | 28,040 / 6,660 |
+| 16 | 8,160 | 80 / 1,200 / 80 | 179.13 / 349.67 ms | 669,920 / 61,052 |
+
+The runs saw 52 and 176 Convex HTTP calls including setup and cleanup, respectively, with zero failed calls. The full-room run transferred 10,718,400 bytes of drawing frames to connected guests. HTTP body measurements describe transport only. They do not include database indexes, read amplification, provider metering or moderation and report workloads. [Raw measurements](benchmarks/cloudflare-public-relay.json)
+
+Run the following on a fresh dedicated loopback Worker and matching disposable Convex deployment with loopback test Turnstile keys. Use fresh fixture data for each run so one run's enrollment tokens do not affect the next. The runner exercises admissions, keep-alives, and acknowledgment and fan-out of five drawings per peer. A follow-up run verified eight automatic pong replies from four peers across two keep-alive rounds and delivered all 20 drawings. It rejects external origins and prints measured application traffic and timings. Hosted Cloudflare and Convex dashboard readings remain the billing check.
 
 ```sh
 node scripts/benchmark-public-relay.mjs http://localhost:8787 --peers=4

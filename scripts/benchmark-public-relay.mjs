@@ -83,7 +83,7 @@ function peer(index, rulesVersion) {
     perMessageDeflate: false,
   });
   const welcome = Promise.withResolvers();
-  const pong = Promise.withResolvers();
+  let pong;
   const drawings = new Map();
   const acknowledgements = new Map();
   let guestId;
@@ -121,14 +121,22 @@ function peer(index, rulesVersion) {
         acknowledgements.delete(frame.id);
         ack.resolve({ drawingId: frame.drawingId, arrived });
       } else if (frame.t === "pong") {
+        assert(pong, "Unexpected keep-alive reply");
         pong.resolve();
+        pong = undefined;
       }
     } catch (error) {
       fail(error);
     }
   });
   return {
-    socket, send, drawings, welcome: welcome.promise, pong: pong.promise,
+    socket, drawings, welcome: welcome.promise,
+    ping() {
+      assert(!pong, "A keep-alive reply is still outstanding");
+      pong = Promise.withResolvers();
+      send({ t: "ping" });
+      return pong.promise;
+    },
     get guestId() { return guestId; },
     drawing() {
       const id = randomUUID();
@@ -163,9 +171,11 @@ try {
   }
   assert.equal(new Set(peers.map(({ guestId }) => guestId)).size, peerCount);
   // Cover the posting cooldown and, by default, the first lease renewal window.
-  await Promise.race([sleep(idleMs), failed]);
-  for (const client of peers) client.send({ t: "ping" });
-  await waitFor(Promise.all(peers.map(({ pong }) => pong)), "keep-alive replies");
+  const idleUntil = performance.now() + idleMs;
+  while (performance.now() < idleUntil) {
+    await Promise.race([sleep(Math.min(20_000, idleUntil - performance.now())), failed]);
+    await waitFor(Promise.all(peers.map((client) => client.ping())), "keep-alive replies");
+  }
 
   const started = performance.now();
   for (let round = 0; round < 5; round++) {

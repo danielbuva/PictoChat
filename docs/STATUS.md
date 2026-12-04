@@ -8,7 +8,7 @@ DualScreen Space v1 ships private PictureChat invitations, the four consoles, lo
 | --- | --- | --- |
 | Four consoles and controls | Done locally | Published DSi/XL hinge stops. Original DS and Lite use approximate poses. [Hardware](HARDWARE.md#hinge-stops-and-travel) |
 | Graphics, customization, photography | Done locally | Presets, local configurations, shell editing and photos have browser coverage. [Graphics](PERFORMANCE.md#graphics-presets) |
-| Moderated public PictureChat | Production closed | Owner setup, hosted queue and mail, provider usage and explicit approval pending. [Owner actions](OWNER_ACTIONS.md#needed-for-public-rooms) · [Operations](PUBLIC_ROOMS.md) |
+| Moderated public PictureChat | Production closed | Worker and Convex pass on loopback. Hosted Turnstile, escalation mail, billing, DMCA registration and explicit release approval remain. [Owner actions](OWNER_ACTIONS.md#needed-for-public-rooms) · [Operations](PUBLIC_ROOMS.md) |
 | Private PictureChat | Done on loopback | Link, code, QR, A–D, Copy, reconnect, mute and block. Hosted cross-network check pending. [Parity](PARITY.md) · [Workers relay](DEPLOYMENT.md#loopback-load-and-cost-estimate) |
 | DS games and saves | Done on desktop fixtures | Committed save generations survive reload, contention and controlled interruption. [Saves](../tests/e2e/game.spec.ts) · [Process loss](benchmarks/save-process-loss-ad412ee.json) |
 | Offline console and gameplay | Done on loopback | Cached shell, models and game core reopen offline. [Browser tests](../tests/e2e/offline.spec.ts) · [Save rollback](benchmarks/offline-save-rollback-68f094c.json) |
@@ -17,18 +17,18 @@ DualScreen Space v1 ships private PictureChat invitations, the four consoles, lo
 | Onboarding and WCAG 2.2 AA | Partial | Native setup and readable chat passed keyboard checks. Full WCAG review remains open. [Accessibility](ACCESSIBILITY.md#private-workers-candidate) |
 | Local feedback | Done locally | Copy or download a report with optional previewed diagnostics. [Feedback](FEEDBACK.md) |
 | GitHub issue feedback | Done on fixtures | The production relay is gated by credentials. A labelled issue through the hosted preview remains. [Feedback](FEEDBACK.md) |
-| Rebrand, link cards and sharing | Done locally | Original marks, generic invite card, PNG sharing, and prominent invitations verified in desktop browsers. [Release tests](../tests/e2e/release.spec.ts) |
+| Rebrand, link cards and sharing | Done locally | DualScreen Space install and invitation metadata, the four branded consoles, PNG sharing and private invitations are covered locally. Hosted private feedback and phone approval remain. [Release tests](../tests/e2e/release.spec.ts) |
 | iOS install and backup guidance | Done on browser fixtures | One-time Safari tab hint and direct backup action. Real phones pending. [Phone checks](DEVICE_CHECKLIST.md#before-approving-the-v1-preview) |
-| Legal pages and GPL | Done locally | Operator and contact published in the candidate. Check served metadata and retention on preview. [Privacy](../client/public/legal/privacy.html) · [Licences](LICENSES.md) |
+| Legal pages and GPL | Done locally | Privacy and terms use the confirmed operator mailbox. The copyright page has intake and counter-notice instructions. The agent registration details are pending. [Privacy](../client/public/legal/privacy.html) · [Licences](LICENSES.md) |
 
 ### Infrastructure and gates
 
 | Gate | Status | Evidence or remaining check |
 | --- | --- | --- |
-| Unit, typecheck, build, Worker and browser tests | Hard gates | 563 unit and 20 Workerd tests pass locally. Chromium and WebKit must pass on the exact release SHA. [CI](../.github/workflows/ci.yml) |
-| Compressed bytes | Hard gates | 112 private, feedback and production groups apiece. 114 opt-in public groups. [Caps](benchmarks/download-baseline.json) |
+| Unit, typecheck, build, Worker and browser tests | Hard gates | 575 unit and 20 Workerd tests pass locally. Chromium and WebKit must pass on the exact release SHA. [CI](../.github/workflows/ci.yml) |
+| Compressed bytes | Hard gates | 112 private, feedback and production groups apiece. 117 opt-in public groups. [Caps](benchmarks/download-baseline.json) |
 | Runtime | Reference desktop measurement | Hosted pairs are manual and advisory. [Performance](PERFORMANCE.md#runtime-budgets) |
-| Security and recovery | Local security review passed | Hosted headers, report logs, Worker rollback and disposable Convex restore remain. [Deployment](DEPLOYMENT.md#local-verification) |
+| Security and recovery | Local security review passed | The local Convex restore verified 12 application tables, the rate limiter and prior erasure replay. Hosted headers, report logs, Worker rollback and hosted restore remain. [Deployment](DEPLOYMENT.md#local-verification) |
 | Preview and production | Pending owner inputs | Cloudflare secret names are configured. Confirm remaining access, retention and later approval on both real phones. [Owner actions](OWNER_ACTIONS.md#needed-for-v1-launch) |
 | Error reports, analytics and monitoring | Done on fixtures | 30-day errors, isolated visit counts and scheduled health email. Verify hosted service. [Monitoring](DEPLOYMENT.md#production-monitoring-and-limits) |
 | Domain and security policy | Ready for owner setup | Attach the apex, then verify the www redirect, HSTS, security contact and mail DNS. [Dashboard steps](OWNER_ACTIONS.md#production-domain-and-monitoring) |
@@ -94,8 +94,8 @@ This inventory follows the sections in [VISION.md](VISION.md). The launch checkl
 | Reliable ordered delivery, identical message appearance and graceful reconnect | Done | Canonical sequence, replay cursor and indexed bitmap rendering are verified for local browser traffic. Real-device return-to-app stays in the device checklist. [Networking](NETWORKING.md), [browser coverage](../tests/e2e/chat.spec.ts), [network e2e](../tests/e2e/network.spec.ts). |
 | Account-free communication and private sessions | Done | A session link joins a private code space without accounts. [Session](../client/src/apps/pictochat/session.ts), [networking](NETWORKING.md#private-vs-public-sessions). |
 | Shareable invitations and room codes | Done | Links and local QR codes target a room. Guests can enter a code or accept the room link. [Invitation coverage](../tests/e2e/invitations.spec.ts). |
-| Optional public sessions with safety protections | Partial | The optional public drawing panel and separate relay passed local Chromium and WebKit checks for explicit consent and private-room isolation. Production policy, operator and hosted checks remain. [Public relay](../convex/README.md#relay-interface), [browser cases](../tests/e2e/public-rooms.spec.ts). |
-| Block, mute and report | Partial | Private mute and bidirectional block persist across rooms in one invitation and can be reversed in People. Both desktop engines also verified public preferences, report acknowledgements and live visibility through the separate relay. Private reports use an opaque invitation reference. Hosted operator and abuse checks remain. [Safety features](NETWORKING.md#safety-features), [public moderation](../convex/README.md). |
+| Optional public sessions with safety protections | Partial | The public relay uses a separate Durable Object and the Convex policy backend. Loopback tests cover consent, private isolation, guest erasure, limits and the runtime gate. Hosted checks remain. [Public relay](../convex/README.md#relay-interface), [browser cases](../tests/e2e/public-rooms.spec.ts). |
+| Block, mute and report | Partial | Private mute and bidirectional block persist across rooms in one invitation and can be reversed in People. Public checks cover immediate report hiding, serious escalation, owner mute and reversal, and appeals through the local relay. Hosted operator delivery remains. [Safety features](NETWORKING.md#safety-features), [public moderation](../convex/README.md). |
 
 ### 4. Game emulation
 

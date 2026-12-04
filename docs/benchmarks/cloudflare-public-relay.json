@@ -1,0 +1,290 @@
+{
+  "date": "2026-12-04",
+  "revision": "796a2a267aa21d2eb22ba0f7b2e81422ac85a27a",
+  "runtime": {
+    "node": "22.23.5",
+    "wrangler": "4.171.0",
+    "convex": "1.51.1",
+    "convexLocalBackend": "precompiled-2026-11-30-e48d3c8",
+    "host": "macOS arm64"
+  },
+  "notes": [
+    "One run per scenario with a disposable Workerd and Convex deployment. One keep-alive after the 65-second idle period, followed by five rounds of one post per peer.",
+    "An instrumented loopback proxy counted Worker-to-Convex HTTP JSON bytes. The discovery calls listed include a direct fixture readiness check.",
+    "Timings include local transport and proxy overhead. Hosted provider billing and capacity remain separate checks."
+  ],
+  "runs": [
+    {
+      "peers": 4,
+      "idleMs": 65000,
+      "elapsedMs": 12512,
+      "payloadBytesPerDrawing": 1188,
+      "drawings": 20,
+      "peerDeliveries": 60,
+      "senderEchoes": 20,
+      "acknowledgements": 20,
+      "latencyMs": {
+        "admission": {
+          "count": 4,
+          "p50": 49.95,
+          "p95": 88.68,
+          "max": 88.68
+        },
+        "acknowledgement": {
+          "count": 20,
+          "p50": 57.51,
+          "p95": 108.57,
+          "max": 132.03
+        },
+        "recipient": {
+          "count": 60,
+          "p50": 57.57,
+          "p95": 108.82,
+          "max": 132.83
+        },
+        "fullFanout": {
+          "count": 20,
+          "p50": 57.57,
+          "p95": 108.82,
+          "max": 132.83
+        }
+      },
+      "traffic": {
+        "toWorker": {
+          "hello": {
+            "frames": 4,
+            "bytes": 608
+          },
+          "ping": {
+            "frames": 4,
+            "bytes": 48
+          },
+          "send": {
+            "frames": 20,
+            "bytes": 25380
+          }
+        },
+        "fromWorker": {
+          "welcome": {
+            "frames": 4,
+            "bytes": 1180
+          },
+          "snapshot": {
+            "frames": 8,
+            "bytes": 240
+          },
+          "presence": {
+            "frames": 10,
+            "bytes": 2650
+          },
+          "pong": {
+            "frames": 4,
+            "bytes": 48
+          },
+          "drawing": {
+            "frames": 80,
+            "bytes": 112080
+          },
+          "ack": {
+            "frames": 20,
+            "bytes": 2040
+          }
+        }
+      },
+      "convexHttp": {
+        "discover": {
+          "calls": 3,
+          "requestBytes": 6,
+          "responseBytes": 327,
+          "failures": 0
+        },
+        "enroll": {
+          "calls": 4,
+          "requestBytes": 704,
+          "responseBytes": 184,
+          "failures": 0
+        },
+        "join": {
+          "calls": 4,
+          "requestBytes": 1176,
+          "responseBytes": 312,
+          "failures": 0
+        },
+        "preferences": {
+          "calls": 4,
+          "requestBytes": 324,
+          "responseBytes": 8,
+          "failures": 0
+        },
+        "visibility": {
+          "calls": 5,
+          "requestBytes": 10,
+          "responseBytes": 5,
+          "failures": 0
+        },
+        "replay": {
+          "calls": 4,
+          "requestBytes": 512,
+          "responseBytes": 8,
+          "failures": 0
+        },
+        "drawing": {
+          "calls": 20,
+          "requestBytes": 28040,
+          "responseBytes": 6660,
+          "failures": 0
+        },
+        "heartbeat": {
+          "calls": 4,
+          "requestBytes": 512,
+          "responseBytes": 16,
+          "failures": 0
+        },
+        "leave": {
+          "calls": 4,
+          "requestBytes": 512,
+          "responseBytes": 16,
+          "failures": 0
+        }
+      }
+    },
+    {
+      "peers": 16,
+      "idleMs": 65000,
+      "elapsedMs": 12730,
+      "payloadBytesPerDrawing": 8160,
+      "drawings": 80,
+      "peerDeliveries": 1200,
+      "senderEchoes": 80,
+      "acknowledgements": 80,
+      "latencyMs": {
+        "admission": {
+          "count": 16,
+          "p50": 37.91,
+          "p95": 124.83,
+          "max": 124.83
+        },
+        "acknowledgement": {
+          "count": 80,
+          "p50": 178.64,
+          "p95": 349.16,
+          "max": 458.56
+        },
+        "recipient": {
+          "count": 1200,
+          "p50": 179.13,
+          "p95": 349.67,
+          "max": 458.54
+        },
+        "fullFanout": {
+          "count": 80,
+          "p50": 179.13,
+          "p95": 349.67,
+          "max": 458.54
+        }
+      },
+      "traffic": {
+        "toWorker": {
+          "hello": {
+            "frames": 16,
+            "bytes": 2444
+          },
+          "ping": {
+            "frames": 16,
+            "bytes": 192
+          },
+          "send": {
+            "frames": 80,
+            "bytes": 659280
+          }
+        },
+        "fromWorker": {
+          "welcome": {
+            "frames": 16,
+            "bytes": 4732
+          },
+          "snapshot": {
+            "frames": 32,
+            "bytes": 960
+          },
+          "presence": {
+            "frames": 136,
+            "bytes": 122594
+          },
+          "pong": {
+            "frames": 16,
+            "bytes": 192
+          },
+          "drawing": {
+            "frames": 1280,
+            "bytes": 10718400
+          },
+          "ack": {
+            "frames": 80,
+            "bytes": 8160
+          },
+          "remove": {
+            "frames": 256,
+            "bytes": 16384
+          }
+        }
+      },
+      "convexHttp": {
+        "discover": {
+          "calls": 3,
+          "requestBytes": 6,
+          "responseBytes": 327,
+          "failures": 0
+        },
+        "enroll": {
+          "calls": 16,
+          "requestBytes": 2816,
+          "responseBytes": 736,
+          "failures": 0
+        },
+        "join": {
+          "calls": 16,
+          "requestBytes": 4716,
+          "responseBytes": 1260,
+          "failures": 0
+        },
+        "preferences": {
+          "calls": 16,
+          "requestBytes": 1296,
+          "responseBytes": 32,
+          "failures": 0
+        },
+        "visibility": {
+          "calls": 5,
+          "requestBytes": 10,
+          "responseBytes": 5,
+          "failures": 0
+        },
+        "replay": {
+          "calls": 16,
+          "requestBytes": 2048,
+          "responseBytes": 32,
+          "failures": 0
+        },
+        "drawing": {
+          "calls": 80,
+          "requestBytes": 669920,
+          "responseBytes": 61052,
+          "failures": 0
+        },
+        "heartbeat": {
+          "calls": 8,
+          "requestBytes": 1024,
+          "responseBytes": 32,
+          "failures": 0
+        },
+        "leave": {
+          "calls": 16,
+          "requestBytes": 2048,
+          "responseBytes": 64,
+          "failures": 0
+        }
+      }
+    }
+  ]
+}
