@@ -54,7 +54,10 @@ async function eraseGuestData(ctx: MutationCtx, guest: Doc<"guests">) {
         await ctx.db.delete("drawings", drawing._id);
       } else {
         if (drawing.audience.includes(guest._id)) {
-          await ctx.db.patch("drawings", drawing._id, { audience: drawing.audience.filter((id) => id !== guest._id) });
+          await ctx.db.patch("drawings", drawing._id, {
+            audience: drawing.audience.filter((id) => id !== guest._id),
+            audienceLeases: drawing.audienceLeases?.filter((entry) => entry.guestId !== guest._id),
+          });
         }
         remaining.push(drawing._id);
       }
@@ -65,13 +68,19 @@ async function eraseGuestData(ctx: MutationCtx, guest: Doc<"guests">) {
   }
 
   await limits.reset(ctx, "join", { key: guest._id });
+  await limits.reset(ctx, "hop", { key: guest._id });
+  await limits.reset(ctx, "appeal", { key: guest._id });
+  await limits.reset(ctx, "seriousReport", { key: guest._id });
   await limits.reset(ctx, "send", { key: guest._id });
   await limits.reset(ctx, "report", { key: guest._id });
   await limits.reset(ctx, "preference", { key: guest._id });
 
   if (guest.suspendedUntil !== undefined && guest.suspendedUntil > Date.now()) {
     // Preserve only the existing revocation and its original deadline.
-    await ctx.db.patch("guests", guest._id, { deleted: true, expiresAt: guest.suspendedUntil });
+    await ctx.db.replace("guests", guest._id, {
+      credentialHash: guest.credentialHash, deleted: true, expiresAt: guest.suspendedUntil,
+      suspendedUntil: guest.suspendedUntil, legacySuspendedUntil: guest.legacySuspendedUntil,
+    });
   } else {
     await ctx.db.delete("guests", guest._id);
   }
@@ -103,6 +112,8 @@ export const scrubReferences = internalMutation({
       .withIndex("by_targetGuestId", (q) => q.eq("targetGuestId", guestId))
       .paginate({ cursor, numItems: CASE_BATCH });
     for (const record of cases?.page ?? []) {
+      if (record.expiresAt === undefined) continue;
+      if (record.appealMessage !== undefined) await ctx.db.patch("moderationCases", record._id, { appealMessage: undefined });
       const evidence = await ctx.db.query("reports")
         .withIndex("by_caseId", (q) => q.eq("caseId", record._id)).take(REPORTS_PER_CASE);
       for (const row of evidence) {

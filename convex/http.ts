@@ -2,7 +2,7 @@ import { isRateLimitError } from "@convex-dev/rate-limiter";
 import { httpRouter, type FunctionArgs } from "convex/server";
 import { ConvexError } from "convex/values";
 import { FEEDBACK_MAX_REQUEST, isPreviewFeedback, parseFeedback } from "../shared/src/feedback";
-import { api, internal } from "./_generated/api";
+import { internal } from "./_generated/api";
 import { env, httpAction } from "./_generated/server";
 import { feedbackPreviewOpen } from "./feedback";
 import { digestIsValid, restoreMode } from "./model/policy";
@@ -59,6 +59,13 @@ async function readBody(request: Request, maxBytes = MAX_REQUEST_BYTES): Promise
 
 const statuses: Readonly<Record<string, number>> = {
   bad_drawing: 400,
+  invalid_name: 400,
+  filtered_text: 400,
+  rename_required: 409,
+  appeal_unavailable: 409,
+  muted: 403,
+  banned: 403,
+  posting_cooldown: 429,
   bad_request: 400,
   invalid_credential: 401,
   invalid_target: 409,
@@ -103,13 +110,19 @@ const relay = httpAction(async (ctx, request) => {
       case "/public-relay/visibility":
         return respond(await ctx.runQuery(internal.relay.visibilityRevision, {}));
       case "/public-relay/discover":
-        return respond(await ctx.runQuery(api.publicRooms.discover, {}));
+        return respond(await ctx.runQuery(internal.publicRooms.discover, {}));
       case "/public-relay/preferences":
-        return respond(await ctx.runQuery(api.publicRooms.preferences, body as FunctionArgs<typeof api.publicRooms.preferences>));
+        return respond(await ctx.runQuery(internal.publicRooms.preferences, body as FunctionArgs<typeof internal.publicRooms.preferences>));
       case "/public-relay/preference":
-        return respond(await ctx.runMutation(api.publicRooms.setPreference, body as FunctionArgs<typeof api.publicRooms.setPreference>));
+        return respond(await ctx.runMutation(internal.publicRooms.setPreference, body as FunctionArgs<typeof internal.publicRooms.setPreference>));
       case "/public-relay/report":
-        return respond(await ctx.runMutation(api.publicRooms.report, body as FunctionArgs<typeof api.publicRooms.report>));
+        return respond(await ctx.runMutation(internal.publicRooms.report, body as FunctionArgs<typeof internal.publicRooms.report>));
+      case "/public-relay/appeal":
+        return respond(await ctx.runMutation(internal.publicRooms.appeal, body as FunctionArgs<typeof internal.publicRooms.appeal>));
+      case "/public-relay/alerts":
+        return respond(await ctx.runMutation(internal.relay.claimAlerts, body as FunctionArgs<typeof internal.relay.claimAlerts>));
+      case "/public-relay/ack-alert":
+        return respond(await ctx.runMutation(internal.relay.ackAlerts, body as FunctionArgs<typeof internal.relay.ackAlerts>));
       case "/public-relay/erase":
         if (!("credential" in body) || typeof body.credential !== "string" || Object.keys(body).length !== 1) {
           return respond({ error: "bad_request" }, 400);

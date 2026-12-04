@@ -1,8 +1,9 @@
 import { paginationResultValidator } from "convex/server";
-import { v } from "convex/values";
-import { internalMutation, internalQuery } from "./_generated/server";
-import { findMember } from "./model/guests";
-import { DAY, ENROLLMENT_COOLDOWN, REPORTS_PER_CASE, caseStatus, drawing, fail, invalidateVisibility, publicConfig, reason, restoreMode, reversalReason, room } from "./model/policy";
+import { v, type Infer } from "convex/values";
+import type { Doc, Id } from "./_generated/dataModel";
+import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
+import { applyDeviceSuspension, decayedStrikes, reporterWeight } from "./model/enforcement";
+import { BAN_DURATION, CASE_RETENTION, DAY, ENROLLMENT_COOLDOWN, REPORTS_PER_CASE, auditAction, casePriority, caseStatus, drawing, fail, invalidateVisibility, publicConfig, reason, restoreMode, reversalReason, room } from "./model/policy";
 import { latestActiveSuspension, legacySuspension, suspensionForCase } from "./model/suspensions";
 
 const caseRecord = v.object({
@@ -11,6 +12,11 @@ const caseRecord = v.object({
   targetGuestId: v.id("guests"),
   status: caseStatus,
   held: v.boolean(),
+  priority: v.optional(casePriority),
+  penaltyUntil: v.optional(v.number()),
+  appealOf: v.optional(v.id("moderationCases")),
+  appealMessage: v.optional(v.string()),
+  preservedAt: v.optional(v.number()),
   reportCount: v.number(),
   updatedAt: v.number(),
   reviewedAt: v.optional(v.number()),
@@ -31,30 +37,40 @@ export const setEnabled = internalMutation({
   handler: async (ctx, { enabled }) => {
     if (enabled && (restoreMode() || process.env.PICTOCHAT_PUBLIC_ROOMS !== "true")) fail("disabled");
     const setting = await publicConfig(ctx);
-    if (setting) await ctx.db.patch("publicConfig", setting._id, { enabled, revision: (setting.revision ?? 0) + 1 });
-    else await ctx.db.insert("publicConfig", { key: "public", enabled, revision: 0 });
+    if (setting) {
+      if (enabled === setting.enabled) return null;
+      await ctx.db.patch("publicConfig", setting._id, {
+        enabled, revision: (setting.revision ?? 0) + 1, generation: (setting.generation ?? 0) + 1,
+      });
+    } else await ctx.db.insert("publicConfig", { key: "public", enabled, revision: 0, generation: 0 });
     return null;
   },
 });
 
 export const queue = internalQuery({
-  args: { status: caseStatus, paginationOpts: pagination },
+  args: { status: caseStatus, priority: v.optional(casePriority), paginationOpts: pagination },
   returns: paginationResultValidator(caseRecord),
-  handler: async (ctx, { status, paginationOpts }) => {
+  handler: async (ctx, { status, priority, paginationOpts }) => {
     validatePageSize(paginationOpts.numItems);
-    const result = await ctx.db.query("moderationCases")
-      .withIndex("by_status_and_updatedAt", (q) => q.eq("status", status))
-      .order("desc")
-      .paginate(paginationOpts);
+    const cases = ctx.db.query("moderationCases");
+    const indexed = priority
+      ? cases.withIndex("by_status_priority_updatedAt", (q) => q.eq("status", status).eq("priority", priority))
+      : cases.withIndex("by_status_and_updatedAt", (q) => q.eq("status", status));
+    const result = await indexed.order("desc").paginate(paginationOpts);
     return {
       ...result,
-      page: result.page.map(({ _id, room, targetGuestId, status, held, reportCount, updatedAt, reviewedAt, suspendedUntil, reversedAt, reversalReason }) =>
-        ({ caseId: _id, room, targetGuestId, status, held, reportCount, updatedAt, reviewedAt, suspendedUntil, reversedAt, reversalReason })),
+      page: result.page.map(({
+        _id, room, targetGuestId, status, held, reportCount, updatedAt, reviewedAt, suspendedUntil,
+        reversedAt, reversalReason, priority, penaltyUntil, appealOf, appealMessage, preservedAt,
+      }) => ({
+        caseId: _id, room, targetGuestId, status, held, reportCount, updatedAt, reviewedAt, suspendedUntil,
+        reversedAt, reversalReason, priority, penaltyUntil, appealOf, appealMessage, preservedAt,
+      })),
     };
   },
 });
 
-export const evidence = internalQuery({
+export const evidence = internalMutation({
   args: { caseId: v.id("moderationCases") },
   returns: v.array(v.object({
     reportedAt: v.number(),
@@ -69,7 +85,8 @@ export const evidence = internalQuery({
     const record = await ctx.db.get("moderationCases", caseId);
     if (!record) return [];
     const guest = await ctx.db.get("guests", record.targetGuestId);
-    const redact = !guest || guest.deleted;
+    const redact = (!guest || guest.deleted) && record.expiresAt !== undefined;
+    await writeAudit(ctx, record, "read_evidence");
     const reports = await ctx.db.query("reports")
       .withIndex("by_caseId", (q) => q.eq("caseId", caseId))
       .take(REPORTS_PER_CASE);
@@ -106,43 +123,103 @@ export const removeDrawing = internalMutation({
   },
 });
 
+async function writeAudit(ctx: MutationCtx, record: Doc<"moderationCases">, action: Infer<typeof auditAction>) {
+  await ctx.db.insert("moderationAudit", {
+    caseId: record._id, action, at: Date.now(),
+    expiresAt: record.expiresAt === undefined || action === "preserve_and_report" ? undefined : Date.now() + CASE_RETENTION,
+  });
+}
+
+export const audit = internalQuery({
+  args: { caseId: v.id("moderationCases"), paginationOpts: pagination },
+  returns: paginationResultValidator(v.object({ action: auditAction, at: v.number() })),
+  handler: async (ctx, { caseId, paginationOpts }) => {
+    validatePageSize(paginationOpts.numItems);
+    const result = await ctx.db.query("moderationAudit").withIndex("by_caseId", (q) => q.eq("caseId", caseId))
+      .order("desc").paginate(paginationOpts);
+    return { ...result, page: result.page.map(({ action, at }) => ({ action, at })) };
+  },
+});
+
+const reviewDecision = v.union(
+  v.literal("restore"), v.literal("uphold"), v.literal("ban"), v.literal("preserve_and_report"), v.literal("suspend"),
+);
+const cyberTipline = "https://report.cybertip.org/";
+
+async function reviewCase(ctx: MutationCtx, record: Doc<"moderationCases">, decision: Infer<typeof reviewDecision>) {
+  const now = Date.now();
+  const status = {
+    restore: "restored", uphold: "upheld", ban: "suspended", preserve_and_report: "preserved", suspend: "suspended",
+  }[decision] as "restored" | "upheld" | "suspended" | "preserved";
+  if (record.status === status) return;
+  if (record.status !== "open" && decision !== "restore" && decision !== "preserve_and_report") fail("case_closed");
+  const target = await ctx.db.get("guests", record.targetGuestId);
+  let penaltyUntil = record.penaltyUntil;
+  let penaltyLevel = record.penaltyLevel;
+  let suspendedUntil = record.suspendedUntil;
+  if (decision === "ban" || decision === "suspend") {
+    if (!target || target.deleted) fail("invalid_target");
+    const prior = await suspensionForCase(ctx, record._id);
+    suspendedUntil = prior?.expiresAt ?? now + (decision === "ban" ? BAN_DURATION : DAY);
+    if (!prior) await applyDeviceSuspension(ctx, record._id, target, now, suspendedUntil, decision === "ban");
+    penaltyUntil = suspendedUntil;
+    penaltyLevel = "ban";
+  } else if (decision === "restore") {
+    const suspension = await suspensionForCase(ctx, record._id);
+    if (suspension || record.status === "suspended") {
+      await reverseCaseSuspension(ctx, record._id, record, suspension, "review_corrected");
+    }
+    if (target && target.renameCaseId === record._id) {
+      await ctx.db.patch("guests", target._id, { renameFrom: undefined, renameCaseId: undefined });
+    }
+    if (target && record.penaltyLevel && record.penaltyLevel !== "ban" && record.reviewedAt === undefined) {
+      await ctx.db.patch("guests", target._id, { strikes: Math.max(0, decayedStrikes(target, now) - 1), lastStrikeAt: now });
+    }
+    penaltyUntil = undefined;
+    penaltyLevel = undefined;
+  } else if (record.severe && record.status === "open" && !penaltyLevel) {
+    penaltyUntil = now + DAY;
+    penaltyLevel = "mute";
+  }
+  // A held case contributes to reporter track record at most once per decision direction.
+  if (decision !== "preserve_and_report" && record.reviewedAt === undefined) {
+    const reports = await ctx.db.query("reports").withIndex("by_caseId", (q) => q.eq("caseId", record._id)).take(REPORTS_PER_CASE);
+    for (const { reporterId } of reports) {
+      if (!reporterId) continue;
+      const reporter = await ctx.db.get("guests", reporterId);
+      if (reporter && !reporter.deleted) {
+        await ctx.db.patch("guests", reporterId, {
+          reporterRating: reporterWeight((reporter.reporterRating ?? 1) + (decision === "restore" ? -0.5 : 0.25)),
+        });
+      }
+    }
+  }
+  await ctx.db.patch("moderationCases", record._id, {
+    held: false, status, reviewedAt: now, updatedAt: now, suspendedUntil, penaltyLevel, penaltyUntil,
+    ...(decision === "preserve_and_report" && { preservedAt: now, expiresAt: undefined }),
+    ...(decision !== "preserve_and_report" && !record.preservedAt && record.expiresAt === undefined &&
+      { expiresAt: now + CASE_RETENTION }),
+  });
+  await writeAudit(ctx, record, decision);
+}
+
 export const review = internalMutation({
-  args: { caseId: v.id("moderationCases"), decision: v.union(v.literal("restore"), v.literal("suspend")) },
-  returns: v.null(),
+  args: { caseId: v.id("moderationCases"), decision: reviewDecision },
+  returns: v.union(v.null(), v.object({ reportingUrl: v.string() })),
   handler: async (ctx, { caseId, decision }) => {
     const record = await ctx.db.get("moderationCases", caseId);
     if (!record) fail("missing_case");
-    const status = decision === "suspend" ? "suspended" : "restored";
-    if (record.status === status) return null;
-    if (record.status !== "open") fail("case_closed");
-
-    const now = Date.now();
-    let suspendedUntil: number | undefined;
-    if (decision === "suspend") {
-      const target = await ctx.db.get("guests", record.targetGuestId);
-      if (!target || target.deleted) fail("invalid_target");
-      const legacySuspendedUntil = await legacySuspension(ctx, target, now);
-      const member = await findMember(ctx, target._id);
-      const cohort = member?.cohortKnown === true && member.expiresAt > now ? member.cohort : undefined;
-      suspendedUntil = now + DAY;
-      await ctx.db.insert("moderationSuspensions", {
-        caseId, guestId: target._id, issuedAt: now, expiresAt: suspendedUntil,
-        cohort, cohortExpiresAt: cohort ? suspendedUntil : undefined,
-      });
-      await ctx.db.patch("guests", target._id, {
-        suspendedUntil: Math.max(target.suspendedUntil ?? 0, suspendedUntil), legacySuspendedUntil,
-      });
-      if (member) await ctx.db.delete("members", member._id);
+    if (record.appealOf) {
+      if (decision !== "restore" && decision !== "uphold") fail("bad_request");
+      if (decision === "restore") {
+        const related = await ctx.db.get("moderationCases", record.appealOf);
+        if (!related) fail("missing_case");
+        await reviewCase(ctx, related, decision);
+      }
     }
-    await ctx.db.patch("moderationCases", caseId, {
-      held: false,
-      status,
-      reviewedAt: now,
-      updatedAt: now,
-      suspendedUntil,
-    });
+    await reviewCase(ctx, record, decision);
     await invalidateVisibility(ctx);
-    return null;
+    return decision === "preserve_and_report" ? { reportingUrl: cyberTipline } : null;
   },
 });
 
@@ -161,6 +238,43 @@ export const activeSuspensions = internalQuery({
   },
 });
 
+async function reverseCaseSuspension(
+  ctx: MutationCtx,
+  caseId: Id<"moderationCases">,
+  record: Doc<"moderationCases"> | null,
+  suspension: Doc<"moderationSuspensions"> | null,
+  reason: Infer<typeof reversalReason>,
+) {
+  if (suspension?.reversedAt !== undefined || !suspension && record?.reversedAt !== undefined) return false;
+  if (!suspension && record?.status !== "suspended") fail("missing_suspension");
+
+  const now = Date.now();
+  const guestId = suspension?.guestId ?? record!.targetGuestId;
+  const guest = await ctx.db.get("guests", guestId);
+  const legacySuspendedUntil = guest ? await legacySuspension(ctx, guest, now) : undefined;
+  if (record) {
+    await ctx.db.patch("moderationCases", caseId, {
+      status: "reversed", held: false, penaltyUntil: undefined, penaltyLevel: undefined,
+      updatedAt: now, reversedAt: now, reversalReason: reason,
+    });
+    await writeAudit(ctx, record, "reverse_suspension");
+  }
+  if (suspension) await ctx.db.patch("moderationSuspensions", suspension._id, {
+    reversedAt: now, reversalReason: reason, cohort: undefined, cohortExpiresAt: undefined,
+  });
+  if (guest) {
+    const suspendedUntil = Math.max(await latestActiveSuspension(ctx, guestId, now), legacySuspendedUntil ?? 0) || undefined;
+    if (guest.deleted && suspendedUntil === undefined) {
+      await ctx.db.delete("guests", guestId);
+    } else {
+      await ctx.db.patch("guests", guestId, {
+        suspendedUntil, legacySuspendedUntil, ...(guest.deleted && { expiresAt: suspendedUntil }),
+      });
+    }
+  }
+  return true;
+}
+
 export const reverseSuspension = internalMutation({
   args: { caseId: v.id("moderationCases"), reason: reversalReason },
   returns: v.null(),
@@ -168,30 +282,7 @@ export const reverseSuspension = internalMutation({
     const [record, suspension] = await Promise.all([
       ctx.db.get("moderationCases", caseId), suspensionForCase(ctx, caseId),
     ]);
-    if (record?.reversedAt !== undefined || suspension?.reversedAt !== undefined) return null;
-    if (!suspension && record?.status !== "suspended") fail("missing_suspension");
-
-    const now = Date.now();
-    const guestId = suspension?.guestId ?? record!.targetGuestId;
-    const guest = await ctx.db.get("guests", guestId);
-    const legacySuspendedUntil = guest ? await legacySuspension(ctx, guest, now) : undefined;
-    if (record) await ctx.db.patch("moderationCases", caseId, {
-      status: "reversed", updatedAt: now, reversedAt: now, reversalReason: reason,
-    });
-    if (suspension) await ctx.db.patch("moderationSuspensions", suspension._id, {
-      reversedAt: now, reversalReason: reason, cohort: undefined, cohortExpiresAt: undefined,
-    });
-    if (guest) {
-      const suspendedUntil = Math.max(await latestActiveSuspension(ctx, guestId, now), legacySuspendedUntil ?? 0) || undefined;
-      if (guest.deleted && suspendedUntil === undefined) {
-        await ctx.db.delete("guests", guestId);
-      } else {
-        await ctx.db.patch("guests", guestId, {
-          suspendedUntil, legacySuspendedUntil, ...(guest.deleted && { expiresAt: suspendedUntil }),
-        });
-      }
-    }
-    await invalidateVisibility(ctx);
+    if (await reverseCaseSuspension(ctx, caseId, record, suspension, reason)) await invalidateVisibility(ctx);
     return null;
   },
 });

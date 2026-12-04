@@ -1,6 +1,8 @@
 import type { Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { digestIsValid, fail, requirePublicDataAvailable } from "./policy";
+import { digestIsValid, fail, publicConfig, requirePublicDataAvailable } from "./policy";
+
+import { activeNetworkBan } from "./suspensions";
 
 export async function hashCredential(credential: string) {
   if (!digestIsValid(credential)) fail("invalid_credential");
@@ -40,7 +42,10 @@ export function findPreference(ctx: QueryCtx, guestId: Id<"guests">, targetGuest
 export async function requireMember(ctx: QueryCtx, credential: string, lease: string, now: number) {
   const guest = await requireGuest(ctx, credential);
   requireEligibleGuest(guest, now);
-  const member = await findMember(ctx, guest._id);
-  if (!member || member.lease !== lease || member.expiresAt <= now) fail("not_in_room");
+  if (guest.renameFrom !== undefined) fail("rename_required");
+  const [member, config] = await Promise.all([findMember(ctx, guest._id), publicConfig(ctx)]);
+  if (!member || member.lease !== lease || member.expiresAt <= now ||
+      member.generation !== (config?.generation ?? 0)) fail("not_in_room");
+  if (member.cohortKnown && await activeNetworkBan(ctx, member.cohort, now)) fail("banned");
   return member;
 }

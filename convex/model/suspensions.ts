@@ -47,3 +47,10 @@ export async function retainLegacySuspension(ctx: MutationCtx, record: Doc<"mode
     expiresAt: record.suspendedUntil,
   });
 }
+
+export function activeNetworkBan(ctx: QueryCtx, cohort: string, now: number) {
+  return ctx.db.query("moderationSuspensions")
+    .withIndex("by_cohort_ban_reversedAt_expiresAt", (q) =>
+      q.eq("cohort", cohort).eq("networkBan", true).eq("reversedAt", undefined).gt("expiresAt", now))
+    .first();
+}

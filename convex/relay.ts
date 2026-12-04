@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { publicNicknameAllowed, publicTextAllowed } from "../shared/src/publicPolicy";
 import { parseClientMsg, sanitizeNickname, validColor } from "../shared/src/protocol";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery } from "./_generated/server";
@@ -15,9 +16,11 @@ import {
   DAY,
   DRAWING_RETENTION,
   DRAWINGS_PER_ROOM,
+  FRESH_DEVICE_COOLDOWN,
   GUEST_RETENTION,
   LEASE_DURATION,
   MAX_DRAWING_CHARS,
+  alertKind,
   ROOM_CAPACITY,
   RULES_VERSION,
   digestIsValid,
@@ -29,8 +32,9 @@ import {
   restoreMode,
   room,
 } from "./model/policy";
-import { canSeeDrawing, openCase } from "./model/visibility";
-import { activeEnrollmentCooldown } from "./model/suspensions";
+import { activePenalty, seriousHold } from "./model/enforcement";
+import { canSeeDrawing, inLeaseAudience, openCase } from "./model/visibility";
+import { activeEnrollmentCooldown, activeNetworkBan } from "./model/suspensions";
 
 const memberArgs = { credential: v.string(), lease: v.string() };
 const relayMember = v.object({ guestId: v.id("guests"), nickname: v.string(), color: v.number() });
@@ -53,6 +57,7 @@ export const enroll = internalMutation({
     if (!digestIsValid(cohort)) fail("bad_request");
     const now = Date.now();
     const credentialHash = await hashCredential(credential);
+    if (cohortKnown === true && await activeNetworkBan(ctx, cohort, now)) fail("banned");
     const existing = await lookupGuest(ctx, credentialHash);
     if (existing) {
       requireEligibleGuest(existing, now);
@@ -62,7 +67,7 @@ export const enroll = internalMutation({
     await limits.limit(ctx, "overallEnroll", { throws: true });
     // Fixed number of bucket keys bounds the rate limiter's long-lived state.
     await limits.limit(ctx, "enrollmentBucket", { key: cohort.slice(0, 3), throws: true });
-    return ctx.db.insert("guests", { credentialHash, expiresAt: now + GUEST_RETENTION });
+    return ctx.db.insert("guests", { credentialHash, createdAt: now, expiresAt: now + GUEST_RETENTION });
   },
 });
 
@@ -83,16 +88,25 @@ export const join = internalMutation({
     const now = Date.now();
     requireEligibleGuest(guest, now);
     const nickname = sanitizeNickname(args.nickname);
-    if (!nickname || !validColor(args.color) || !leaseIsValid(args.lease) || !digestIsValid(args.cohort)) {
-      fail("bad_request");
-    }
+    if (!validColor(args.color) || !leaseIsValid(args.lease) || !digestIsValid(args.cohort)) fail("bad_request");
+    if (!nickname || !publicNicknameAllowed(args.nickname) || !publicNicknameAllowed(nickname)) fail("invalid_name");
+    if (guest.renameFrom && guest.renameFrom === nickname.normalize("NFKC").toLowerCase()) fail("rename_required");
     if (args.rulesVersion !== RULES_VERSION) fail("rules_required");
+    if (args.cohortKnown === true && await activeNetworkBan(ctx, args.cohort, now)) fail("banned");
+    const generation = (await publicConfig(ctx))?.generation ?? 0;
     const existing = await findMember(ctx, guest._id);
-    const currentRoom = existing?.room === args.room && existing.expiresAt > now;
+    const currentRoom = existing?.room === args.room && existing.generation === generation && existing.expiresAt > now;
+    if (currentRoom && existing.lease === args.lease) {
+      return { guestId: existing.guestId, nickname: existing.nickname, color: existing.color };
+    }
+    await limits.limit(ctx, "join", { key: guest._id, throws: true });
+    if (guest.lastRoom && guest.lastRoom !== args.room) {
+      await limits.limit(ctx, "hop", { key: guest._id, throws: true });
+    }
     if (!currentRoom) {
-      await limits.limit(ctx, "join", { key: guest._id, throws: true });
       const occupants = await ctx.db.query("members")
-        .withIndex("by_room_and_expiresAt", (q) => q.eq("room", args.room).gt("expiresAt", now))
+        .withIndex("by_room_and_generation_and_expiresAt", (q) =>
+          q.eq("room", args.room).eq("generation", generation).gt("expiresAt", now))
         .take(ROOM_CAPACITY);
       if (occupants.length >= ROOM_CAPACITY) fail("full");
     }
@@ -100,6 +114,7 @@ export const join = internalMutation({
       guestId: guest._id,
       room: args.room,
       lease: args.lease,
+      generation,
       cohort: args.cohort,
       cohortKnown: args.cohortKnown,
       nickname,
@@ -108,8 +123,10 @@ export const join = internalMutation({
     };
     if (existing) await ctx.db.replace("members", existing._id, member);
     else await ctx.db.insert("members", member);
-    if (guest.expiresAt < now + GUEST_RETENTION - DAY) {
-      await ctx.db.patch("guests", guest._id, { expiresAt: now + GUEST_RETENTION });
+    if (guest.lastRoom !== args.room || guest.renameFrom !== undefined || guest.expiresAt < now + GUEST_RETENTION - DAY) {
+      await ctx.db.patch("guests", guest._id, {
+        lastRoom: args.room, renameFrom: undefined, renameCaseId: undefined, expiresAt: now + GUEST_RETENTION,
+      });
     }
     return { guestId: guest._id, nickname, color: args.color };
   },
@@ -155,18 +172,28 @@ export const recordDrawing = internalMutation({
     const now = Date.now();
     const sender = await requireMember(ctx, args.credential, args.lease, now);
     if (!leaseIsValid(args.eventId) || args.drawing.data.length > MAX_DRAWING_CHARS) fail("bad_drawing");
-    const { w, h, data } = args.drawing;
+    const { w, h, data, text } = args.drawing;
+    if (text !== undefined && !publicTextAllowed(text)) fail("filtered_text");
     if (!parseClientMsg(JSON.stringify({ t: "send", id: args.eventId, w, h, data }))) fail("bad_drawing");
 
-    const hold = await openCase(ctx, sender.room, sender.guestId);
-    if (hold?.held) fail("held");
+    const [guest, hold, penalty] = await Promise.all([
+      ctx.db.get("guests", sender.guestId),
+      seriousHold(ctx, sender.guestId),
+      activePenalty(ctx, sender.guestId, now),
+    ]);
+    if (hold || penalty?.penaltyLevel === "hide") fail("held");
+    if (penalty?.penaltyLevel === "mute") fail("muted");
+    if (penalty?.penaltyLevel === "ban") fail("banned");
+    const legacyHold = !penalty && await openCase(ctx, sender.room, sender.guestId);
+    if (legacyHold && legacyHold.held && legacyHold.penaltyLevel === undefined) fail("held");
+    if (guest?.createdAt !== undefined && guest.createdAt + FRESH_DEVICE_COOLDOWN > now) fail("posting_cooldown");
     const prior = await ctx.db.query("drawings")
       .withIndex("by_room_and_authorId_and_eventId", (q) =>
         q.eq("room", sender.room).eq("authorId", sender.guestId).eq("eventId", args.eventId))
       .unique();
     if (prior) {
       if (prior.expiresAt <= now) fail("expired");
-      if (data !== prior.drawing.data || w !== prior.drawing.w || h !== prior.drawing.h) fail("conflict");
+      if (data !== prior.drawing.data || w !== prior.drawing.w || h !== prior.drawing.h || text !== prior.drawing.text) fail("conflict");
       return {
         drawingId: prior._id,
         author: { guestId: sender.guestId, nickname: prior.nickname, color: prior.color },
@@ -183,12 +210,14 @@ export const recordDrawing = internalMutation({
 
     await limits.limit(ctx, "send", { key: sender.guestId, throws: true });
     const occupants = await ctx.db.query("members")
-      .withIndex("by_room_and_expiresAt", (q) => q.eq("room", sender.room).gt("expiresAt", now))
+      .withIndex("by_room_and_generation_and_expiresAt", (q) =>
+        q.eq("room", sender.room).eq("generation", sender.generation).gt("expiresAt", now))
       .take(ROOM_CAPACITY);
-    const audience: Id<"guests">[] = [];
-    for (const member of occupants) {
-      if (await canSeeDrawing(ctx, member.guestId, sender.guestId)) audience.push(member.guestId);
-    }
+    const audienceLeases = (await Promise.all(occupants.map(async (member) => {
+      if (member.reported?.includes(sender.guestId) || !(await canSeeDrawing(ctx, member.guestId, sender.guestId))) return null;
+      return { guestId: member.guestId, lease: member.lease };
+    }))).filter((member) => member !== null);
+    const audience = audienceLeases.map(({ guestId }) => guestId);
     const expiresAt = now + DRAWING_RETENTION;
     const drawingId = await ctx.db.insert("drawings", {
       room: sender.room,
@@ -197,6 +226,7 @@ export const recordDrawing = internalMutation({
       nickname: sender.nickname,
       color: sender.color,
       audience,
+      audienceLeases,
       drawing: args.drawing,
       expiresAt,
     });
@@ -237,15 +267,19 @@ export const replay = internalQuery({
     // Each ring contains at most 64 IDs. Apply audience and current safety settings before returning payloads.
     const entries = await Promise.all(ring.drawingIds.map((id) => ctx.db.get("drawings", id)));
     const available = entries.flatMap((entry) =>
-      entry && entry.expiresAt > args.now && entry.audience.includes(viewer.guestId) ? [entry] : []);
+      entry && entry.expiresAt > args.now && inLeaseAudience(entry, viewer) && !viewer.reported?.includes(entry.authorId) ? [entry] : []);
     const authors = [...new Set(available.map((entry) => entry.authorId))];
     const eligibleAuthors = new Set(await Promise.all(authors.map(async (authorId) => {
-      const [hold, author, eligible] = await Promise.all([
+      const [hold, automatic, scoped, author, eligible] = await Promise.all([
+        seriousHold(ctx, authorId),
+        activePenalty(ctx, authorId, args.now),
         openCase(ctx, viewer.room, authorId),
         ctx.db.get("guests", authorId),
         canSeeDrawing(ctx, viewer.guestId, authorId),
       ]);
-      return eligible && !hold?.held && author && !author.deleted && (author.suspendedUntil ?? 0) <= args.now ? authorId : null;
+      const legacyHold = scoped?.held && scoped.penaltyLevel === undefined && scoped.severe === undefined;
+      return eligible && !hold && !automatic && !legacyHold && author && !author.deleted &&
+        author.renameFrom === undefined && (author.suspendedUntil ?? 0) <= args.now ? authorId : null;
     })));
     return available.flatMap((entry) => eligibleAuthors.has(entry.authorId) ? [{
       drawingId: entry._id,
@@ -253,5 +287,49 @@ export const replay = internalQuery({
       drawing: entry.drawing,
       expiresAt: entry.expiresAt,
     }] : []);
+  },
+});
+
+const ALERT_BATCH = 16;
+
+export const claimAlerts = internalMutation({
+  args: { lease: v.string() },
+  returns: v.union(v.null(), v.object({
+    ids: v.array(v.id("moderationAlerts")), count: v.number(), kind: alertKind,
+  })),
+  handler: async (ctx, { lease }) => {
+    if (restoreMode() || !leaseIsValid(lease)) fail("bad_request");
+    const now = Date.now();
+    const previous = await ctx.db.query("moderationAlerts").withIndex("by_lease", (q) => q.eq("lease", lease))
+      .take(ALERT_BATCH);
+    if (previous.some((row) => row.sentAt !== undefined || row.availableAt <= now)) return null;
+    let rows = previous;
+    for (const kind of ["child_safety", "digest"] as const) {
+      if (rows.length) break;
+      rows = await ctx.db.query("moderationAlerts").withIndex("by_kind_sent_available", (q) =>
+        q.eq("kind", kind).eq("sentAt", undefined).lte("availableAt", now)).take(ALERT_BATCH);
+    }
+    if (!rows.length) return null;
+    if (!previous.length) {
+      for (const row of rows) {
+        await ctx.db.patch("moderationAlerts", row._id, { lease, availableAt: now + LEASE_DURATION });
+      }
+    }
+    return { ids: rows.map((row) => row._id), count: rows.reduce((sum, row) => sum + row.count, 0), kind: rows[0].kind };
+  },
+});
+
+export const ackAlerts = internalMutation({
+  args: { lease: v.string(), ids: v.array(v.id("moderationAlerts")) },
+  returns: v.null(),
+  handler: async (ctx, { lease, ids }) => {
+    if (restoreMode() || !leaseIsValid(lease) || ids.length < 1 || ids.length > ALERT_BATCH) fail("bad_request");
+    const now = Date.now();
+    for (const id of new Set(ids)) {
+      const alert = await ctx.db.get("moderationAlerts", id);
+      if (alert?.lease !== lease) fail("conflict");
+      if (alert.sentAt === undefined) await ctx.db.patch("moderationAlerts", id, { sentAt: now });
+    }
+    return null;
   },
 });

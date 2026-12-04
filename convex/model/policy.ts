@@ -5,7 +5,7 @@ export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
 export const DAY = 24 * HOUR;
 
-export const RULES_VERSION = 1;
+export const RULES_VERSION = 2;
 export const ROOM_CAPACITY = 16;
 export const DRAWINGS_PER_ROOM = 64;
 export const MAX_DRAWING_CHARS = 8192;
@@ -18,6 +18,10 @@ export const CASE_RETENTION = 30 * DAY;
 export const REPORT_WINDOW = 15 * MINUTE;
 export const REPORT_THRESHOLD = 3;
 export const REPORTS_PER_CASE = 16;
+export const FRESH_DEVICE_COOLDOWN = 30_000;
+export const STRIKE_DECAY = 7 * DAY;
+export const BAN_DURATION = 7 * DAY;
+export const APPEAL_MAX_LENGTH = 500;
 
 export const room = v.union(v.literal("public:lobby"), v.literal("public:sketch"));
 export const rooms: ReadonlyArray<{ id: Infer<typeof room>; name: string }> = [
@@ -25,15 +29,26 @@ export const rooms: ReadonlyArray<{ id: Infer<typeof room>; name: string }> = [
   { id: "public:sketch", name: "Sketch room" },
 ];
 
-export const drawing = v.object({ w: v.number(), h: v.number(), data: v.string() });
+export const drawing = v.object({ w: v.number(), h: v.number(), data: v.string(), text: v.optional(v.string()) });
 export const reason = v.union(
   v.literal("harassment"),
   v.literal("unsafe_content"),
   v.literal("personal_information"),
   v.literal("spam"),
   v.literal("other"),
+  v.literal("inappropriate_name"),
+  v.literal("child_safety"),
+  v.literal("threats"),
+  v.literal("illegal_content"),
 );
-export const caseStatus = v.union(v.literal("open"), v.literal("restored"), v.literal("suspended"), v.literal("reversed"));
+export const caseStatus = v.union(v.literal("open"), v.literal("restored"), v.literal("suspended"), v.literal("reversed"), v.literal("upheld"), v.literal("preserved"), v.literal("expired"));
+export const casePriority = v.union(v.literal("immediate"), v.literal("digest"), v.literal("low"));
+export const penaltyLevel = v.union(v.literal("hide"), v.literal("mute"), v.literal("ban"));
+export const alertKind = v.union(v.literal("child_safety"), v.literal("digest"));
+export const auditAction = v.union(
+  v.literal("read_evidence"), v.literal("restore"), v.literal("uphold"), v.literal("ban"),
+  v.literal("preserve_and_report"), v.literal("suspend"), v.literal("reverse_suspension"),
+);
 export const reversalReason = v.union(v.literal("appeal_accepted"), v.literal("review_corrected"), v.literal("other"));
 
 export function fail(code: string): never {
