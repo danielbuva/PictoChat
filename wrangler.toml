@@ -25,6 +25,10 @@ new_sqlite_classes = ["PrivateRoom"]
 tag = "v2"
 new_sqlite_classes = ["HealthAlert"]
 
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["PublicRooms"]
+
 [[durable_objects.bindings]]
 name = "PRIVATE_ROOMS"
 class_name = "PrivateRoom"
@@ -141,3 +145,62 @@ simple = { limit = 10000, period = 60 }
 name = "RELAY_DEVICE_LIMIT"
 namespace_id = "50131"
 simple = { limit = 1000, period = 60 }
+
+[[env.production.durable_objects.bindings]]
+name = "PUBLIC_ROOMS"
+class_name = "PublicRooms"
+
+[[env.production.ratelimits]]
+name = "PUBLIC_IP_LIMIT"
+namespace_id = "50123"
+simple = { limit = 24, period = 60 }
+
+[[env.test.durable_objects.bindings]]
+name = "PUBLIC_ROOMS"
+class_name = "PublicRooms"
+
+[[env.test.ratelimits]]
+name = "PUBLIC_IP_LIMIT"
+namespace_id = "50132"
+simple = { limit = 120, period = 60 }
+
+[env.public-preview]
+name = "dualscreen-space-public-preview"
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
+workers_dev = true
+preview_urls = false
+
+[env.public-preview.vars]
+PICTOCHAT_PUBLIC_RELAY = "true"
+PICTOCHAT_FEEDBACK_SUBMISSION = "false"
+
+[env.public-preview.triggers]
+crons = ["*/15 * * * *"]
+
+[[env.public-preview.send_email]]
+name = "PUBLIC_MODERATION_EMAIL"
+destination_address = "daniel.valdecantos+pictochat@gmail.com"
+allowed_sender_addresses = ["moderation@dualscreen.space"]
+
+[[env.public-preview.durable_objects.bindings]]
+name = "PRIVATE_ROOMS"
+class_name = "PrivateRoom"
+
+[[env.public-preview.durable_objects.bindings]]
+name = "PUBLIC_ROOMS"
+class_name = "PublicRooms"
+
+[[env.public-preview.ratelimits]]
+name = "RELAY_IP_LIMIT"
+namespace_id = "50140"
+simple = { limit = 120, period = 60 }
+
+[[env.public-preview.ratelimits]]
+name = "RELAY_DEVICE_LIMIT"
+namespace_id = "50141"
+simple = { limit = 30, period = 60 }
+
+[[env.public-preview.ratelimits]]
+name = "PUBLIC_IP_LIMIT"
+namespace_id = "50142"
+simple = { limit = 24, period = 60 }

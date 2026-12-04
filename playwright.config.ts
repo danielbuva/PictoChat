@@ -22,7 +22,7 @@ export default defineConfig({
     },
     { name: "webkit", use: { ...devices["Desktop Safari"] } },
   ],
-  // The dormant public room suites supply their own Node/Convex fixture.
+  // The public room suites supply their own Workers and Convex fixture.
   // The shipped private flows use Wrangler and real local Durable Objects.
   webServer: publicFixture ? undefined : {
     command: `${process.env.E2E_PREBUILT === "1" ? "" : "npm run build && "}npx wrangler dev --local --env test --ip 127.0.0.1 --port ${PORT} --inspector-port 0 --persist-to .wrangler/e2e/${PORT} --show-interactive-dev-session=false`,

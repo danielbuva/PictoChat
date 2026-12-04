@@ -3,6 +3,7 @@ import { expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 import { roomRect } from "../../client/src/apps/pictochat/layout";
 import { onlyLocal, test } from "./peers";
+import { publicOwner, stubTurnstile, waitForPosting } from "./public-room-fixture";
 import { bootIntoPictoChat, center, tap } from "./helpers";
 
 // Start the public-enabled production fixture on port 9010 with a fresh local cohort for each project.
@@ -39,6 +40,7 @@ function frameOf(payload: string | Buffer) {
 
 async function observe(page: Page, origin: string): Promise<PublicTrace> {
   await onlyLocal(origin, page.context());
+  await stubTurnstile(page);
   const trace: PublicTrace = { paths: [], admissions: [], drawings: [], snapshots: [], reports: [], reportAcks: [] };
   page.on("websocket", (socket) => {
     const path = new URL(socket.url()).pathname;
@@ -84,6 +86,7 @@ async function joinPublic(page: Page, nickname: string) {
   await page.goto("/");
   const dialog = await openPublic(page);
   await dialog.getByRole("textbox", { name: "Public nickname", exact: true }).fill(nickname);
+  await dialog.getByRole("checkbox", { name: "I am 13 or older" }).check();
   await dialog.getByRole("checkbox", { name: "I accept the public room rules" }).check();
   await dialog.getByRole("button", { name: "Join public room", exact: true }).click();
   await expect(dialog.getByRole("heading", { name: "Public Lobby", exact: true })).toBeVisible();
@@ -106,6 +109,7 @@ async function sendDrawing(peer: Peer, offset: number) {
   await peer.page.mouse.up();
   const previous = new Set(peer.trace.drawings.map(({ drawingId }) => drawingId));
   const outgoing = () => peer.trace.drawings.find(({ author, drawingId }) => author.nickname === peer.nickname && !previous.has(drawingId));
+  await waitForPosting(peer.dialog);
   await peer.dialog.getByRole("button", { name: "Send drawing", exact: true }).click();
   await expect.poll(outgoing).toBeDefined();
   return outgoing()!;
@@ -148,6 +152,7 @@ test("joins public chat only after consent and keeps it separate from private in
   const join = dialog.getByRole("button", { name: "Join public room", exact: true });
   await expect(join).toBeDisabled();
   expect(trace.paths).toEqual(["/ws"]);
+  await dialog.getByRole("checkbox", { name: "I am 13 or older" }).check();
   await dialog.getByRole("checkbox", { name: "I accept the public room rules" }).check();
   await expect(join).toBeEnabled();
   expect(trace.paths).toEqual(["/ws"]);
@@ -159,8 +164,8 @@ test("joins public chat only after consent and keeps it separate from private in
   expect(new URL(page.url()).searchParams.get("s")).toBe(code);
 });
 
-test("draws and reports through the public relay, then enforces mute and block", async ({ page, newPeer, baseURL }) => {
-  test.setTimeout(95_000);
+test("enforces report hiding, preferences, a serious escalation, owner mute, and an appeal", async ({ page, newPeer, baseURL }) => {
+  test.setTimeout(120_000);
   const origin = new URL(baseURL!).origin;
   const attach = async (page: Page, nickname: string): Promise<Peer> => {
     const trace = await observe(page, origin);
@@ -181,6 +186,7 @@ test("draws and reports through the public relay, then enforces mute and block",
     }
   }
 
+  await expect(writer.dialog.getByRole("status").filter({ hasText: "New guests can post in" })).toBeVisible();
   const original = await sendDrawing(writer, 0);
   await received(reader, original);
   await received(witness, original);
@@ -189,18 +195,6 @@ test("draws and reports through the public relay, then enforces mute and block",
     const pixels = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
     return pixels.some((value, index) => index % 4 === 3 && value > 0);
   })).toBe(true);
-  await articles(reader.dialog, writer.nickname).getByRole("button", { name: "Report drawing", exact: true }).click();
-  await expect(reader.dialog.getByRole("heading", { name: `Report ${writer.nickname}`, exact: true })).toBeVisible();
-  const submit = reader.dialog.getByRole("button", { name: "Send report", exact: true });
-  await expect(submit).toBeDisabled();
-  await reader.dialog.getByRole("combobox", { name: "Reason", exact: true }).selectOption("spam");
-  await submit.click();
-  await expect(reader.dialog.getByRole("status").filter({ hasText: "Report sent" })).toBeVisible();
-  await expect.poll(() => reader.trace.reports).toEqual([{
-    id: expect.any(String), targetGuestId: original.author.guestId, drawingId: original.drawingId, reason: "spam",
-  }]);
-  await expect.poll(() => reader.trace.reportAcks).toContain(reader.trace.reports[0].id);
-
   const writerRow = member(reader.dialog, writer.nickname);
   await writerRow.getByRole("button", { name: "Mute", exact: true }).click();
   await expect(writerRow.getByRole("button", { name: "Unmute", exact: true })).toBeVisible();
@@ -235,4 +229,64 @@ test("draws and reports through the public relay, then enforces mute and block",
   await received(reader, fence);
   expect(writer.trace.drawings.map(({ drawingId }) => drawingId)).not.toContain(fromReader.drawingId);
   expect(reader.trace.drawings.map(({ drawingId }) => drawingId)).not.toContain(fromWriter.drawingId);
+  await articles(witness.dialog, writer.nickname).getByRole("button", { name: "Report drawing", exact: true }).click();
+  await expect(witness.dialog.getByRole("heading", { name: `Report ${writer.nickname}`, exact: true })).toBeVisible();
+  const submit = witness.dialog.getByRole("button", { name: "Send report", exact: true });
+  await expect(submit).toBeDisabled();
+  await witness.dialog.getByRole("combobox", { name: "Reason", exact: true }).selectOption("spam");
+  await submit.click();
+  await expect(witness.dialog.getByRole("status").filter({ hasText: "Report sent" })).toBeVisible();
+  await expect.poll(() => witness.trace.reports).toEqual([{
+    id: expect.any(String), targetGuestId: original.author.guestId, drawingId: original.drawingId, reason: "spam",
+  }]);
+  await expect.poll(() => witness.trace.reportAcks).toContain(witness.trace.reports[0].id);
+
+  await expect(articles(witness.dialog, writer.nickname)).toHaveCount(0);
+  await expect(articles(writer.dialog, writer.nickname)).not.toHaveCount(0);
+
+  await articles(writer.dialog, witness.nickname).first().getByRole("button", { name: "Report drawing" }).click();
+  await writer.dialog.getByRole("combobox", { name: "Reason" }).selectOption("threats");
+  await writer.dialog.getByRole("button", { name: "Send report" }).click();
+  await expect(articles(writer.dialog, witness.nickname)).toHaveCount(0);
+  await expect(articles(reader.dialog, witness.nickname)).toHaveCount(0);
+  await expect(articles(witness.dialog, witness.nickname)).toHaveCount(0);
+
+  const paginationOpts = { numItems: 20, cursor: null };
+  const queue = (priority: "digest" | "low") => publicOwner("moderation:queue", { status: "open", priority, paginationOpts });
+  const caseId = (await queue("digest")).page.find((entry: { targetGuestId: string }) => entry.targetGuestId === fence.author.guestId)?._id;
+  expect(caseId).toBeTruthy();
+  expect(await publicOwner("moderation:evidence", { caseId })).toBeTruthy();
+  await publicOwner("moderation:review", { caseId, decision: "uphold" });
+
+  await witness.dialog.getByLabel("Drawing pad", { exact: true }).click();
+  await waitForPosting(witness.dialog);
+  await witness.dialog.getByRole("button", { name: "Send drawing", exact: true }).click();
+  await expect(witness.dialog.getByRole("alert")).toContainText(/muted/i);
+  await witness.dialog.getByText("Appeal a public room decision", { exact: true }).click();
+  await witness.dialog.getByRole("textbox", { name: "Why should we review this decision?" }).fill("Synthetic browser test. Please review this decision.");
+  await witness.dialog.getByRole("button", { name: "Send appeal", exact: true }).click();
+  await expect(witness.dialog.getByText("Appeal submitted.", { exact: true })).toBeVisible();
+  const appealCaseId = (await queue("low")).page.find((entry: { targetGuestId: string }) => entry.targetGuestId === fence.author.guestId)?._id;
+  expect(appealCaseId).toBeTruthy();
+  await publicOwner("moderation:review", { caseId: appealCaseId, decision: "restore" });
+
+  const returned = await sendDrawing(witness, 3);
+  await received(reader, returned);
+  await expect(articles(writer.dialog, witness.nickname)).toHaveCount(0);
+
+  const operator = process.env.E2E_PUBLIC_OPERATOR;
+  expect(operator).toBeTruthy();
+  const toggle = (enabled: boolean, secret: string) => fetch(new URL("/api/public-rooms/operator", origin), {
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + secret },
+    body: JSON.stringify({ enabled }),
+  });
+  expect((await toggle(false, "0".repeat(64))).status).toBe(404);
+  expect((await toggle(false, operator!)).ok).toBe(true);
+  try {
+    await expect(reader.dialog.getByRole("alert")).toContainText(/closed/i);
+    expect((await fetch(new URL("/api/public-rooms", origin))).status).toBe(404);
+  } finally {
+    expect((await toggle(true, operator!)).ok).toBe(true);
+  }
+
 });

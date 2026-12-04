@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
-import { appendFile, cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -13,7 +13,7 @@ import { parseEnv } from "node:util";
 const args = process.argv.slice(2);
 assert(args.length === 0 || args.length === 1 && args[0] === "--install-browsers",
   "Usage: node scripts/test-public-browser.mjs [--install-browsers]");
-assert(process.versions.node.split(".")[0] === "22", "Use Node 22 for the public browser fixture");
+assert(Number(process.versions.node.split(".")[0]) >= 22, "Use Node 22 or later for the public browser fixture");
 assert(process.platform !== "win32", "Run the fixture on Linux or macOS");
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -126,12 +126,19 @@ async function reservePorts(count) {
   }
 }
 
-async function relayReady(port, signal) {
-  const base = `http://127.0.0.1:${port}`;
+async function relayReady(port, operator, signal) {
+  const base = `http://localhost:${port}`;
   while (!signal.aborted) {
     try {
       const health = await fetch(base + "/health", { signal: AbortSignal.any([signal, AbortSignal.timeout(500)]) });
       if ((await health.json()).ok === true) {
+        const opened = await fetch(base + "/api/public-rooms/operator", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + operator, "Content-Type": "application/json" },
+          body: JSON.stringify({ enabled: true }),
+          signal: AbortSignal.any([signal, AbortSignal.timeout(1500)]),
+        });
+        if (!opened.ok) throw new Error("Public operator route is not ready");
         const discovery = await fetch(base + "/api/public-rooms", { signal: AbortSignal.any([signal, AbortSignal.timeout(1000)]) });
         if (discovery.ok && (await discovery.json()).rooms.some(({ id }) => id === "public:lobby")) return;
       }
@@ -173,7 +180,7 @@ try {
     failures.push(error);
   }
 
-  const [cloudPort, sitePort, relayPort, workerPort] = await reservePorts(4);
+  const [cloudPort, sitePort, workerPort] = await reservePorts(3);
   const siteUrl = `http://127.0.0.1:${sitePort}`;
   const convexFlags = ["--import", convexPreload, convex];
   const extraEnv = { CONVEX_AGENT_MODE: "anonymous" };
@@ -203,50 +210,42 @@ try {
   await admin("env", "set", "PICTOCHAT_PUBLIC_ROOMS", "true");
   await admin("run", "moderation:setEnabled", '{"enabled":true}');
 
-  const workerOrigin = `http://localhost:${workerPort}`;
-  const service = "pictochat-opt-in-test-relay";
-  await appendFile(join(fixture, "wrangler.toml"), `\n[[env.test.services]]\nbinding = "PUBLIC_RELAY"\nservice = "${service}"\n`);
-  await writeFile(join(fixture, "wrangler-public.toml"), [
-    `name = "${service}"`,
-    'main = "tests/support/public-relay-upstream.mjs"',
-    'compatibility_date = "2026-11-25"',
-    "[env.test]",
-    `name = "${service}"`,
-    "[env.test.vars]",
-    `RELAY_ORIGIN = "http://127.0.0.1:${relayPort}"`,
-    "",
-  ].join("\n"));
-  const worker = start("Local Workers fixture", process.execPath, [
-    wrangler, "dev", "--local", "--env", "test", "--ip", "127.0.0.1", "--port", String(workerPort),
-    "--inspector-port", "0", "--show-interactive-dev-session=false", "--config", "wrangler.toml", "--config", "wrangler-public.toml",
-    "--log-level", "warn", "--var", "PICTOCHAT_PUBLIC_RELAY:true",
-  ]);
+  const operator = randomBytes(32).toString("hex");
+  const devVars = [
+    "PICTOCHAT_PUBLIC_RELAY=true",
+    `PICTOCHAT_PUBLIC_CONVEX_SITE_URL=${siteUrl}`,
+    `PICTOCHAT_RELAY_SECRET=${secret}`,
+    `PICTOCHAT_PUBLIC_OPERATOR_SECRET=${operator}`,
+    "PICTOCHAT_TURNSTILE_SITE_KEY=1x00000000000000000000AA",
+    "PICTOCHAT_TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA",
+  ];
   const runs = engines.flatMap((engine) => suites.map((suite) => ({ engine, ...suite })));
   for (const { engine, spec, optIn } of runs) {
     const label = `${spec} (${engine})`;
-    let relay;
+    let worker;
+    const state = join(fixture, `workerd-${spec}-${engine}`);
     try {
-      relay = start(`Public relay for ${label}`, process.execPath, ["--import", "tsx", "tests/support/public-relay.ts"], {
-        extraEnv: {
-          PORT: String(relayPort), PICTOCHAT_PUBLIC_RELAY: "true", CONVEX_SITE_URL: siteUrl,
-          ALLOWED_ORIGINS: workerOrigin,
-          PICTOCHAT_RELAY_SECRET: secret,
-          // Keep real admission limits and give each suite and engine its own cohort.
-          PICTOCHAT_COHORT_KEY: randomBytes(32).toString("hex"),
-        },
-      });
-      await within(relay, (signal) => relayReady(relayPort, signal), 12_000);
-      await within(worker, (signal) => relayReady(workerPort, signal), 20_000);
+      await writeFile(join(fixture, ".dev.vars.test"), [...devVars,
+        `PICTOCHAT_COHORT_KEY=${randomBytes(32).toString("hex")}`,
+      ].join("\n"), { mode: 0o600 });
+      worker = start(`Workerd for ${label}`, process.execPath, [
+        wrangler, "dev", "--local", "--env", "test", "--ip", "127.0.0.1", "--port", String(workerPort),
+        "--inspector-port", "0", "--show-interactive-dev-session=false", "--log-level", "warn", "--persist-to", state,
+      ]);
+      await within(worker, (signal) => relayReady(workerPort, operator, signal), 25_000);
       await run(label, process.execPath, [playwright, "test", `tests/e2e/${spec}.spec.ts`,
         `--project=${engine}`, "--workers=1", "--trace=retain-on-failure",
-        `--output=${join(root, "test-results-public", `${spec}-${engine}`)}`], 120_000, {
-        extraEnv: { [optIn]: "1", VITE_PUBLIC_ROOMS: "true", E2E_PORT: String(workerPort) },
+        `--output=${join(root, "test-results-public", `${spec}-${engine}`)}`], 160_000, {
+        extraEnv: {
+          ...extraEnv, [optIn]: "1", VITE_PUBLIC_ROOMS: "true", E2E_PORT: String(workerPort),
+          E2E_CONVEX_PRELOAD: convexPreload, E2E_PUBLIC_OPERATOR: operator,
+        },
       });
     } catch (error) {
       stopRequested.signal.throwIfAborted();
       failures.push(error);
     } finally {
-      if (relay) await stop(relay);
+      if (worker) await stop(worker);
     }
   }
   if (failures.length) throw new AggregateError(failures, "Public build or browser checks failed");

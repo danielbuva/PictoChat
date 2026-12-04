@@ -11,16 +11,18 @@ import { receiveDiagnosticReport, type DiagnosticReportBindings } from "./diagno
 import { webAnalyticsDocument } from "./webAnalytics";
 import { ANALYTICS_PATH } from "../../shared/src/webAnalytics";
 
-export { HealthAlert, PrivateRoom };
+import { PublicRooms } from "./PublicRooms";
+import { drainPublicAlerts, publicNetwork, type PublicBindings } from "./publicServices";
 
-interface RelayEnvironment extends HealthEnvironment, DiagnosticReportBindings {
+export { HealthAlert, PrivateRoom, PublicRooms };
+
+interface RelayEnvironment extends HealthEnvironment, DiagnosticReportBindings, PublicBindings {
   ASSETS: Fetcher;
   PRIVATE_ROOMS: DurableObjectNamespace<PrivateRoom>;
   RELAY_IP_LIMIT: RateLimit;
   RELAY_DEVICE_LIMIT: RateLimit;
   ALLOWED_ORIGINS?: string;
   RELAY_DIAGNOSTICS?: string;
-  PICTOCHAT_PUBLIC_RELAY?: string;
   PICTOCHAT_FEEDBACK_SUBMISSION?: string;
   PICTOCHAT_FEEDBACK_PREVIEW_PROBE?: string;
   CONVEX_SITE_URL?: string;
@@ -29,7 +31,8 @@ interface RelayEnvironment extends HealthEnvironment, DiagnosticReportBindings {
   PICTOCHAT_FEEDBACK_PREVIEW_TRIGGER_SECRET?: string;
   PICTOCHAT_RELAY_SECRET?: string;
   PICTOCHAT_COHORT_KEY?: string;
-  PUBLIC_RELAY?: Fetcher;
+  PUBLIC_ROOMS?: DurableObjectNamespace<PublicRooms>;
+  PUBLIC_IP_LIMIT?: RateLimit;
 }
 
 const DEVICE_ID = /^[a-f0-9]{32}$/;
@@ -113,9 +116,46 @@ async function privateRelay(request: Request, url: URL, env: RelayEnvironment) {
   return room.fetch(new Request(url, { headers: forwarded }));
 }
 
+const PUBLIC_METHODS = new Map([
+  ["/api/public-rooms", "GET"],
+  ["/api/public-rooms/delete", "POST"],
+  ["/api/public-rooms/appeal", "POST"],
+  ["/api/public-rooms/operator", "POST"],
+  ["/ws/public", "GET"],
+]);
+
+async function routePublic(request: Request, url: URL, env: RelayEnvironment) {
+  const path = url.pathname;
+  const discovery = path === "/api/public-rooms";
+  const socket = path === "/ws/public";
+  const erasure = path === "/api/public-rooms/delete";
+  const operator = path === "/api/public-rooms/operator";
+  const active = env.PICTOCHAT_PUBLIC_RELAY === "true" && env.PUBLIC_ROOMS;
+  if (socket && !active) return json({ error: "not found" }, 404);
+
+  const method = PUBLIC_METHODS.get(path)!;
+  if (request.method !== method) return json(erasure ? { outcome: "unconfirmed" } : { error: "method not allowed" }, 405, method);
+  if (!discovery && (!operator || request.headers.has("Origin")) && !allowOrigin(request, url, env)) {
+    return json(erasure ? { outcome: "unconfirmed" } : { error: "forbidden origin" }, 403);
+  }
+  if (socket && request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return json({ error: "websocket upgrade required" }, 426);
+  if (erasure && request.body) return json({ outcome: "unconfirmed" }, 400);
+  if (discovery && !active) return json({ rooms: [] }, 404);
+  if (!env.PUBLIC_ROOMS || !active && !erasure && path !== "/api/public-rooms/appeal") return json({ error: "not found" }, 404);
+  if (erasure && !env.PICTOCHAT_PUBLIC_CONVEX_SITE_URL) return json({ outcome: "unconfirmed" }, 503);
+
+  if (!operator && env.PUBLIC_IP_LIMIT) {
+    const result = await env.PUBLIC_IP_LIMIT.limit({ key: publicNetwork(request) });
+    if (!result.success) return json(erasure ? { outcome: "unconfirmed" } : { error: "rate_limited" }, 429);
+  }
+  url.search = "";
+  return env.PUBLIC_ROOMS.getByName("public-v1").fetch(new Request(url, request));
+}
+
 export default {
   scheduled(_controller, env, ctx) {
     ctx.waitUntil(runScheduledHealth(env));
+    ctx.waitUntil(drainPublicAlerts(env).catch(() => console.error("Public moderation alert retry failed")));
   },
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -124,23 +164,7 @@ export default {
     if (url.pathname === "/ws" || url.pathname === "/__relay/diagnostics") return privateRelay(request, url, env);
     if (url.pathname === "/health") return json({ ok: true, relay: "durable-object" });
     if (url.pathname.startsWith("/assets/console-")) return serveMesh(request, env.ASSETS);
-    if (url.pathname === "/api/public-rooms" || url.pathname === "/api/public-rooms/delete" || url.pathname === "/ws/public") {
-      if (env.PICTOCHAT_PUBLIC_RELAY === "true" && env.PUBLIC_RELAY) return env.PUBLIC_RELAY.fetch(request);
-      if (url.pathname === "/api/public-rooms") {
-        if (request.method !== "GET") return json({ error: "method not allowed" }, 405, "GET");
-        return json({ rooms: [] }, 404);
-      }
-      if (url.pathname === "/api/public-rooms/delete") {
-        if (request.method !== "POST") return json({ outcome: "unconfirmed" }, 405, "POST");
-        if (!allowOrigin(request, url, env)) return json({ outcome: "unconfirmed" }, 403);
-        const length = request.headers.get("Content-Length");
-        if (request.headers.has("Transfer-Encoding") || (length !== null && length !== "0")) {
-          return json({ outcome: "unconfirmed" }, 400);
-        }
-        return json({ outcome: "unconfirmed" }, 503);
-      }
-      return json({ error: "not found" }, 404);
-    }
+    if (PUBLIC_METHODS.has(url.pathname)) return routePublic(request, url, env);
     const previewFeedback = url.pathname === PREVIEW_FEEDBACK_PREPARE || url.pathname === PREVIEW_FEEDBACK_SUBMIT;
     if (previewFeedback || url.pathname === FEEDBACK_PREPARE || url.pathname === FEEDBACK_SUBMIT) {
       if (request.method !== "POST") return json({ status: "invalid" }, 405, "POST");

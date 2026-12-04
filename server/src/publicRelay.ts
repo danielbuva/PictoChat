@@ -1,7 +1,11 @@
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import { WebSocketServer, type WebSocket } from "ws";
-import { parseClientMsg, sanitizeNickname, validColor } from "@pictochat/shared";
+import { parseClientMsg } from "@pictochat/shared";
+import {
+  HEX_SECRET, RelayError, callPublicBackend, parseHello, parseSafetyFrame,
+  type Backend, type Drawing, type Discovery, type Entry, type Hello, type Lease, type Member, type Room, type SafetyFrame,
+} from "../../shared/relay/publicProtocol";
 import { clientNetworkBucket, type TrustProxy } from "./ip";
 
 export const PUBLIC_WS_PATH = "/ws/public";
@@ -10,22 +14,7 @@ const MAX_NETWORKS = 2048;
 const MAX_NETWORK_SOCKETS = 6;
 const MAX_ADMISSIONS = 8;
 const CHECK_INTERVAL = 8_000;
-const BACKEND_TIMEOUT = 2_500;
 const MAX_BUFFERED = 1 << 20;
-const HEX_SECRET = /^[a-f0-9]{64}$/;
-
-type Room = "public:lobby" | "public:sketch";
-type Member = { guestId: string; nickname: string; color: number };
-type Drawing = { w: number; h: number; data: string };
-type Preference = { targetGuestId: string; muted: boolean; blocked: boolean };
-type Reason = "harassment" | "unsafe_content" | "personal_information" | "spam" | "other";
-type SafetyFrame = (Preference & { t: "preference"; id: string }) |
-  { t: "report"; id: string; targetGuestId: string; drawingId?: string; reason: Reason };
-type Discovery = { rulesVersion: number; rooms: { id: Room; name: string }[] };
-type Entry = { drawingId: string; author: Member; drawing: Drawing; expiresAt: number };
-type Recorded = Omit<Entry, "drawing"> & { audience: string[]; duplicate: boolean; evictedId?: string };
-type Lease = { credential: string; lease: string };
-type Hello = { room: Room; nickname: string; color: number; rulesVersion: number; credential?: string };
 type Peer = {
   ws: WebSocket;
   cohort: string;
@@ -42,113 +31,6 @@ type Peer = {
   preferences: Set<string>;
 };
 type Network = { connections: number; attempts: number; updatedAt: number };
-
-interface Backend {
-  erase: { args: { credential: string }; result: { guestId: string | null } };
-  discover: { args: Record<string, never>; result: Discovery };
-  preferences: { args: { credential: string }; result: Preference[] };
-  preference: { args: { credential: string } & Preference; result: null };
-  report: { args: Lease & Omit<Extract<SafetyFrame, { t: "report" }>, "t" | "id">; result: null };
-  visibility: { args: Record<string, never>; result: number };
-  enroll: { args: { credential: string; cohort: string; cohortKnown: boolean }; result: { guestId: string } };
-  join: { args: Lease & Omit<Hello, "credential"> & { cohort: string; cohortKnown: boolean }; result: Member };
-  leave: { args: Lease; result: null };
-  heartbeat: { args: Lease; result: null };
-  replay: { args: Lease; result: Entry[] };
-  drawing: { args: Lease & { eventId: string; drawing: Drawing }; result: Recorded };
-}
-
-class RelayError extends Error {
-  constructor(readonly code: string) {
-    super(code);
-  }
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isId(value: unknown): value is string {
-  return typeof value === "string" && /^[a-z0-9]{8,64}$/.test(value);
-}
-
-function isMember(value: unknown) {
-  return isObject(value) && isId(value.guestId) && typeof value.nickname === "string" && validColor(value.color);
-}
-
-function isPreference(value: unknown): value is Preference {
-  return isObject(value) && isId(value.targetGuestId) && typeof value.muted === "boolean" && typeof value.blocked === "boolean";
-}
-
-function isRoom(value: unknown): value is Room {
-  return value === "public:lobby" || value === "public:sketch";
-}
-
-function isReason(value: unknown): value is Reason {
-  return value === "harassment" || value === "unsafe_content" || value === "personal_information" || value === "spam" || value === "other";
-}
-
-function validResponse(operation: keyof Backend, result: unknown): boolean {
-  switch (operation) {
-    case "erase": return isObject(result) && (result.guestId === null || isId(result.guestId));
-    case "discover": return isObject(result) && Number.isInteger(result.rulesVersion) &&
-      Array.isArray(result.rooms) && result.rooms.length <= 2 && result.rooms.every((entry) =>
-        isObject(entry) && isRoom(entry.id) && typeof entry.name === "string");
-    case "preferences": return Array.isArray(result) && result.length <= 100 && result.every(isPreference);
-    case "preference":
-    case "report": return result === null;
-    case "visibility": return Number.isSafeInteger(result);
-    case "enroll": return isObject(result) && isId(result.guestId);
-    case "join": return isMember(result);
-    case "leave":
-    case "heartbeat": return result === null;
-    case "drawing":
-      return isObject(result) && isId(result.drawingId) && isMember(result.author) && Number.isFinite(result.expiresAt) &&
-        typeof result.duplicate === "boolean" && Array.isArray(result.audience) && result.audience.length <= 16 &&
-        result.audience.every(isId) && (result.evictedId === undefined || isId(result.evictedId));
-    case "replay":
-      return Array.isArray(result) && result.length <= 64 && result.every((entry) =>
-        isObject(entry) && isId(entry.drawingId) && isMember(entry.author) && Number.isFinite(entry.expiresAt) &&
-        isObject(entry.drawing) && Number.isInteger(entry.drawing.w) && Number.isInteger(entry.drawing.h) &&
-        typeof entry.drawing.data === "string" && entry.drawing.data.length <= 8192);
-  }
-}
-
-function parseHello(input: string): Hello | null {
-  if (input.length > 1024) return null;
-  let frame: Record<string, unknown>;
-  try {
-    frame = JSON.parse(input);
-  } catch {
-    return null;
-  }
-  if (!frame || frame.t !== "hello" || frame.v !== 1) return null;
-  if (!isRoom(frame.room)) return null;
-  const nickname = sanitizeNickname(frame.nickname);
-  if (!nickname || !validColor(frame.color) || typeof frame.rulesVersion !== "number" ||
-      !Number.isSafeInteger(frame.rulesVersion) || frame.rulesVersion < 1 || frame.rulesVersion > 1000) return null;
-  if (frame.credential !== undefined && (typeof frame.credential !== "string" || !HEX_SECRET.test(frame.credential))) return null;
-  return { room: frame.room, nickname, color: frame.color, rulesVersion: frame.rulesVersion, credential: frame.credential };
-}
-
-function parseSafetyFrame(input: string): SafetyFrame | null {
-  if (input.length > 512) return null;
-  try {
-    const frame: unknown = JSON.parse(input);
-    if (!isObject(frame) || typeof frame.id !== "string" || !/^[a-zA-Z0-9_-]{6,40}$/.test(frame.id)) return null;
-    const { id } = frame;
-    if (frame.t === "preference" && isPreference(frame)) {
-      return { t: "preference", id, targetGuestId: frame.targetGuestId, muted: frame.muted, blocked: frame.blocked };
-    }
-    if (frame.t === "report" && isId(frame.targetGuestId) && isReason(frame.reason) &&
-        (frame.drawingId === undefined || isId(frame.drawingId))) {
-      return { t: frame.t, id, targetGuestId: frame.targetGuestId, reason: frame.reason, drawingId: frame.drawingId };
-    }
-  } catch {
-    return null;
-  }
-  return null;
-}
 
 function send(peer: Peer, frame: unknown) {
   const { ws } = peer;
@@ -261,26 +143,8 @@ export class PublicRelay {
     if (erased?.room) this.presence(erased.room);
   }
 
-  private async call<T extends keyof Backend>(operation: T, input: Backend[T]["args"]): Promise<Backend[T]["result"]> {
-    try {
-      const response = await fetch(new URL(`/public-relay/${operation}`, this.site), {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${this.secret}` },
-        body: JSON.stringify(input),
-        signal: AbortSignal.timeout(BACKEND_TIMEOUT),
-        redirect: "error",
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        const code = isObject(result) ? result.error : undefined;
-        throw new RelayError(typeof code === "string" && /^[a-z_]{1,40}$/.test(code) && code !== "unauthorized" ? code : "unavailable");
-      }
-      if (!validResponse(operation, result)) throw new RelayError("unavailable");
-      return result as Backend[T]["result"];
-    } catch (error) {
-      if (error instanceof RelayError) throw error;
-      throw new RelayError("unavailable");
-    }
+  private call<T extends keyof Backend>(operation: T, input: Backend[T]["args"]) {
+    return callPublicBackend(this.site, this.secret, operation, input);
   }
 
   private network(req: IncomingMessage) {

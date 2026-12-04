@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { stubTurnstile, waitForPosting } from "./public-room-fixture";
 import { onlyLocal, test } from "./peers";
 
 // Runs against a deliberately prestarted, isolated Convex/relay fixture.
@@ -10,10 +11,12 @@ async function join(page: Page, nickname: string) {
     localStorage.setItem("pictochat:v1", JSON.stringify({ state: { view: "flat" }, version: 4 }));
     localStorage.setItem("pictochat-private-fixture", "untouched");
   });
+  await stubTurnstile(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Public rooms", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: /^Public/ });
   await dialog.getByRole("textbox", { name: "Public nickname" }).fill(nickname);
+  await dialog.getByRole("checkbox", { name: "I am 13 or older" }).check();
   await dialog.getByRole("checkbox", { name: "I accept the public room rules" }).check();
   await dialog.getByRole("button", { name: "Join public room" }).click();
   await expect(dialog.getByRole("heading", { name: "Public Lobby" })).toBeVisible();
@@ -31,6 +34,7 @@ function hasCredential(page: Page) {
 }
 
 test("revokes public drawings and presence, and distinguishes a device-only reset", async ({ page, newPeer, baseURL }) => {
+  test.setTimeout(65_000);
   const origin = new URL(baseURL!);
   expect(origin.hostname).toBe("localhost");
   const viewerPage = await newPeer();
@@ -40,6 +44,7 @@ test("revokes public drawings and presence, and distinguishes a device-only rese
     join(viewerPage, "Viewer"),
   ]);
   await owner.getByLabel("Drawing pad", { exact: true }).click();
+  await waitForPosting(owner);
   await owner.getByRole("button", { name: "Send drawing" }).click();
   await expect(viewer.getByRole("article", { name: "Drawing by EraseMe" })).toBeVisible();
   await expect(viewer.getByRole("listitem").filter({ hasText: "EraseMe" })).toBeVisible();
