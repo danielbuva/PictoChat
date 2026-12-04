@@ -45,6 +45,13 @@ E2E_PORT=9018 E2E_PREBUILT=1 npx playwright test --workers=1 tests/e2e/ui-access
 
 The build at `8a5b075` repeated all 60 scoped axe scans in headless Chromium and WebKit, with zero automated violations. A Device Data check at 320 × 568 CSS pixels applied the WCAG text-spacing overrides. The dialog fit horizontally in both themes. In Chromium, returning focus to Prepare backup after the lower controls put the center of the button under the sticky heading. Commit `ee55b3c` gave the title and scrollable content separate rows. With the spacing overrides applied, both engines and themes kept Close, Choose backup and Prepare backup reachable. The keyboard restore flow also focuses Reload PictoChat after the backup has finished. [Text spacing guidance](https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html) · [Device data tests](../tests/e2e/device-data.spec.ts)
 
+An emulated live preference change finished a visible PictoChat slide in
+Chromium, WebKit and Firefox. New arrivals stayed still with reduction enabled
+and history moved again when it was disabled. In the same three desktop engines,
+a live change also stopped decorative table sway and seated a changing model. Lid and orbit
+gestures continued to follow the pointer. Native settings on real devices still
+need verification. [Chat test](../tests/e2e/chat.spec.ts) · [3D scene tests](../tests/e2e/console-motion.spec.ts)
+
 ## Open verification
 
 The assessment remains partial. The LCD contents, the rest of the retro firmware, other app features and unsampled errors were outside this audit. Real iPhone and Android runs, VoiceOver, TalkBack, NVDA or JAWS, and switch access remain pending. Browser zoom and text-spacing overrides, bypass of repeated content, focus obscuration and focus order across all routes, nontext contrast, real touch target spacing, and live announcement behavior still need manual evaluation. [Physical device checklist](DEVICE_CHECKLIST.md) · [WCAG 2.2 conformance requirements](https://www.w3.org/TR/WCAG22/#conformance)
