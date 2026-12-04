@@ -2,25 +2,25 @@
   box-sizing: border-box;
   width: min(420px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-  padding: 0 16px 16px;
+  padding: 0;
   border: 1px solid var(--chip-border);
   border-radius: 16px;
   background: var(--panel);
   color: var(--ink);
   box-shadow: 0 8px 24px var(--shadow);
-  overflow: auto;
+  overflow: hidden;
 }
+.device-data[open] { display: flex; flex-direction: column; }
 .device-data::backdrop { background: rgb(0 0 0 / 35%); }
 .device-data header {
-  position: sticky;
-  top: 0;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 12px 0;
-  background: var(--panel);
+  padding: 12px 16px;
 }
+.device-data-content { min-height: 0; overflow: auto; padding: 0 16px 16px; }
 .device-data h2 { margin: 0; font-size: 18px; }
 .device-data h3 { margin: 0; font-size: 14px; }
 .device-data section + section, .device-data-preview { margin-top: 16px; }

@@ -39,6 +39,54 @@ async function openData(page: Page) {
   return page.getByRole("dialog", { name: "Device data" });
 }
 
+for (const theme of ["light", "dark"] as const) {
+  test(`device data focus stays visible with increased text spacing in ${theme} mode`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.emulateMedia({ colorScheme: theme });
+    await page.route("**/assets/index-*.css", async (route) => {
+      const sheet = await route.fetch();
+      await route.fulfill({ contentType: "text/css", body: await sheet.text() + `
+        .device-data, .device-data * {
+          line-height: 1.5 !important;
+          letter-spacing: .12em !important;
+          word-spacing: .16em !important;
+        }
+        .device-data p { margin-bottom: 2em !important; }
+      ` });
+    });
+    await boot(page);
+    const panel = await openData(page);
+    const close = panel.getByRole("button", { name: "Close", exact: true });
+    await expect(close).toBeFocused();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    const description = panel.getByText("Save your profile", { exact: false });
+    await expect(description).toHaveCSS("line-height", "19.5px");
+    await expect(description).toHaveCSS("margin-bottom", "26px");
+    await expect(description).toHaveCSS("letter-spacing", "1.56px");
+    await expect(description).toHaveCSS("word-spacing", "2.08px");
+
+    const controls = [
+      panel.getByLabel("Type DELETE to confirm"),
+      panel.getByRole("button", { name: "Choose backup…" }),
+      panel.getByRole("button", { name: "Prepare backup" }),
+      close,
+    ];
+    for (const control of controls) {
+      await control.focus();
+      await expect(control).toBeFocused();
+      const reachesControl = () => control.evaluate((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return element.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+      });
+      await expect.poll(reachesControl, { message: `Center of ${control} should be reachable when focused` }).toBe(true);
+      await expect(close).toBeInViewport({ ratio: 1 });
+    }
+    await page.keyboard.press("Enter");
+    await expect(panel).toBeHidden();
+    await expect(page.getByRole("button", { name: "Device data" })).toBeFocused();
+  });
+}
+
 async function seedLocalCollections(page: Page) {
   return page.evaluate(async () => {
     function seed(dbName: string, store: string, write: (store: IDBObjectStore) => void, auto = false) {

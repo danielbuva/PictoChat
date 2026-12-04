@@ -109,52 +109,54 @@ export default function DeviceData({ close }: { close(): void }) {
         <h2 id="device-data-title">Device data</h2>
         <button type="button" autoFocus disabled={locked} onClick={() => dialog.current?.close()}>Close</button>
       </header>
-      {complete ? (
-        <>
-          <p id="device-data-restored" role="status">Backup restored. {keptSaves > 0 && `Kept existing saves for ${keptSaves} game${keptSaves === 1 ? "" : "s"}. `}
-            Reload to use the restored settings.</p>
-          <button type="button" autoFocus aria-describedby="device-data-restored" onClick={() => location.reload()}>
-            Reload PictoChat
-          </button>
-        </>
-      ) : (
-        <>
-          <section aria-labelledby="backup-heading">
-            <h3 id="backup-heading">Back up this device</h3>
-            <p>Save your profile, settings, controls, saved consoles, scrapbook, and imported games with their saves in one file. Keep the file private.</p>
-            <div className="device-data-actions">
-              <button type="button" disabled={locked} onClick={() => void prepareDownload()}>Prepare backup</button>
-              {download && <a href={download} download={`pictochat-${new Date().toISOString().slice(0, 10)}${BACKUP_EXTENSION}`}>Download backup</a>}
-            </div>
-          </section>
-          <section aria-labelledby="restore-heading">
-            <h3 id="restore-heading">Restore a backup</h3>
-            <p>This replaces this device’s profile and settings. Existing cards, saved consoles, drawings, and game saves are kept.</p>
-            <button type="button" disabled={locked} onClick={() => fileInput.current?.click()}>Choose backup…</button>
-            <input type="file" hidden ref={fileInput} accept={BACKUP_EXTENSION} aria-label="Backup file"
-              onChange={(event) => { void previewRestore(event.target.files?.[0]); event.target.value = ""; }} />
-            {preview && (
-              <div className="device-data-preview">
-                <p>{preview.counts.games} games · {preview.counts.cartridges} cards · {preview.counts.saves} with saves</p>
-                <p>{preview.counts.consoles} saved consoles · {preview.counts.drawings} scrapbook drawings</p>
-                <button type="button" disabled={locked} onClick={() => void restore()}>Restore backup</button>
+      <div className="device-data-content">
+        {complete ? (
+          <>
+            <p id="device-data-restored" role="status">Backup restored. {keptSaves > 0 && `Kept existing saves for ${keptSaves} game${keptSaves === 1 ? "" : "s"}. `}
+              Reload to use the restored settings.</p>
+            <button type="button" autoFocus aria-describedby="device-data-restored" onClick={() => location.reload()}>
+              Reload PictoChat
+            </button>
+          </>
+        ) : (
+          <>
+            <section aria-labelledby="backup-heading">
+              <h3 id="backup-heading">Back up this device</h3>
+              <p>Save your profile, settings, controls, saved consoles, scrapbook, and imported games with their saves in one file. Keep the file private.</p>
+              <div className="device-data-actions">
+                <button type="button" disabled={locked} onClick={() => void prepareDownload()}>Prepare backup</button>
+                {download && <a href={download} download={`pictochat-${new Date().toISOString().slice(0, 10)}${BACKUP_EXTENSION}`}>Download backup</a>}
               </div>
-            )}
-          </section>
-          {canEraseDeviceData() && (
-            <section aria-labelledby="erase-heading">
-              <h3 id="erase-heading">Erase device data</h3>
-              <p>Permanently remove this browser’s profile, settings, saved consoles, drawings, games, and saves. Use Public rooms to erase public room data.</p>
-              <label>Type DELETE to confirm{" "}
-                <input value={confirm} disabled={locked} autoComplete="off" onChange={(event) => setConfirm(event.target.value)} />
-              </label>
-              <button type="button" disabled={locked || confirm !== "DELETE"} onClick={() => void erase()}>Erase device data</button>
             </section>
-          )}
-        </>
-      )}
-      {busy && <p role="status">{busy}</p>}
-      {error && <p role="alert">{error}</p>}
+            <section aria-labelledby="restore-heading">
+              <h3 id="restore-heading">Restore a backup</h3>
+              <p>This replaces this device’s profile and settings. Existing cards, saved consoles, drawings, and game saves are kept.</p>
+              <button type="button" disabled={locked} onClick={() => fileInput.current?.click()}>Choose backup…</button>
+              <input type="file" hidden ref={fileInput} accept={BACKUP_EXTENSION} aria-label="Backup file"
+                onChange={(event) => { void previewRestore(event.target.files?.[0]); event.target.value = ""; }} />
+              {preview && (
+                <div className="device-data-preview">
+                  <p>{preview.counts.games} games · {preview.counts.cartridges} cards · {preview.counts.saves} with saves</p>
+                  <p>{preview.counts.consoles} saved consoles · {preview.counts.drawings} scrapbook drawings</p>
+                  <button type="button" disabled={locked} onClick={() => void restore()}>Restore backup</button>
+                </div>
+              )}
+            </section>
+            {canEraseDeviceData() && (
+              <section aria-labelledby="erase-heading">
+                <h3 id="erase-heading">Erase device data</h3>
+                <p>Permanently remove this browser’s profile, settings, saved consoles, drawings, games, and saves. Use Public rooms to erase public room data.</p>
+                <label>Type DELETE to confirm{" "}
+                  <input value={confirm} disabled={locked} autoComplete="off" onChange={(event) => setConfirm(event.target.value)} />
+                </label>
+                <button type="button" disabled={locked || confirm !== "DELETE"} onClick={() => void erase()}>Erase device data</button>
+              </section>
+            )}
+          </>
+        )}
+        {busy && <p role="status">{busy}</p>}
+        {error && <p role="alert">{error}</p>}
+      </div>
     </dialog>
   );
 }
