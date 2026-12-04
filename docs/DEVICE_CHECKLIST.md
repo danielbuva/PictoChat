@@ -30,6 +30,7 @@ Record results inline: date, device, OS, browser, pass/fail, notes.
 - [ ] Android (Chrome): same as above
 - [ ] Touch: drawing never rotates the camera; two-finger gestures don't zoom the page
 - [ ] Audio: UI sounds play after the first tap (autoplay unlock) and respect the console volume slider and the phone's mute switch. On each phone, try the 3D face buttons, power control, lid stop, stylus and DS card. Record sound timing, whether the browser exposes vibration, and whether the hardware feedback preference and the system's reduced-motion setting suppress vibration.
+- [ ] With PictoChat open, enable the device's reduced-motion setting, return without reloading and receive a new drawing. Check that the drawing appears without sliding. In Inspect, move the lid and orbit the console. Check that the lid and camera follow the gesture while the console stays on the table. Disable reduced motion and confirm that chat and the decorative table reaction resume.
 - [ ] Rotation portrait ↔ landscape keeps the console framed and input aligned
 - [ ] With Safari or Chrome bars visible in landscape, open Games → Controls and tap Back. Check that the title and button stay on screen and focus returns to Controls. In 3D, pull and return the stylus on all four models by touch and through Accessories.
 - [ ] Backgrounding the browser and returning reconnects PictoChat and resumes the console
