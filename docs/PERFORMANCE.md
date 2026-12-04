@@ -748,6 +748,15 @@ to High and Medium afterwards, used an explicit final override, and reused
 an already decoded preview. An injected HTTP 503 on accelerated Auto still
 reached a final model through its ordinary procedural fallback. [Worker traces](benchmarks/startup-adopted-779adf0.json) · [Chromium regression](../tests/e2e/startup-preload.spec.ts)
 
+The ordinary `c531ae4` package also reopened offline in Chromium with
+SwiftShader. The controlled cold test handed the High stream to the real
+worker and held its end open. The worker processed 2 MiB before termination
+and returned no expanded shapes. The HTTP transfer completed in that run.
+CacheStorage retained all 23 selected Low resources and only the preview
+mesh. After stopping the origin, clearing the HTTP cache and closing the tab,
+a new tab reopened directly to Low. Real Power and lower-screen input reached
+setup. [Offline reopen trace](benchmarks/offline-auto-low-c531ae4.json)
+
 Six paired desktop Chromium Metal runs used matching served CSP headers,
 800 × 600, 25 Mbps and 30 ms RTT. The median first visible console changed
 from 330 to 328 ms cold and from 112 to 114 ms returning. All paired timing
