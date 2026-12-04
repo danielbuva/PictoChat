@@ -1,0 +1,204 @@
+{
+  "scope": "Headless macOS desktop browsers with two ordinary production builds on one loopback origin.",
+  "environment": {
+    "macOS": "27.2.1 (26B131)",
+    "node": "22.23.5",
+    "playwright": "1.65.1",
+    "viewportCssPixels": [
+      1100,
+      760
+    ]
+  },
+  "builds": [
+    {
+      "revision": "ad412eed5428ec932f853d7e000f7db8bf4f5971",
+      "serviceWorker": "ddfe778c716402c88f82af44",
+      "indexSha256": "e5d7fa4b486ab09fbf18a326303e8f99aa9767fe3a33e8b2726b24773e3999a0"
+    },
+    {
+      "revision": "92cfa8752e225c71c354027133a31a2ff27bfe04",
+      "serviceWorker": "c8ec7fd2e6c3559cabe77e50",
+      "indexSha256": "cbcde72458b42672b1e1eaa698767c28ce86ec4d980e097cf00032a9e5451b05"
+    }
+  ],
+  "procedure": [
+    "Start the older release, import a repository homebrew fixture from the Games UI, then use Power and lower LCD input to boot it. Send keyboard input and wait for two committed EEPROM generations.",
+    "Switch the server to the other release. With two older tabs open, wait for both tabs to show that the update is ready. Verify that the game still advances in the old tab and the waiting worker has cached the full matching core group.",
+    "Stop the origin and close all open app tabs. Reopen the bare URL in a fresh tab while offline and verify its navigation was served by the expected worker.",
+    "Read the existing save heads and verify each checksum before using the same Power, LCD and keyboard steps to boot the game and commit one additional generation.",
+    "Repeat in the opposite direction using the same browser context and origin."
+  ],
+  "verification": {
+    "previousAndCurrentChecksumsMatchAcrossBothTransitions": true,
+    "newPreviousGenerationMatchesPriorCurrentGeneration": true,
+    "cachedCoreBinaryAndLoaderMatchReleaseIntegrity": true,
+    "olderGameContinuedWhileUpdateWaited": true,
+    "freshOfflineTabsServedByExpectedWorkerWithOriginStopped": true,
+    "mixedReleaseAssets": false,
+    "otherCoreVariantOr3DAssetsCached": false,
+    "externalRequestsOrSocketsObserved": false
+  },
+  "runs": {
+    "chromium": {
+      "browser": "159.0.8154.6",
+      "httpCacheHandling": "CDP HTTP cache purge before each offline reopen",
+      "playedCore": "simd",
+      "cachedFilesPerRelease": 18,
+      "coreAndRuntimeFilesPerRelease": 10,
+      "baselineSaves": {
+        "current": {
+          "generation": 2,
+          "counter": 2
+        },
+        "previous": {
+          "generation": 1,
+          "counter": 1
+        },
+        "records": 2
+      },
+      "transitions": [
+        {
+          "direction": "deploy",
+          "fromServiceWorker": "ddfe778c716402c88f82af44",
+          "toServiceWorker": "c8ec7fd2e6c3559cabe77e50",
+          "cachedReleasesWhileWaiting": 2,
+          "cachedReleasesAfterActivation": 1,
+          "beforeGameLaunch": {
+            "current": {
+              "generation": 2,
+              "counter": 2
+            },
+            "previous": {
+              "generation": 1,
+              "counter": 1
+            },
+            "records": 2
+          },
+          "counterShownByGameAfterLaunch": 2,
+          "afterOfflinePlay": {
+            "current": {
+              "generation": 3,
+              "counter": 3
+            },
+            "previous": {
+              "generation": 2,
+              "counter": 2
+            },
+            "records": 2
+          }
+        },
+        {
+          "direction": "rollback",
+          "fromServiceWorker": "c8ec7fd2e6c3559cabe77e50",
+          "toServiceWorker": "ddfe778c716402c88f82af44",
+          "cachedReleasesWhileWaiting": 2,
+          "cachedReleasesAfterActivation": 1,
+          "beforeGameLaunch": {
+            "current": {
+              "generation": 3,
+              "counter": 3
+            },
+            "previous": {
+              "generation": 2,
+              "counter": 2
+            },
+            "records": 2
+          },
+          "counterShownByGameAfterLaunch": 3,
+          "afterOfflinePlay": {
+            "current": {
+              "generation": 4,
+              "counter": 4
+            },
+            "previous": {
+              "generation": 3,
+              "counter": 3
+            },
+            "records": 2
+          }
+        }
+      ]
+    },
+    "webkit": {
+      "browser": "27.2",
+      "httpCacheHandling": "no-store on origin responses throughout fixture",
+      "playedCore": "simd",
+      "cachedFilesPerRelease": 18,
+      "coreAndRuntimeFilesPerRelease": 10,
+      "baselineSaves": {
+        "current": {
+          "generation": 2,
+          "counter": 2
+        },
+        "previous": {
+          "generation": 1,
+          "counter": 1
+        },
+        "records": 2
+      },
+      "transitions": [
+        {
+          "direction": "deploy",
+          "fromServiceWorker": "ddfe778c716402c88f82af44",
+          "toServiceWorker": "c8ec7fd2e6c3559cabe77e50",
+          "cachedReleasesWhileWaiting": 2,
+          "cachedReleasesAfterActivation": 1,
+          "beforeGameLaunch": {
+            "current": {
+              "generation": 2,
+              "counter": 2
+            },
+            "previous": {
+              "generation": 1,
+              "counter": 1
+            },
+            "records": 2
+          },
+          "counterShownByGameAfterLaunch": 2,
+          "afterOfflinePlay": {
+            "current": {
+              "generation": 3,
+              "counter": 3
+            },
+            "previous": {
+              "generation": 2,
+              "counter": 2
+            },
+            "records": 2
+          }
+        },
+        {
+          "direction": "rollback",
+          "fromServiceWorker": "c8ec7fd2e6c3559cabe77e50",
+          "toServiceWorker": "ddfe778c716402c88f82af44",
+          "cachedReleasesWhileWaiting": 2,
+          "cachedReleasesAfterActivation": 1,
+          "beforeGameLaunch": {
+            "current": {
+              "generation": 3,
+              "counter": 3
+            },
+            "previous": {
+              "generation": 2,
+              "counter": 2
+            },
+            "records": 2
+          },
+          "counterShownByGameAfterLaunch": 3,
+          "afterOfflinePlay": {
+            "current": {
+              "generation": 4,
+              "counter": 4
+            },
+            "previous": {
+              "generation": 3,
+              "counter": 3
+            },
+            "records": 2
+          }
+        }
+      ]
+    }
+  },
+  "remaining": "Physical installation, mobile lifecycle and hosted rollback require their own checks."
+}
