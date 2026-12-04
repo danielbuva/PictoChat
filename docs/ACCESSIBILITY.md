@@ -136,8 +136,7 @@ Screenshots in Chromium and WebKit measured the composited background
 under each visible Scrapbook glyph. At 1280 × 800 the minimum ratios were
 7.36:1 in Light, 11.77:1 in Dark and 14.36:1 in OLED. At 320 × 568 each
 theme remained above 11.7:1. The powered-off shell and Games with More
-expanded both passed. Flat pads behind Games still need a focus-obscuring
-review. [Scrapbook paint measurements](benchmarks/scrapbook-contrast-0fff5ab.json)
+expanded both passed. [Scrapbook paint measurements](benchmarks/scrapbook-contrast-0fff5ab.json)
 
 On desktop Chromium and WebKit, all 28 Controls tab stops remained visible
 at 320 × 256 in each theme. Keyboard capture retained focus, changing a
@@ -157,6 +156,14 @@ when focus moves to another button outside it. Chromium and WebKit verified
 that Tab reaches an exposed Keep my library button, keyboard Export still
 runs and a pointer can reopen the menu and use its local save file picker.
 [Regression](../tests/e2e/library.spec.ts) · [Browser hit targets](benchmarks/games-menu-focus-0cb8ce4.json)
+
+The open Games panel fully obscured six Flat buttons at 320 × 256, nine
+at 320 × 568 and four at 568 × 280 when keyboard focus reached them.
+Games now closes when keyboard focus moves to an overlapping hardware
+button, retaining focus on that button. Both desktop engines found zero
+fully obscured pads in the repeated forward and reverse keyboard walks.
+Uncovered buttons and pointer operation kept the panel open.
+[Focus geometry](benchmarks/games-pad-focus-152918c.json) · [Regression](../tests/e2e/ui-accessibility.spec.ts)
 
 A separate browser accessibility-tree check at 320 × 256 confirmed the
 Controls heading and loading status, keyboard capture and cancel focus,
