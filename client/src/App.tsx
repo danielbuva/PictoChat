@@ -21,7 +21,9 @@ import { preloadStartupPoster, readStartupPoster, saveStartupPoster, startupPost
 import type { Hardware } from "./store/profile";
 import { hasOfflineUpdate, prepareOfflineConsole, subscribeOfflineUpdate } from "./offline";
 
-async function prepareScene() {
+let startupSpeculation: AbortController | undefined;
+
+async function prepareScene(speculative: boolean) {
   const hardware = useStore.getState().hardware;
   const imports = Promise.all([
     import("@react-three/fiber"),
@@ -29,9 +31,15 @@ async function prepareScene() {
     import("three"),
   ]);
   const { loadModel, loadedModel } = await import("./hardware/loadModel");
-  const [[{ Canvas }, { FOV, Stage }, three]] = await Promise.all([
-    imports, loadModel(hardware.model, useGraphics.getState().effective.detail, imports).first,
-  ]);
+  const { prefs, effective } = useGraphics.getState();
+  const cancellable = speculative && effective.detail === "final" && prefs.preset === "auto" && prefs.overrides.detail !== "final";
+  if (cancellable) startupSpeculation = new AbortController();
+  const initial = loadModel(hardware.model, effective.detail, imports, startupSpeculation?.signal);
+  if (cancellable) {
+    const finished = () => { startupSpeculation = undefined; };
+    void initial.final.then(finished, finished);
+  }
+  const [[{ Canvas }, { FOV, Stage }, three]] = await Promise.all([imports, initial.first]);
   type Textures = Pick<ComponentProps<typeof Stage>, "topTexture" | "bottomTexture">;
   type SceneProps = Omit<ComponentProps<typeof Stage>, keyof Textures | "model" | "hardware" | "preview" | "detail">;
 
@@ -93,7 +101,7 @@ async function prepareScene() {
 }
 
 let scenePreparation: ReturnType<typeof prepareScene> | undefined;
-const loadScene = () => scenePreparation ??= prepareScene();
+const loadScene = (speculative = false) => scenePreparation ??= prepareScene(speculative);
 type PreparedScene = Awaited<ReturnType<typeof prepareScene>>;
 
 function StartupScene({ canRender, ...props }: Omit<ComponentProps<PreparedScene>, "onFirstDraw"> & { canRender: boolean }) {
@@ -200,7 +208,7 @@ export function preloadSavedScene() {
   const asset = bakedGeometry(hardware.model);
   // The HTML already warms the module graph. Let the app paint its controls
   // before evaluating a returning visitor's cached 3D chunks.
-  if (!asset || !storedDigests().has(asset.digest)) void loadScene().catch(() => {});
+  if (!asset || !storedDigests().has(asset.digest)) void loadScene(true).catch(() => {});
   else if (useRoom.getState().room === "minimal") preloadStartupPoster();
 }
 
@@ -229,11 +237,14 @@ function hasWebGL() {
     const gl = c.getContext("webgl2", options) || c.getContext("webgl", options);
     if (options && gl && isSoftwareRenderer(rendererName(gl))) {
       applyGpuTier(0);
-      // The loader removes this slot when it takes ownership of the fetch.
-      const preload = window.__pictochatGeometryPreload;
-      if (preload && useGraphics.getState().effective.detail === "low") {
-        delete window.__pictochatGeometryPreload;
-        preload.controller.abort();
+      if (useGraphics.getState().effective.detail === "low") {
+        startupSpeculation?.abort();
+        // The loader removes this slot when it takes ownership of the fetch.
+        const preload = window.__pictochatGeometryPreload;
+        if (preload) {
+          delete window.__pictochatGeometryPreload;
+          preload.controller.abort();
+        }
       }
     }
     gl?.getExtension("WEBGL_lose_context")?.loseContext();

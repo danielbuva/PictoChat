@@ -87,6 +87,46 @@ test("software Auto cancels an unclaimed final geometry preload", async ({ page,
   expect(await canvas.evaluate((element: HTMLCanvasElement) => element.getContext("webgl2")?.getContextAttributes()?.antialias)).toBe(false);
 });
 
+test("software Auto cancels adopted High work without building final geometry", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "The Chromium project selects SwiftShader and supports transferable streams.");
+  await page.addInitScript(() => {
+    const frame = window.requestAnimationFrame.bind(window);
+    const post = Worker.prototype.postMessage;
+    const terminate = Worker.prototype.terminate;
+    let highWorker: Worker | undefined;
+
+    // Let the real worker adopt the HTML response before allowing the capability probe.
+    const giveUpAt = performance.now() + 10_000;
+    window.requestAnimationFrame = (callback) => frame(function waitForAdoption(now) {
+      if (highWorker || now >= giveUpAt) callback(now);
+      else frame(waitForAdoption);
+    });
+    Worker.prototype.postMessage = function (message) {
+      if (message.kind === "procedural") document.documentElement.dataset.proceduralStartup = "";
+      if (message.kind !== "preloaded-stream" || highWorker) return Reflect.apply(post, this, arguments);
+      highWorker = this;
+      document.documentElement.dataset.adoptedHigh = String(!Object.hasOwn(window, "__pictochatGeometryPreload"));
+      window.requestAnimationFrame = frame;
+      // Pass through the actual bytes and withhold EOF, keeping the adopted worker pending.
+      const body = message.body.pipeThrough(new TransformStream({ flush: () => new Promise<void>(() => {}) }));
+      return post.call(this, { ...message, body }, [body]);
+    };
+    Worker.prototype.terminate = function () {
+      if (this === highWorker) document.documentElement.dataset.terminatedHigh = "";
+      return terminate.call(this);
+    };
+  });
+
+  await page.goto("/", { waitUntil: "commit" });
+  const root = page.locator("html");
+  await expect(root).toHaveAttribute("data-adopted-high", "true", { timeout: 15_000 });
+  await expect(root).toHaveAttribute("data-terminated-high", "", { timeout: 15_000 });
+  const canvas = page.locator(".startup-scene.live .stage canvas");
+  await expect(canvas).toBeAttached({ timeout: 40_000 });
+  expect(await canvas.evaluate((element: HTMLCanvasElement) => element.getContext("webgl2")?.getContextAttributes()?.antialias)).toBe(false);
+  expect(await root.getAttribute("data-procedural-startup")).toBeNull();
+});
+
 for (const font of ["system", "Arial", "wider Arial"]) {
   test(`the wide stock poster aligns behind the private invite strip with ${font} fonts`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });

@@ -147,7 +147,15 @@ export function loadedModel(model: ConsoleModel, detail: Graphics["detail"]) {
   return (detail === "low" ? lowAvailable : available).get(model);
 }
 
-export function loadModel(model: ConsoleModel, detail: Graphics["detail"], stageImports?: Promise<unknown>) {
+function retainLowPreview(model: ConsoleModel, preview: AvailableModel) {
+  if (!lowLoading.has(model) && useStore.getState().hardware.model === model &&
+      useGraphics.getState().effective.detail === "low") {
+    lowAvailable.set(model, preview);
+    lowLoading.set(model, Promise.resolve());
+  }
+}
+
+export function loadModel(model: ConsoleModel, detail: Graphics["detail"], stageImports?: Promise<unknown>, startupCancel?: AbortSignal) {
   if (detail === "low") return loadLow(model);
   const existing = loading.get(model);
   if (existing) {
@@ -173,11 +181,7 @@ export function loadModel(model: ConsoleModel, detail: Graphics["detail"], stage
         const preview = { definition, preview: decodeBodyPreview(result.shapes) };
         available.set(model, preview);
         // Auto can select Low while the initial High model is still preparing.
-        if (stageImports && !lowLoading.has(model) && useStore.getState().hardware.model === model &&
-            useGraphics.getState().effective.detail === "low") {
-          lowAvailable.set(model, preview);
-          lowLoading.set(model, Promise.resolve());
-        }
+        if (stageImports) retainLowPreview(model, preview);
         resolve();
       } catch {
         // A preview is optional. The original loading path keeps preparing the model.
@@ -188,26 +192,42 @@ export function loadModel(model: ConsoleModel, detail: Graphics["detail"], stage
   const holdPreview = import.meta.env.VITE_SCENE_HOOK && digest && new URLSearchParams(location.search).has("holdPreview");
   if (holdPreview) onCacheMiss?.();
   const geometry = holdPreview ? new Promise<undefined>(() => {}) : stored.has(model) ? undefined
-    : stageImports ? readStartupGeometry(model, importsReady, onCacheMiss, download)
+    : stageImports ? readStartupGeometry(model, importsReady, onCacheMiss, download, startupCancel)
       : readSwitchGeometry(model, onCacheMiss, download, (signal) => buildInWorker(model, signal));
-  const final = Promise.all([importsReady, geometry, memo]).then(async ([definition, result, { installModelGeometry }]) => {
+  const final: Promise<void> = Promise.all([importsReady, geometry, memo]).then(async ([definition, result, { installModelGeometry }]) => {
+    if (startupCancel?.aborted) return;
     const fallback = !stored.has(model) && !result?.asset && !result?.procedural && !result?.cache?.hasModelGeometry;
-    const procedural = fallback ? await buildInWorker(model, AbortSignal.timeout(8000)) : undefined;
+    const procedural = fallback ? await buildInWorker(model, startupCancel) : undefined;
+    if (startupCancel?.aborted) return;
     controller.abort();
     installModelGeometry(procedural ? { ...result, procedural } : result);
     available.set(model, { definition });
   }).catch((error: unknown) => {
     controller.abort();
-    loading.delete(model);
-    throw error;
+    if (loading.get(model) === task) loading.delete(model);
+    if (!startupCancel?.aborted) throw error;
   });
   const task = { first: Promise.race([previewReady, final]), final };
   loading.set(model, task);
+  if (startupCancel) {
+    const cancel = () => {
+      controller.abort();
+      if (loading.get(model) !== task) return;
+      loading.delete(model);
+      const ready = available.get(model);
+      if (ready?.preview) retainLowPreview(model, ready);
+    };
+    startupCancel.addEventListener("abort", cancel, { once: true });
+    const finished = () => startupCancel.removeEventListener("abort", cancel);
+    void final.then(finished, finished);
+  }
   return task;
 }
 
-async function buildInWorker(model: ConsoleModel, signal: AbortSignal) {
-  return (await prepareGeometry({ kind: "procedural", model }, AbortSignal.any([signal, AbortSignal.timeout(8000)])))?.shapes;
+async function buildInWorker(model: ConsoleModel, cancel?: AbortSignal) {
+  const deadline = AbortSignal.timeout(8000);
+  const signal = cancel ? AbortSignal.any([cancel, deadline]) : deadline;
+  return (await prepareGeometry({ kind: "procedural", model }, signal))?.shapes;
 }
 
 /** Read saved shapes off the critical path. Missing models are fetched on selection. */

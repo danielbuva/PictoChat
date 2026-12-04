@@ -190,18 +190,22 @@ async function downloadWithoutWorker(url: string, size: number, signal: AbortSig
   if (bytes) return (await import("./geometryAsset")).unpackGeometryAsset(bytes);
 }
 
-export const readStartupGeometry = (model: string, importsReady: Promise<unknown>, onCacheMiss?: () => void, download?: DownloadGeometry) =>
-  readGeometry(model, importsReady, onCacheMiss, download);
+export const readStartupGeometry = (model: string, importsReady: Promise<unknown>, onCacheMiss?: () => void,
+  download?: DownloadGeometry, startupCancel?: AbortSignal) =>
+  readGeometry(model, importsReady, onCacheMiss, download, undefined, startupCancel);
 type BuildGeometry = (signal: AbortSignal) => Promise<Record<string, unknown> | undefined>;
 export const readSwitchGeometry = (model: string, onCacheMiss?: () => void, download?: DownloadGeometry, build?: BuildGeometry) =>
   readGeometry(model, undefined, onCacheMiss, download, build);
 
-async function readGeometry(model: string, importsReady?: Promise<unknown>, onCacheMiss?: () => void, downloadAsset = downloadWithoutWorker, build?: BuildGeometry): Promise<StartupGeometry> {
+async function readGeometry(model: string, importsReady?: Promise<unknown>, onCacheMiss?: () => void,
+  downloadAsset = downloadWithoutWorker, build?: BuildGeometry, startupCancel?: AbortSignal): Promise<StartupGeometry> {
   const assetInfo = bakedAssets[model];
-  if (!assetInfo) return;
+  if (!assetInfo || startupCancel?.aborted) return;
   const { digest, size } = assetInfo;
   const controller = new AbortController();
   const { signal } = controller;
+  const cancel = () => controller.abort();
+  startupCancel?.addEventListener("abort", cancel, { once: true });
   const startedAt = performance.now();
   let storageWait: ReturnType<typeof setTimeout> | undefined;
   let downloadWait: ReturnType<typeof setTimeout> | undefined;
@@ -283,6 +287,7 @@ async function readGeometry(model: string, importsReady?: Promise<unknown>, onCa
       readCachedGeometry(model, signal),
       new Promise<undefined>((resolve) => { storageWait = setTimeout(() => resolve(undefined), GEOMETRY_STORAGE_WAIT_MS); }),
     ]);
+    if (startupCancel?.aborted) return;
     if (cache?.hasModelGeometry) {
       source = "indexeddb";
       return { cache };
@@ -333,6 +338,7 @@ async function readGeometry(model: string, importsReady?: Promise<unknown>, onCa
     }
     if (cache) return { cache };
   } finally {
+    startupCancel?.removeEventListener("abort", cancel);
     clearTimeout(storageWait);
     clearTimeout(downloadWait);
     clearTimeout(raceTimer);
@@ -340,7 +346,7 @@ async function readGeometry(model: string, importsReady?: Promise<unknown>, onCa
     controller.abort();
     if (import.meta.env.VITE_SCENE_HOOK) performance.mark("console-geometry-policy", {
       detail: {
-        model, source, received, size, savings: Math.round(savings ?? 0),
+        model, source: startupCancel?.aborted ? "cancelled" : source, received, size, savings: Math.round(savings ?? 0),
         importsMs: importsAt === undefined ? null : Math.round(importsAt - startedAt),
         budgetMs: deadline === undefined ? null : Math.round(deadline - startedAt),
         estimateMs: rate ? Math.round((size - received) / rate.bytesPerMs) : null,
