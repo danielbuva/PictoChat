@@ -453,9 +453,9 @@
       "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. Generated import references in the default 0fff5ab build add 12 B to its measured Brotli ceiling."
     },
     "feature/offline-shell": {
-      "br": 148161,
-      "gzip": 171949,
-      "reason": "The v1 offline shell includes the compact layout, backup guidance and diagnostic sample guard. The production build with feedback, analytics and desktop invite reflow sets both measured caps."
+      "br": 148167,
+      "gzip": 171955,
+      "reason": "The v1 offline shell includes the compact layout, backup guidance and diagnostic sample guard. Production import references changed with early shader preparation and set both measured caps."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1680,
@@ -464,7 +464,7 @@
     },
     "first-view/flat": {
       "br": 124336,
-      "gzip": 145509,
+      "gzip": 145512,
       "reason": "The v1 entry includes compact console layout, desktop invite reflow and telemetry guards. The production build with feedback and isolated analytics sets both measured caps."
     },
     "lazy/src/diagnostics/report.ts": {

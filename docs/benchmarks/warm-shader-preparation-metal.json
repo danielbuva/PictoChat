@@ -1,0 +1,575 @@
+{
+  "date": "2026-12-04",
+  "command": "node scripts/load-profile.mjs <loopback-origin> --gpu --benchmark",
+  "runtime": "Wrangler test Worker; production feedback and synthetic analytics build settings; VITE_SCENE_HOOK=1",
+  "before": {
+    "revision": "cb5fecd",
+    "samples": [
+      {
+        "backend": {
+          "browser": "Chromium 159.0.8154.6",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+          "vendor": "Google Inc. (Apple)",
+          "viewport": [
+            1100,
+            760
+          ],
+          "dpr": 1
+        },
+        "loadMs": {
+          "cold": {
+            "toRenderedModel": 427.5,
+            "longTaskMs": 110
+          },
+          "warm": {
+            "toRenderedModel": 260.59999999403954,
+            "longTaskMs": 0
+          }
+        },
+        "switchMs": {
+          "firstSwitch": {
+            "phat": 198,
+            "dsi": 99.2000000178814,
+            "dsixl": 132.30000001192093,
+            "lite": 65.90000000596046
+          },
+          "revisit": {
+            "phat": 49.20000001788139,
+            "dsi": 49.30000001192093,
+            "dsixl": 66,
+            "lite": 66
+          },
+          "prefetched": {
+            "phat": 110.80000001192093,
+            "dsi": 65.39999997615814,
+            "dsixl": 82.5,
+            "lite": 66.10000002384186
+          }
+        },
+        "frames": {
+          "idle": {
+            "fps": 2.987675837171667,
+            "elapsedMs": 4016.5,
+            "p50Ms": 16.700000000000728,
+            "p95Ms": 16.700000000000728,
+            "drawsPerFrame": 83,
+            "trianglesPerFrame": 318830,
+            "renders": 12,
+            "uploads": {
+              "top": 0,
+              "bottom": 8
+            }
+          },
+          "drawing": {
+            "fps": 60.00398366696542,
+            "elapsedMs": 4016.4000000000015,
+            "p50Ms": 16.700000000000728,
+            "p95Ms": 16.799999999999272,
+            "drawsPerFrame": 83,
+            "trianglesPerFrame": 318830,
+            "renders": 241,
+            "uploads": {
+              "top": 0,
+              "bottom": 241
+            }
+          }
+        }
+      },
+      {
+        "backend": {
+          "browser": "Chromium 159.0.8154.6",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+          "vendor": "Google Inc. (Apple)",
+          "viewport": [
+            1100,
+            760
+          ],
+          "dpr": 1
+        },
+        "loadMs": {
+          "cold": {
+            "toRenderedModel": 425.7999999821186,
+            "longTaskMs": 108
+          },
+          "warm": {
+            "toRenderedModel": 261,
+            "longTaskMs": 0
+          }
+        },
+        "switchMs": {
+          "firstSwitch": {
+            "phat": 197.80000001192093,
+            "dsi": 99.5,
+            "dsixl": 132.40000000596046,
+            "lite": 65.89999997615814
+          },
+          "revisit": {
+            "phat": 49.19999998807907,
+            "dsi": 48.10000002384186,
+            "dsixl": 67.39999997615814,
+            "lite": 64.5
+          },
+          "prefetched": {
+            "phat": 111.5,
+            "dsi": 65.2000000178814,
+            "dsixl": 82.5,
+            "lite": 65.59999999403954
+          }
+        },
+        "frames": {
+          "idle": {
+            "fps": 2.987675837171667,
+            "elapsedMs": 4016.5,
+            "p50Ms": 16.700000000000728,
+            "p95Ms": 16.700000000000728,
+            "drawsPerFrame": 83,
+            "trianglesPerFrame": 318830,
+            "renders": 12,
+            "uploads": {
+              "top": 0,
+              "bottom": 8
+            }
+          },
+          "drawing": {
+            "fps": 60.00248972986431,
+            "elapsedMs": 4016.5,
+            "p50Ms": 16.69999999999709,
+            "p95Ms": 16.799999999999272,
+            "drawsPerFrame": 83,
+            "trianglesPerFrame": 318830,
+            "renders": 241,
+            "uploads": {
+              "top": 0,
+              "bottom": 241
+            }
+          }
+        }
+      },
+      {
+        "backend": {
+          "browser": "Chromium 159.0.8154.6",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+          "vendor": "Google Inc. (Apple)",
+          "viewport": [
+            1100,
+            760
+          ],
+          "dpr": 1
+        },
+        "loadMs": {
+          "cold": {
+            "toRenderedModel": 442.2999999821186,
+            "longTaskMs": 109
+          },
+          "warm": {
+            "toRenderedModel": 262.40000000596046,
+            "longTaskMs": 0
+          }
+        },
+        "switchMs": {
+          "firstSwitch": {
+            "phat": 198,
+            "dsi": 99,
+            "dsixl": 132.2999999821186,
+            "lite": 64.59999999403954
+          },
+          "revisit": {
+            "phat": 48.900000005960464,
+            "dsi": 51.099999994039536,
+            "dsixl": 65.89999997615814,
+            "lite": 66.09999999403954
+          },
+          "prefetched": {
+            "phat": 126.59999999403954,
+            "dsi": 83.2000000178814,
+            "dsixl": 82.30000001192093,
+            "lite": 65.09999999403954
+          }
+        },
+        "frames": {
+          "idle": {
+            "fps": 2.4896678783050326,
+            "elapsedMs": 4016.600000000002,
+            "p50Ms": 16.700000000000728,
+            "p95Ms": 16.799999999999272,
+            "drawsPerFrame": 83,
+            "trianglesPerFrame": 318830,
+            "renders": 10,
+            "uploads": {
+              "top": 0,
+              "bottom": 8
+            }
+          },
+          "drawing": {
+            "fps": 60.000995867151346,
+            "elapsedMs": 4016.5999999999985,
+            "p50Ms": 16.69999999999709,
+            "p95Ms": 16.799999999999272,
+            "drawsPerFrame": 83,
+            "trianglesPerFrame": 318830,
+            "renders": 241,
+            "uploads": {
+              "top": 0,
+              "bottom": 241
+            }
+          }
+        }
+      },
+      {
+        "backend": {
+          "browser": "Chromium 159.0.8154.6",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+          "vendor": "Google Inc. (Apple)",
+          "viewport": [
+            1100,
+            760
+          ],
+          "dpr": 1
+        },
+        "loadMs": {
+          "cold": {
+            "toRenderedModel": 426.5,
+            "longTaskMs": 109
+          },
+          "warm": {
+            "toRenderedModel": 243.7999999821186,
+            "longTaskMs": 0
+          }
+        },
+        "switchMs": {
+          "firstSwitch": {
+            "phat": 181.5,
+            "dsi": 113.7999999821186,
+            "dsixl": 132.30000001192093,
+            "lite": 65.80000001192093
+          },
+          "revisit": {
+            "phat": 49.099999994039536,
+            "dsi": 49.5,
+            "dsixl": 66.09999999403954,
+            "lite": 66
+          },
+          "prefetched": {
+            "phat": 112.2999999821186,
+            "dsi": 65.19999998807907,
+            "dsixl": 82.80000001192093,
+            "lite": 65.39999997615814
+          }
+        },
+        "frames": {
+          "idle": {
+            "fps": 2.987675837171667,
+            "elapsedMs": 4016.5,
+            "p50Ms": 16.69999999999709,
+            "p95Ms": 16.799999999999272,
+            "drawsPerFrame": 83,
+            "trianglesPerFrame": 318830,
+            "renders": 12,
+            "uploads": {
+              "top": 0,
+              "bottom": 8
+            }
+          },
+          "drawing": {
+            "fps": 60.00398366696542,
+            "elapsedMs": 4016.4000000000015,
+            "p50Ms": 16.700000000000728,
+            "p95Ms": 16.700000000000728,
+            "drawsPerFrame": 83,
+            "trianglesPerFrame": 318830,
+            "renders": 241,
+            "uploads": {
+              "top": 0,
+              "bottom": 241
+            }
+          }
+        }
+      }
+    ]
+  },
+  "after": {
+    "rendererBlob": "2eb9c5d742d5458fb0264156b4dde2ea56cdb61f",
+    "samples": [
+      {
+        "backend": {
+          "browser": "Chromium 159.0.8154.6",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+          "vendor": "Google Inc. (Apple)",
+          "viewport": [
+            1100,
+            760
+          ],
+          "dpr": 1
+        },
+        "loadMs": {
+          "cold": {
+            "toRenderedModel": 427.40000000596046,
+            "longTaskMs": 109
+          },
+          "warm": {
+            "toRenderedModel": 244.2999999821186,
+            "longTaskMs": 0
+          }
+        },
+        "switchMs": {
+          "firstSwitch": {
+            "phat": 198,
+            "dsi": 99,
+            "dsixl": 132.5,
+            "lite": 65.90000000596046
+          },
+          "revisit": {
+            "phat": 49.5,
+            "dsi": 49.400000005960464,
+            "dsixl": 66,
+            "lite": 66.2000000178814
+          },
+          "prefetched": {
+            "phat": 111.69999998807907,
+            "dsi": 82.09999999403954,
+            "dsixl": 82.5,
+            "lite": 64.69999998807907
+          }
+        },
+        "frames": {
+          "idle": {
+            "fps": 2.4896678783050326,
+            "elapsedMs": 4016.600000000002,
+            "p50Ms": 16.69999999999709,
+            "p95Ms": 16.799999999999272,
+            "drawsPerFrame": 83,
+            "trianglesPerFrame": 318830,
+            "renders": 10,
+            "uploads": {
+              "top": 0,
+              "bottom": 8
+            }
+          },
+          "drawing": {
+            "fps": 60.00248972986431,
+            "elapsedMs": 4016.5,
+            "p50Ms": 16.700000000000728,
+            "p95Ms": 16.700000000000728,
+            "drawsPerFrame": 83,
+            "trianglesPerFrame": 318830,
+            "renders": 241,
+            "uploads": {
+              "top": 0,
+              "bottom": 241
+            }
+          }
+        }
+      },
+      {
+        "backend": {
+          "browser": "Chromium 159.0.8154.6",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+          "vendor": "Google Inc. (Apple)",
+          "viewport": [
+            1100,
+            760
+          ],
+          "dpr": 1
+        },
+        "loadMs": {
+          "cold": {
+            "toRenderedModel": 426.30000001192093,
+            "longTaskMs": 108
+          },
+          "warm": {
+            "toRenderedModel": 245.59999999403954,
+            "longTaskMs": 0
+          }
+        },
+        "switchMs": {
+          "firstSwitch": {
+            "phat": 180.59999999403954,
+            "dsi": 98.90000000596046,
+            "dsixl": 132.7999999821186,
+            "lite": 66.09999999403954
+          },
+          "revisit": {
+            "phat": 48.79999998211861,
+            "dsi": 48.80000001192093,
+            "dsixl": 67,
+            "lite": 65.80000001192093
+          },
+          "prefetched": {
+            "phat": 125.30000001192093,
+            "dsi": 83.80000001192093,
+            "dsixl": 81.09999999403954,
+            "lite": 67.19999998807907
+          }
+        },
+        "frames": {
+          "idle": {
+            "fps": 2.4897298643097225,
+            "elapsedMs": 4016.5,
+            "p50Ms": 16.700000000000728,
+            "p95Ms": 16.700000000000728,
+            "drawsPerFrame": 83,
+            "trianglesPerFrame": 318830,
+            "renders": 10,
+            "uploads": {
+              "top": 0,
+              "bottom": 8
+            }
+          },
+          "drawing": {
+            "fps": 60.00248972986431,
+            "elapsedMs": 4016.5,
+            "p50Ms": 16.700000000000728,
+            "p95Ms": 16.700000000000728,
+            "drawsPerFrame": 83,
+            "trianglesPerFrame": 318830,
+            "renders": 241,
+            "uploads": {
+              "top": 0,
+              "bottom": 241
+            }
+          }
+        }
+      },
+      {
+        "backend": {
+          "browser": "Chromium 159.0.8154.6",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+          "vendor": "Google Inc. (Apple)",
+          "viewport": [
+            1100,
+            760
+          ],
+          "dpr": 1
+        },
+        "loadMs": {
+          "cold": {
+            "toRenderedModel": 424.5,
+            "longTaskMs": 108
+          },
+          "warm": {
+            "toRenderedModel": 246,
+            "longTaskMs": 0
+          }
+        },
+        "switchMs": {
+          "firstSwitch": {
+            "phat": 198.19999998807907,
+            "dsi": 99,
+            "dsixl": 132.30000001192093,
+            "lite": 65.7999999821186
+          },
+          "revisit": {
+            "phat": 49.19999998807907,
+            "dsi": 49.400000005960464,
+            "dsixl": 65.69999998807907,
+            "lite": 66.09999999403954
+          },
+          "prefetched": {
+            "phat": 125.59999999403954,
+            "dsi": 83.90000000596046,
+            "dsixl": 81.5,
+            "lite": 65.90000000596046
+          }
+        },
+        "frames": {
+          "idle": {
+            "fps": 2.4897298643097225,
+            "elapsedMs": 4016.5,
+            "p50Ms": 16.69999999999709,
+            "p95Ms": 16.799999999999272,
+            "drawsPerFrame": 83,
+            "trianglesPerFrame": 318830,
+            "renders": 10,
+            "uploads": {
+              "top": 0,
+              "bottom": 8
+            }
+          },
+          "drawing": {
+            "fps": 60.00248972986431,
+            "elapsedMs": 4016.5,
+            "p50Ms": 16.700000000000728,
+            "p95Ms": 16.700000000000728,
+            "drawsPerFrame": 83,
+            "trianglesPerFrame": 318830,
+            "renders": 241,
+            "uploads": {
+              "top": 0,
+              "bottom": 241
+            }
+          }
+        }
+      },
+      {
+        "backend": {
+          "browser": "Chromium 159.0.8154.6",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+          "vendor": "Google Inc. (Apple)",
+          "viewport": [
+            1100,
+            760
+          ],
+          "dpr": 1
+        },
+        "loadMs": {
+          "cold": {
+            "toRenderedModel": 426.59999999403954,
+            "longTaskMs": 109
+          },
+          "warm": {
+            "toRenderedModel": 260.90000000596046,
+            "longTaskMs": 0
+          }
+        },
+        "switchMs": {
+          "firstSwitch": {
+            "phat": 197.59999999403954,
+            "dsi": 99.59999999403954,
+            "dsixl": 132.5,
+            "lite": 64.2999999821186
+          },
+          "revisit": {
+            "phat": 50.70000001788139,
+            "dsi": 49.400000005960464,
+            "dsixl": 65.90000000596046,
+            "lite": 64.7999999821186
+          },
+          "prefetched": {
+            "phat": 111.69999998807907,
+            "dsi": 65.5,
+            "dsixl": 82.5,
+            "lite": 65.7999999821186
+          }
+        },
+        "frames": {
+          "idle": {
+            "fps": 2.4897298643097225,
+            "elapsedMs": 4016.5,
+            "p50Ms": 16.700000000000728,
+            "p95Ms": 16.700000000000728,
+            "drawsPerFrame": 83,
+            "trianglesPerFrame": 318830,
+            "renders": 10,
+            "uploads": {
+              "top": 0,
+              "bottom": 8
+            }
+          },
+          "drawing": {
+            "fps": 60.00248972986431,
+            "elapsedMs": 4016.5,
+            "p50Ms": 16.700000000000728,
+            "p95Ms": 16.700000000000728,
+            "drawsPerFrame": 83,
+            "trianglesPerFrame": 318830,
+            "renders": 241,
+            "uploads": {
+              "top": 0,
+              "bottom": 241
+            }
+          }
+        }
+      }
+    ]
+  }
+}

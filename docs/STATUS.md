@@ -12,7 +12,7 @@ DualScreen Space v1 ships private PictureChat invitations, the four consoles, lo
 | DS games and saves | Done on desktop fixtures | Committed save generations survive reload, contention and controlled interruption. [Saves](../tests/e2e/game.spec.ts) · [Process loss](benchmarks/save-process-loss-ad412ee.json) |
 | Offline console and gameplay | Done on loopback | Cached shell, models and game core reopen offline. [Browser tests](../tests/e2e/offline.spec.ts) · [Save rollback](benchmarks/offline-save-rollback-68f094c.json) |
 | Scrapbook and device data | Done on desktop | Local PNG, storage persistence, backup, restore and erasure. [Local backups](LOCAL_BACKUPS.md) |
-| Startup | Done on reference desktop | Branded candidate returning 3D median 244.75 ms across four runs. [Measurements](PERFORMANCE.md#returning-3d-preload-graph) |
+| Startup | Done on reference desktop | Returning 3D median 245.8 ms across four final runs. [Measurements](PERFORMANCE.md#returning-3d-preload-graph) |
 | Onboarding and WCAG 2.2 AA | Partial | Native setup and readable chat passed keyboard checks. Full WCAG review remains open. [Accessibility](ACCESSIBILITY.md#private-workers-candidate) |
 | Local feedback | Done locally | Copy or download a report with optional previewed diagnostics. [Feedback](FEEDBACK.md) |
 | GitHub issue feedback | Done on fixtures | The production relay is gated by credentials. A labelled issue through the hosted preview remains. [Feedback](FEEDBACK.md) |

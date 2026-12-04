@@ -566,6 +566,16 @@ Drawing remained at 60.0 fps, 241 renders, 83 draw calls and 318,830 triangles
 per frame. The drawing frame p95 was 16.7 ms versus 16.8 ms. These are
 reference desktop measurements. [Raw results](benchmarks/dualscreen-release-metal.json)
 
+After the desktop font fix, a fresh four-run check measured a 260.8 ms warm
+median. The returning final scene now starts shader compilation as soon as
+the scene commits, and the normal animation frame still positions the
+camera before it can draw. The next four runs measured **245.8 ms** warm
+(244.3–260.9 ms) and 426.45 ms cold, compared with 427.0 ms cold before.
+First switches and revisits changed by less than 0.4 ms. The prefetched DSi
+median moved from 65.3 to 82.95 ms, near the earlier Workers reference of
+80.65 ms. Drawing held at 60 fps, 241 renders, 83 calls and 318,830 triangles.
+The frame p95 was 16.7 ms versus 16.8 ms. [Matched runs](benchmarks/warm-shader-preparation-metal.json)
+
 ### High drawing workload
 
 The drawing probe switched DS Lite to the original DS, entered private Room A and used the runtime gate’s touch/flush sequence at 800 × 600 and DPR 1. It waited 4.5 seconds after the switch and 1.5 seconds after joining. Chromium 159 on an Apple M2 Pro compared `e58d1f6` with `1e2f36e` on the same origin, with the service worker disabled.

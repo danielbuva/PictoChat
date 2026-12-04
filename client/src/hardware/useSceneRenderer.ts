@@ -39,9 +39,11 @@ export function useSceneRenderer(
   const firstPersistent = useRef(false);
   const lastQuality = useRef<typeof quality | undefined>(undefined);
   const gl = useThree((state) => state.gl);
+  const getScene = useThree((state) => state.get);
   const warmed = useRef(new Set<ConsoleModel>());
   const drawnFinalBodies = useRef(new WeakSet<Object3D>());
   const compiling = useRef<{ root: Object3D; ready: boolean; dispose(): void }>(null);
+  const positioned = useRef(false);
   const drawCommittedFrame = useRef(drawFrame);
   const changes = useMemo(trackSceneChanges, []);
   const discardWarmup = () => {
@@ -55,6 +57,7 @@ export function useSceneRenderer(
       warmed.current.clear();
       drawnFinalBodies.current = new WeakSet();
       drawnModel.current = undefined;
+      positioned.current = false;
     };
     const canvas = gl.domElement;
     canvas.addEventListener("webglcontextlost", lost);
@@ -64,35 +67,37 @@ export function useSceneRenderer(
     };
   }, [gl]);
 
+  function prepareShaders(root: Object3D, camera: Camera, scene: Scene) {
+    const warmup = compilationScene(root);
+    const pending = { root, ready: false, dispose: warmup.dispose };
+    compiling.current = pending;
+    const finish = () => {
+      pending.ready = true;
+      if (compiling.current !== pending) {
+        pending.dispose();
+        return;
+      }
+      frame.invalidate();
+      // The warm console can present its first real frame as soon as its shaders
+      // are ready. Keep the steady-state frame loop and subsequent swaps unchanged.
+      if (presentWarmFrame && quality === "final" && positioned.current && !drawnModel.current) queueMicrotask(() => {
+        if (!document.hidden && drawCommittedFrame.current === drawFrame &&
+            compiling.current === pending && group.current === root) drawFrame(camera, scene);
+      });
+    };
+    // The scene supplies the real lights and reflection environment to the detached model.
+    try {
+      void gl.compileAsync(warmup.group, camera, scene).then(finish, finish);
+    } catch {
+      finish();
+    }
+  }
+
   function drawFrame(camera: Camera, scene: Scene) {
     const root = group.current;
     if (!root || gl.getContext().isContextLost()) return;
     if (compiling.current && compiling.current.root !== root) discardWarmup();
-    if (!warmed.current.has(model) && !compiling.current) {
-      const warmup = compilationScene(root);
-      const pending = { root, ready: false, dispose: warmup.dispose };
-      compiling.current = pending;
-      const finish = () => {
-        pending.ready = true;
-        if (compiling.current !== pending) {
-          pending.dispose();
-          return;
-        }
-        frame.invalidate();
-        // The warm console can present its first real frame as soon as its shaders
-        // are ready. Keep the steady-state frame loop and subsequent swaps unchanged.
-        if (presentWarmFrame && quality === "final" && !drawnModel.current) queueMicrotask(() => {
-          if (!document.hidden && drawCommittedFrame.current === drawFrame &&
-              compiling.current === pending && group.current === root) drawFrame(camera, scene);
-        });
-      };
-      // The scene supplies the real lights and reflection environment to the detached model.
-      try {
-        void gl.compileAsync(warmup.group, camera, scene).then(finish, finish);
-      } catch {
-        finish();
-      }
-    }
+    if (!warmed.current.has(model) && !compiling.current) prepareShaders(root, camera, scene);
     if (compiling.current && !compiling.current.ready) return;
     const moving = changes(gl, scene, camera, useGraphics.getState().effective.anisotropy);
     frame.moving = moving;
@@ -118,8 +123,25 @@ export function useSceneRenderer(
       discardWarmup();
     }
   }
-  useLayoutEffect(() => { drawCommittedFrame.current = drawFrame; });
-  useFrame(({ camera, scene }) => drawFrame(camera, scene), 1);
+  useLayoutEffect(() => {
+    drawCommittedFrame.current = drawFrame;
+    if (!presentWarmFrame || quality !== "final") return;
+    // Compile the returning model after the scene commits. Its first draw still
+    // waits for the normal frame to position the camera and controls.
+    let committed = true;
+    queueMicrotask(() => {
+      const root = group.current;
+      if (!committed || document.hidden || !root || drawnModel.current || compiling.current ||
+          gl.getContext().isContextLost()) return;
+      const { camera, scene } = getScene();
+      prepareShaders(root, camera, scene);
+    });
+    return () => { committed = false; };
+  });
+  useFrame(({ camera, scene }) => {
+    positioned.current = true;
+    drawFrame(camera, scene);
+  }, 1);
 
   return { drawnModel, drawnPreview, drawnFinalBodies, ready: () => warmed.current.has(model) ||
     (!!group.current && compiling.current?.root === group.current && compiling.current.ready) };
