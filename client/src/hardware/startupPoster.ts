@@ -1,30 +1,20 @@
 import { DEFAULT_SHELL } from "./palettes";
-import { hudInsets } from "./posterLayout";
-import manifest from "./consolePosters.json";
-import type { Hardware, ConsoleModel } from "../store/profile";
+import { posterLayout } from "./posterLayout";
+import type { Hardware } from "../store/profile";
 import type { Orientation } from "../orientation";
 import type { ThemeMode } from "../ui/theme";
 import type { CameraMode } from "./Stage";
 
 declare const __GEOMETRY_SOURCE__: string;
 
-type Insets = ReturnType<typeof hudInsets>;
-interface StaticPoster {
-  suffix: string;
-  width: number;
-  minWidth: Partial<Record<ConsoleModel, number>>;
-  height: number;
-  insets: Insets;
-}
-const posters: readonly StaticPoster[] = manifest as StaticPoster[];
 const STORE = "poster";
 const LAST = "last-dark-frame";
 
 export function startupPosterSpec(hardware: Hardware, orientation: Orientation, theme: ThemeMode, lidOpen: boolean, mode: CameraMode) {
   const { model, shell, buttons, stylus, charms, strap, stickers } = hardware;
-  const insets = hudInsets();
   const width = innerWidth;
   const height = innerHeight;
+  const { insets, stock } = posterLayout(model);
   const dpr = Math.max(1, Math.min(2, devicePixelRatio));
   // Builder revisions include part placement even when the baked mesh buffers stay identical.
   const key = JSON.stringify([__GEOMETRY_SOURCE__, model, shell, buttons, stylus, charms, strap, stickers, orientation, theme, lidOpen, mode,
@@ -33,10 +23,7 @@ export function startupPosterSpec(hardware: Hardware, orientation: Orientation, 
   // The stock assets show this exact play framing and contain no personal accessories.
   const plain = shell === DEFAULT_SHELL[model] && buttons === "default" && stylus === "default" &&
     !charms.length && !strap && !stickers.length && orientation === "normal" && theme === "light" && lidOpen && mode === "play";
-  const stock = plain ? posters.find((poster) => poster.height === height &&
-    width >= (poster.minWidth[model] ?? Infinity) && width <= poster.width && (poster.width - width) % 2 === 0 &&
-    poster.insets.top === insets.top && poster.insets.bottom === insets.bottom && poster.insets.side === insets.side) : undefined;
-  return { key, width, height, dpr, stock: stock && `${import.meta.env.BASE_URL}console-posters/${model}-${stock.width}x${stock.height}${stock.suffix}.webp` };
+  return { key, width, height, dpr, stock: plain && stock ? `${import.meta.env.BASE_URL}console-posters/${model}-${stock.width}x${stock.height}${stock.suffix}.webp` : undefined };
 }
 
 function openPosterDb() {

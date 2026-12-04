@@ -1,5 +1,16 @@
+import manifest from "./consolePosters.json";
+import type { ConsoleModel } from "../store/profile";
+
+const posters = manifest as readonly {
+  suffix: string;
+  width: number;
+  minWidth: Partial<Record<ConsoleModel, number>>;
+  height: number;
+  insets: ReturnType<typeof hudInsets>;
+}[];
+
 /** Pixels the HUD occupies at the top / bottom edge of the play camera. */
-export function hudInsets() {
+function hudInsets() {
   const h = window.innerHeight;
   let top = 12;
   let bottom = 20;
@@ -10,4 +21,27 @@ export function hudInsets() {
     else bottom = Math.max(bottom, h - r.top);
   }
   return { top: top + 10, bottom: bottom + 8, side: 14 };
+}
+
+export function posterLayout(model: ConsoleModel) {
+  const width = innerWidth;
+  const height = innerHeight;
+  const insets = hudInsets();
+  let stock: (typeof posters)[number] | undefined;
+  // Match minor desktop font differences by giving the live camera the same
+  // safe padding as the stock frame. A new row requires its own artboard.
+  let extra = width > 640 ? 4 : 0;
+  for (const poster of posters) {
+    const minWidth = poster.minWidth[model];
+    const crop = poster.width - width;
+    if (poster.height !== height || !minWidth || width < minWidth || crop < 0 || crop % 2 || poster.insets.side !== insets.side) continue;
+    const top = poster.insets.top - insets.top;
+    const bottom = poster.insets.bottom - insets.bottom;
+    const padding = top + bottom;
+    if (top < 0 || bottom < 0 || padding > extra) continue;
+    stock = poster;
+    if (!padding) break;
+    extra = padding;
+  }
+  return { insets: stock?.insets ?? insets, stock };
 }

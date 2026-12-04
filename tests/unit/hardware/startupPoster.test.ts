@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { posterLayout } from "../../../client/src/hardware/posterLayout";
 import { startupPosterSpec } from "../../../client/src/hardware/startupPoster";
 import type { Hardware } from "../../../client/src/store/profile";
 
@@ -24,7 +25,7 @@ it("invalidates the saved frame when only the geometry revision changes", () => 
   expect(key()).toBe(previous);
 });
 
-it("uses a centre crop only for a matching canvas height, HUD and whole-pixel alignment", () => {
+it("uses a centre crop with enough HUD clearance and whole-pixel alignment", () => {
   vi.stubGlobal("window", { innerHeight: 600 });
   vi.stubGlobal("innerHeight", 600);
   vi.stubGlobal("devicePixelRatio", 1);
@@ -42,6 +43,29 @@ it("uses a centre crop only for a matching canvas height, HUD and whole-pixel al
   vi.stubGlobal("innerWidth", 862);
   expect(url()).toBeUndefined();
   vi.stubGlobal("innerWidth", 800);
-  hud.bottom--;
+  hud.bottom -= 30;
   expect(url()).toBeUndefined();
+});
+
+it("uses the same authored desktop insets for a nearby HUD and the live camera", () => {
+  vi.stubGlobal("window", { innerHeight: 600 });
+  vi.stubGlobal("innerHeight", 600);
+  vi.stubGlobal("innerWidth", 800);
+  vi.stubGlobal("devicePixelRatio", 1);
+  vi.stubGlobal("__GEOMETRY_SOURCE__", "current");
+  const hud = { top: 12, height: 99, bottom: 111 };
+  const footer = { top: 580, height: 12, bottom: 592 };
+  vi.stubGlobal("document", { querySelectorAll: () => [hud, footer].map(r => ({ getBoundingClientRect: () => r })) });
+  const getSpec = () => startupPosterSpec(hardware, "normal", "light", true, "play");
+  expect(posterLayout("lite").insets).toEqual({ top: 124, bottom: 29, side: 14 });
+  const padded = getSpec();
+  expect(padded.stock).toMatch(/lite-860x600-wk\.webp$/);
+
+  hud.bottom = 114;
+  footer.top = 579;
+  expect(getSpec()).toEqual(padded);
+
+  hud.bottom = 119;
+  expect(posterLayout("lite").insets.top).toBe(129);
+  expect(getSpec().stock).toBeUndefined();
 });

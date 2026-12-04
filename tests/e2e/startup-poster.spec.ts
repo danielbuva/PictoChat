@@ -94,27 +94,30 @@ test("reuses a saved JPEG for the same layout without encoding it again", async 
   expect(await captureTypes()).toEqual([]);
 });
 
-test("a compact screen crops the stock frame while WebGL is still loading", async ({ page, browserName }) => {
-  const file = `lite-860x600${browserName === "webkit" ? "-wk" : ""}.webp`;
-  const compact = manifest.find(poster => poster.width === 860 && poster.height === 600 && poster.suffix === (browserName === "webkit" ? "-wk" : ""))!;
-  await page.setViewportSize({ width: 800, height: 600 });
-  // Use this captured layout independently of the fonts installed on the test runner.
-  await page.route("**/assets/index-*.css", async (route) => {
-    const css = await route.fetch();
-    await route.fulfill({ contentType: "text/css", body: await css.text() + `
-      .hud { top: 0; height: ${compact.insets.top - 10}px; }
-      .session { top: 0; height: 24px; }
-      .disclaimer { bottom: 0; height: ${compact.insets.bottom - 8}px; }
-    ` });
+for (const fontDrift of [0, 2]) {
+  test(`a compact screen crops the stock frame with ${fontDrift}px of HUD font drift`, async ({ page, browserName }) => {
+    const suffix = browserName === "webkit" ? "-wk" : "";
+    const file = `lite-860x600${suffix}.webp`;
+    const compact = manifest.find(poster => poster.width === 860 && poster.height === 600 && poster.suffix === suffix)!;
+    await page.setViewportSize({ width: 800, height: 600 });
+    // Vary the measured edges independently of the fonts installed on the runner.
+    await page.route("**/assets/index-*.css", async (route) => {
+      const css = await route.fetch();
+      await route.fulfill({ contentType: "text/css", body: await css.text() + `
+        .hud { top: 0; height: ${compact.insets.top - 10 - fontDrift}px; }
+        .session { top: 0; height: 24px; }
+        .disclaimer { bottom: 0; height: ${compact.insets.bottom - 8 - fontDrift}px; }
+      ` });
+    });
+    await page.route("**/assets/Stage-*.js", () => {});
+    await page.goto("/?s=CROPPED", { waitUntil: "domcontentloaded" });
+    const image = page.locator(".scene-poster");
+    await expect(image).toHaveAttribute("src", `/console-posters/${file}`);
+    await expect.poll(() => image.evaluate((img: HTMLImageElement) =>
+      [img.naturalWidth, img.clientWidth, getComputedStyle(img).objectFit])).toEqual([860, 800, "cover"]);
+    await page.setViewportSize({ width: 802, height: 600 });
+    await expect(image).toHaveAttribute("src", `/console-posters/${file}`);
+    await page.setViewportSize({ width: 803, height: 600 });
+    await expect(image).toHaveCount(0);
   });
-  await page.route("**/assets/Stage-*.js", () => {});
-  await page.goto("/?s=CROPPED", { waitUntil: "domcontentloaded" });
-  const image = page.locator(".scene-poster");
-  await expect(image).toHaveAttribute("src", `/console-posters/${file}`);
-  await expect.poll(() => image.evaluate((img: HTMLImageElement) =>
-    [img.naturalWidth, img.clientWidth, getComputedStyle(img).objectFit])).toEqual([860, 800, "cover"]);
-  await page.setViewportSize({ width: 802, height: 600 });
-  await expect(image).toHaveAttribute("src", `/console-posters/${file}`);
-  await page.setViewportSize({ width: 803, height: 600 });
-  await expect(image).toHaveCount(0);
-});
+}

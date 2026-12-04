@@ -32,7 +32,7 @@ import { useSceneRenderer } from "./useSceneRenderer";
 import { prepareOfflineConsole } from "../offline";
 import { useConsoleFrameLoop } from "./useConsoleFrameLoop";
 import { disposeModelMaterials } from "./models/modelMaterials";
-import { hudInsets } from "./posterLayout";
+import { posterLayout } from "./posterLayout";
 
 export { FOV } from "./playPose";
 
@@ -255,7 +255,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
     get rendered() { return drawnModel.current === hw.model && quality !== "preview" && !drawnPreview.current; },
     get quality() { return quality; },
     get previewRendered() { return drawnModel.current === hw.model && quality === "preview" && drawnPreview.current; },
-    get posterInsets() { return hudInsets(); },
+    get posterInsets() { return posterLayout(hw.model).insets; },
   };
   const lid = useRef(lidOpen ? (flatterLid ? 1 : normalOpening) : 0);
   const lidVel = useRef(0);
@@ -267,7 +267,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
   latest.current = { lidOpen, mode, onLidToggle };
 
   // ---- framing ----------------------------------------------------------
-  const [initialPose] = useState(() => computePlayPose(size.width, size.height, hudInsets(), poseDims, flatterLid, lidOpen, orientation));
+  const [initialPose] = useState(() => computePlayPose(size.width, size.height, posterLayout(hw.model).insets, poseDims, flatterLid, lidOpen, orientation));
   const pose = useRef(initialPose);
   const [insetsKey, setInsetsKey] = useState(0);
   useEffect(() => {
@@ -280,10 +280,11 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
     return () => ro.disconnect();
   }, []);
   useLayoutEffect(() => {
-    const next = computePlayPose(size.width, size.height, hudInsets(), poseDims, flatterLid, lidOpen, orientation);
+    const { insets } = posterLayout(hw.model);
+    const next = computePlayPose(size.width, size.height, insets, poseDims, flatterLid, lidOpen, orientation);
     pose.current = next;
     if (controls.current) controls.current.maxDistance = Math.max(60, next.distance * 1.4);
-  }, [size.width, size.height, insetsKey, poseDims, flatterLid, lidOpen, orientation]);
+  }, [size.width, size.height, insetsKey, hw.model, poseDims, flatterLid, lidOpen, orientation]);
   useEffect(() => {
     if (!lidOpen) setReleasedPose(undefined);
   }, [lidOpen]);
