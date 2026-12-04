@@ -433,14 +433,14 @@
   },
   "exceptions": {
     "feature/offline-shell": {
-      "br": 136500,
-      "gzip": 158600,
-      "reason": "Offline includes the game cards and console controls, plus the minimal startup lock and reset route required for consistent local erasure. The combined builds measured 135,948 B Brotli / 158,005 B gzip by default and 136,131 B / 158,247 B with public discovery. Hardware audio synthesis stays outside the Flat entry."
+      "br": 137200,
+      "gzip": 159500,
+      "reason": "The offline shell includes game cards, console controls and the lease required for consistent local device data erasure. It also carries the compact startup frame selector. The exact integrated Node 22 build measured 136,978 B Brotli / 159,071 B gzip by default and 137,105 B / 159,359 B with public discovery. The erasure operation, mechanical audio synthesis and stock images load on demand."
     },
     "first-view/flat": {
-      "br": 121400,
-      "gzip": 142200,
-      "reason": "Keep the Flat View keyboard, pointer, focus and screen controls available in the initial interface. Loading the dialog on demand from the versioned offline shell cut 549 gzip bytes from the combined build. The measured default Flat view is 120,969 B Brotli and 141,585 B gzip. The opt-in public build is 142,073 B gzip."
+      "br": 121450,
+      "gzip": 142450,
+      "reason": "Keep Flat View keyboard, pointer, focus and screen controls available on the first view. The exact integrated Node 22 build measured 121,305 B Brotli / 142,125 B gzip by default and 121,395 B / 142,364 B with public discovery. The dedicated reset chunk saves 234 B Brotli / 247 B gzip from the default Flat entry before the wide layout fix."
     },
     "lazy/src/ui/DeviceData.tsx": {
       "br": 7250,
