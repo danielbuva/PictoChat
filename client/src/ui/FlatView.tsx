@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
+import { SCREEN_H, SCREEN_W } from "@dualscreen/shared";
 import { system } from "../os/System";
 import { BUTTON_LABELS } from "../input/bindings";
 import { pollGamepads } from "../input/keyboard";

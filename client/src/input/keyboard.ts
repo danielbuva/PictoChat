@@ -34,7 +34,7 @@ export function attachKeyboard(system: System) {
     if (wantsText) {
       if (e.key === "Backspace") system.text("\b");
       else if (e.key === "Enter") system.text("\n");
-      else if (e.key === "Escape" && system.activeAppId === "pictochat") system.text("\x1b");
+      else if (e.key === "Escape" && system.activeAppId === "picturechat") system.text("\x1b");
       else if (e.key === "Escape") {
         system.button("SELECT", true, escape);
         system.button("SELECT", false, escape);

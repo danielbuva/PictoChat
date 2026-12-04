@@ -32,10 +32,10 @@ async function open(browser, theme, viewport, view = "flat", configured = true) 
   const context = await browser.newContext({ viewport, colorScheme: theme, reducedMotion: "reduce", hasTouch: viewport === mobile });
   const page = await context.newPage();
   await page.addInitScript(({ view, appearance, configured }) => {
-    localStorage.setItem("pictochat:v1", JSON.stringify({ version: 4, state: { view, appearance, profile: {
+    localStorage.setItem("dualscreen:v1", JSON.stringify({ version: 4, state: { view, appearance, profile: {
       nickname: "Audit", color: 3, message: "", configured, birthMonth: 1, birthDay: 1,
     } } }));
-    localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "low", overrides: {} }));
+    localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "low", overrides: {} }));
   }, { view, appearance: theme, configured });
   await page.goto(`${url}/?s=${session}`);
   await page.getByTestId("power-on").waitFor();
@@ -77,7 +77,7 @@ for (const [name, engine] of [["chromium", chromium], ["webkit", webkit]]) {
         await scan("Private invitations with QR code");
         await page.getByRole("button", { name: "Join Room A on this console" }).press("Enter");
         await page.getByRole("dialog", { name: "Private room invitations", exact: true }).waitFor({ state: "hidden" });
-        await page.waitForFunction(() => window.__pictochat?.getNet()?.room === 0);
+        await page.waitForFunction(() => window.__dualscreen?.getNet()?.room === 0);
         await page.getByRole("button", { name: "Chat controls", exact: true }).press("Enter");
         await page.getByRole("log", { name: "Messages" }).waitFor();
         await scan("Private chat controls and message log");
@@ -106,7 +106,7 @@ for (const [name, engine] of [["chromium", chromium], ["webkit", webkit]]) {
         await page.getByRole("button", { name: "Continue", exact: true }).press("Enter");
         const nickname = page.getByRole("textbox", { name: "Nickname (required)", exact: true });
         await nickname.fill("");
-        await page.waitForFunction(() => window.__pictochat?.system.transitioning === false);
+        await page.waitForFunction(() => window.__dualscreen?.system.transitioning === false);
         await page.getByRole("button", { name: "Finish setup", exact: true }).press("Enter");
         await page.getByRole("alert").filter({ hasText: /Enter a nickname/ }).waitFor();
         await scan("First-boot profile with nickname error");

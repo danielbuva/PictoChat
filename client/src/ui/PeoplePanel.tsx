@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useState } from "react";
-import { FAVORITE_COLORS, PRIVATE_PREFERENCE_LIMIT, type Member } from "@pictochat/shared";
-import type { ChatNet } from "../apps/pictochat/net";
+import { FAVORITE_COLORS, PRIVATE_PREFERENCE_LIMIT, type Member } from "@dualscreen/shared";
+import type { ChatNet } from "../apps/picturechat/net";
 
 export default function PeoplePanel({ net, open }: { net: ChatNet; open: boolean }) {
   const [, bump] = useReducer((n: number) => n + 1, 0);

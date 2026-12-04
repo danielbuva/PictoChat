@@ -4,7 +4,7 @@ const timeout = 120_000;
 
 // The geometry-cache workloads require all final meshes to reach IndexedDB.
 export function selectHighGeometry() {
-  localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "high", overrides: {} }));
+  localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "high", overrides: {} }));
 }
 
 /** Measure a fresh navigation or a return after priming the profile. */
@@ -27,7 +27,7 @@ export async function benchmarkPerceived(browser, base, renderBackend, repeats, 
           await prime.evaluate(() => {
             // A returning profile has a saved 3D preference. A first visit
             // can use the default view without ever persisting it.
-            const key = "pictochat:v1";
+            const key = "dualscreen:v1";
             const { state = {}, version = 4 } = JSON.parse(localStorage.getItem(key) ?? "{}");
             localStorage.setItem(key, JSON.stringify({ state: { ...state, view: "3d" }, version }));
           });
@@ -160,14 +160,14 @@ export async function benchmarkScene(page, base, renderBackend) {
   await page.waitForTimeout(13_000);
   const prefetched = await switchModels(page);
 
-  await page.evaluate(() => window.__pictochat.system.powerOn("pictochat"));
-  await page.waitForFunction(() => window.__pictochat.getNet().status === "online", null, { timeout });
+  await page.evaluate(() => window.__dualscreen.system.powerOn("picturechat"));
+  await page.waitForFunction(() => window.__dualscreen.getNet().status === "online", null, { timeout });
   await page.evaluate(() => {
-    const { system } = window.__pictochat;
+    const { system } = window.__dualscreen;
     system.button("A", true);
     system.button("A", false);
   });
-  await page.waitForFunction(() => window.__pictochat.getNet().room === 0 && window.__pictochat.system.wantsText, null, { timeout });
+  await page.waitForFunction(() => window.__dualscreen.getNet().room === 0 && window.__dualscreen.system.wantsText, null, { timeout });
   // Let the last model swap, lid spring and camera framing settle before measuring idle.
   await page.waitForTimeout(5500);
   const idle = await frameSample(page, false);
@@ -204,11 +204,11 @@ async function switchModels(page) {
   return results;
 }
 
-export async function waitForSavedModels(page, models = switches) {
-  await page.waitForFunction(async (models) => {
-    if (!(await indexedDB.databases()).some(({ name }) => name === "pictochat-shapes")) return false;
+export async function waitForSavedModels(page, models = switches, database = "dualscreen-shapes") {
+  await page.waitForFunction(async ({ models, database }) => {
+    if (!(await indexedDB.databases()).some(({ name }) => name === database)) return false;
     const db = await new Promise((resolve, reject) => {
-      const request = indexedDB.open("pictochat-shapes");
+      const request = indexedDB.open(database);
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
@@ -222,7 +222,7 @@ export async function waitForSavedModels(page, models = switches) {
     } finally {
       db.close();
     }
-  }, models, { polling: 250, timeout: 20_000 });
+  }, { models, database }, { polling: 250, timeout: 20_000 });
 }
 
 export async function frameSample(page, draw, durationMs = 4000, {
@@ -230,7 +230,7 @@ export async function frameSample(page, draw, durationMs = 4000, {
 } = {}) {
   return page.evaluate(({ draw, durationMs, minRenders, maxDurationMs, captureTrace }) => new Promise((resolve) => {
     const { gl, scene, model } = window.__scene;
-    const { system } = window.__pictochat;
+    const { system } = window.__dualscreen;
     const originalRender = gl.render;
     const originalAutoReset = gl.info.autoReset;
     const uploads = { top: 0, bottom: 0 };

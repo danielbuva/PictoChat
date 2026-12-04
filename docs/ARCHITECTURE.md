@@ -17,8 +17,8 @@ backs the deferred public-room and hosted-feedback integrations. [Release checkl
 | `worker/src/index.ts` | WebSocket upgrade and origin, network and device limits |
 | `worker/src/PrivateRoom.ts` | Hibernatable sockets, SQLite replay and alarms |
 | `shared/relay/hub.ts` | Transport-neutral chat state machine |
-| `client/src/apps/pictochat/net.ts` | `ChatNet`: reconnecting client, resume, retry, keepalive, local mute |
-| `client/src/apps/pictochat/session.ts` | Invite code in the URL (`?s=CODE`), one `ChatNet` per page |
+| `client/src/apps/picturechat/net.ts` | `ChatNet`: reconnecting client, resume, retry, keepalive, local mute |
+| `client/src/apps/picturechat/session.ts` | Invite code in the URL (`?s=CODE`), one `ChatNet` per page |
 
 ## Data flow: sending a drawing
 

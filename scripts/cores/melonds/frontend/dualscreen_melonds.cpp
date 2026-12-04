@@ -1,5 +1,5 @@
 /*
-    PictoChat web frontend for the melonDS core.
+    PictureChat web frontend for the melonDS core.
     Copyright 2026 PictoChat contributors.
 
     This file is part of a derivative work of melonDS and is distributed under

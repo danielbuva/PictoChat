@@ -2,13 +2,13 @@ import { afterEach, expect, test, vi } from "vitest";
 import { drainPublicAlerts, publicServices, type PublicBindings } from "../../worker/src/publicServices";
 
 const base = {
-  PICTOCHAT_PUBLIC_RELAY: "true",
-  PICTOCHAT_PUBLIC_CONVEX_SITE_URL: "https://fixture.convex.site",
+  DUALSCREEN_PUBLIC_RELAY: "true",
+  DUALSCREEN_PUBLIC_CONVEX_SITE_URL: "https://fixture.convex.site",
   RELAY_SECRET: "a".repeat(64),
   COHORT_KEY: "b".repeat(64),
-  PICTOCHAT_PUBLIC_OPERATOR_SECRET: "c".repeat(64),
-  PICTOCHAT_TURNSTILE_SITE_KEY: "test-public-site-key",
-  PICTOCHAT_TURNSTILE_SECRET_KEY: "test-secret-turnstile-key",
+  DUALSCREEN_PUBLIC_OPERATOR_SECRET: "c".repeat(64),
+  DUALSCREEN_TURNSTILE_SITE_KEY: "test-public-site-key",
+  DUALSCREEN_TURNSTILE_SECRET_KEY: "test-secret-turnstile-key",
 };
 
 afterEach(() => vi.unstubAllGlobals());

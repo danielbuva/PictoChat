@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { PROTOCOL_VERSION, type ClientMsg, type ServerMsg } from "@pictochat/shared";
+import { PROTOCOL_VERSION, type ClientMsg, type ServerMsg } from "@dualscreen/shared";
 
 const SITE = "https://dualscreen.space";
 const FROM = "health@dualscreen.space";

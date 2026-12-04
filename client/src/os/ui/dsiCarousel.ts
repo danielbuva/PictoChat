@@ -1,4 +1,4 @@
-import { SCREEN_W } from "@pictochat/shared";
+import { SCREEN_W } from "@dualscreen/shared";
 import { inRect, type Rect } from "./nav";
 
 export const SLOT_COUNT = 20;

@@ -8,7 +8,7 @@ link() {
   mkdir -p "/out/$name"
   # The libretro makefiles name a static archive *.bc; emcc wants *.a.
   cp "$archive" "/tmp/lib$name.a"
-  emcc -O3 -I"$inc" /shim/pictochat_libretro_shim.c $extra "/tmp/lib$name.a" \
+  emcc -O3 -I"$inc" /shim/dualscreen_libretro_shim.c $extra "/tmp/lib$name.a" \
     -o "/out/$name/$name.mjs" \
     -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createCore \
     -sENVIRONMENT=web,worker,node -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=128MB \

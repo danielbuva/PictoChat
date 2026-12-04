@@ -9,7 +9,7 @@ page.on("pageerror", (e) => console.error("pageerror:", e.message));
 await page.addInitScript(() => {
   if (sessionStorage.getItem("seeded")) return;
   sessionStorage.setItem("seeded", "1");
-  localStorage.setItem("pictochat:v1", JSON.stringify({ state: { profile: { nickname: "Tester", color: 4, message: "", birthMonth: 1, birthDay: 1, configured: true }, view: "3d" }, version: 4 }));
+  localStorage.setItem("dualscreen:v1", JSON.stringify({ state: { profile: { nickname: "Tester", color: 4, message: "", birthMonth: 1, birthDay: 1, configured: true }, view: "3d" }, version: 4 }));
 });
 await page.goto(new URL("?s=PRINT", base).href);
 await page.waitForFunction(() => window.__scene?.model?.getObjectByName("Console lid") && window.__scene.rendered !== false, null, { timeout: 120000 });

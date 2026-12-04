@@ -1,4 +1,4 @@
-import { SCREEN_W } from "@pictochat/shared";
+import { SCREEN_W } from "@dualscreen/shared";
 import type { App, AppContext, Button, CartridgeAwareApp, InsertedCartridge, TouchEvent } from "../../os/types";
 import type { EmulatorCore } from "../../emu/types";
 import type { GameHost } from "../../emu/GameHost";
@@ -11,7 +11,7 @@ import { drawText, measure } from "../../screens/font";
  * Save integrity comes first: the battery save is written to the library
  * whenever the game changes it (debounced), and flushed before anything that
  * can end the session — card removal, power off, leaving the page, a hidden
- * tab. The emulator code is loaded lazily, so PictoChat alone never fetches it.
+ * tab. The emulator code is loaded lazily, so PictureChat alone never fetches it.
  *
  * Like the hardware there is no "quit": you power off (or pull the card).
  */

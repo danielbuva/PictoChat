@@ -3,7 +3,7 @@ import { create } from "zustand";
 export type Room = "minimal" | "desk" | "bedroom";
 export type Daylight = "day" | "sunset" | "night";
 export type RoomPreference = { room: Room; daylight: Daylight };
-export const ROOM_PREFERENCE_KEY = "pictochat:environment";
+export const ROOM_PREFERENCE_KEY = "dualscreen:environment";
 const defaults: RoomPreference = { room: "minimal", daylight: "day" };
 
 function read(): RoomPreference {

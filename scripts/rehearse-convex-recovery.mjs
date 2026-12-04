@@ -16,15 +16,15 @@ const repo = fileURLToPath(new URL("../", import.meta.url));
 const cli = ["--import", join(repo, "scripts/transport-probe/local-convex.mjs"), join(repo, "node_modules/convex/bin/main.js")];
 const legacyState = join(homedir(), ".convex/anonymous-convex-backend-state/anonymous-agent");
 assert(!existsSync(legacyState), "Run the rehearsal under a fresh OS user to preserve existing anonymous Convex state.");
-const fixtures = mkdtempSync(join(tmpdir(), "pictochat-convex-recovery-"));
+const fixtures = mkdtempSync(join(tmpdir(), "dualscreen-convex-recovery-"));
 const cachedBackend = process.argv[2]?.match(/^--local-backend-version=([a-z0-9.-]+)$/)?.[1];
 assert(process.argv.length === 2 || process.argv.length === 3 && cachedBackend,
   "Usage: node scripts/rehearse-convex-recovery.mjs [--local-backend-version=VERSION]");
 const environment = {
-  ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(CONVEX_|PICTOCHAT_|FEEDBACK_|RELAY_SECRET$|COHORT_KEY$|VITE_|GITHUB_ISSUES_TOKEN$|NODE_OPTIONS$)/.test(key))),
+  ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(CONVEX_|DUALSCREEN_|FEEDBACK_|RELAY_SECRET$|COHORT_KEY$|VITE_|GITHUB_ISSUES_TOKEN$|NODE_OPTIONS$)/.test(key))),
   CI: "1",
   CONVEX_AGENT_MODE: "anonymous",
-  ...(cachedBackend ? { PICTOCHAT_CONVEX_CACHED_VERSION: cachedBackend } : {}),
+  ...(cachedBackend ? { DUALSCREEN_CONVEX_CACHED_VERSION: cachedBackend } : {}),
 };
 const exec = promisify(execFile);
 const processes = [];
@@ -182,10 +182,10 @@ try {
   assert.notEqual(source.bearer, target.bearer);
   console.log("Started two distinct disposable anonymous Convex deployments");
 
-  source.command("env", "set", "PICTOCHAT_PUBLIC_ROOMS", "true");
+  source.command("env", "set", "DUALSCREEN_PUBLIC_ROOMS", "true");
   source.run("moderation:setEnabled", { enabled: true });
-  target.command("env", "set", "PICTOCHAT_RESTORE_MODE", "true");
-  target.command("env", "set", "PICTOCHAT_PUBLIC_ROOMS", "false");
+  target.command("env", "set", "DUALSCREEN_RESTORE_MODE", "true");
+  target.command("env", "set", "DUALSCREEN_PUBLIC_ROOMS", "false");
   target.run("moderation:setEnabled", { enabled: false });
   const destinationConfigId = target.rows().publicConfig[0]._id;
 
@@ -245,8 +245,8 @@ try {
   assert.equal((await relay(target, "discover", {})).status, 200);
   assert.equal((await relay(source, "discover", {}, target.bearer)).status, 401);
   assert.equal((await relay(source, "discover", {})).status, 200);
-  assert.equal(target.command("env", "get", "PICTOCHAT_RESTORE_MODE"), "true");
-  assert.equal(target.command("env", "get", "PICTOCHAT_PUBLIC_ROOMS"), "false");
+  assert.equal(target.command("env", "get", "DUALSCREEN_RESTORE_MODE"), "true");
+  assert.equal(target.command("env", "get", "DUALSCREEN_PUBLIC_ROOMS"), "false");
 
   const restored = target.rows();
   assert.notEqual(restored.publicConfig[0]._id, destinationConfigId);
@@ -270,13 +270,13 @@ try {
   assert(recovered.drawings.some((row) => row._id === keptDrawing));
   assert.deepEqual(source.rows(), live);
   await assertClosed(target, erased.guest);
-  target.command("env", "set", "PICTOCHAT_RESTORE_MODE", "false");
+  target.command("env", "set", "DUALSCREEN_RESTORE_MODE", "false");
   assert.deepEqual((await assertRelay(target, "discover", {})).rooms, []);
   const expired = await relay(target, "preferences", { credential: erased.guest.credential });
   assert.equal((await expired.json()).error, "invalid_credential");
   const retained = await assertRelay(target, "preferences", { credential: witnesses[0].guest.credential });
   assert.deepEqual(retained, [{ targetGuestId: witnesses[2].guestId, muted: true, blocked: false }]);
-  target.command("env", "set", "PICTOCHAT_RESTORE_MODE", "true");
+  target.command("env", "set", "DUALSCREEN_RESTORE_MODE", "true");
   await assertClosed(target, erased.guest);
   console.log("Verified separate credentials, closed recovery gates, and replay of a prior erasure without the original credential");
 } finally {

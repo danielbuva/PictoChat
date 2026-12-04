@@ -18,14 +18,14 @@ test("fresh Auto uses a Low 3D console on the Chromium software renderer", async
   await expect(dialog.getByRole("combobox", { name: "Model detail" })).toHaveValue("");
   await expect(dialog.getByRole("combobox", { name: "Model detail" }).locator("option:checked")).toContainText("Low");
   await expect(dialog.getByRole("combobox", { name: "Shadows" }).locator("option:checked")).toContainText("Off");
-  expect(await page.evaluate(() => localStorage.getItem("pictochat:graphics"))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("dualscreen:graphics"))).toBeNull();
 });
 
 
 test("Low loads only its small console and reopens offline with the same settings", async ({ page, context }) => {
   test.setTimeout(100_000);
   await page.addInitScript(() => {
-    if (!localStorage.getItem("pictochat:graphics")) localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "low", overrides: {} }));
+    if (!localStorage.getItem("dualscreen:graphics")) localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "low", overrides: {} }));
   });
   const finals: string[] = [];
   context.on("request", (request) => {
@@ -42,7 +42,7 @@ test("Low loads only its small console and reopens offline with the same setting
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect.poll(async () => page.evaluate(async () => {
-    const name = (await caches.keys()).find((key) => key.startsWith("pictochat:offline:"));
+    const name = (await caches.keys()).find((key) => key.startsWith("dualscreen:offline:"));
     return name ? (await (await caches.open(name)).keys()).map((request) => new URL(request.url).pathname) : [];
   }), { timeout: 20_000 }).toEqual(expect.arrayContaining([expect.stringMatching(/console-preview-lite-\w+\.meshbin$/), expect.stringMatching(/GraphicsSettings-.*\.js$/)]));
   await context.setOffline(true);
@@ -66,7 +66,7 @@ test("switching presets keeps the powered console and session", async ({ page })
   await preset.selectOption("low");
   // A software renderer can keep the page busy while the scene changes.
   await expect.poll(() => page.evaluate(() => {
-    const saved = localStorage.getItem("pictochat:graphics");
+    const saved = localStorage.getItem("dualscreen:graphics");
     return saved === null ? null : JSON.parse(saved).preset;
   }), { timeout: 20_000, message: "the selected Low preset is saved locally" }).toBe("low");
   await expect(preset).toHaveValue("low");

@@ -1,4 +1,4 @@
-name = "pictochat-local"
+name = "dualscreen-local"
 main = "worker/src/index.ts"
 compatibility_date = "2026-11-25"
 compatibility_flags = ["nodejs_compat"]
@@ -44,7 +44,7 @@ namespace_id = "50101"
 simple = { limit = 30, period = 60 }
 
 [vars]
-PICTOCHAT_PUBLIC_RELAY = "false"
+DUALSCREEN_PUBLIC_RELAY = "false"
 FEEDBACK_SUBMISSION = "false"
 
 [env.preview]
@@ -53,7 +53,7 @@ workers_dev = true
 preview_urls = false
 
 [env.preview.vars]
-PICTOCHAT_PUBLIC_RELAY = "false"
+DUALSCREEN_PUBLIC_RELAY = "false"
 FEEDBACK_SUBMISSION = "false"
 FEEDBACK_PREVIEW_PROBE = "true"
 
@@ -87,7 +87,7 @@ allowed_sender_addresses = ["health@dualscreen.space"]
 
 [env.production.vars]
 RELAY_CANONICAL_ORIGIN = "https://dualscreen.space"
-PICTOCHAT_PUBLIC_RELAY = "false"
+DUALSCREEN_PUBLIC_RELAY = "false"
 FEEDBACK_SUBMISSION = "true"
 
 [env.production.version_metadata]
@@ -120,11 +120,11 @@ namespace_id = "50121"
 simple = { limit = 30, period = 60 }
 
 [env.test]
-name = "pictochat-local-test"
+name = "dualscreen-local-test"
 workers_dev = false
 
 [env.test.vars]
-PICTOCHAT_PUBLIC_RELAY = "false"
+DUALSCREEN_PUBLIC_RELAY = "false"
 FEEDBACK_SUBMISSION = "false"
 RELAY_DIAGNOSTICS = "true"
 
@@ -171,7 +171,7 @@ workers_dev = true
 preview_urls = false
 
 [env.public-preview.vars]
-PICTOCHAT_PUBLIC_RELAY = "true"
+DUALSCREEN_PUBLIC_RELAY = "true"
 FEEDBACK_SUBMISSION = "false"
 
 [env.public-preview.triggers]

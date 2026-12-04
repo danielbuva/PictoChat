@@ -6,9 +6,9 @@ here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
 tag="${EMSDK_TAG:-$( [ "$(uname -m)" = arm64 ] && echo 4.0.10-arm64 || echo 4.0.10 )}"
 out="${OUT_DIR:-$root/client/public/cores/melonds}"
-docker build -q --build-arg EMSDK_TAG="$tag" -t pictochat-melonds "$here"
+docker build -q --build-arg EMSDK_TAG="$tag" -t dualscreen-melonds "$here"
 tmp="$(mktemp -d)"
-docker run --rm -v "$tmp:/out" pictochat-melonds
+docker run --rm -v "$tmp:/out" dualscreen-melonds
 mkdir -p "$out"
 cp "$tmp"/base/melonds.mjs "$tmp"/base/melonds.wasm "$out/"
 cp "$tmp"/simd/melonds.mjs "$out/melonds-simd.mjs"

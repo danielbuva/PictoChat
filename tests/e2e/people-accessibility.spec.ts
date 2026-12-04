@@ -12,7 +12,7 @@ async function joinedRoom(page: Page, baseURL: string, count: number, work: () =
       expect((await peer.join(0)).t).toBe("joined");
     }
     await page.addInitScript(() => {
-      localStorage.setItem("pictochat:v1", JSON.stringify({ version: 4, state: { view: "flat" } }));
+      localStorage.setItem("dualscreen:v1", JSON.stringify({ version: 4, state: { view: "flat" } }));
     });
     await page.goto(`/?s=${session}&r=A`);
     await page.getByRole("dialog", { name: "PictureChat invitation" }).getByRole("button", { name: "Join Room A" }).click();
@@ -77,11 +77,11 @@ test("a real LCD stroke leaves People open", async ({ page, baseURL }) => {
     await chip.press("Enter");
     await expect(panelFor(page)).toBeVisible();
     await page.waitForFunction(() => {
-      const { app, system } = (window as any).__pictochat;
+      const { app, system } = (window as any).__dualscreen;
       return app.mode === "chat" && !system.transitioning;
     });
     const inkedPixels = () => page.evaluate(() =>
-      ((window as any).__pictochat.app.composer.bitmap.px as Uint8Array).filter((pixel) => pixel > 0).length);
+      ((window as any).__dualscreen.app.composer.bitmap.px as Uint8Array).filter((pixel) => pixel > 0).length);
     const before = await inkedPixels();
     await stroke(page, [[100, 44], [126, 44]]);
     await expect.poll(inkedPixels).toBeGreaterThan(before);

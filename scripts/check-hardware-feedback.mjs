@@ -10,7 +10,7 @@ for (const engine of [chromium, webkit]) {
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.addInitScript(() => {
-      localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "low", overrides: {} }));
+      localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "low", overrides: {} }));
       window.pulses = [];
       window.bands = [];
       const connect = BiquadFilterNode.prototype.connect;
@@ -62,7 +62,7 @@ for (const engine of [chromium, webkit]) {
       if (control === "stylus") assert.ok(ms >= 100, "The stylus cue preceded its slide");
       console.log(engine.name(), control, "one simulated pulse", ms, "ms after release");
     }
-    assert.equal(await page.evaluate(() => window.__pictochat.system.power), "on");
+    assert.equal(await page.evaluate(() => window.__dualscreen.system.power), "on");
     for (const [model, frequency] of [["phat", 1909], ["dsi", 2300], ["dsixl", 2047]]) {
       await page.evaluate(() => { window.previousLid = window.__scene.model.getObjectByName("Console lid"); });
       await page.getByLabel("Console model").selectOption(model);

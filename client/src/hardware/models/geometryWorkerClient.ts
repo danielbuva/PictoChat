@@ -2,7 +2,7 @@ import type { GeometryWorkerReply, GeometryWorkerRequest } from "./geometryWorke
 
 declare global {
   interface Window {
-    __pictochatGeometryPreload?: { url: string; controller: AbortController; response: Promise<Response | undefined> };
+    __dualscreenGeometryPreload?: { url: string; controller: AbortController; response: Promise<Response | undefined> };
   }
 }
 
@@ -56,9 +56,9 @@ function canTransferStreams() {
 export const downloadGeometryInWorker = typeof Worker === "undefined" ? undefined
   : async (url: string, size: number, signal: AbortSignal, progress: (received: number) => void) => {
     let request: GeometryWorkerRequest = { kind: "baked", url, size };
-    const preload = window.__pictochatGeometryPreload;
+    const preload = window.__dualscreenGeometryPreload;
     if (preload?.url === url) {
-      delete window.__pictochatGeometryPreload;
+      delete window.__dualscreenGeometryPreload;
       // Adopt the head's existing fetch. Link preloads can be fetched again
       // across contexts in WebKit, even with matching request settings.
       if (signal.aborted) preload.controller.abort();

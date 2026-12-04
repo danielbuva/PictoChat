@@ -14,7 +14,7 @@ export function cleanName(value: string) {
 
 function openCollection() {
   return new Promise<IDBDatabase>((resolve, reject) => {
-    const open = indexedDB.open("pictochat-console-configurations", 1);
+    const open = indexedDB.open("dualscreen-console-configurations", 1);
     open.onupgradeneeded = () => open.result.createObjectStore(STORE);
     let blocked = false;
     open.onblocked = () => { blocked = true; reject(new Error(`Close other ${PRODUCT_NAME} tabs and try again.`)); };

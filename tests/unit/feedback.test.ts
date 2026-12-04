@@ -60,10 +60,10 @@ describe("feedback submission", () => {
   it("requires its own bearer and a configured server token", async () => {
     const t = setup();
     expect((await http(t, "availability", undefined, "b".repeat(64))).status).toBe(401);
-    vi.stubEnv("PICTOCHAT_RESTORE_MODE", "true");
+    vi.stubEnv("DUALSCREEN_RESTORE_MODE", "true");
     expect(await (await http(t, "availability")).json()).toEqual({ available: false });
     expect((await submit(t, 1)).status).toBe(503);
-    vi.stubEnv("PICTOCHAT_RESTORE_MODE", "false");
+    vi.stubEnv("DUALSCREEN_RESTORE_MODE", "false");
     vi.stubEnv("GITHUB_ISSUES_TOKEN", "");
     expect(await (await http(t, "availability")).json()).toEqual({ available: false });
     expect((await submit(t, 1)).status).toBe(503);

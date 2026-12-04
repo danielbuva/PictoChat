@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { parseClientMsg, type ChatMessage, type ClientMsg, type Member, type ServerMsg } from "@pictochat/shared";
-import { ChatNet, type NetEvent } from "../../client/src/apps/pictochat/net";
-import { PrivateSafety } from "../../client/src/apps/pictochat/privateSafety";
+import { parseClientMsg, type ChatMessage, type ClientMsg, type Member, type ServerMsg } from "@dualscreen/shared";
+import { ChatNet, type NetEvent } from "../../client/src/apps/picturechat/net";
+import { PrivateSafety } from "../../client/src/apps/picturechat/privateSafety";
 
 /** Minimal browser-ish environment: WebSocket, sessionStorage, location. */
 class FakeWS {

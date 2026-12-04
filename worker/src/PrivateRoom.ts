@@ -3,7 +3,7 @@ import { MAX_FRAME_BYTES, ROOM_CAPACITY, ROOM_COUNT, validSessionCode } from "..
 import { CLOSE, Hub, type Connection, type ConnectionState, type SessionSnapshot, type StoredDrawing } from "../../shared/relay/hub";
 import { nodeHubCrypto } from "../../shared/relay/nodeCrypto";
 
-export const PRIVATE_ROOM_HEADER = "X-PictoChat-Room";
+export const PRIVATE_ROOM_HEADER = "X-DualScreen-Room";
 const HELLO_TIMEOUT_MS = 10_000;
 const MAX_SEATS = ROOM_COUNT * ROOM_CAPACITY + 32;
 const MAX_SOCKETS = MAX_SEATS + 32;

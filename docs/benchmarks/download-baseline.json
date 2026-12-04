@@ -54,7 +54,7 @@
       "br": 1889,
       "gzip": 2067
     },
-    "lazy/src/apps/pictochat/privateSafety.ts": {
+    "lazy/src/apps/picturechat/privateSafety.ts": {
       "br": 1349,
       "gzip": 1510
     },
@@ -515,14 +515,14 @@
       "reason": "The on-demand panel validates and exports v2 console files with custom shell colours and sticker position, rotation, scale and layer order. It also accepts v1 files. The combined build measured 3,211 B Brotli and 3,668 B gzip."
     },
     "lazy/src/ui/Controls.tsx": {
-      "br": 1657,
+      "br": 1659,
       "gzip": 1956,
-      "reason": "The short Controls dialog keeps the heading and rebind status visible. The branded public opt-in package sets the measured gzip cap."
+      "reason": "The DualScreen identifier and storage rename changes generated import references in the opt-in public package. This group measured 1,659 B Brotli."
     },
     "lazy/src/ui/FlatSystemControls.tsx": {
-      "br": 1283,
+      "br": 1289,
       "gzip": 1535,
-      "reason": "The original DS needs a named binary Display light control. The warm preload graph changes generated imports, adding 1 B Brotli in the public opt-in package."
+      "reason": "The DualScreen identifier and storage rename changes generated import references in the opt-in public package. This group measured 1,289 B Brotli."
     },
     "lazy/src/feedback/FeedbackPanel.tsx": {
       "br": 4278,
@@ -546,8 +546,8 @@
     },
     "lazy/src/publicRooms/PublicRoomPanel.tsx": {
       "br": 6619,
-      "gzip": 7546,
-      "reason": "The public room dialog adds 13+ consent, posting cooldown, immediate report hiding, a socket keep-alive, timed message expiry and an appeal entry. It measured 6,619 B Brotli and 7,546 B gzip. Turnstile, typing and the appeal form have independent lazy budgets."
+      "gzip": 7548,
+      "reason": "The DualScreen identifier and storage rename changes generated import references in the opt-in public package. This group measured 7,548 B gzip."
     },
     "lazy/src/environments/EnvironmentControls.tsx": {
       "br": 381,
@@ -566,13 +566,14 @@
       "reason": "Generated import references in the opt-in 68f094c package put original DS code at 27,754 B Brotli, 22 B above the previous measured ceiling."
     },
     "lazy/src/ui/ChatControlsPanel.tsx": {
-      "br": 1905,
+      "br": 1907,
       "gzip": 2210,
-      "reason": "The lazy chat dialog exposes private room selection, readable history and visible validation. Generated references in the moderated public package measured 2,205 B gzip."
+      "reason": "The DualScreen identifier and storage rename changes generated import references in the opt-in public package. This group measured 1,907 B Brotli."
     },
     "lazy/src/ui/InvitePanel.tsx": {
       "br": 2247,
-      "reason": "Keep the readonly invitation link visible under native keyboard focus at short viewport heights. Generated references in the rebranded public opt-in package set the Brotli cap."
+      "reason": "The DualScreen identifier and storage rename changes generated import references in the opt-in public package. This group measured 2,574 B gzip.",
+      "gzip": 2574
     }
   }
 }

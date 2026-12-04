@@ -1,4 +1,4 @@
-import { ROOM_NAMES, validSessionCode } from "@pictochat/shared";
+import { ROOM_NAMES, validSessionCode } from "@dualscreen/shared";
 import { useStore } from "../../store/profile";
 import { PRIVATE_SAFETY_PREFIX } from "../../device/keys";
 import { virtualNow } from "../../os/time";
@@ -104,7 +104,7 @@ export function closeNet() {
   connection?.shutdown();
 }
 
-/** The live connection if PictoChat has opened one; never creates a connection. */
+/** The live connection if PictureChat has opened one; never creates a connection. */
 export function currentNet(): ChatNet | null {
   return net;
 }

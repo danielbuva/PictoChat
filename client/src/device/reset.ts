@@ -2,7 +2,7 @@ import { uuid } from "../util/uuid";
 import { PRODUCT_NAME } from "../brand";
 import { canEraseDeviceData, DEVICE_LOCK, deviceResetMarker, RESET_KEY, resumeDeviceSession, takeDeviceLease } from "./session";
 
-const INTENT = "pictochat-device-reset-intent";
+const INTENT = "dualscreen-device-reset-intent";
 const CLOSE_OTHER_TABS = `Close the other ${PRODUCT_NAME} tabs and try again.`;
 
 export class DeviceResetError extends Error {}

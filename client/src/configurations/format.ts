@@ -5,7 +5,7 @@ import type { ConsoleModel, Hardware } from "../store/profile";
 
 export type ConsoleAppearance = Pick<Hardware, "model" | "shell" | "charms" | "stickers" | "strap" | "stickerPlacement">;
 export const MAX_FILE_BYTES = 16 * 1024;
-const FORMAT = "pictochat-console";
+const FORMAT = "dualscreen-console";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

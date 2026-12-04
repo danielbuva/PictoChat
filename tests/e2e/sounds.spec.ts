@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./peers";
-import { INK_AREA, SIDE_BTNS, TOOLS } from "../../client/src/apps/pictochat/layout";
-import { bootIntoPictoChat, center, tap } from "./helpers";
+import { INK_AREA, SIDE_BTNS, TOOLS } from "../../client/src/apps/picturechat/layout";
+import { bootIntoPictureChat, center, tap } from "./helpers";
 
 const btn = (id: string) => center(SIDE_BTNS.find((b) => b.id === id)!.r);
 
@@ -9,7 +9,7 @@ async function recordSounds(page: Page) {
   await page.evaluate(() => {
     const w = window as any;
     w.__sounds = [];
-    w.__pictochat.system.onSound((n: string) => w.__sounds.push(n));
+    w.__dualscreen.system.onSound((n: string) => w.__sounds.push(n));
   });
 }
 const sounds = (page: Page): Promise<string[]> => page.evaluate(() => (window as any).__sounds.slice());
@@ -29,17 +29,17 @@ function payload(ink: number) {
   return Buffer.from(runs).toString("base64");
 }
 
-test("PictoChat plays distinct sounds for entering, drawing, clear, copy, scroll and rainbow messages", async ({ page: ami, newPeer }) => {
+test("PictureChat plays distinct sounds for entering, drawing, clear, copy, scroll and rainbow messages", async ({ page: ami, newPeer }) => {
   const session = "SND" + Math.random().toString(36).slice(2, 8).toUpperCase();
   const bob = await newPeer();
-  await bootIntoPictoChat(ami, session, "Ami", 3);
-  await bootIntoPictoChat(bob, session, "Bob", 11);
+  await bootIntoPictureChat(ami, session, "Ami", 3);
+  await bootIntoPictureChat(bob, session, "Bob", 11);
   await recordSounds(ami);
 
-  await ami.evaluate(() => (window as any).__pictochat.getNet().join(0));
+  await ami.evaluate(() => (window as any).__dualscreen.getNet().join(0));
   await expect.poll(() => sounds(ami)).toContain("enter");
 
-  await bob.evaluate(() => (window as any).__pictochat.getNet().join(0));
+  await bob.evaluate(() => (window as any).__dualscreen.getNet().join(0));
   await expect.poll(() => sounds(ami)).toContain("join");
 
   await clearSounds(ami);
@@ -64,10 +64,10 @@ test("PictoChat plays distinct sounds for entering, drawing, clear, copy, scroll
 
   // Plain ink → normal receive; rainbow ink → the rainbow sound.
   await clearSounds(ami);
-  await bob.evaluate((d) => (window as any).__pictochat.getNet().send(228, 16, d), payload(1));
+  await bob.evaluate((d) => (window as any).__dualscreen.getNet().send(228, 16, d), payload(1));
   await expect.poll(() => sounds(ami)).toContain("receive");
   await bob.waitForTimeout(300);
-  await bob.evaluate((d) => (window as any).__pictochat.getNet().send(228, 16, d), payload(2));
+  await bob.evaluate((d) => (window as any).__dualscreen.getNet().send(228, 16, d), payload(2));
   await expect.poll(() => sounds(ami)).toContain("receiveRainbow");
 
   await clearSounds(ami);

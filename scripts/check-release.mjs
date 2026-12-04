@@ -174,7 +174,7 @@ async function checkUpgradeRejection(origin, path, browserOrigin, expectedStatus
 }
 
 async function checkOriginRejections(origin, request, expectPrivateOnly, expectHostedFeedback) {
-  const foreignOrigin = "https://pictochat-smoke.invalid";
+  const foreignOrigin = "https://dualscreen-smoke.invalid";
   const [feedback, erasure] = await Promise.all([
     request("/api/feedback/prepare", "POST", "identity", foreignOrigin),
     request("/api/public-rooms/delete", "POST", "identity", foreignOrigin),

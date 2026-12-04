@@ -84,7 +84,7 @@ try {
 
 async function capture(page, model, shell) {
   await page.addInitScript(({ model, shell }) => {
-    localStorage.setItem("pictochat:v1", JSON.stringify({ state: { hardware: { model, shell } }, version: 4 }));
+    localStorage.setItem("dualscreen:v1", JSON.stringify({ state: { hardware: { model, shell } }, version: 4 }));
     let scene;
     const seen = new WeakSet();
     Object.defineProperty(window, "__scene", {
@@ -97,7 +97,7 @@ async function capture(page, model, shell) {
         value.gl.render = function (root, ...args) {
           render.call(this, root, ...args);
           if (root !== scene.scene || scene.quality === "preview" || !scene.model?.getObjectByName("Console lid") || window.posterCapture) return;
-          if (window.__pictochat.system.power !== "off") throw new Error("The console must be powered off");
+          if (window.__dualscreen.system.power !== "off") throw new Error("The console must be powered off");
           const insets = scene.posterInsets;
           if (!insets) throw new Error("The build is missing the poster layout hook");
           window.posterCapture = new Promise((resolve, reject) => {

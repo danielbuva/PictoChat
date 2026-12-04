@@ -1,19 +1,19 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CHAT_EXIT } from "../../client/src/apps/pictochat/layout";
-import { bootIntoPictoChat, center, inkPoint, netState } from "./helpers";
+import { CHAT_EXIT } from "../../client/src/apps/picturechat/layout";
+import { bootIntoPictureChat, center, inkPoint, netState } from "./helpers";
 
 const STROKE_START = inkPoint(135, 27);
 
 async function openRoom(page: Page, nickname = "Alice") {
-  await bootIntoPictoChat(page, "INPUT" + Math.random().toString(36).slice(2, 8), nickname);
-  await page.evaluate(() => (window as any).__pictochat.getNet().join(0));
+  await bootIntoPictureChat(page, "INPUT" + Math.random().toString(36).slice(2, 8), nickname);
+  await page.evaluate(() => (window as any).__dualscreen.getNet().join(0));
   await expect.poll(() => netState(page, "net.room")).toBe(0);
 }
 
 test("closing the lid cancels the stroke without adding ink", async ({ page }) => {
   await openRoom(page);
   const ink = await page.evaluate(({ start, next }) => {
-    const { system } = (window as any).__pictochat;
+    const { system } = (window as any).__dualscreen;
     const count = () => system.app.composer.bitmap.px.filter(Boolean).length;
     system.touch({ phase: "down", ...start });
     const before = count();
@@ -44,7 +44,7 @@ test("pointercancel on the flat touch screen releases a press without activating
   }, { clientX, clientY });
   await page.mouse.up();
   const result = await page.evaluate(() => {
-    const { app } = (window as any).__pictochat.system;
+    const { app } = (window as any).__dualscreen.system;
     return { mode: app.mode, pressed: app.pressed };
   });
   expect(result).toEqual({ mode: "chat", pressed: null });
@@ -52,8 +52,8 @@ test("pointercancel on the flat touch screen releases a press without activating
 
 test("text key releases and keyboard blur preserve buttons held by another source", async ({ page }) => {
   await openRoom(page);
-  const holdA = () => page.evaluate(() => (window as any).__pictochat.system.button("A", true));
-  const held = () => page.evaluate(() => [...(window as any).__pictochat.system.heldButtons]);
+  const holdA = () => page.evaluate(() => (window as any).__dualscreen.system.button("A", true));
+  const held = () => page.evaluate(() => [...(window as any).__dualscreen.system.heldButtons]);
   await holdA();
   await page.keyboard.press("x");
   expect(await held()).toEqual(["A"]);
@@ -62,13 +62,13 @@ test("text key releases and keyboard blur preserve buttons held by another sourc
   expect(await held()).toEqual(["A"]);
 });
 
-test("game bindings leave PictoChat typing and D-pad arrows intact", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("pictochat:controls", JSON.stringify({
+test("game bindings leave PictureChat typing and D-pad arrows intact", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("dualscreen:controls", JSON.stringify({
     version: 1, keyboard: { A: "ArrowRight", RIGHT: "KeyK" },
   })));
   await openRoom(page);
   const state = () => page.evaluate(() => {
-    const { system } = (window as any).__pictochat;
+    const { system } = (window as any).__dualscreen;
     return { ink: system.app.composer.bitmap.px.some(Boolean), held: [...system.heldButtons] };
   });
 
@@ -94,13 +94,13 @@ test("game bindings leave PictoChat typing and D-pad arrows intact", async ({ pa
 test("the live composer reserves the authoritative profile's name tag width", async ({ page }) => {
   await openRoom(page, "A");
   const state = () => page.evaluate(() => {
-    const { system, getNet } = (window as any).__pictochat;
+    const { system, getNet } = (window as any).__dualscreen;
     const c = system.app.composer;
     return { name: getNet().me.nickname, width: c.nameTagW, coveredInk: c.bitmap.px[20] };
   });
   const initial = await state();
   await page.evaluate((nameTagPoint) => {
-    const { system, getNet } = (window as any).__pictochat;
+    const { system, getNet } = (window as any).__dualscreen;
     system.touch({ phase: "down", ...nameTagPoint });
     system.touch({ phase: "up", ...nameTagPoint });
     getNet().ws.send(JSON.stringify({ t: "profile", nickname: "LongerName", color: 4 }));
@@ -117,7 +117,7 @@ test("cursor repaints reuse the composer canvas and refresh it after ink changes
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openRoom(page);
   const updates = await page.evaluate(({ x, y }) => {
-    const { system } = (window as any).__pictochat;
+    const { system } = (window as any).__dualscreen;
     system.frame(0, 0);
     const originalCreate = CanvasRenderingContext2D.prototype.createImageData;
     const originalPut = CanvasRenderingContext2D.prototype.putImageData;

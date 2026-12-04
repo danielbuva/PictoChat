@@ -28,7 +28,7 @@ export function startupPosterSpec(hardware: Hardware, orientation: Orientation, 
 
 function openPosterDb() {
   return new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open("pictochat-console-poster", 1);
+    const request = indexedDB.open("dualscreen-console-poster", 1);
     request.onupgradeneeded = () => request.result.createObjectStore(STORE);
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);

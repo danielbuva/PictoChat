@@ -17,12 +17,12 @@ async function boot(page: Page) {
   await page.addInitScript(() => {
     if (sessionStorage.getItem("seeded")) return;
     sessionStorage.setItem("seeded", "1");
-    localStorage.setItem("pictochat:v1", JSON.stringify({ state: { profile: { nickname: "Tester", color: 4, message: "", birthMonth: 1, birthDay: 1, configured: true }, view: "flat", model: "lite" }, version: 4 }));
+    localStorage.setItem("dualscreen:v1", JSON.stringify({ state: { profile: { nickname: "Tester", color: 4, message: "", birthMonth: 1, birthDay: 1, configured: true }, view: "flat", model: "lite" }, version: 4 }));
   });
   await page.goto("/?s=GAMETEST");
-  await page.waitForFunction(() => (window as any).__pictochat);
+  await page.waitForFunction(() => (window as any).__dualscreen);
   await page.evaluate(() => {
-    const s = (window as any).__pictochat.system;
+    const s = (window as any).__dualscreen.system;
     if (s.power === "off") s.powerOn();
     s.launch("menu");
   });
@@ -33,26 +33,26 @@ async function importAndInsert(page: Page) {
   await page.getByTestId("games-file").setInputFiles(ROM);
   await expect(page.getByTestId("games-card")).toHaveCount(1);
   await page.getByTestId("games-insert").click();
-  await expect.poll(() => page.evaluate(() => (window as any).__pictochat.system.cartridge?.label)).toBe(LABEL);
+  await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.system.cartridge?.label)).toBe(LABEL);
   await page.getByTestId("games-chip").click(); // close the panel
 }
 
 /** Tap the DS card item in the system menu, as a user would. */
 async function launchFromMenu(page: Page) {
   await page.evaluate(() => {
-    const s = (window as any).__pictochat.system;
+    const s = (window as any).__dualscreen.system;
     s.touch({ phase: "down", x: 128, y: 30 });
     s.touch({ phase: "up", x: 128, y: 30 });
   });
-  await expect.poll(() => page.evaluate(() => (window as any).__pictochat.app?.state?.phase), { timeout: 20_000 }).toBe("running");
+  await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.app?.state?.phase), { timeout: 20_000 }).toBe("running");
   // The console ignores input during the menu's fade-in, like the firmware.
-  await expect.poll(() => page.evaluate(() => (window as any).__pictochat.system.transitioning)).toBe(false);
+  await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.system.transitioning)).toBe(false);
 }
 
 /** Read fixture cells straight from the console's own screen canvases. */
 async function cells(page: Page) {
   return page.evaluate(() => {
-    const s = (window as any).__pictochat.system;
+    const s = (window as any).__dualscreen.system;
     const px = (screen: "top" | "bottom") => s.screens[screen].ctx.getImageData(0, 0, 256, 192).data as Uint8ClampedArray;
     const top = px("top");
     const bottom = px("bottom");
@@ -78,16 +78,16 @@ async function cells(page: Page) {
 
 async function pressA(page: Page, times: number) {
   for (let i = 0; i < times; i++) {
-    await page.evaluate(() => (window as any).__pictochat.system.button("A", true));
+    await page.evaluate(() => (window as any).__dualscreen.system.button("A", true));
     await expect.poll(async () => (await cells(page)).aHeld).toBe(true);
-    await page.evaluate(() => (window as any).__pictochat.system.button("A", false));
+    await page.evaluate(() => (window as any).__dualscreen.system.button("A", false));
     await expect.poll(async () => (await cells(page)).aHeld).toBe(false);
   }
 }
 
 async function storedSave(page: Page) {
   return page.evaluate(async () => {
-    const app = (window as any).__pictochat;
+    const app = (window as any).__dualscreen;
     const gameId = app.library.getState().cartridges[0]?.gameId;
     if (!gameId) return null;
     const library: GameLibrary = app.getLibrary();
@@ -113,7 +113,7 @@ type PendingSave = {
 
 async function startConcurrentSave(page: Page, gameId: string, counter: number) {
   await page.evaluate(async ({ gameId, counter }) => {
-    const library: GameLibrary = (window as any).__pictochat.getLibrary();
+    const library: GameLibrary = (window as any).__dualscreen.getLibrary();
     const original = await library.readSave(gameId);
     if (!original) throw new Error("Missing committed homebrew save");
     const data = original.data.slice();
@@ -149,7 +149,7 @@ async function corruptCurrentSave(page: Page, gameId: string) {
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
-    const database = await read(indexedDB.open("pictochat-library"));
+    const database = await read(indexedDB.open("dualscreen-library"));
     try {
       const tx = database.transaction(["saveHeads", "saves"], "readwrite");
       const complete = new Promise<void>((resolve, reject) => {
@@ -256,7 +256,7 @@ test.describe("native games", () => {
     await expect.poll(heldA).toBe(false);
 
     await boot(page);
-    await expect.poll(() => page.evaluate(() => (window as any).__pictochat.system.cartridge?.label)).toBe(LABEL);
+    await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.system.cartridge?.label)).toBe(LABEL);
     await launchFromMenu(page);
     await page.keyboard.down("k");
     await expect.poll(heldA).toBe(true);
@@ -290,7 +290,7 @@ test.describe("native games", () => {
     await pressA(page, 1);
     await expect.poll(() => storedSaveCounter(page)).toBe(1);
     await expect.poll(() => page.evaluate(async () => {
-      const name = (await caches.keys()).find((key) => key.startsWith("pictochat:offline:"));
+      const name = (await caches.keys()).find((key) => key.startsWith("dualscreen:offline:"));
       if (!name) return false;
       const paths = (await (await caches.open(name)).keys()).map((request) => new URL(request.url).pathname);
       return paths.some((path) => /\/cores\/melonds\/melonds(?:-simd)?\.wasm$/.test(path))
@@ -300,7 +300,7 @@ test.describe("native games", () => {
 
     await context.setOffline(true);
     await boot(page);
-    await expect.poll(() => page.evaluate(() => (window as any).__pictochat.system.cartridge?.label)).toBe(LABEL);
+    await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.system.cartridge?.label)).toBe(LABEL);
     await launchFromMenu(page);
     await expect.poll(async () => (await cells(page)).saveCounter).toBe(1);
     await pressA(page, 1);
@@ -322,9 +322,9 @@ test.describe("native games", () => {
     await expect.poll(async () => (await cells(page)).frame, { timeout: 10_000 }).not.toBe(f0);
 
     // Touch reaches the game at the right coordinates.
-    await page.evaluate(() => (window as any).__pictochat.system.touch({ phase: "down", x: 100, y: 60 }));
+    await page.evaluate(() => (window as any).__dualscreen.system.touch({ phase: "down", x: 100, y: 60 }));
     await expect.poll(async () => { const c = await cells(page); return c.touchDown && c.touchX === 100 && c.touchY === 60; }).toBe(true);
-    await page.evaluate(() => (window as any).__pictochat.system.touch({ phase: "up", x: 100, y: 60 }));
+    await page.evaluate(() => (window as any).__dualscreen.system.touch({ phase: "up", x: 100, y: 60 }));
     await expect.poll(async () => (await cells(page)).touchDown).toBe(false);
 
     // Buttons: each A press makes the ROM write its save.
@@ -334,9 +334,9 @@ test.describe("native games", () => {
 
     // Refresh: the card is still in the slot; launching it restores the save.
     await page.reload();
-    await page.waitForFunction(() => (window as any).__pictochat);
-    await page.evaluate(() => { const s = (window as any).__pictochat.system; if (s.power === "off") s.powerOn(); s.launch("menu"); });
-    await expect.poll(() => page.evaluate(() => (window as any).__pictochat.system.cartridge?.label)).toBe(LABEL);
+    await page.waitForFunction(() => (window as any).__dualscreen);
+    await page.evaluate(() => { const s = (window as any).__dualscreen.system; if (s.power === "off") s.powerOn(); s.launch("menu"); });
+    await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.system.cartridge?.label)).toBe(LABEL);
     await launchFromMenu(page);
     await expect.poll(async () => (await cells(page)).saveAtBoot, { timeout: 10_000 }).toBe("valid");
     expect((await cells(page)).saveCounter).toBe(3);
@@ -356,14 +356,14 @@ test.describe("native games", () => {
     await pressA(page, 1);
     await expect.poll(() => storedSave(page)).toMatchObject({ counter: 1, generation: 1 });
     const committed = await storedSave(page);
-    expect(await page.evaluate(() => (window as any).__pictochat.app.state.phase)).toBe("running");
+    expect(await page.evaluate(() => (window as any).__dualscreen.app.state.phase)).toBe("running");
     // Close the tab directly, with no in-app power-off, save flush or eject.
     await page.close({ runBeforeUnload: false });
 
     const reopened = await context.newPage();
     await boot(reopened);
     await expect.poll(() => storedSave(reopened)).toEqual(committed);
-    await expect.poll(() => reopened.evaluate(() => (window as any).__pictochat.system.cartridge?.label)).toBe(LABEL);
+    await expect.poll(() => reopened.evaluate(() => (window as any).__dualscreen.system.cartridge?.label)).toBe(LABEL);
     await launchFromMenu(reopened);
     await expect.poll(() => cells(reopened)).toMatchObject({ saveAtBoot: "valid", saveCounter: 1 });
   });
@@ -408,7 +408,7 @@ test.describe("native games", () => {
       expect(createHash("sha256").update(data).digest("hex")).toBe(written.checksum);
     }
     await expect.poll(() => storedSave(other)).toEqual({ gameId, generation: older.generation, counter: older.counter });
-    await expect.poll(() => other.evaluate(() => (window as any).__pictochat.system.cartridge?.label)).toBe(LABEL);
+    await expect.poll(() => other.evaluate(() => (window as any).__dualscreen.system.cartridge?.label)).toBe(LABEL);
     await launchFromMenu(other);
     await expect.poll(() => cells(other)).toMatchObject({ saveAtBoot: "valid", saveCounter: older.counter });
   });
@@ -422,7 +422,7 @@ test.describe("native games", () => {
     // Eject immediately, before the periodic save poll could run.
     await page.getByTestId("games-chip").click();
     await page.getByTestId("games-eject").click();
-    await expect.poll(() => page.evaluate(() => (window as any).__pictochat.system.activeAppId)).toBe("card-error");
+    await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.system.activeAppId)).toBe("card-error");
     await expect.poll(() => storedSaveCounter(page)).toBe(2);
   });
 
@@ -431,19 +431,19 @@ test.describe("native games", () => {
     await importAndInsert(page);
     await launchFromMenu(page);
 
-    await page.evaluate(() => (window as any).__pictochat.system.setLid(false));
+    await page.evaluate(() => (window as any).__dualscreen.system.setLid(false));
     await expect.poll(async () => (await cells(page)).lidClosed).toBe(true);
-    await page.evaluate(() => (window as any).__pictochat.system.setLid(true));
+    await page.evaluate(() => (window as any).__dualscreen.system.setLid(true));
     await expect.poll(async () => (await cells(page)).lidClosed).toBe(false);
 
     await pressA(page, 1);
     await expect.poll(async () => (await cells(page)).saveCounter).toBe(1);
-    await page.evaluate(() => (window as any).__pictochat.system.powerOffNow());
+    await page.evaluate(() => (window as any).__dualscreen.system.powerOffNow());
     await expect.poll(() => storedSaveCounter(page)).toBe(1);
 
-    // PictoChat still works afterwards (no game dependency).
-    await page.evaluate(() => { const s = (window as any).__pictochat.system; s.powerOn(); s.launch("pictochat"); });
-    await expect.poll(() => page.evaluate(() => (window as any).__pictochat.system.activeAppId)).toBe("pictochat");
+    // PictureChat still works afterwards (no game dependency).
+    await page.evaluate(() => { const s = (window as any).__dualscreen.system; s.powerOn(); s.launch("picturechat"); });
+    await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.system.activeAppId)).toBe("picturechat");
   });
 });
 
@@ -453,13 +453,13 @@ test.describe("game lifecycle", () => {
     await importAndInsert(page);
     await launchFromMenu(page);
     await page.getByLabel("Console model").selectOption("dsi");
-    await expect.poll(() => page.evaluate(() => (window as any).__pictochat.app?.state?.phase)).toBe("running");
+    await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.app?.state?.phase)).toBe("running");
     const f0 = (await cells(page)).frame;
     await expect.poll(async () => (await cells(page)).frame).not.toBe(f0);
     await pressA(page, 1);
     await expect.poll(() => storedSaveCounter(page), { timeout: 10_000 }).toBe(1);
     await page.getByLabel("Console model").selectOption("lite");
-    await expect.poll(() => page.evaluate(() => (window as any).__pictochat.app?.state?.phase)).toBe("running");
+    await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.app?.state?.phase)).toBe("running");
   });
 
   test("a hidden tab pauses the game; showing it resumes", async ({ page }) => {
@@ -471,7 +471,7 @@ test.describe("game lifecycle", () => {
       document.dispatchEvent(new Event("visibilitychange"));
     }, hidden);
     await setHidden(true);
-    await expect.poll(() => page.evaluate(() => (window as any).__pictochat.app.state.paused)).toBe(true);
+    await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.app.state.paused)).toBe(true);
     await page.waitForTimeout(250); // frames already posted by the worker still land
     const f0 = (await cells(page)).frame;
     await page.waitForTimeout(500);
@@ -485,7 +485,7 @@ test.describe("game lifecycle", () => {
     await importAndInsert(page);
     await launchFromMenu(page);
     await page.evaluate(() => {
-      const lib = (window as any).__pictochat.getLibrary();
+      const lib = (window as any).__dualscreen.getLibrary();
       (window as any).__realWriteSave = lib.writeSave;
       lib.writeSave = async () => { const e = new Error("There is not enough browser storage for this operation."); (e as any).code = "quota"; throw e; };
     });
@@ -515,7 +515,7 @@ test.describe("game lifecycle", () => {
       await expect(games.getByLabel("Save problem")).toHaveCSS("color", foreground);
     }
     // Space is back: the next poll retries without the game writing again.
-    await page.evaluate(() => { const lib = (window as any).__pictochat.getLibrary(); lib.writeSave = (window as any).__realWriteSave; });
+    await page.evaluate(() => { const lib = (window as any).__dualscreen.getLibrary(); lib.writeSave = (window as any).__realWriteSave; });
     await expect(page.getByTestId("games-save-error")).toHaveCount(0, { timeout: 10_000 });
     await expect.poll(() => storedSaveCounter(page)).toBe(1);
   });
@@ -523,17 +523,17 @@ test.describe("game lifecycle", () => {
   test("a card whose game data is gone shows an error on the console, not a crash", async ({ page }) => {
     await boot(page);
     await importAndInsert(page);
-    await page.evaluate(() => { (window as any).__pictochat.getLibrary().readRom = async () => null; });
+    await page.evaluate(() => { (window as any).__dualscreen.getLibrary().readRom = async () => null; });
     await page.evaluate(() => {
-      const s = (window as any).__pictochat.system;
+      const s = (window as any).__dualscreen.system;
       s.touch({ phase: "down", x: 128, y: 30 });
       s.touch({ phase: "up", x: 128, y: 30 });
     });
-    await expect.poll(() => page.evaluate(() => (window as any).__pictochat.app?.state?.phase)).toBe("error");
-    expect(await page.evaluate(() => (window as any).__pictochat.app.state.message.detail)).toMatch(/missing/);
+    await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.app?.state?.phase)).toBe("error");
+    expect(await page.evaluate(() => (window as any).__dualscreen.app.state.message.detail)).toMatch(/missing/);
     // The bottom screen shows the explanation (not blank).
     const lit = await page.evaluate(() => {
-      const d = (window as any).__pictochat.system.screens.bottom.ctx.getImageData(0, 0, 256, 192).data;
+      const d = (window as any).__dualscreen.system.screens.bottom.ctx.getImageData(0, 0, 256, 192).data;
       let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 100) n++; return n;
     });
     expect(lit).toBeGreaterThan(50);
@@ -546,11 +546,11 @@ test.describe("game lifecycle", () => {
     await pressA(page, 1);
     await expect.poll(async () => (await cells(page)).saveCounter).toBe(1);
     // Simulated: the core's worker reports a fatal error (as a wasm trap would).
-    await page.evaluate(() => (window as any).__pictochat.app.core.fail(new Error("RuntimeError: unreachable")));
-    await expect.poll(() => page.evaluate(() => (window as any).__pictochat.app?.state?.phase)).toBe("error");
+    await page.evaluate(() => (window as any).__dualscreen.app.core.fail(new Error("RuntimeError: unreachable")));
+    await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.app?.state?.phase)).toBe("error");
     await expect.poll(() => storedSaveCounter(page)).toBe(1);
     // Power cycle and play again.
-    await page.evaluate(() => { const s = (window as any).__pictochat.system; s.powerOffNow(); s.powerOn(); s.launch("menu"); });
+    await page.evaluate(() => { const s = (window as any).__dualscreen.system; s.powerOffNow(); s.powerOn(); s.launch("menu"); });
     await launchFromMenu(page);
     await expect.poll(async () => (await cells(page)).saveAtBoot, { timeout: 10_000 }).toBe("valid");
   });

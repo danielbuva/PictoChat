@@ -2,7 +2,7 @@
  * DEV ONLY (imported behind import.meta.env.DEV in main.tsx, so it is not in
  * production builds). Registers a minimal "emu-dev" app that runs an
  * EmulatorCore on the console's own screens, and exposes
- * window.__pictochatEmu so the benchmark harness can boot a ROM inside the
+ * window.__dualscreenEmu so the benchmark harness can boot a ROM inside the
  * real virtual console (flat view or full 3D scene). The real GameApp,
  * cartridge slot and menu integration belong to Milestone 2.
  */
@@ -56,7 +56,7 @@ export function installEmuDev(system: System) {
     current = null;
     if (c) await c.core.destroy();
   };
-  (window as unknown as { __pictochatEmu: unknown }).__pictochatEmu = {
+  (window as unknown as { __dualscreenEmu: unknown }).__dualscreenEmu = {
     /** Boot `rom` on core `id` inside the virtual console and start it. */
     async boot(id: string, rom: Uint8Array, opts: DevBootOptions = {}) {
       await stop();

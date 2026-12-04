@@ -5,8 +5,8 @@ import { useLowGraphics } from "./helpers";
 
 async function openConsole(page: Page, view: "3d" | "flat") {
   await page.addInitScript((view) => {
-    if (localStorage.getItem("pictochat:v1")) return;
-    localStorage.setItem("pictochat:v1", JSON.stringify({ state: { view }, version: 4 }));
+    if (localStorage.getItem("dualscreen:v1")) return;
+    localStorage.setItem("dualscreen:v1", JSON.stringify({ state: { view }, version: 4 }));
   }, view);
   await page.goto("/");
   await expect(page.getByTestId("orientation-normal")).toHaveAttribute("aria-checked", "true");
@@ -14,7 +14,7 @@ async function openConsole(page: Page, view: "3d" | "flat") {
 
 async function startTouchProbe(page: Page) {
   await page.evaluate(() => {
-    const { system }: { system: System } = (window as any).__pictochat;
+    const { system }: { system: System } = (window as any).__dualscreen;
     const touches: TouchEvent[] = [];
     const id = "orientation-probe";
     system.register(id, () => ({
@@ -37,7 +37,7 @@ async function startTouchProbe(page: Page) {
 }
 
 function touches(page: Page): Promise<TouchEvent[]> {
-  return page.evaluate(() => (window as any).__pictochat.app.touches);
+  return page.evaluate(() => (window as any).__dualscreen.app.touches);
 }
 
 function expectPixel(event: TouchEvent, x: number, y: number) {
@@ -121,7 +121,7 @@ interface ProjectedScreens {
 }
 
 function projectScreens(page: Page, point?: { x: number; y: number }): Promise<ProjectedScreens | null> {
-  return page.evaluate((point) => (window as any).__pictochat.projectScreens?.(point) ?? null, point);
+  return page.evaluate((point) => (window as any).__dualscreen.projectScreens?.(point) ?? null, point);
 }
 
 test("3D Play frames both book orientations and its touch bridge follows the LCD plane", async ({ page }) => {

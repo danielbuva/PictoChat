@@ -12,9 +12,9 @@ const bakedAssets = typeof __BAKED_GEOMETRY__ === "object" ? __BAKED_GEOMETRY__ 
 export const bakedGeometry = (model: string) => bakedAssets[model];
 const assetDigests = new Set(Object.values(bakedAssets).flatMap((asset) => asset ? [asset.digest] : []));
 export const HAS_STORAGE = SOURCE_BUILD !== null && typeof indexedDB !== "undefined";
-const DB = "pictochat-shapes";
+const DB = "dualscreen-shapes";
 export const STORE = "shapes";
-const STORAGE_HINT = "pictochat:stored-shapes";
+const STORAGE_HINT = "dualscreen:stored-shapes";
 
 export const proceduralCacheKey = (id: string) => `${SOURCE_BUILD}|${id}`;
 export const bakedCacheKey = (digest: string, id: string) => `baked|${digest}|${id}`;

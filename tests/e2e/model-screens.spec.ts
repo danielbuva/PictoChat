@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { ConsoleModel } from "../../client/src/store/profile";
 import type { System } from "../../client/src/os/System";
-import { FAVORITE_COLORS } from "@pictochat/shared";
+import { FAVORITE_COLORS } from "@dualscreen/shared";
 import { useLowGraphics } from "./helpers";
 
 // The held response must reach Playwright's route even on repeat requests.
@@ -10,7 +10,7 @@ test.use({ serviceWorkers: "block" });
 async function openConsole(page: Page, model: ConsoleModel) {
   await useLowGraphics(page);
   await page.addInitScript((selected) => {
-    localStorage.setItem("pictochat:v1", JSON.stringify({ state: {
+    localStorage.setItem("dualscreen:v1", JSON.stringify({ state: {
       profile: { nickname: "Tester", color: 4, message: "", birthMonth: 1, birthDay: 1, configured: true },
       hardware: { model: selected, shell: selected === "dsi" ? "matte-black" : "polar-white" },
     }, version: 4 }));
@@ -22,7 +22,7 @@ async function openConsole(page: Page, model: ConsoleModel) {
 
 async function readScreen(page: Page) {
   return page.evaluate(() => {
-    const { system }: { system: System } = (window as any).__pictochat;
+    const { system }: { system: System } = (window as any).__dualscreen;
     const app = system.activeApp as (System["activeApp"] & { menuStyle?: string });
     const ctx = system.screens.top.ctx;
     return {
@@ -53,7 +53,7 @@ test("the visible console and its home menu switch together in both directions",
   });
   await openConsole(page, "dsi");
   await page.evaluate(() => {
-    const debug = (window as any).__pictochat;
+    const debug = (window as any).__dualscreen;
     debug.system.powerOn("menu");
     debug.modelScreenSounds = [];
     debug.system.onSound((sound: string) => debug.modelScreenSounds.push(sound));
@@ -62,7 +62,7 @@ test("the visible console and its home menu switch together in both directions",
   const dsi = { model: "dsi", style: "dsi", border: [169, 181, 192, 255], transitioning: false };
   await expect.poll(read, { timeout: 30_000 }).toMatchObject(dsi);
   // Finish the firmware entrance before navigating, independent of draw cadence.
-  await page.evaluate(() => (window as any).__pictochat.system.frame(0.3, performance.now()));
+  await page.evaluate(() => (window as any).__dualscreen.system.frame(0.3, performance.now()));
   await page.keyboard.press("ArrowRight");
   await expect.poll(read, { timeout: 30_000 }).toMatchObject({ ...dsi, selection: "settings" });
   const model = page.getByLabel("Console model");
@@ -77,30 +77,30 @@ test("the visible console and its home menu switch together in both directions",
     bar: colorPixel(FAVORITE_COLORS[4]), transitioning: false });
   await model.selectOption("dsi");
   await expect.poll(read, { timeout: 60_000 }).toMatchObject({ ...dsi, selection: "settings" });
-  expect(await page.evaluate(() => (window as any).__pictochat.modelScreenSounds)).not.toContain("boot");
+  expect(await page.evaluate(() => (window as any).__dualscreen.modelScreenSounds)).not.toContain("boot");
 });
 
-test("PictoChat remains the same open app across a model switch", async ({ page }) => {
+test("PictureChat remains the same open app across a model switch", async ({ page }) => {
   test.setTimeout(180_000);
   await openConsole(page, "lite");
   await page.evaluate(() => {
-    const debug = (window as any).__pictochat;
-    debug.system.powerOn("pictochat");
+    const debug = (window as any).__dualscreen;
+    debug.system.powerOn("picturechat");
     debug.originalChat = debug.app;
   });
-  await page.waitForFunction(() => (window as any).__pictochat.currentNet().status === "online");
+  await page.waitForFunction(() => (window as any).__dualscreen.currentNet().status === "online");
   await page.evaluate(() => {
-    const { system } = (window as any).__pictochat;
+    const { system } = (window as any).__dualscreen;
     system.button("A", true);
     system.button("A", false);
   });
-  await page.waitForFunction(() => (window as any).__pictochat.currentNet().room === 0);
+  await page.waitForFunction(() => (window as any).__dualscreen.currentNet().room === 0);
   await page.getByLabel("Console model").selectOption("dsi");
-  await expect.poll(() => readScreen(page), { timeout: 60_000 }).toMatchObject({ model: "dsi", route: "pictochat" });
+  await expect.poll(() => readScreen(page), { timeout: 60_000 }).toMatchObject({ model: "dsi", route: "picturechat" });
   expect(await page.evaluate(() => {
-    const debug = (window as any).__pictochat;
+    const debug = (window as any).__dualscreen;
     return [debug.app === debug.originalChat, debug.currentNet().room];
   })).toEqual([true, 0]);
-  await page.evaluate(() => (window as any).__pictochat.system.launch("menu"));
+  await page.evaluate(() => (window as any).__dualscreen.system.launch("menu"));
   await expect.poll(() => readScreen(page)).toMatchObject({ model: "dsi", style: "dsi", border: [169, 181, 192, 255] });
 });

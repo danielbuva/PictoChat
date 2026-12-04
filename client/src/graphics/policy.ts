@@ -1,4 +1,4 @@
-export const GRAPHICS_KEY = "pictochat:graphics";
+export const GRAPHICS_KEY = "dualscreen:graphics";
 export const PRESETS = ["auto", "high", "medium", "low"] as const;
 export type Preset = typeof PRESETS[number];
 export type Quality = Exclude<Preset, "auto">;

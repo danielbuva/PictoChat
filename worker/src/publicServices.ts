@@ -3,13 +3,13 @@ import { networkBucket, normalizeIp } from "../../server/src/ip";
 import { HEX_SECRET, RelayError, callPublicBackend, type Backend } from "../../shared/relay/publicProtocol";
 
 export interface PublicBindings {
-  PICTOCHAT_PUBLIC_RELAY?: string;
-  PICTOCHAT_PUBLIC_CONVEX_SITE_URL?: string;
+  DUALSCREEN_PUBLIC_RELAY?: string;
+  DUALSCREEN_PUBLIC_CONVEX_SITE_URL?: string;
   RELAY_SECRET?: string;
   COHORT_KEY?: string;
-  PICTOCHAT_TURNSTILE_SITE_KEY?: string;
-  PICTOCHAT_TURNSTILE_SECRET_KEY?: string;
-  PICTOCHAT_PUBLIC_OPERATOR_SECRET?: string;
+  DUALSCREEN_TURNSTILE_SITE_KEY?: string;
+  DUALSCREEN_TURNSTILE_SECRET_KEY?: string;
+  DUALSCREEN_PUBLIC_OPERATOR_SECRET?: string;
   PUBLIC_MODERATION_EMAIL?: SendEmail;
 }
 
@@ -22,12 +22,12 @@ const KEY = /^[a-zA-Z0-9_-]{16,100}$/;
 const encoder = new TextEncoder();
 
 export function publicServices(env: PublicBindings) {
-  const site = URL.parse(env.PICTOCHAT_PUBLIC_CONVEX_SITE_URL ?? "");
+  const site = URL.parse(env.DUALSCREEN_PUBLIC_CONVEX_SITE_URL ?? "");
   const relaySecret = env.RELAY_SECRET ?? "";
   const cohortKey = env.COHORT_KEY ?? "";
-  const siteKey = env.PICTOCHAT_TURNSTILE_SITE_KEY ?? "";
-  const turnstileSecret = env.PICTOCHAT_TURNSTILE_SECRET_KEY ?? "";
-  const operatorSecret = env.PICTOCHAT_PUBLIC_OPERATOR_SECRET ?? "";
+  const siteKey = env.DUALSCREEN_TURNSTILE_SITE_KEY ?? "";
+  const turnstileSecret = env.DUALSCREEN_TURNSTILE_SECRET_KEY ?? "";
+  const operatorSecret = env.DUALSCREEN_PUBLIC_OPERATOR_SECRET ?? "";
   const secrets = [relaySecret, cohortKey, operatorSecret];
   if (!site || site.pathname !== "/" || site.username || site.password || site.search || site.hash ||
       !(site.protocol === "https:" || site.protocol === "http:" && LOOPBACK.has(site.hostname)) ||
@@ -91,7 +91,7 @@ export function publicError(error: unknown) {
 
 export async function drainPublicAlerts(env: PublicBindings) {
   const services = publicServices(env);
-  if (env.PICTOCHAT_PUBLIC_RELAY !== "true" || !env.PUBLIC_MODERATION_EMAIL || !services) return;
+  if (env.DUALSCREEN_PUBLIC_RELAY !== "true" || !env.PUBLIC_MODERATION_EMAIL || !services) return;
   const lease = crypto.randomUUID();
   const alert = await services.call("alerts", { lease });
   if (!alert) return;

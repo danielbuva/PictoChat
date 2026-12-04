@@ -11,7 +11,7 @@ import {
   type ClientMsg,
   type Member,
   type ServerMsg,
-} from "@pictochat/shared";
+} from "@dualscreen/shared";
 
 export type NetStatus = "connecting" | "online" | "offline";
 
@@ -90,7 +90,7 @@ const store = {
 };
 
 /**
- * Reconnecting PictoChat connection. Survives network drops by resuming its
+ * Reconnecting PictureChat connection. Survives network drops by resuming its
  * server seat (same member id, same room) and replaying missed messages.
  * Messages are only shown when echoed back by the server, so every client
  * sees one canonical order.

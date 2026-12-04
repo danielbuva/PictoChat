@@ -1,11 +1,11 @@
 {
-  "name": "@pictochat/server",
+  "name": "@dualscreen/server",
   "version": "0.1.0",
   "license": "GPL-3.0-or-later",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@pictochat/shared": "*",
+    "@dualscreen/shared": "*",
     "ws": "^8.18.0"
   },
   "devDependencies": {

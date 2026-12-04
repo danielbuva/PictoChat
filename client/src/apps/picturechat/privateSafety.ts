@@ -1,4 +1,4 @@
-import { PRIVATE_CREDENTIAL, PRIVATE_PEER, PRIVATE_PREFERENCE_LIMIT, sanitizeNickname, type Member, type PrivateBlocks } from "@pictochat/shared";
+import { PRIVATE_CREDENTIAL, PRIVATE_PEER, PRIVATE_PREFERENCE_LIMIT, sanitizeNickname, type Member, type PrivateBlocks } from "@dualscreen/shared";
 import { PRIVATE_SAFETY_PREFIX } from "../../device/keys";
 
 type People = Record<string, string>;

@@ -116,7 +116,7 @@ const SOUNDS: Record<SoundName, Note[]> = {
   ],
   brightness: [[1568, 0, 0.04, "triangle", 0.12]],
 
-  // ---- PictoChat (original synthesized effects) ----------------------------
+  // ---- PictureChat (original synthesized effects) ----------------------------
   // Own entry: a brighter, longer rising figure than someone else joining.
   enter: [
     [523, 0, 0.08, "triangle", 0.15],

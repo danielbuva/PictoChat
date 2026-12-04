@@ -142,8 +142,8 @@ For a disposable restore rehearsal, use a fresh logged-in operator shell with ac
 
 ```sh
 npx --no-install convex export --deployment "$BACKUP_SOURCE" --include-file-storage --path "$BACKUP_ZIP"
-npx --no-install convex env set --deployment "$DISPOSABLE_TARGET" PICTOCHAT_RESTORE_MODE true
-npx --no-install convex env set --deployment "$DISPOSABLE_TARGET" PICTOCHAT_PUBLIC_ROOMS false
+npx --no-install convex env set --deployment "$DISPOSABLE_TARGET" DUALSCREEN_RESTORE_MODE true
+npx --no-install convex env set --deployment "$DISPOSABLE_TARGET" DUALSCREEN_PUBLIC_ROOMS false
 npx --no-install convex import --deployment "$DISPOSABLE_TARGET" --replace-all "$BACKUP_ZIP"
 npx --no-install convex run --deployment "$DISPOSABLE_TARGET" moderation:setEnabled '{"enabled":false}'
 ```

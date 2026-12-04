@@ -46,7 +46,7 @@ export type FrameChanges = boolean | ScreenChange;
 
 /**
  * The contract every piece of virtual software implements (system menu,
- * PictoChat, settings). Deliberately small: the OS owns screens and input
+ * PictureChat, settings). Deliberately small: the OS owns screens and input
  * routing, apps own pixels.
  */
 export interface App {
@@ -107,7 +107,7 @@ export type SoundName =
   | "wake"
   | "alarm"
   | "brightness"
-  // PictoChat-specific
+  // PictureChat-specific
   | "enter" // you enter a room (distinct from someone else joining)
   | "birthday" // birthday banner on join
   | "scribble" // pencil scratch while the stylus moves

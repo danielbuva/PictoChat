@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { PictoChatApp, type ScrapbookSelection } from "../apps/pictochat/PictoChatApp";
+import { PictureChatApp, type ScrapbookSelection } from "../apps/picturechat/PictureChatApp";
 import { system } from "../os/System";
 
 interface OpenScrapbook {
@@ -19,7 +19,7 @@ export function Scrapbook() {
     const app = system.activeApp;
     // Freeze the choices at the time the scrapbook opens, even if the chat
     // transcript advances while the dialog is in front of the console.
-    const selection = system.awake && app instanceof PictoChatApp ? app.scrapbookSelection() : {};
+    const selection = system.awake && app instanceof PictureChatApp ? app.scrapbookSelection() : {};
     try {
       const { ScrapbookPanel: Panel } = await import("./ScrapbookPanel");
       setOpen({ Panel, selection });

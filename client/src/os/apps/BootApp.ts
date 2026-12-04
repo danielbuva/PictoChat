@@ -1,6 +1,6 @@
 import { isDSiModel, type App, type AppContext, type Button, type TouchEvent } from "../types";
 import { drawText, measure, FONT_HEIGHT } from "../../screens/font";
-import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
+import { SCREEN_H, SCREEN_W } from "@dualscreen/shared";
 import { useStore, type ConsoleModel } from "../../store/profile";
 import { PRODUCT_NAME } from "../../brand";
 import { drawDSiNotice } from "../ui/dsiDraw";

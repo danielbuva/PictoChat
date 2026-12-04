@@ -44,7 +44,7 @@ export const visibilityRevision = internalQuery({
   returns: v.number(),
   handler: async (ctx) => {
     const config = await publicConfig(ctx);
-    if (restoreMode() || process.env.PICTOCHAT_PUBLIC_ROOMS !== "true" || !config?.enabled) fail("disabled");
+    if (restoreMode() || process.env.DUALSCREEN_PUBLIC_ROOMS !== "true" || !config?.enabled) fail("disabled");
     return config.revision ?? 0;
   },
 });

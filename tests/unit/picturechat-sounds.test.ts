@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { COMPOSE_W, INK_BLACK, INK_RAINBOW_FIRST, createBitmap } from "@pictochat/shared";
-import { hasRainbowInk } from "../../client/src/apps/pictochat/PictoChatApp";
+import { COMPOSE_W, INK_BLACK, INK_RAINBOW_FIRST, createBitmap } from "@dualscreen/shared";
+import { hasRainbowInk } from "../../client/src/apps/picturechat/PictureChatApp";
 
 describe("rainbow receive sound selection", () => {
   it("only treats rainbow-pen ink as a rainbow message", () => {

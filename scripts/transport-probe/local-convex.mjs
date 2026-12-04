@@ -14,7 +14,7 @@ childProcess.spawn = function (file, args, options) {
 };
 
 // For a cached binary, keep the verification CLI offline apart from localhost.
-const cachedVersion = process.env.PICTOCHAT_CONVEX_CACHED_VERSION;
+const cachedVersion = process.env.DUALSCREEN_CONVEX_CACHED_VERSION;
 if (cachedVersion) {
   const nativeFetch = globalThis.fetch;
   globalThis.fetch = (input, init) => {

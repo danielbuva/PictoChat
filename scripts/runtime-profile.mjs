@@ -122,20 +122,20 @@ export async function openProfile(page, base, cpu) {
 
 async function openChat(page, progress) {
   progress("connecting to private relay");
-  await page.evaluate(() => window.__pictochat.system.powerOn("pictochat"));
-  await page.waitForFunction(() => window.__pictochat.getNet().status === "online", null, { timeout });
+  await page.evaluate(() => window.__dualscreen.system.powerOn(window.__dualscreenChatAppId ?? "picturechat"));
+  await page.waitForFunction(() => window.__dualscreen.getNet().status === "online", null, { timeout });
   progress("joining private room");
   await page.evaluate(() => {
-    const { system } = window.__pictochat;
+    const { system } = window.__dualscreen;
     system.button("A", true);
     system.button("A", false);
   });
-  await page.waitForFunction(() => window.__pictochat.getNet().room === 0 && window.__pictochat.system.wantsText, null, { timeout });
+  await page.waitForFunction(() => window.__dualscreen.getNet().room === 0 && window.__dualscreen.system.wantsText, null, { timeout });
 }
 
 async function bootHomebrew(page, progress) {
   progress("inserting homebrew cartridge");
-  await page.evaluate(() => window.__pictochat.system.launch("menu"));
+  await page.evaluate(() => window.__dualscreen.system.launch("menu"));
   const games = page.getByTestId("games-chip");
   const cards = page.getByRole("dialog", { name: "Your game cards", exact: true });
   const insert = cards.getByTestId("games-insert");
@@ -145,17 +145,17 @@ async function bootHomebrew(page, progress) {
   await cards.getByTestId("games-file").setInputFiles(homebrew);
   await insert.waitFor({ state: "visible", timeout });
   await insert.press("Enter");
-  await page.waitForFunction(() => Boolean(window.__pictochat.system.cartridge), null, { timeout });
+  await page.waitForFunction(() => Boolean(window.__dualscreen.system.cartridge), null, { timeout });
   progress("starting homebrew");
   await games.press("Enter");
   await cards.waitFor({ state: "hidden", timeout });
-  await page.evaluate(() => window.__pictochat.system.launch("game"));
-  await page.waitForFunction(() => window.__pictochat.app?.state?.phase === "running" && window.__pictochat.app.core.stats().frames >= 30, null, { timeout });
+  await page.evaluate(() => window.__dualscreen.system.launch("game"));
+  await page.waitForFunction(() => window.__dualscreen.app?.state?.phase === "running" && window.__dualscreen.app.core.stats().frames >= 30, null, { timeout });
 }
 
 async function coreThroughput(page, durationMs) {
   return page.evaluate(async (durationMs) => {
-    const { core } = window.__pictochat.app;
+    const { core } = window.__dualscreen.app;
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     try {
       core.setSpeed(0);
@@ -228,13 +228,21 @@ async function sceneMetrics(page, cdp, durationMs, progress) {
 }
 
 /** One fresh default and one returning profile, followed by fixed-High scene workloads. */
-export async function measureRuntime(browser, base, { cpu, durationMs }, progress) {
+export async function measureRuntime(browser, base, { cpu, durationMs, referenceBrowser }, progress) {
   progress("opening browser context");
   const context = await browser.newContext({
     viewport: runtimeEnvironment.viewport, deviceScaleFactor: runtimeEnvironment.deviceScaleFactor, colorScheme: "light",
     serviceWorkers: "block", reducedMotion: "reduce",
   });
   try {
+    if (referenceBrowser) {
+      await context.addInitScript(({ debugGlobal, chatApp }) => {
+        if (debugGlobal !== "__dualscreen") {
+          Object.defineProperty(window, "__dualscreen", { get: () => window[debugGlobal] });
+        }
+        window.__dualscreenChatAppId = chatApp;
+      }, referenceBrowser);
+    }
     await context.addInitScript(observePerceivedPaints);
     await context.addInitScript(observeGeometryMemory);
     progress("loading fresh console");
@@ -243,17 +251,16 @@ export async function measureRuntime(browser, base, { cpu, durationMs }, progres
     const cold = await startupMetrics(fresh);
     progress("priming returning profile");
     const freshQuality = await fresh.evaluate(() => window.__scene.quality);
-    await fresh.evaluate(() => {
-      const key = "pictochat:v1";
-      const { state = {}, version = 4 } = JSON.parse(localStorage.getItem(key) ?? "{}");
-      localStorage.setItem(key, JSON.stringify({ state: { ...state, view: "3d" }, version }));
-      localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "high", overrides: {} }));
-    });
+    await fresh.evaluate(({ profileKey, graphicsKey }) => {
+      const { state = {}, version = 4 } = JSON.parse(localStorage.getItem(profileKey) ?? "{}");
+      localStorage.setItem(profileKey, JSON.stringify({ state: { ...state, view: "3d" }, version }));
+      localStorage.setItem(graphicsKey, JSON.stringify({ preset: "high", overrides: {} }));
+    }, referenceBrowser ?? { profileKey: "dualscreen:v1", graphicsKey: "dualscreen:graphics" });
     if (freshQuality === "low") {
       await openConsole(fresh, base);
       await fresh.waitForFunction(() => window.__scene.quality === "final" && window.__scene.rendered, null, { timeout });
     }
-    await waitForSavedModels(fresh, ["lite"]);
+    await waitForSavedModels(fresh, ["lite"], referenceBrowser?.geometryDatabase);
     // Let the poster capture finish before priming the return, as in the perceived benchmark.
     await fresh.waitForTimeout(750);
     await fresh.close();

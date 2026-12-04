@@ -1,4 +1,4 @@
-import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
+import { SCREEN_H, SCREEN_W } from "@dualscreen/shared";
 import { drawText, measure } from "../../screens/font";
 import { drawBold, iconWarning, mix, panel, textCenter, wrapText } from "./draw";
 

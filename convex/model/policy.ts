@@ -60,7 +60,7 @@ export async function publicConfig(ctx: QueryCtx) {
 }
 
 export function restoreMode() {
-  return process.env.PICTOCHAT_RESTORE_MODE === "true";
+  return process.env.DUALSCREEN_RESTORE_MODE === "true";
 }
 
 export function requirePublicDataAvailable() {
@@ -68,7 +68,7 @@ export function requirePublicDataAvailable() {
 }
 
 export async function publicEnabled(ctx: QueryCtx) {
-  if (restoreMode() || process.env.PICTOCHAT_PUBLIC_ROOMS !== "true") return false;
+  if (restoreMode() || process.env.DUALSCREEN_PUBLIC_ROOMS !== "true") return false;
   return (await publicConfig(ctx))?.enabled === true;
 }
 

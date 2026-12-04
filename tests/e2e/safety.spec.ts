@@ -1,18 +1,18 @@
 import { expect, type Page } from "@playwright/test";
 import { randomBytes } from "node:crypto";
 import { test } from "./peers";
-import { bootIntoPictoChat, collectMessages, messages, oneLinePayload } from "./helpers";
+import { bootIntoPictureChat, collectMessages, messages, oneLinePayload } from "./helpers";
 
 test("muting a member from the people panel hides their new messages on that device only", async ({ page: alice, newPeer }) => {
   const session = "SAFE" + Math.random().toString(36).slice(2, 8).toUpperCase();
   const bob = await newPeer();
   const carol = await newPeer();
   for (const [p, n, c] of [[alice, "Alice", 2], [bob, "Bob", 11], [carol, "Carol", 7]] as const) {
-    await bootIntoPictoChat(p, session, n, c);
-    await p.evaluate(() => (window as any).__pictochat.getNet().join(0));
+    await bootIntoPictureChat(p, session, n, c);
+    await p.evaluate(() => (window as any).__dualscreen.getNet().join(0));
     await collectMessages(p);
   }
-  await expect.poll(() => bob.evaluate(() => (window as any).__pictochat.getNet().members.length)).toBe(3);
+  await expect.poll(() => bob.evaluate(() => (window as any).__dualscreen.getNet().members.length)).toBe(3);
 
   // Bob opens the panel (outside the console) and mutes Alice.
   await bob.getByTestId("people-chip").click();
@@ -21,7 +21,7 @@ test("muting a member from the people panel hides their new messages on that dev
   await expect(row.getByRole("button", { name: "Unmute" })).toBeVisible();
 
   const payload = oneLinePayload();
-  await alice.evaluate((d) => (window as any).__pictochat.getNet().send(228, 16, d), payload);
+  await alice.evaluate((d) => (window as any).__dualscreen.getNet().send(228, 16, d), payload);
   await expect.poll(async () => (await messages(carol)).length).toBe(1);
   await expect.poll(async () => (await messages(alice)).length).toBe(1);
   // Give Bob ample time to (not) receive it.
@@ -30,17 +30,17 @@ test("muting a member from the people panel hides their new messages on that dev
 
   // Unmuting restores delivery of new messages.
   await row.getByRole("button", { name: "Unmute" }).click();
-  await alice.evaluate((d) => (window as any).__pictochat.getNet().send(228, 16, d), payload);
+  await alice.evaluate((d) => (window as any).__dualscreen.getNet().send(228, 16, d), payload);
   await expect.poll(async () => (await messages(bob)).length).toBe(1);
 });
 
-test("people panel is absent until PictoChat opens a room, and opens no connection by itself", async ({ page }) => {
+test("people panel is absent until PictureChat opens a room, and opens no connection by itself", async ({ page }) => {
   await page.goto("/?s=NOCONN1");
-  await page.waitForFunction(() => (window as any).__pictochat);
+  await page.waitForFunction(() => (window as any).__dualscreen);
   await page.waitForTimeout(500);
   await expect(page.getByTestId("people-chip")).toHaveCount(0);
-  // No chat connection exists until PictoChat asks for one.
-  expect(await page.evaluate(() => (window as any).__pictochat.currentNet())).toBeNull();
+  // No chat connection exists until PictureChat asks for one.
+  expect(await page.evaluate(() => (window as any).__dualscreen.currentNet())).toBeNull();
 });
 
 test("private mutes and blocks follow the invitation across new seats and rooms", async ({ page: alice, newPeer }) => {
@@ -50,18 +50,18 @@ test("private mutes and blocks follow the invitation across new seats and rooms"
   const witness = await newPeer();
   const peers = [[alice, "Alice"], [bob, "Bob"], [witness, "Witness"]] as const;
   const join = async (page: Page, session: string, name: string, room: number) => {
-    await bootIntoPictoChat(page, session, name);
-    await page.evaluate((room) => (window as any).__pictochat.getNet().join(room), room);
-    await expect.poll(() => page.evaluate(() => (window as any).__pictochat.currentNet()?.room)).toBe(room);
+    await bootIntoPictureChat(page, session, name);
+    await page.evaluate((room) => (window as any).__dualscreen.getNet().join(room), room);
+    await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.currentNet()?.room)).toBe(room);
     await collectMessages(page);
   };
   const who = (page: Page) => page.evaluate(() => {
-    const { id, peer } = (window as any).__pictochat.currentNet().me;
+    const { id, peer } = (window as any).__dualscreen.currentNet().me;
     return { id, peer };
   });
   const row = (page: Page, nickname: string) => page.getByRole("dialog", { name: "People in this room" })
     .getByRole("listitem").filter({ hasText: nickname });
-  const send = (page: Page) => page.evaluate((data) => (window as any).__pictochat.getNet().send(228, 16, data), oneLinePayload());
+  const send = (page: Page) => page.evaluate((data) => (window as any).__dualscreen.getNet().send(228, 16, data), oneLinePayload());
   const authors = async (page: Page) => (await messages(page)).map(({ from }) => from.nickname);
   const proveBlocked = async () => {
     await send(alice);
@@ -82,7 +82,7 @@ test("private mutes and blocks follow the invitation across new seats and rooms"
   await proveBlocked();
 
   // Leave the resumable seats behind, then join D as fresh seats.
-  await Promise.all(peers.map(([page]) => page.evaluate(() => (window as any).__pictochat.currentNet().shutdown())));
+  await Promise.all(peers.map(([page]) => page.evaluate(() => (window as any).__dualscreen.currentNet().shutdown())));
   await Promise.all(peers.map(([page, name]) => join(page, invitation, name, 3)));
   const after = await Promise.all([who(alice), who(bob)]);
   for (let i = 0; i < after.length; i++) {

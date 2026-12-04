@@ -1,4 +1,4 @@
-import { isFeedbackDiagnostics, type FeedbackDiagnostics } from "@pictochat/shared";
+import { isFeedbackDiagnostics, type FeedbackDiagnostics } from "@dualscreen/shared";
 import { detectedGpuTier, useGraphics } from "../graphics/store";
 import { useStore } from "../store/profile";
 import { recentFeedbackErrors } from "./recentErrors";

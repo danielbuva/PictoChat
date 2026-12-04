@@ -1,4 +1,4 @@
-import { sanitizeNickname, sanitizeProfileMessage, validColor } from "@pictochat/shared";
+import { sanitizeNickname, sanitizeProfileMessage, validColor } from "@dualscreen/shared";
 import { readAppearance } from "../configurations/format";
 import { HARDWARE_FEEDBACK_KEY } from "../device/keys";
 import { ROOM_PREFERENCE_KEY, useRoom, type RoomPreference } from "../environments/preference";
@@ -161,8 +161,8 @@ export function writeSettings(settings: BackupSettings): void {
   const { controls, graphics, environment, hardwareFeedback, ...state } = parseSettings(settings);
   const profileStore = useStore.persist.getOptions();
   const entries: [string, string][] = [
-    [profileStore.name ?? "pictochat:v1", JSON.stringify({ state, version: profileStore.version })],
-    ["pictochat:controls", JSON.stringify({ version: 1, ...controls })],
+    [profileStore.name ?? "dualscreen:v1", JSON.stringify({ state, version: profileStore.version })],
+    ["dualscreen:controls", JSON.stringify({ version: 1, ...controls })],
     [GRAPHICS_KEY, JSON.stringify(graphics)],
   ];
   if (environment) entries.push([ROOM_PREFERENCE_KEY, JSON.stringify(environment)]);

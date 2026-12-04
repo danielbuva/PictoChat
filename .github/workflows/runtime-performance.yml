@@ -32,9 +32,9 @@ jobs:
           VITE_SCENE_HOOK: "1"
         run: |
           baseline="$(node --input-type=module -e 'import { readFileSync } from "node:fs"; import { readRuntimePolicy } from "./scripts/runtime-budget.mjs"; const policy = readRuntimePolicy(JSON.parse(readFileSync("docs/benchmarks/runtime-baseline.json", "utf8"))); console.log(policy.revision)')"
-          git worktree add --detach "$RUNNER_TEMP/pictochat-reference" "$baseline"
+          git worktree add --detach "$RUNNER_TEMP/dualscreen-reference" "$baseline"
           (
-            cd "$RUNNER_TEMP/pictochat-reference"
+            cd "$RUNNER_TEMP/dualscreen-reference"
             npm ci
             npm run build
           )
@@ -42,7 +42,7 @@ jobs:
       - name: Collect paired runtime measurements
         id: comparison
         continue-on-error: true
-        run: node scripts/check-runtime.mjs "$RUNNER_TEMP/pictochat-reference" "$GITHUB_WORKSPACE" --out "$RUNNER_TEMP/runtime-performance.json"
+        run: node scripts/check-runtime.mjs "$RUNNER_TEMP/dualscreen-reference" "$GITHUB_WORKSPACE" --out "$RUNNER_TEMP/runtime-performance.json"
       - name: Upload runtime measurements
         id: measurements
         if: always()

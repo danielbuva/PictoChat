@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import { COMPOSE_H, COMPOSE_W, INK_RAINBOW_FIRST, INK_RAINBOW_LAST, createBitmap } from "@pictochat/shared";
-import { Composer } from "../../client/src/apps/pictochat/composer";
+import { COMPOSE_H, COMPOSE_W, INK_RAINBOW_FIRST, INK_RAINBOW_LAST, createBitmap } from "@dualscreen/shared";
+import { Composer } from "../../client/src/apps/picturechat/composer";
 
 it.each([
   { direction: "right", x: COMPOSE_W - 8, y: COMPOSE_H - 1, dx: 7, dy: 0 },

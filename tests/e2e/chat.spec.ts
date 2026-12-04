@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import { test } from "./peers";
-import { INK_AREA, MEMBER_CHIPS, PROFILE_CLOSE, SEND, TOOLS, roomRect } from "../../client/src/apps/pictochat/layout";
-import { bootIntoPictoChat, center, collectMessages, messages, netState, stroke, tap, useShortTextSpacing } from "./helpers";
+import { INK_AREA, MEMBER_CHIPS, PROFILE_CLOSE, SEND, TOOLS, roomRect } from "../../client/src/apps/picturechat/layout";
+import { bootIntoPictureChat, center, collectMessages, messages, netState, stroke, tap, useShortTextSpacing } from "./helpers";
 
 const ROOM_A = center(roomRect(0));
 const SEND_POINT = center(SEND);
@@ -10,7 +10,7 @@ const CLOSE_PROFILE = center(PROFILE_CLOSE);
 test("short chat keeps the keyboard-focused Send button visible after a drawing error", async ({ page, browserName }) => {
   await useShortTextSpacing(page);
   const session = "DRAW" + Math.random().toString(36).slice(2, 10).toUpperCase();
-  await bootIntoPictoChat(page, session, "Artist");
+  await bootIntoPictureChat(page, session, "Artist");
   await page.getByRole("button", { name: "Invite a friend" }).press("Enter");
   await page.getByRole("button", { name: "Join Room A on this console" }).press("Enter");
   await expect(page.getByRole("dialog", { name: "Private room invitations" })).toHaveCount(0);
@@ -54,7 +54,7 @@ test("private chat has keyboard room controls and a readable live message log", 
   const session = "READ" + Math.random().toString(36).slice(2, 10).toUpperCase();
   await alice.setViewportSize({ width: 320, height: 568 });
   await alice.addInitScript(() => {
-    localStorage.setItem("pictochat:v1", JSON.stringify({
+    localStorage.setItem("dualscreen:v1", JSON.stringify({
       version: 4, state: { view: "flat", profile: { nickname: "Alice", color: 3, configured: true } },
     }));
   });
@@ -62,7 +62,7 @@ test("private chat has keyboard room controls and a readable live message log", 
   await alice.getByRole("button", { name: "Invite a friend" }).press("Enter");
   await alice.getByRole("button", { name: "Join Room A on this console" }).press("Enter");
   await expect(alice.getByRole("dialog", { name: "Private room invitations" })).toHaveCount(0);
-  await bootIntoPictoChat(bob, session, "Bob");
+  await bootIntoPictureChat(bob, session, "Bob");
 
   const trigger = alice.getByRole("button", { name: "Chat controls" });
   await trigger.press("Enter");
@@ -124,12 +124,12 @@ test("private chat has keyboard room controls and a readable live message log", 
 
 test("an open chat honors live reduced-motion changes on arrival and history navigation", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await bootIntoPictoChat(page, "MOTION" + Math.random().toString(36).slice(2, 8), "Artist");
+  await bootIntoPictureChat(page, "MOTION" + Math.random().toString(36).slice(2, 8), "Artist");
   await tap(page, ROOM_A.x, ROOM_A.y);
   await expect.poll(() => netState(page, "net.room")).toBe(0);
   await collectMessages(page);
   const history = () => page.evaluate(() => {
-    const { animY, scroll } = (window as any).__pictochat.system.app;
+    const { animY, scroll } = (window as any).__dualscreen.system.app;
     return { offset: animY, scroll };
   });
   const scrollHistory = async (direction: "up" | "down") => {
@@ -139,12 +139,12 @@ test("an open chat honors live reduced-motion changes on arrival and history nav
 
   await expect.poll(history).toEqual({ offset: 0, scroll: 0 });
   await page.evaluate(() => {
-    const debug = (window as any).__pictochat;
+    const debug = (window as any).__dualscreen;
     const offsets: number[] = [];
     debug.motionOffsets = offsets;
     debug.system.screens.top.onPresent(() => offsets.push(debug.system.app.animY));
   });
-  const presentedOffsets = (): Promise<number[]> => page.evaluate(() => (window as any).__pictochat.motionOffsets);
+  const presentedOffsets = (): Promise<number[]> => page.evaluate(() => (window as any).__dualscreen.motionOffsets);
   await stroke(page, [[INK_AREA.x + 120, INK_AREA.y + 3], [INK_AREA.x + 150, INK_AREA.y + 76]]);
   await page.keyboard.press("Enter");
   await expect.poll(async () => (await messages(page)).length).toBe(1);
@@ -174,15 +174,15 @@ test("an open chat honors live reduced-motion changes on arrival and history nav
 test("tapping a member displays their personal message on the top screen", async ({ page, newPeer }) => {
   const session = "PROFILE" + Math.random().toString(36).slice(2, 8).toUpperCase();
   const guest = await newPeer();
-  await bootIntoPictoChat(page, session, "A");
+  await bootIntoPictureChat(page, session, "A");
   await tap(page, ROOM_A.x, ROOM_A.y);
   await expect.poll(() => netState(page, "net.room")).toBe(0);
-  await bootIntoPictoChat(guest, session, "B", 2, "Hello from B!");
+  await bootIntoPictureChat(guest, session, "B", 2, "Hello from B!");
   await tap(guest, ROOM_A.x, ROOM_A.y);
   await expect.poll(() => netState(page, "net.members[1]?.message")).toBe("Hello from B!");
 
   const messagePixel = () => page.evaluate(() => {
-    const { top } = (window as any).__pictochat.system.screens;
+    const { top } = (window as any).__dualscreen.system.screens;
     return Array.from(top.ctx.getImageData(30, 89, 1, 1).data);
   });
   const before = await messagePixel();
@@ -197,15 +197,15 @@ test("two independent browsers exchange a drawing in the same room", async ({ pa
   const bob = await newPeer();
   // The pixel comparison checks the settled LCD in both browser contexts.
   await Promise.all([alice, bob].map((page) => page.emulateMedia({ reducedMotion: "reduce" })));
-  await bootIntoPictoChat(alice, session, "Alice", 2);
-  await bootIntoPictoChat(bob, session, "Bob", 11);
+  await bootIntoPictureChat(alice, session, "Alice", 2);
+  await bootIntoPictureChat(bob, session, "Bob", 11);
 
   await tap(alice, ROOM_A.x, ROOM_A.y);
-  await expect.poll(() => alice.evaluate(() => (window as any).__pictochat.getNet().room)).toBe(0);
-  await expect.poll(() => bob.evaluate(() => (window as any).__pictochat.getNet().counts[0])).toBe(1);
+  await expect.poll(() => alice.evaluate(() => (window as any).__dualscreen.getNet().room)).toBe(0);
+  await expect.poll(() => bob.evaluate(() => (window as any).__dualscreen.getNet().counts[0])).toBe(1);
 
   await tap(bob, ROOM_A.x, ROOM_A.y);
-  await expect.poll(() => alice.evaluate(() => (window as any).__pictochat.getNet().members.length)).toBe(2);
+  await expect.poll(() => alice.evaluate(() => (window as any).__dualscreen.getNet().members.length)).toBe(2);
 
   await collectMessages(alice);
   await collectMessages(bob);
@@ -231,7 +231,7 @@ test("two independent browsers exchange a drawing in the same room", async ({ pa
   // Both clients render the received message identically on the top screen.
   const topHash = (p: typeof alice) =>
     p.evaluate(() => {
-      const c: HTMLCanvasElement = (window as any).__pictochat.system.screens.top.canvas;
+      const c: HTMLCanvasElement = (window as any).__dualscreen.system.screens.top.canvas;
       const d = c.getContext("2d")!.getImageData(0, 0, 256, 192).data;
       let h = 0;
       for (let i = 0; i < d.length; i++) h = (h * 31 + d[i]) | 0;
@@ -240,7 +240,7 @@ test("two independent browsers exchange a drawing in the same room", async ({ pa
   // Bob's log has an extra "Bob entered" notice vs Alice's, so compare just the message row.
   const msgPixels = (p: typeof alice) =>
     p.evaluate(() => {
-      const c: HTMLCanvasElement = (window as any).__pictochat.system.screens.top.canvas;
+      const c: HTMLCanvasElement = (window as any).__dualscreen.system.screens.top.canvas;
       return Array.from(c.getContext("2d")!.getImageData(15, 150, 228, 40).data).join(",");
     });
   // Rendering happens on the next animation frame after delivery; wait for both to settle.
@@ -251,16 +251,16 @@ test("two independent browsers exchange a drawing in the same room", async ({ pa
 test("simultaneous sends arrive in the same order for everyone", async ({ page, newPeer }) => {
   const session = "E2E" + Math.random().toString(36).slice(2, 8).toUpperCase();
   const pages = [page, await newPeer(), await newPeer()];
-  await Promise.all(pages.map((p, i) => bootIntoPictoChat(p, session, "P" + i, i)));
+  await Promise.all(pages.map((p, i) => bootIntoPictureChat(p, session, "P" + i, i)));
   for (const p of pages) {
-    await p.evaluate(() => (window as any).__pictochat.getNet().join(1));
+    await p.evaluate(() => (window as any).__dualscreen.getNet().join(1));
     await collectMessages(p);
   }
-  await expect.poll(() => pages[0].evaluate(() => (window as any).__pictochat.getNet().members.length)).toBe(3);
+  await expect.poll(() => pages[0].evaluate(() => (window as any).__dualscreen.getNet().members.length)).toBe(3);
   await Promise.all(
     pages.map((p) =>
       p.evaluate(() => {
-        const net = (window as any).__pictochat.getNet();
+        const net = (window as any).__dualscreen.getNet();
         // A one-line 228×16 message with a single ink pixel run.
         // RLE: (255,0)… build via the app path would be slower; payload validity is what matters here.
         const px = new Uint8Array(228 * 16);

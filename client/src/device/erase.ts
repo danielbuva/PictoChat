@@ -66,7 +66,7 @@ async function deleteLibrary(): Promise<string[]> {
 }
 
 function clearSettings() {
-  for (const key of [useStore.persist.getOptions().name, "pictochat:controls", GRAPHICS_KEY, ROOM_PREFERENCE_KEY, HARDWARE_FEEDBACK_KEY, HOME_SCREEN_HINT_KEY, RELAY_DEVICE_KEY, "pc:slot"]) {
+  for (const key of [useStore.persist.getOptions().name, "dualscreen:controls", GRAPHICS_KEY, ROOM_PREFERENCE_KEY, HARDWARE_FEEDBACK_KEY, HOME_SCREEN_HINT_KEY, RELAY_DEVICE_KEY, "pc:slot"]) {
     if (key) localStorage.removeItem(key);
   }
   const localKeys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index));
@@ -80,9 +80,9 @@ function clearSettings() {
 export async function eraseDeviceData() {
   const steps = [
     { label: "profile and settings", clear: async () => clearSettings() },
-    { label: "saved consoles", clear: () => deleteDatabase("pictochat-console-configurations") },
-    { label: "scrapbook drawings", clear: () => deleteDatabase("pictochat-scrapbook") },
-    { label: "saved console previews", clear: () => deleteDatabase("pictochat-console-poster") },
+    { label: "saved consoles", clear: () => deleteDatabase("dualscreen-console-configurations") },
+    { label: "scrapbook drawings", clear: () => deleteDatabase("dualscreen-scrapbook") },
+    { label: "saved console previews", clear: () => deleteDatabase("dualscreen-console-poster") },
   ];
   const [results, library] = await Promise.all([
     Promise.allSettled(steps.map(({ clear }) => clear())),

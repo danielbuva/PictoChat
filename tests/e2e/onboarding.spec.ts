@@ -1,10 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { INK_AREA, SEND, roomRect } from "../../client/src/apps/pictochat/layout";
+import { INK_AREA, SEND, roomRect } from "../../client/src/apps/picturechat/layout";
 import { center, collectMessages, messages, stroke, tap } from "./helpers";
 
 function consoleState(page: Page) {
   return page.evaluate(() => {
-    const system = (window as any).__pictochat?.system;
+    const system = (window as any).__dualscreen?.system;
     return system && { app: system.activeAppId, wantsText: system.wantsText, transitioning: system.transitioning };
   });
 }
@@ -38,8 +38,8 @@ test("an unconfigured visitor powers on, sets a nickname and sends a drawing wit
   await expect.poll(() => consoleState(page)).toMatchObject({ app: "menu", transitioning: false });
   expect(websocketPaths).toEqual([]);
 
-  await tap(page, 72, 88); // PictoChat tile in the DS Lite menu
-  await expect.poll(() => consoleState(page)).toMatchObject({ app: "pictochat", transitioning: false });
+  await tap(page, 72, 88); // PictureChat tile in the DS Lite menu
+  await expect.poll(() => consoleState(page)).toMatchObject({ app: "picturechat", transitioning: false });
   const room = center(roomRect(0));
   await tap(page, room.x, room.y);
   await expect(page.getByTestId("people-chip")).toHaveText("Room A · 1/16");
@@ -60,8 +60,8 @@ test("an unconfigured visitor powers on, sets a nickname and sends a drawing wit
 test("the native setup completes first boot with labelled fields and keyboard submission", async ({ page, browserName }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.addInitScript(() => {
-    if (!localStorage.getItem("pictochat:v1")) {
-      localStorage.setItem("pictochat:v1", JSON.stringify({ version: 4, state: { view: "flat" } }));
+    if (!localStorage.getItem("dualscreen:v1")) {
+      localStorage.setItem("dualscreen:v1", JSON.stringify({ version: 4, state: { view: "flat" } }));
     }
   });
   await page.goto("/");
@@ -109,7 +109,7 @@ test("the native setup completes first boot with labelled fields and keyboard su
   await expect(panel).toHaveCount(0);
   await expect(page.getByRole("combobox", { name: "Console model" })).toBeFocused();
   await expect.poll(() => consoleState(page)).toMatchObject({ app: "menu", transitioning: false });
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("pictochat:v1")!).state.profile)).toMatchObject({
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("dualscreen:v1")!).state.profile)).toMatchObject({
     nickname: "Key User", color: 12, birthMonth: 2, birthDay: 29, message: "Hello!", configured: true,
   });
 });

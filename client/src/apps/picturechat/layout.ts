@@ -1,4 +1,4 @@
-import { COMPOSE_H, COMPOSE_W, SCREEN_H, SCREEN_W } from "@pictochat/shared";
+import { COMPOSE_H, COMPOSE_W, SCREEN_H, SCREEN_W } from "@dualscreen/shared";
 import { KB_H, KB_W, KEYBOARD_MODES } from "./keyboard";
 
 export type Rect = { x: number; y: number; w: number; h: number };

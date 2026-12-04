@@ -1,5 +1,5 @@
 {
-  "name": "@pictochat/client",
+  "name": "@dualscreen/client",
   "version": "0.1.0",
   "license": "GPL-3.0-or-later",
   "private": true,
@@ -10,7 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@pictochat/shared": "*",
+    "@dualscreen/shared": "*",
     "@react-three/drei": "^10.7.0",
     "@react-three/fiber": "^9.4.0",
     "detect-gpu": "^5.0.70",

@@ -1,6 +1,6 @@
 # Networking
 
-The browser and relay use `shared/src/protocol.ts` for message types and validation. The Durable Object applies the shared state machine in `shared/relay/hub.ts`. The browser connection lives in `client/src/apps/pictochat/net.ts`.
+The browser and relay use `shared/src/protocol.ts` for message types and validation. The Durable Object applies the shared state machine in `shared/relay/hub.ts`. The browser connection lives in `client/src/apps/picturechat/net.ts`.
 
 ## Model
 

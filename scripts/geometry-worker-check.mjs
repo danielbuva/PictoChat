@@ -7,7 +7,7 @@ for (const engine of [chromium, webkit]) {
   try {
     const page = await browser.newPage({ viewport: { width: 1100, height: 760 } });
     // The flat view keeps the browser's UI alive while isolating geometry preparation from GPU uploads.
-    await page.addInitScript(() => localStorage.setItem("pictochat:v1", JSON.stringify({ state: { view: "flat" }, version: 4 })));
+    await page.addInitScript(() => localStorage.setItem("dualscreen:v1", JSON.stringify({ state: { view: "flat" }, version: 4 })));
     await page.goto(new URL("?s=WORKER", base).href);
     await page.waitForFunction(() => typeof window.__checkGeometryWorker === "function");
     for (const source of ["baked", "procedural"]) for (const model of ["lite", "phat", "dsi", "dsixl"]) {

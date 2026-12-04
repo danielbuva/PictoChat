@@ -12,7 +12,7 @@ import {
   rleEncode,
   toBase64,
   trimToLines,
-} from "@pictochat/shared";
+} from "@dualscreen/shared";
 
 /** Small deterministic PRNG so failures are reproducible. */
 function rng(seed: number) {

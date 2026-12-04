@@ -32,9 +32,9 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
   process.once(signal, () => stopRequested.abort(new Error(`Received ${signal}`)));
 }
 
-const fixture = await mkdtemp(join(tmpdir(), "pictochat-public-browser-"));
+const fixture = await mkdtemp(join(tmpdir(), "dualscreen-public-browser-"));
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
-  !/^(CLOUDFLARE_|WRANGLER_|CONVEX_|PICTOCHAT_|FEEDBACK_|RELAY_SECRET$|COHORT_KEY$|GITHUB_ISSUES_TOKEN$|VITE_|E2E_|PUBLIC_(?:BROWSER|ERASURE)_E2E$|NODE_OPTIONS$|NODE_ENV$|PORT$|TRUST_PROXY$|ALLOWED_ORIGINS$)/.test(key)));
+  !/^(CLOUDFLARE_|WRANGLER_|CONVEX_|DUALSCREEN_|FEEDBACK_|RELAY_SECRET$|COHORT_KEY$|GITHUB_ISSUES_TOKEN$|VITE_|E2E_|PUBLIC_(?:BROWSER|ERASURE)_E2E$|NODE_OPTIONS$|NODE_ENV$|PORT$|TRUST_PROXY$|ALLOWED_ORIGINS$)/.test(key)));
 env.PATH = `${dirname(process.execPath)}:${env.PATH ?? ""}`;
 env.CI = "1";
 env.WRANGLER_SEND_METRICS = "false";
@@ -185,7 +185,7 @@ try {
   const siteUrl = `http://127.0.0.1:${sitePort}`;
   const convexFlags = ["--import", convexPreload, convex];
   const extraEnv = { CONVEX_AGENT_MODE: "anonymous" };
-  if (backendVersion) extraEnv.PICTOCHAT_CONVEX_CACHED_VERSION = backendVersion;
+  if (backendVersion) extraEnv.DUALSCREEN_CONVEX_CACHED_VERSION = backendVersion;
   let logTail = "";
   const pushed = Promise.withResolvers();
   const backend = start("Anonymous Convex", process.execPath,
@@ -210,17 +210,17 @@ try {
   await writeFile(secretFile, secret, { mode: 0o600 });
   await admin("env", "set", "RELAY_SECRET", "--from-file", secretFile);
   await rm(secretFile);
-  await admin("env", "set", "PICTOCHAT_PUBLIC_ROOMS", "true");
+  await admin("env", "set", "DUALSCREEN_PUBLIC_ROOMS", "true");
   await admin("run", "moderation:setEnabled", '{"enabled":true}');
 
   const operator = randomBytes(32).toString("hex");
   const devVars = [
-    "PICTOCHAT_PUBLIC_RELAY=true",
-    `PICTOCHAT_PUBLIC_CONVEX_SITE_URL=${siteUrl}`,
+    "DUALSCREEN_PUBLIC_RELAY=true",
+    `DUALSCREEN_PUBLIC_CONVEX_SITE_URL=${siteUrl}`,
     `RELAY_SECRET=${secret}`,
-    `PICTOCHAT_PUBLIC_OPERATOR_SECRET=${operator}`,
-    "PICTOCHAT_TURNSTILE_SITE_KEY=1x00000000000000000000AA",
-    "PICTOCHAT_TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA",
+    `DUALSCREEN_PUBLIC_OPERATOR_SECRET=${operator}`,
+    "DUALSCREEN_TURNSTILE_SITE_KEY=1x00000000000000000000AA",
+    "DUALSCREEN_TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA",
   ];
   const runs = engines.flatMap((engine) => suites.map((suite) => ({ engine, ...suite })));
   for (const { engine, spec, optIn } of runs) {

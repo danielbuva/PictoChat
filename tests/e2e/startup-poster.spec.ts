@@ -53,7 +53,7 @@ test("reuses a saved JPEG for the same layout without encoding it again", async 
   });
   await context.addInitScript(() => {
     // Matched JPEGs are captured from the High scene.
-    localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "high" }));
+    localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "high" }));
     const originalDataUrl = HTMLCanvasElement.prototype.toDataURL;
     HTMLCanvasElement.prototype.toDataURL = function (...args) {
       // Exercise the same fallback even on engines that support WebP encoding.
@@ -65,7 +65,7 @@ test("reuses a saved JPEG for the same layout without encoding it again", async 
     Object.assign(window, { captureTypes, posterReads });
     const open = indexedDB.open.bind(indexedDB);
     indexedDB.open = (name, version) => {
-      if (name === "pictochat-console-poster") posterReads.push(name);
+      if (name === "dualscreen-console-poster") posterReads.push(name);
       return open(name, version);
     };
     const originalToBlob = HTMLCanvasElement.prototype.toBlob;
@@ -93,7 +93,7 @@ test("reuses a saved JPEG for the same layout without encoding it again", async 
   await expect(poster).toHaveCount(0);
   await expect.poll(() => page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const open = indexedDB.open("pictochat-console-poster", 1);
+      const open = indexedDB.open("dualscreen-console-poster", 1);
       open.onsuccess = () => resolve(open.result);
       open.onerror = () => reject(open.error);
     });

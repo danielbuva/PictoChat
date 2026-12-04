@@ -1,6 +1,6 @@
-# Reproducible WebAssembly build of melonDS for PictoChat.
-#   docker build -t pictochat-melonds scripts/cores/melonds
-#   docker run --rm -v "$PWD/client/public/cores/melonds:/out" pictochat-melonds
+# Reproducible WebAssembly build of melonDS for PictureChat.
+#   docker build -t dualscreen-melonds scripts/cores/melonds
+#   docker run --rm -v "$PWD/client/public/cores/melonds:/out" dualscreen-melonds
 # On Apple silicon add --build-arg EMSDK_TAG=4.0.10-arm64 (same emscripten).
 ARG EMSDK_TAG=4.0.10
 FROM emscripten/emsdk:${EMSDK_TAG}

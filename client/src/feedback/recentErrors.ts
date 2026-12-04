@@ -1,4 +1,4 @@
-import type { FeedbackError } from "@pictochat/shared";
+import type { FeedbackError } from "@dualscreen/shared";
 
 const errors: Partial<Record<FeedbackError, number>> = {};
 

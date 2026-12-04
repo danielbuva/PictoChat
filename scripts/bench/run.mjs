@@ -261,7 +261,7 @@ async function measure3d(browser, profile) {
       };
     });
 
-    await page.evaluate(() => window.__pictochat.system.powerOn("menu"));
+    await page.evaluate(() => window.__dualscreen.system.powerOn("menu"));
     await sleep(1000);
     const frames = await page.evaluate(() => new Promise((resolve, reject) => {
       const deltas = [];
@@ -294,7 +294,7 @@ async function measure3d(browser, profile) {
 async function flatRoom(context, session, nickname) {
   const page = await context.newPage();
   await page.addInitScript((nickname) => {
-    localStorage.setItem("pictochat:v1", JSON.stringify({
+    localStorage.setItem("dualscreen:v1", JSON.stringify({
       state: {
         profile: { nickname, color: 3, message: "", birthMonth: 1, birthDay: 1, configured: true },
         hardware: { model: "lite", shell: "polar-white", buttons: "default", stylus: "default", charm: null, strap: null },
@@ -306,18 +306,18 @@ async function flatRoom(context, session, nickname) {
   await page.goto(`${base}/?s=${session}`);
   await page.getByTestId("flat-bottom").waitFor({ timeout: 10_000 });
   await page.evaluate(() => {
-    const { system } = window.__pictochat;
+    const { system } = window.__dualscreen;
     system.powerOn();
-    system.launch("pictochat");
+    system.launch("picturechat");
   });
-  await page.waitForFunction(() => window.__pictochat.getNet().status === "online", null, { timeout: 10_000 });
+  await page.waitForFunction(() => window.__dualscreen.getNet().status === "online", null, { timeout: 10_000 });
   await page.evaluate(() => {
-    const { system } = window.__pictochat;
+    const { system } = window.__dualscreen;
     system.button("A", true);
     system.button("A", false);
   });
   await page.waitForFunction(
-    () => window.__pictochat.getNet().room === 0 && window.__pictochat.system.wantsText,
+    () => window.__dualscreen.getNet().room === 0 && window.__dualscreen.system.wantsText,
     null, { timeout: 10_000 },
   );
   return page;
@@ -331,7 +331,7 @@ async function measureInk(page) {
   const y = 37;
   const move = (x) => page.mouse.move(box.x + (x + 0.5) * box.width / 256, box.y + (y + 0.5) * box.height / 192);
   await page.evaluate(() => {
-    const source = window.__pictochat.system.screens.bottom.canvas.getContext("2d");
+    const source = window.__dualscreen.system.screens.bottom.canvas.getContext("2d");
     const target = document.querySelector('[data-testid="flat-bottom"]');
     window.__benchArmInk = ({ x, y }) => {
       const read = () => source.getImageData(x, y, 1, 1).data;
@@ -380,13 +380,13 @@ async function measureInk(page) {
 
 async function captureTypedMessage(page) {
   return page.evaluate(() => {
-    const { system, getNet } = window.__pictochat;
+    const { system, getNet } = window.__dualscreen;
     const net = getNet();
     const send = net.send;
     let payload;
     net.send = (w, h, data) => { payload = { w, h, data }; };
     try {
-      for (const char of "Hello PictoChat!") system.text(char);
+      for (const char of "Hello PictureChat!") system.text(char);
       system.text("\n");
       return payload;
     } finally {
@@ -398,7 +398,7 @@ async function captureTypedMessage(page) {
 async function measureMessages(sender, receiver, sample) {
   await receiver.evaluate(() => {
     window.__benchArrivals = new Map();
-    window.__pictochat.getNet().on((event) => {
+    window.__dualscreen.getNet().on((event) => {
       if (event.t === "message") window.__benchArrivals.set(event.msg.id, performance.timeOrigin + performance.now());
     });
   });
@@ -406,7 +406,7 @@ async function measureMessages(sender, receiver, sample) {
   for (let i = 0; i < messageCount; i++) {
     if (i > 0) await sleep(messageSpacing);
     sent.push(await sender.evaluate(({ w, h, data }) => {
-      const net = window.__pictochat.getNet();
+      const net = window.__dualscreen.getNet();
       const at = performance.timeOrigin + performance.now();
       return { at, id: net.send(w, h, data) };
     }, sample));
@@ -453,7 +453,7 @@ async function browserBenchmarks(result, onePixel, examples) {
       result.flatLoad = await sender.evaluate(measureLoad);
       const typed = await captureTypedMessage(sender);
       assert(typed, "Typed text did not produce a send payload");
-      examples["Typed Hello PictoChat!"] = typed;
+      examples["Typed Hello PictureChat!"] = typed;
 
       // The app clears the composer after sending; wait for it to repaint.
       await sender.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -465,7 +465,7 @@ async function browserBenchmarks(result, onePixel, examples) {
       }
 
       const receiver = await flatRoom(receiverContext, session, "Bob");
-      await sender.waitForFunction(() => window.__pictochat.getNet().members.length === 2, null, { timeout: 10_000 });
+      await sender.waitForFunction(() => window.__dualscreen.getNet().members.length === 2, null, { timeout: 10_000 });
       console.error(`Measuring ${messageCount} browser messages, spaced at least ${messageSpacing} ms apart`);
       result.messages = await measureMessages(sender, receiver, onePixel);
     } catch (error) {

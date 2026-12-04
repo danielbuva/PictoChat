@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import {
   COMPOSE_LINE_H, COMPOSE_W, createBitmap, encodeBitmap, parseClientMsg, publicNicknameAllowed, publicTextAllowed,
-} from "@pictochat/shared";
+} from "@dualscreen/shared";
 import {
   RelayError, isObject, parseHello, parseSafetyFrame, type Drawing, type Lease, type Member, type Room,
 } from "../../shared/relay/publicProtocol";
@@ -110,7 +110,7 @@ export class PublicRooms extends DurableObject<PublicBindings> {
   }
 
   private get open() {
-    return this.enabled && !this.closedWhileEditing && this.env.PICTOCHAT_PUBLIC_RELAY === "true" && this.services?.ready;
+    return this.enabled && !this.closedWhileEditing && this.env.DUALSCREEN_PUBLIC_RELAY === "true" && this.services?.ready;
   }
 
   private readDiscovery() {
@@ -194,7 +194,7 @@ export class PublicRooms extends DurableObject<PublicBindings> {
     const generation = this.generation;
     const discovery = await this.readDiscovery();
     if (generation !== this.generation || this.closedWhileEditing || !this.backend.ready || !discovery?.rooms.length ||
-        this.env.PICTOCHAT_PUBLIC_RELAY !== "true" || !this.backend.local && !this.env.PUBLIC_MODERATION_EMAIL) {
+        this.env.DUALSCREEN_PUBLIC_RELAY !== "true" || !this.backend.local && !this.env.PUBLIC_MODERATION_EMAIL) {
       return json({ error: "unavailable" }, 503);
     }
     await this.ctx.storage.put("enabled", true);

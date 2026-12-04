@@ -24,7 +24,7 @@ test("3D environments load on demand, retain book framing and remember lighting"
   await expect(page.locator(".startup-scene.live")).toBeAttached({ timeout: 45_000 });
   await page.getByTestId("orientation-book-right").click();
   const screens = () => page.evaluate(() => {
-    const corners = (window as any).__pictochat.projectScreens?.();
+    const corners = (window as any).__dualscreen.projectScreens?.();
     if (!corners || corners.top[0].x >= corners.bottom[0].x) return null;
     return [...corners.top, ...corners.bottom].map((p: { x: number; y: number }) => [Math.round(p.x), Math.round(p.y)]);
   });
@@ -53,7 +53,7 @@ test("3D environments load on demand, retain book framing and remember lighting"
   // Dispatch through the browser and the 3D LCD hit surface while both the quilt and props are mounted.
   await page.getByTestId("power-on").click();
   const touchPoint = await page.evaluate(() => {
-    const debug = (window as any).__pictochat;
+    const debug = (window as any).__dualscreen;
     const system: System = debug.system;
     const touch = system.touch.bind(system);
     system.touch = (e: TouchEvent) => {
@@ -63,7 +63,7 @@ test("3D environments load on demand, retain book framing and remember lighting"
     return debug.projectScreens({ x: 99.5, y: 51.5 }).touchPoint;
   });
   await page.mouse.click(touchPoint.x, touchPoint.y);
-  const tap = await page.evaluate(() => (window as any).__pictochat.environmentTap);
+  const tap = await page.evaluate(() => (window as any).__dualscreen.environmentTap);
   expect(Math.abs(tap.x - 99.5)).toBeLessThan(2);
   expect(Math.abs(tap.y - 51.5)).toBeLessThan(2);
 

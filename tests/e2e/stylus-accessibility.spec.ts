@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("the DS Lite stylus can be removed and returned from the keyboard", async ({ browserName, page }) => {
   test.setTimeout(60_000);
   await page.addInitScript(() => {
-    localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "low", overrides: {} }));
+    localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "low", overrides: {} }));
   });
   await page.goto("/");
   await expect(page.locator(".startup-scene.live")).toBeAttached({ timeout: 35_000 });
@@ -57,8 +57,8 @@ for (const [model, label, distance] of [["lite", "DS Lite", 8.85], ["phat", "Ori
   test(`the selected ${label} keeps its withdrawn stylus when detail changes`, async ({ page }) => {
     test.setTimeout(100_000);
     await page.addInitScript(model => {
-      localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "low", overrides: {} }));
-      localStorage.setItem("pictochat:v1", JSON.stringify({ state: { hardware: { model } }, version: 4 }));
+      localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "low", overrides: {} }));
+      localStorage.setItem("dualscreen:v1", JSON.stringify({ state: { hardware: { model } }, version: 4 }));
     }, model);
     await page.goto("/?s=TWL004");
     await expect(page.locator(".startup-scene.live")).toBeAttached({ timeout: 40_000 });
@@ -99,8 +99,8 @@ for (const [model, label, distance] of [["lite", "DS Lite", 8.85], ["phat", "Ori
     test.setTimeout(65_000);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.addInitScript(model => {
-      localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "low", overrides: {} }));
-      localStorage.setItem("pictochat:v1", JSON.stringify({ state: { hardware: { model } }, version: 4 }));
+      localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "low", overrides: {} }));
+      localStorage.setItem("dualscreen:v1", JSON.stringify({ state: { hardware: { model } }, version: 4 }));
     }, model);
     await page.goto("/?s=TWLDRAG");
     await expect(page.locator(".startup-scene.live")).toBeAttached({ timeout: 40_000 });

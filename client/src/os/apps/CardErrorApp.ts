@@ -1,4 +1,4 @@
-import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
+import { SCREEN_H, SCREEN_W } from "@dualscreen/shared";
 import type { App, AppContext, Button } from "../types";
 import { drawText, measure } from "../../screens/font";
 

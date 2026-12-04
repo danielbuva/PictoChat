@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPublicReportReason, publicNicknameAllowed, publicTextAllowed } from "@pictochat/shared";
+import { isPublicReportReason, publicNicknameAllowed, publicTextAllowed } from "@dualscreen/shared";
 
 describe("public room content policy", () => {
   it("accepts ordinary keyboard text and a range of guest names", () => {
@@ -16,7 +16,7 @@ describe("public room content policy", () => {
       "person@example.com", "don’t f.u.c.k with this", "k1ll yourself", "abc\u0000", "x".repeat(161), " "]) {
       expect(publicTextAllowed(text), text).toBe(false);
     }
-    for (const nickname of ["DS Admin", "Ｍｏｄ", "Op.erator", "Staff_1", "PictoChat Support", "x.example"]) {
+    for (const nickname of ["DS Admin", "Ｍｏｄ", "Op.erator", "Staff_1", "PictureChat Support", "x.example"]) {
       expect(publicNicknameAllowed(nickname), nickname).toBe(false);
     }
   });

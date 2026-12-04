@@ -7,7 +7,7 @@ const HEADER_BYTES = MAGIC.length + 8;
 const MAX_MANIFEST_BYTES = 4 * 1024 * 1024;
 const MAX_ARCHIVE_BYTES = 128 * 1024 ** 3;
 export const BACKUP_EXTENSION = `.${FILE_PREFIX}-backup`;
-export const BACKUP_ACCEPT = `${BACKUP_EXTENSION},.pictochat-backup`;
+export const BACKUP_ACCEPT = BACKUP_EXTENSION;
 
 export class BackupError extends Error {}
 

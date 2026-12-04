@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { PictoChatApp } from "../apps/pictochat/PictoChatApp";
-import { currentNet } from "../apps/pictochat/session";
+import type { PictureChatApp } from "../apps/picturechat/PictureChatApp";
+import { currentNet } from "../apps/picturechat/session";
 import { system } from "../os/System";
 
 const subscribe = (fn: () => void) => system.subscribe(fn);
-const appSnapshot = () => system.awake && system.activeAppId === "pictochat" ? system.activeApp as PictoChatApp : null;
+const appSnapshot = () => system.awake && system.activeAppId === "picturechat" ? system.activeApp as PictureChatApp : null;
 
 export function ChatControls() {
   const app = useSyncExternalStore(subscribe, appSnapshot);
   const button = useRef<HTMLButtonElement>(null);
-  const [openFor, setOpenFor] = useState<PictoChatApp>();
+  const [openFor, setOpenFor] = useState<PictureChatApp>();
   const [Panel, setPanel] = useState<typeof import("./ChatControlsPanel").default>();
   const [error, setError] = useState(false);
   const net = currentNet();

@@ -87,7 +87,7 @@ through Games, and keep the page visible. After the frame counter reaches 120,
 sample the instrumented core from the browser console.
 
 ```js
-const { core } = window.__pictochat.app;
+const { core } = window.__dualscreen.app;
 await core.runnerStats(true);
 core.resetAudioStats();
 for (let sample = 0; sample < 10; sample++) {
@@ -296,7 +296,7 @@ a production build input). Pick a core and worker/main mode, load a ROM with
 the file picker (or the two fixture buttons), optionally BIOS/firmware; arrows
 = D-pad, X/Z/S/A = A/B/X/Y, Q/W = L/R, Enter = Start, Right Shift = Select;
 click/touch the bottom screen; audio plays through an AudioWorklet. In the real
-app (dev only), `window.__pictochatEmu.boot(coreId, romBytes)` runs a ROM on the
+app (dev only), `window.__dualscreenEmu.boot(coreId, romBytes)` runs a ROM on the
 console's own screens through `GameHost`.
 
 ## Code

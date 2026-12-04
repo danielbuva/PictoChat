@@ -1,6 +1,6 @@
 import { isDSiModel, type App, type AppContext, type Button, type TouchEvent } from "../types";
 import { drawText, measure } from "../../screens/font";
-import { FAVORITE_COLORS, SCREEN_H, SCREEN_W } from "@pictochat/shared";
+import { FAVORITE_COLORS, SCREEN_H, SCREEN_W } from "@dualscreen/shared";
 import { CHAT_NAME } from "../../brand";
 import { useStore, type ConsoleModel } from "../../store/profile";
 import { system } from "../System";
@@ -37,7 +37,7 @@ import {
  * nothing pretends to be software we do not have.
  */
 
-type ItemId = "card" | "pictochat" | "download" | "gba" | "brightness" | "settings" | "alarm";
+type ItemId = "card" | "picturechat" | "download" | "gba" | "brightness" | "settings" | "alarm";
 
 interface Item {
   id: ItemId;
@@ -46,7 +46,7 @@ interface Item {
 
 const ITEMS: Item[] = [
   { id: "card", rect: { x: 20, y: 8, w: 216, h: 44 } },
-  { id: "pictochat", rect: { x: 20, y: 58, w: 104, h: 60 } },
+  { id: "picturechat", rect: { x: 20, y: 58, w: 104, h: 60 } },
   { id: "download", rect: { x: 132, y: 58, w: 104, h: 60 } },
   { id: "gba", rect: { x: 20, y: 124, w: 216, h: 38 } },
   { id: "brightness", rect: { x: 8, y: 167, w: 22, h: 22 } },
@@ -55,7 +55,7 @@ const ITEMS: Item[] = [
 ];
 
 const LAUNCH: Partial<Record<ItemId, string>> = {
-  pictochat: "pictochat",
+  picturechat: "picturechat",
   download: "download",
   settings: "settings",
   alarm: "alarm",
@@ -274,7 +274,7 @@ export class MenuApp implements App {
         iconPak(b, r.x + 10, r.y + 10, "#b0b0b0");
         textCenter(b, "No legacy cartridge inserted.", cx + 10, r.y + 13, GREY_TEXT);
         break;
-      case "pictochat":
+      case "picturechat":
         iconChat(b, cx - 9, r.y + 9, accent);
         textCenter(b, CHAT_NAME, cx, r.y + 38, INK);
         break;

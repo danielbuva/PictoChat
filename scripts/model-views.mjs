@@ -66,13 +66,13 @@ try {
   page.on("pageerror", (error) => console.error("pageerror:", error.message));
   if (!["high", "medium", "low", "auto"].includes(values.preset)) throw new Error("Unknown graphics preset");
   await page.addInitScript((preset) => {
-    localStorage.setItem("pictochat:graphics", JSON.stringify({ preset, overrides: {} }));
+    localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset, overrides: {} }));
     if (sessionStorage.getItem("seeded")) return;
     sessionStorage.setItem("seeded", "1");
-    localStorage.setItem("pictochat:v1", JSON.stringify({ state: { profile: { nickname: "Tester", color: 4, message: "", birthMonth: 1, birthDay: 1, configured: true }, view: "3d" }, version: 4 }));
+    localStorage.setItem("dualscreen:v1", JSON.stringify({ state: { profile: { nickname: "Tester", color: 4, message: "", birthMonth: 1, birthDay: 1, configured: true }, view: "3d" }, version: 4 }));
   }, values.preset);
   await page.goto(new URL(values.preview ? "?s=VIEWS&holdPreview" : "?s=VIEWS", base).href);
-  await page.waitForFunction(() => window.__scene?.model?.getObjectByName("Console lid") && window.__pictochat, null, { timeout: 120_000 });
+  await page.waitForFunction(() => window.__scene?.model?.getObjectByName("Console lid") && window.__dualscreen, null, { timeout: 120_000 });
   await page.evaluate(({ freezeClock, gpu }) => {
     if (gpu) {
       const context = window.__scene.gl.getContext();
@@ -82,7 +82,7 @@ try {
         throw new Error(`--gpu requested hardware WebGL, got ${renderer ?? "no unmasked renderer"}`);
       }
     }
-    const { system } = window.__pictochat;
+    const { system } = window.__dualscreen;
     if (freezeClock) {
       system.now = () => new Date(2026, 0, 15, 12, 34, 0);
       // Keep one lighting state while posing the lid, including a steady power LED.
@@ -106,7 +106,7 @@ try {
     }, { switching, preview: values.preview }, { timeout: 120_000 });
     if (values["freeze-clock"]) {
       await page.evaluate(() => {
-        const { system } = window.__pictochat;
+        const { system } = window.__dualscreen;
         // Paint the menu after its opening transition and hold the LCD pixels,
         // including the Lite menu's pulsing selection highlight.
         system.launch("menu");

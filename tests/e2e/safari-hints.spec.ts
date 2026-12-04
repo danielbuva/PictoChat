@@ -26,8 +26,8 @@ async function simulateSafari(page: Page, userAgent: string, touches: number, st
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    if (!localStorage.getItem("pictochat:v1")) {
-      localStorage.setItem("pictochat:v1", JSON.stringify({ version: 4, state: { view: "flat" } }));
+    if (!localStorage.getItem("dualscreen:v1")) {
+      localStorage.setItem("dualscreen:v1", JSON.stringify({ version: 4, state: { view: "flat" } }));
     }
   });
 });

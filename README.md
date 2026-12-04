@@ -73,7 +73,7 @@ client/
   hardware/   procedural 3D consoles, accessories, camera rig (Three.js via React Three Fiber)
   screens/    two 256×192 canvases + hand-authored bitmap font
   os/         virtual console: power, sleep, input routing, boot/menu/settings apps
-  apps/pictochat/   rooms, composer, keyboard, history, networking client
+  apps/picturechat/   rooms, composer, keyboard, history, networking client
   input/      pointer→screen mapping, keyboard, gamepad
 ```
 

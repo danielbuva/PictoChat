@@ -1,9 +1,9 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./peers";
-import { ROOM_EXIT } from "../../client/src/apps/pictochat/layout";
+import { ROOM_EXIT } from "../../client/src/apps/picturechat/layout";
 import {
   RawClient,
-  bootIntoPictoChat,
+  bootIntoPictureChat,
   center,
   collectMessages,
   events,
@@ -20,7 +20,7 @@ const newSession = () => "NET" + Math.random().toString(36).slice(2, 8).toUpperC
 
 /** Send a one-line message from a page through its ChatNet. */
 const sendFrom = (page: Page) =>
-  page.evaluate((data) => (window as any).__pictochat.getNet().send(228, 16, data), oneLinePayload());
+  page.evaluate((data) => (window as any).__dualscreen.getNet().send(228, 16, data), oneLinePayload());
 
 let raws: RawClient[] = [];
 test.afterEach(() => {
@@ -29,7 +29,7 @@ test.afterEach(() => {
 });
 
 for (const exit of [false, true]) {
-  test(exit ? "leaving PictoChat cancels a room tap made while connecting" : "one tap joins a room once PictoChat connects", async ({ page }) => {
+  test(exit ? "leaving PictureChat cancels a room tap made while connecting" : "one tap joins a room once PictureChat connects", async ({ page }) => {
     let releaseWelcome: (() => void) | undefined;
     await page.routeWebSocket((url) => url.pathname === "/ws", (socket) => {
       const server = socket.connectToServer();
@@ -39,13 +39,13 @@ for (const exit of [false, true]) {
       });
     });
     await page.addInitScript(() => {
-      localStorage.setItem("pictochat:v1", JSON.stringify({
+      localStorage.setItem("dualscreen:v1", JSON.stringify({
         state: { view: "flat", profile: { nickname: "Tester", color: 4, message: "", configured: true } },
         version: 4,
       }));
     });
     await page.goto(`/?s=${newSession()}`);
-    await page.evaluate(() => (window as any).__pictochat.system.powerOn("pictochat"));
+    await page.evaluate(() => (window as any).__dualscreen.system.powerOn("picturechat"));
     await expect.poll(() => Boolean(releaseWelcome)).toBe(true);
     await expect.poll(() => netState(page, "net.status")).toBe("connecting");
 
@@ -53,14 +53,14 @@ for (const exit of [false, true]) {
     if (exit) {
       const { x, y } = center(ROOM_EXIT);
       await tap(page, x, y);
-      await expect.poll(() => page.evaluate(() => (window as any).__pictochat.system.activeAppId)).toBe("menu");
+      await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.system.activeAppId)).toBe("menu");
     }
     releaseWelcome!();
     await expect.poll(() => netState(page, "net.status")).toBe("online");
     await expect.poll(() => netState(page, "net.wantRoom")).toBe(exit ? null : 0);
     await expect.poll(() => netState(page, "net.room")).toBe(exit ? null : 0);
     if (!exit) {
-      await expect.poll(() => page.evaluate(() => (window as any).__pictochat.system.wantsText)).toBe(true);
+      await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.system.wantsText)).toBe(true);
     }
   });
 }
@@ -71,7 +71,7 @@ test("the 17th member cannot join a full room", async ({ page, baseURL }) => {
   raws = await Promise.all(Array.from({ length: 16 }, (_, i) => RawClient.connect(baseURL!, session, "Bot" + i, i % 16)));
   for (const r of raws) expect((await r.join(0)).t).toBe("joined");
 
-  await bootIntoPictoChat(page, session, "Late", 4);
+  await bootIntoPictureChat(page, session, "Late", 4);
   await recordEvents(page);
   await expect.poll(() => netState(page, "net.counts[0]")).toBe(16);
 
@@ -81,7 +81,7 @@ test("the 17th member cannot join a full room", async ({ page, baseURL }) => {
   expect(await netState(page, "net.room")).toBeNull();
 
   // Bypassing the client-side check, the server still refuses.
-  await page.evaluate(() => (window as any).__pictochat.getNet().join(0));
+  await page.evaluate(() => (window as any).__dualscreen.getNet().join(0));
   await expect.poll(async () => (await events(page)).some((e) => e.t === "full" && e.room === 0)).toBe(true);
   expect(await netState(page, "net.room")).toBeNull();
   for (const r of raws) expect(r.inbox.some((m) => m.t === "member_join" && m.member.nickname === "Late")).toBe(false);
@@ -109,10 +109,10 @@ test("dropping offline and back keeps the seat and delivers missed messages", as
       dropRelay = () => Promise.all([server.close(close), socket.close(close)]);
     });
   }
-  await bootIntoPictoChat(alice, session, "Alice", 2);
+  await bootIntoPictureChat(alice, session, "Alice", 2);
   await recordEvents(alice);
   await collectMessages(alice);
-  await alice.evaluate(() => (window as any).__pictochat.getNet().join(0));
+  await alice.evaluate(() => (window as any).__dualscreen.getNet().join(0));
   await expect.poll(() => netState(alice, "net.room")).toBe(0);
   const aliceId = await netState<string>(alice, "net.me.id");
 
@@ -171,8 +171,8 @@ test("dropping offline and back keeps the seat and delivers missed messages", as
 test("switching rooms updates counts and members for everyone", async ({ page: a, newPeer, baseURL }) => {
   const session = newSession();
   const b = await newPeer();
-  await bootIntoPictoChat(a, session, "Ann", 5);
-  await bootIntoPictoChat(b, session, "Ben", 9);
+  await bootIntoPictureChat(a, session, "Ann", 5);
+  await bootIntoPictureChat(b, session, "Ben", 9);
   const watcher = await RawClient.connect(baseURL!, session, "Watch", 1);
   raws.push(watcher);
   await watcher.join(0);
@@ -182,7 +182,7 @@ test("switching rooms updates counts and members for everyone", async ({ page: a
   await expect.poll(() => netState(b, "net.counts.join()")).toBe("2,0,0,0");
   await watcher.next((m) => m.t === "member_join" && m.member.nickname === "Ann");
 
-  await a.evaluate(() => (window as any).__pictochat.getNet().join(2));
+  await a.evaluate(() => (window as any).__dualscreen.getNet().join(2));
   await expect.poll(() => netState(a, "net.room")).toBe(2);
   await expect.poll(() => netState(b, "net.counts.join()")).toBe("1,0,1,0");
   await watcher.next((m) => m.t === "member_leave" && m.member.nickname === "Ann");
@@ -195,7 +195,7 @@ test("switching rooms updates counts and members for everyone", async ({ page: a
   await a.waitForTimeout(300);
   expect(watcher.inbox.some((m) => m.t === "message")).toBe(false);
 
-  await a.evaluate(() => (window as any).__pictochat.getNet().leave());
+  await a.evaluate(() => (window as any).__dualscreen.getNet().leave());
   await expect.poll(() => netState(a, "net.room")).toBeNull();
   await expect.poll(() => netState(b, "net.counts.join()")).toBe("1,0,0,0");
 });
@@ -203,10 +203,10 @@ test("switching rooms updates counts and members for everyone", async ({ page: a
 test("invalid payloads from a browser are rejected without affecting others", async ({ page: alice, newPeer }) => {
   const session = newSession();
   const bob = await newPeer();
-  await bootIntoPictoChat(alice, session, "Alice", 2);
-  await bootIntoPictoChat(bob, session, "Bob", 11);
+  await bootIntoPictureChat(alice, session, "Alice", 2);
+  await bootIntoPictureChat(bob, session, "Bob", 11);
   for (const p of [alice, bob]) {
-    await p.evaluate(() => (window as any).__pictochat.getNet().join(0));
+    await p.evaluate(() => (window as any).__dualscreen.getNet().join(0));
     await collectMessages(p);
   }
   await expect.poll(() => netState(alice, "net.members.length")).toBe(2);
@@ -262,9 +262,9 @@ test("invalid payloads from a browser are rejected without affecting others", as
 
 test("an offline room switch clears the visible log and never delivers the old room's drawing", async ({ page: alice, baseURL }) => {
   const session = newSession();
-  await bootIntoPictoChat(alice, session, "Alice");
+  await bootIntoPictureChat(alice, session, "Alice");
   await collectMessages(alice);
-  await alice.evaluate(() => (window as any).__pictochat.getNet().join(0));
+  await alice.evaluate(() => (window as any).__dualscreen.getNet().join(0));
   await expect.poll(() => netState(alice, "net.room")).toBe(0);
   const watcher = await RawClient.connect(baseURL!, session, "Watch");
   raws.push(watcher);
@@ -273,32 +273,32 @@ test("an offline room switch clears the visible log and never delivers the old r
   await expect.poll(async () => (await messages(alice)).length).toBe(1);
 
   // A local network drop leaves the server seat resumable.
-  await alice.evaluate(() => (window as any).__pictochat.getNet().lost());
+  await alice.evaluate(() => (window as any).__dualscreen.getNet().lost());
   const drawing = await sendFrom(alice);
-  await alice.evaluate(() => (window as any).__pictochat.getNet().join(1));
+  await alice.evaluate(() => (window as any).__dualscreen.getNet().join(1));
   await expect.poll(() => netState(alice, "net.room")).toBe(1);
 
   const fresh = await sendFrom(alice);
   await watcher.next((m) => m.t === "message" && m.msg.id === fresh);
   expect(watcher.inbox.filter((m) => m.t === "message").map((m) => m.msg.id)).toEqual([fresh]);
   const visibleLog = () => alice.evaluate(() =>
-    (window as any).__pictochat.system.app.log.map((e: any) => e.kind === "msg" ? "drawing" : e.room),
+    (window as any).__dualscreen.system.app.log.map((e: any) => e.kind === "msg" ? "drawing" : e.room),
   );
   await expect.poll(visibleLog).toEqual([1, "drawing"]);
   expect((await messages(alice)).some((m) => m.id === drawing)).toBe(false);
 });
 
-test("powering off releases the room and reopening PictoChat creates a fresh connection", async ({ page, baseURL }) => {
+test("powering off releases the room and reopening PictureChat creates a fresh connection", async ({ page, baseURL }) => {
   const session = newSession();
-  await bootIntoPictoChat(page, session, "Alice");
+  await bootIntoPictureChat(page, session, "Alice");
   const watcher = await RawClient.connect(baseURL!, session, "Watch");
   raws.push(watcher);
   await watcher.join(0);
-  await page.evaluate(() => (window as any).__pictochat.getNet().join(0));
+  await page.evaluate(() => (window as any).__dualscreen.getNet().join(0));
   await expect.poll(() => netState(page, "net.room")).toBe(0);
   const oldId = await netState(page, "net.me.id");
   await page.evaluate(() => {
-    const { system, getNet } = (window as any).__pictochat;
+    const { system, getNet } = (window as any).__dualscreen;
     (window as any).__oldNet = getNet();
     system.launch("menu");
     system.powerOffNow();
@@ -307,9 +307,9 @@ test("powering off releases the room and reopening PictoChat creates a fresh con
   await watcher.next((m) => m.t === "member_leave" && m.member.id === oldId, 3000);
 
   await page.evaluate(() => {
-    const { system } = (window as any).__pictochat;
+    const { system } = (window as any).__dualscreen;
     system.powerOn();
-    system.launch("pictochat");
+    system.launch("picturechat");
   });
   await expect.poll(() => netState(page, "net.status")).toBe("online");
   expect(await netState(page, "net.me.id")).not.toBe(oldId);

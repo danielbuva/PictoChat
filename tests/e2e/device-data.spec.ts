@@ -6,7 +6,7 @@ import { HOME_SCREEN_HINT_KEY } from "../../client/src/device/keys";
 test.use({ serviceWorkers: "block" });
 
 const ROM = fileURLToPath(new URL("../fixtures/roms/dist/dual-screen-input.nds", import.meta.url));
-const EXTENSION = ".pictochat-backup";
+const EXTENSION = ".dualscreen-space-backup";
 const PROFILE = "BackedUp";
 const GUEST = "private-guest-credential-never-backs-up";
 
@@ -14,7 +14,7 @@ async function boot(page: Page, source = false) {
   await page.addInitScript(({ source, profile, guest }) => {
     if (sessionStorage.getItem("backup-test-seeded")) return;
     sessionStorage.setItem("backup-test-seeded", "1");
-    localStorage.setItem("pictochat:v1", JSON.stringify({
+    localStorage.setItem("dualscreen:v1", JSON.stringify({
       state: { view: "flat", ...(source && { hardware: {
         model: "lite", shell: "#1a5276", stickers: ["orbit"],
         stickerPlacement: { orbit: { x: 0.2, y: 0.5, rotation: -18, scale: 1.25 } },
@@ -24,10 +24,10 @@ async function boot(page: Page, source = false) {
       version: 4,
     }));
     if (source) {
-      localStorage.setItem("pictochat:environment", JSON.stringify({ room: "desk", daylight: "sunset" }));
-      localStorage.setItem("pictochat:hardware-feedback", "off");
-      localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "low", overrides: { fps: 60 } }));
-      localStorage.setItem("pictochat:public-guest", guest);
+      localStorage.setItem("dualscreen:environment", JSON.stringify({ room: "desk", daylight: "sunset" }));
+      localStorage.setItem("dualscreen:hardware-feedback", "off");
+      localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "low", overrides: { fps: 60 } }));
+      localStorage.setItem("dualscreen:public-guest", guest);
       sessionStorage.setItem("chat-transient", "transient-chat-never-backs-up");
     }
   }, { source, profile: PROFILE, guest: GUEST });
@@ -109,12 +109,12 @@ async function seedLocalCollections(page: Page) {
     canvas.getContext("2d")!.fillRect(0, 0, 10, 10);
     const png = await new Promise<Blob>((resolve) => canvas.toBlob((blob) => resolve(blob!), "image/png"));
     const bytes = await png.arrayBuffer();
-    await seed("pictochat-scrapbook", "drawings", (store) => { store.add({ bytes }); }, true);
-    await seed("pictochat-console-configurations", "configurations", (store) => {
+    await seed("dualscreen-scrapbook", "drawings", (store) => { store.add({ bytes }); }, true);
+    await seed("dualscreen-console-configurations", "configurations", (store) => {
       store.put([{ name: "My spare console", appearance: { model: "lite", shell: "#342954", charms: [], stickers: ["sprout"], strap: null,
         stickerPlacement: { sprout: { x: 0.25, y: 0.5, rotation: 30, scale: 0.75 } } } }], "saved");
     });
-    const lib = (window as any).__pictochat.getLibrary();
+    const lib = (window as any).__dualscreen.getLibrary();
     const [card] = await lib.list();
     await lib.update(card.id, { label: "Archive cart", labelColor: "#a1b2c3", lastPlayedAt: 123 });
     await lib.setArtwork(card.id, png);
@@ -138,21 +138,21 @@ async function restoredCollections(page: Page) {
         };
       });
     }
-    const lib = (window as any).__pictochat.getLibrary();
+    const lib = (window as any).__dualscreen.getLibrary();
     const [card] = await lib.list();
-    const head = await read("pictochat-library", "saveHeads", card.gameId);
+    const head = await read("dualscreen-library", "saveHeads", card.gameId);
     return {
-      nickname: JSON.parse(localStorage.getItem("pictochat:v1")!).state.profile.nickname,
-      graphics: JSON.parse(localStorage.getItem("pictochat:graphics")!),
-      environment: JSON.parse(localStorage.getItem("pictochat:environment")!),
-      hardware: JSON.parse(localStorage.getItem("pictochat:v1")!).state.hardware,
-      hardwareFeedback: localStorage.getItem("pictochat:hardware-feedback"),
-      guest: localStorage.getItem("pictochat:public-guest"),
+      nickname: JSON.parse(localStorage.getItem("dualscreen:v1")!).state.profile.nickname,
+      graphics: JSON.parse(localStorage.getItem("dualscreen:graphics")!),
+      environment: JSON.parse(localStorage.getItem("dualscreen:environment")!),
+      hardware: JSON.parse(localStorage.getItem("dualscreen:v1")!).state.hardware,
+      hardwareFeedback: localStorage.getItem("dualscreen:hardware-feedback"),
+      guest: localStorage.getItem("dualscreen:public-guest"),
       card: { label: card.label, labelColor: card.labelColor, lastPlayedAt: card.lastPlayedAt },
-      previous: (await read("pictochat-library", "saves", head.previous)).data[0],
+      previous: (await read("dualscreen-library", "saves", head.previous)).data[0],
       current: (await lib.readSave(card.gameId)).data[0],
-      drawings: (await read("pictochat-scrapbook", "drawings")).map(({ bytes }: { bytes: ArrayBuffer }) => [...new Uint8Array(bytes)]),
-      consoles: (await read("pictochat-console-configurations", "configurations", "saved")),
+      drawings: (await read("dualscreen-scrapbook", "drawings")).map(({ bytes }: { bytes: ArrayBuffer }) => [...new Uint8Array(bytes)]),
+      consoles: (await read("dualscreen-console-configurations", "configurations", "saved")),
       romSize: (await lib.readRom(card.gameId)).byteLength,
       artwork: [...new Uint8Array(await (await lib.readArtwork(card.artworkId)).arrayBuffer())],
     };
@@ -204,7 +204,7 @@ test("prepares a local backup lazily and restores it without replacing an existi
     const reload = panel.getByRole("button", { name: "Reload DualScreen Space" });
     const previewStatus = panel.getByRole("region", { name: "Restore a backup" }).getByRole("status");
     await expect(previewStatus).toBeEmpty();
-    await expect(panel.locator('input[type="file"]')).toHaveAttribute("accept", ".dualscreen-space-backup,.pictochat-backup");
+    await expect(panel.locator('input[type="file"]')).toHaveAttribute("accept", ".dualscreen-space-backup");
     const select = async (buffer: Buffer, name = `test${EXTENSION}`) => {
       const chooser = destination.waitForEvent("filechooser");
       await panel.getByRole("button", { name: "Choose backup…" }).press("Enter");
@@ -217,13 +217,13 @@ test("prepares a local backup lazily and restores it without replacing an existi
     await select(corrupt);
     await expect(panel.getByRole("alert")).toHaveText("A file in the backup is damaged.");
     await expect(restore).toBeHidden();
-    expect(await destination.evaluate(() => (window as any).__pictochat.getLibrary().list())).toEqual([]);
+    expect(await destination.evaluate(() => (window as any).__dualscreen.getLibrary().list())).toEqual([]);
 
     await select(bytes);
     await expect(previewStatus).toContainText("Backup checked. 1 games · 1 cards · 1 with saves");
     await select(bytes, download.suggestedFilename());
     await expect(previewStatus).toContainText("Backup checked. 1 games · 1 cards · 1 with saves");
-    expect(await destination.evaluate(() => (window as any).__pictochat.getLibrary().list())).toEqual([]);
+    expect(await destination.evaluate(() => (window as any).__dualscreen.getLibrary().list())).toEqual([]);
     await restore.press("Enter");
     await expect(reload).toBeFocused();
     await recipient.setOffline(false);
@@ -240,7 +240,7 @@ test("prepares a local backup lazily and restores it without replacing an existi
       romSize: (await readFile(ROM)).length, artwork: png,
     });
     await destination.evaluate(async () => {
-      const lib = (window as any).__pictochat.getLibrary();
+      const lib = (window as any).__dualscreen.getLibrary();
       const [card] = await lib.list();
       await lib.writeSave(card.gameId, new Uint8Array(512).fill(7));
     });
@@ -265,7 +265,7 @@ test("prepares a local backup lazily and restores it without replacing an existi
 
 test("device erase requires confirmation and exclusive access, then clears local personal data", async ({ context, page }) => {
   await boot(page, true);
-  expect(await page.evaluate(() => !!(window as any).__pictochatDeviceLease)).toBe(true);
+  expect(await page.evaluate(() => !!(window as any).__dualscreenDeviceLease)).toBe(true);
   await page.getByTestId("games-file").setInputFiles(ROM);
   await expect(page.getByTestId("games-card")).toHaveCount(1);
   await seedLocalCollections(page);
@@ -294,25 +294,25 @@ test("device erase requires confirmation and exclusive access, then clears local
   for (const activePanel of [panel, otherPanel]) {
     await expect(activePanel.getByRole("alert")).toHaveText("Close the other DualScreen Space tabs and try again.");
   }
-  expect(await page.evaluate(() => (window as any).__pictochat.getLibrary().list())).toHaveLength(1);
+  expect(await page.evaluate(() => (window as any).__dualscreen.getLibrary().list())).toHaveLength(1);
 
   await other.close();
   await erase.click();
   await expect(page.getByRole("main").getByRole("status")).toHaveText("Device data erased.");
   const cleared = await page.evaluate(async (hintKey) => {
-    const personal = ["pictochat:v1", "pictochat:controls", "pictochat:graphics", "pictochat:environment", "pictochat:hardware-feedback", "pc:slot"];
+    const personal = ["dualscreen:v1", "dualscreen:controls", "dualscreen:graphics", "dualscreen:environment", "dualscreen:hardware-feedback", "pc:slot"];
     const databases = (await indexedDB.databases()).map(({ name }) => name);
     let hasRomDirectory = false;
     if (navigator.storage?.getDirectory) {
       const root = await navigator.storage.getDirectory().catch(() => null);
-      if (root) hasRomDirectory = await root.getDirectoryHandle("pictochat-roms").then(() => true, () => false);
+      if (root) hasRomDirectory = await root.getDirectoryHandle("dualscreen-roms").then(() => true, () => false);
     }
     return {
       settings: personal.map((key) => localStorage.getItem(key)),
-      hasPersonalDatabase: databases.some((name) => /^pictochat-(library|scrapbook|console-)/.test(name ?? "")),
+      hasPersonalDatabase: databases.some((name) => /^dualscreen-(library|scrapbook|console-)/.test(name ?? "")),
       hasRomDirectory,
       homeScreenTip: localStorage.getItem(hintKey),
-      guest: localStorage.getItem("pictochat:public-guest"),
+      guest: localStorage.getItem("dualscreen:public-guest"),
       privateSeat: sessionStorage.getItem("pc:resume:TEST"),
       privateSafety: ["pc:private-safety:TEST", "pc:private-safety:TEST:4"].map((key) => localStorage.getItem(key)),
       unrelated: localStorage.getItem("unrelated"),
@@ -338,7 +338,7 @@ test("device erase reports blocked storage and retries after that connection clo
   await old.goto(url);
   await expect(old.getByText("Old release fixture")).toBeVisible();
   await old.evaluate(() => new Promise<void>((resolve, reject) => {
-    const open = indexedDB.open("pictochat-library", 1);
+    const open = indexedDB.open("dualscreen-library", 1);
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
       (window as any).__holdDatabase = open.result;
@@ -356,7 +356,7 @@ test("device erase reports blocked storage and retries after that connection clo
 
   const opening = await context.newPage();
   await opening.goto(new URL("/", page.url()).href);
-  await opening.waitForFunction(() => !!(window as any).__pictochat);
+  await opening.waitForFunction(() => !!(window as any).__dualscreen);
   await expect(opening.getByTestId("games-chip")).toBeHidden();
   await expect(page.getByTestId("games-chip")).toBeHidden();
   await old.close();

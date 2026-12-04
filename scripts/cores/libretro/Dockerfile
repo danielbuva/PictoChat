@@ -11,5 +11,5 @@ RUN set -e; fetch() { git init -q "$1" && cd "$1" && git remote add origin "$2" 
     fetch /src/desmume2015 https://github.com/EmulatorJS/desmume2015 "$DESMUME2015_COMMIT"; \
     fetch /src/desmume https://github.com/EmulatorJS/desmume "$DESMUME_COMMIT"; \
     fetch /src/melonds https://github.com/EmulatorJS/melonDS "$MELONDS_COMMIT"
-COPY pictochat_libretro_shim.c compat_memstream.c build-inner.sh /shim/
+COPY dualscreen_libretro_shim.c compat_memstream.c build-inner.sh /shim/
 CMD ["bash", "/shim/build-inner.sh"]

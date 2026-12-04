@@ -12,7 +12,7 @@ import {
   encodeBitmap,
   parseClientMsg,
   sanitizeNickname,
-} from "@pictochat/shared";
+} from "@dualscreen/shared";
 
 const hello = (over: Record<string, unknown> = {}) =>
   JSON.stringify({ t: "hello", v: PROTOCOL_VERSION, session: "ABC123", nickname: "Dani", color: 3, ...over });

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type FormEvent } from "react";
-import { DRAWING_DESCRIPTION_MAX, ROOM_CAPACITY, ROOM_NAMES, sanitizeDrawingDescription } from "@pictochat/shared";
-import type { PictoChatApp } from "../apps/pictochat/PictoChatApp";
-import type { ChatNet } from "../apps/pictochat/net";
+import { DRAWING_DESCRIPTION_MAX, ROOM_CAPACITY, ROOM_NAMES, sanitizeDrawingDescription } from "@dualscreen/shared";
+import type { PictureChatApp } from "../apps/picturechat/PictureChatApp";
+import type { ChatNet } from "../apps/picturechat/net";
 import "./chat-controls.css";
 
 const TOOLS = [
@@ -10,7 +10,7 @@ const TOOLS = [
 ] as const;
 
 export default function ChatControlsPanel({ app, net, close }: {
-  app: PictoChatApp; net: ChatNet; close(): void;
+  app: PictureChatApp; net: ChatNet; close(): void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);

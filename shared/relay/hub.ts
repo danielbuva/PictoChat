@@ -165,7 +165,7 @@ export interface Connection {
 }
 
 /**
- * All PictoChat state lives here: sessions (invite codes) -> 4 rooms -> seats.
+ * All PictureChat state lives here: sessions (invite codes) -> 4 rooms -> seats.
  * Live state shared by the Node and Durable Object transports.
  */
 export class Hub {

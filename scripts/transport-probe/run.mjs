@@ -228,13 +228,14 @@ async function profile(connect, { roomCount, seats, messages, spacingMs }) {
 assert(platform() === "darwin" || platform() === "linux", "This probe uses Unix process groups");
 assert(Number.isInteger(port) && port >= 1024 && port <= 65533, "Invalid TRANSPORT_PROBE_PORT");
 await Promise.all([port, port + 1, port + 2].map(freePort));
-const scratch = await mkdtemp(join(tmpdir(), "pictochat-transport-"));
+const scratch = await mkdtemp(join(tmpdir(), "dualscreen-transport-"));
 const children = [];
 try {
   const convex = await startConvex(scratch, children);
+  // Match the readiness log from the pinned historical relay.
   await start(children, repo, ["--import", join(repo, "scripts/bench/server-metrics.mjs"), relay], {
     PORT: String(port + 2), STATIC_DIR: scratch,
-  }, "pictochat server on");
+  }, " server on");
   const profiles = [
     { roomCount: 1, seats: 2, messages: quick ? 4 : 24, spacingMs: 900 },
     { roomCount: quick ? 4 : 50, seats: 4, messages: quick ? 8 : 300, spacingMs: 50 },

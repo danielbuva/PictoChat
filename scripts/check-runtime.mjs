@@ -123,7 +123,9 @@ try {
             progress("starting production server");
             server = await start(root, signal);
             signal.throwIfAborted();
-            return measureRuntime(browser, server.url, settings, progress);
+            return measureRuntime(browser, server.url, {
+              ...settings, referenceBrowser: name === "reference" ? policy.referenceBrowser : undefined,
+            }, progress);
           });
           renderer ??= measured.renderer;
           if (renderer !== measured.renderer || !/swiftshader/i.test(renderer)) throw new Error("Runtime samples used different or unexpected renderers");

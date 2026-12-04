@@ -10,7 +10,7 @@ import {
   cloneBitmap,
   createBitmap,
   type InkBitmap,
-} from "@pictochat/shared";
+} from "@dualscreen/shared";
 import { glyph, measure } from "../../screens/font";
 
 export type Tool = "pen" | "eraser";

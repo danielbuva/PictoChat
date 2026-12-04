@@ -1,5 +1,5 @@
-export const RESET_KEY = "pictochat:device-reset";
-export const DEVICE_LOCK = "pictochat-device-session";
+export const RESET_KEY = "dualscreen:device-reset";
+export const DEVICE_LOCK = "dualscreen-device-session";
 const initialMarker = deviceResetMarker();
 let lease: DeviceLease | undefined;
 let lockFailed = false;
@@ -23,7 +23,7 @@ interface DeviceLease {
 
 declare global {
   interface Window {
-    __pictochatDeviceLease?: Promise<DeviceLease>;
+    __dualscreenDeviceLease?: Promise<DeviceLease>;
   }
 }
 
@@ -47,7 +47,7 @@ export function openDeviceSession(mount: () => void, recover: (canClear: boolean
   if (!locks) return fallback();
 
   // Production starts the same request while the entry module is still loading.
-  const opening = window.__pictochatDeviceLease ?? requestLease(locks);
+  const opening = window.__dualscreenDeviceLease ?? requestLease(locks);
   void opening.then(async (active) => {
     if (!deviceResetPending() && deviceResetMarker() === initialMarker) {
       lease = active;

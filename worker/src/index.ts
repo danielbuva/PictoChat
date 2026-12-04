@@ -1,4 +1,4 @@
-import { validSessionCode } from "@pictochat/shared";
+import { validSessionCode } from "@dualscreen/shared";
 import { DIAGNOSTIC_REPORT_PATH } from "../../shared/src/diagnosticReport";
 import { networkBucket } from "../../server/src/ip";
 import {
@@ -107,7 +107,7 @@ async function privateRelay(request: Request, url: URL, env: RelayEnvironment) {
   // Durable Object request URL and never forms an application log field.
   const forwarded = new Headers(request.headers);
   forwarded.set(PRIVATE_ROOM_HEADER, roomId);
-  forwarded.delete("X-PictoChat-Device");
+  forwarded.delete("X-DualScreen-Device");
   forwarded.delete("CF-Connecting-IP");
   url.search = "";
   const room = env.PRIVATE_ROOMS.get(env.PRIVATE_ROOMS.idFromName(roomId));
@@ -128,7 +128,7 @@ async function routePublic(request: Request, url: URL, env: RelayEnvironment) {
   const socket = path === "/ws/public";
   const erasure = path === "/api/public-rooms/delete";
   const operator = path === "/api/public-rooms/operator";
-  const active = env.PICTOCHAT_PUBLIC_RELAY === "true" && env.PUBLIC_ROOMS;
+  const active = env.DUALSCREEN_PUBLIC_RELAY === "true" && env.PUBLIC_ROOMS;
   if (socket && !active) return json({ error: "not found" }, 404);
 
   const method = PUBLIC_METHODS.get(path)!;
@@ -142,7 +142,7 @@ async function routePublic(request: Request, url: URL, env: RelayEnvironment) {
     return json({ outcome: "unconfirmed" }, 400);
   }
   if (discovery && !active) return json({ rooms: [] }, 404);
-  if (erasure && (!env.PUBLIC_ROOMS || !env.PICTOCHAT_PUBLIC_CONVEX_SITE_URL)) return json({ outcome: "unconfirmed" }, 503);
+  if (erasure && (!env.PUBLIC_ROOMS || !env.DUALSCREEN_PUBLIC_CONVEX_SITE_URL)) return json({ outcome: "unconfirmed" }, 503);
   if (!env.PUBLIC_ROOMS || !active && !erasure && path !== "/api/public-rooms/appeal") return json({ error: "not found" }, 404);
 
   if (!operator && env.PUBLIC_IP_LIMIT) {

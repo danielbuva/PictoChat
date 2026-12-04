@@ -1,5 +1,5 @@
-const guestKey = "pictochat:public-guest";
-const guestChanged = "pictochat:public-guest-changed";
+const guestKey = "dualscreen:public-guest";
+const guestChanged = "dualscreen:public-guest-changed";
 export const publicCredentialFormat = /^[a-f0-9]{64}$/;
 
 export function readPublicGuest() {

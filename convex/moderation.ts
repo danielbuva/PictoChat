@@ -35,7 +35,7 @@ export const setEnabled = internalMutation({
   args: { enabled: v.boolean() },
   returns: v.null(),
   handler: async (ctx, { enabled }) => {
-    if (enabled && (restoreMode() || process.env.PICTOCHAT_PUBLIC_ROOMS !== "true")) fail("disabled");
+    if (enabled && (restoreMode() || process.env.DUALSCREEN_PUBLIC_ROOMS !== "true")) fail("disabled");
     const setting = await publicConfig(ctx);
     if (setting) {
       if (enabled === setting.enabled) return null;

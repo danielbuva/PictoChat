@@ -42,10 +42,10 @@ describe("accessories", () => {
     });
     try {
       useStore.getState().setHardware({ charms: ["cartridge", "strawberry"], strap: "blue", stickers: ["orbit", "cloud"] });
-      const snapshot = saved.get("pictochat:v1");
+      const snapshot = saved.get("dualscreen:v1");
       expect(snapshot.version).toBe(5);
       useStore.setState({ hardware: original });
-      saved.set("pictochat:v1", snapshot);
+      saved.set("dualscreen:v1", snapshot);
       await useStore.persist.rehydrate();
       expect(useStore.getState().hardware).toMatchObject({
         charms: ["cartridge", "strawberry"], strap: "blue", stickers: ["orbit", "cloud"], charm: "cartridge",

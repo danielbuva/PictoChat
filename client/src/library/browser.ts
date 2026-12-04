@@ -2,8 +2,8 @@ import { OPFS_ROM_HINT } from "../device/keys";
 import { hasErrorName } from "./backend";
 import type { LibraryBackend, LibraryStore, LibraryStores, LibraryTransaction } from "./backend";
 
-export const DATABASE_NAME = "pictochat-library";
-export const ROM_DIRECTORY = "pictochat-roms";
+export const DATABASE_NAME = "dualscreen-library";
+export const ROM_DIRECTORY = "dualscreen-roms";
 const STORES = ["cartridges", "games", "roms", "artwork", "saves", "saveHeads", "opfsGarbage"] as const;
 
 function requestResult<T>(request: IDBRequest<T>): Promise<T> {

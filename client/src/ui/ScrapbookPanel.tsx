@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { DrawingCard, ScrapbookSelection } from "../apps/pictochat/PictoChatApp";
-import { drawMessage } from "../apps/pictochat/ui";
+import type { DrawingCard, ScrapbookSelection } from "../apps/picturechat/PictureChatApp";
+import { drawMessage } from "../apps/picturechat/ui";
 import { SCRAPBOOK_LIMIT, ScrapbookFullError, addDrawing, listDrawings, removeDrawing, type SavedDrawing } from "../scrapbook/storage";
 import { canShareFile, shareFile } from "./fileShare";
 import "./scrapbook-panel.css";

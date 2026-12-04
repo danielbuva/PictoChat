@@ -1,8 +1,8 @@
 import { expect, type Page } from "@playwright/test";
-import { COMPOSE_H, COMPOSE_LINE_H, COMPOSE_W, INK_BLACK, INK_RAINBOW_FIRST, createBitmap, decodeBitmap } from "@pictochat/shared";
-import { KEYBOARDS, K_ENTER } from "../../client/src/apps/pictochat/keyboard";
-import { INK_AREA, KB, SIDE_BTNS, TOOLS, roomRect } from "../../client/src/apps/pictochat/layout";
-import { bootIntoPictoChat, center, collectMessages, events, messages, netState, recordEvents, stroke, tap } from "./helpers";
+import { COMPOSE_H, COMPOSE_LINE_H, COMPOSE_W, INK_BLACK, INK_RAINBOW_FIRST, createBitmap, decodeBitmap } from "@dualscreen/shared";
+import { KEYBOARDS, K_ENTER } from "../../client/src/apps/picturechat/keyboard";
+import { INK_AREA, KB, SIDE_BTNS, TOOLS, roomRect } from "../../client/src/apps/picturechat/layout";
+import { bootIntoPictureChat, center, collectMessages, events, messages, netState, recordEvents, stroke, tap } from "./helpers";
 import { test } from "./peers";
 
 const code = () => "PARITY" + Math.random().toString(36).slice(2, 9);
@@ -23,7 +23,7 @@ async function tapKey(page: Page, mode: "roman" | "kana", key: string) {
 }
 
 const keyboardState = (page: Page) => page.evaluate(() => {
-  const { app } = (window as any).__pictochat.system;
+  const { app } = (window as any).__dualscreen.system;
   return {
     mode: app.kbMode,
     shifted: app.shifted,
@@ -34,21 +34,21 @@ const keyboardState = (page: Page) => page.evaluate(() => {
 });
 
 const draft = (page: Page): Promise<number[]> => page.evaluate(() => {
-  const { px } = (window as any).__pictochat.system.app.composer.bitmap;
+  const { px } = (window as any).__dualscreen.system.app.composer.bitmap;
   const locations: number[] = [];
   for (let i = 0; i < px.length; i++) if (px[i]) locations.push(i);
   return locations;
 });
 
-const scroll = (page: Page): Promise<number> => page.evaluate(() => (window as any).__pictochat.system.app.scroll);
+const scroll = (page: Page): Promise<number> => page.evaluate(() => (window as any).__dualscreen.system.app.scroll);
 
 const tapBoardAction = async (page: Page, id: "send" | "copy") => {
   const { x, y } = center(SIDE_BTNS.find((action) => action.id === id)!.r);
   await tap(page, x, y);
 };
 
-test("room buttons and the PictoChat keyboard follow the documented controls", async ({ page }) => {
-  await bootIntoPictoChat(page, code(), "A");
+test("room buttons and the PictureChat keyboard follow the documented controls", async ({ page }) => {
+  await bootIntoPictureChat(page, code(), "A");
   await press(page, "Down");
   await press(page, "A");
   await expect.poll(() => netState(page, "net.room")).toBe(1);
@@ -83,7 +83,7 @@ test("room buttons and the PictoChat keyboard follow the documented controls", a
   await page.keyboard.press("Escape");
   await expect.poll(() => netState(page, "net.room")).toBeNull();
   await press(page, "B");
-  await expect.poll(() => page.evaluate(() => (window as any).__pictochat.system.activeAppId)).toBe("menu");
+  await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.system.activeAppId)).toBe("menu");
 });
 
 test("START sends, R and L review messages, and SELECT copies or clears by hold length", async ({ page, newPeer }) => {
@@ -92,7 +92,7 @@ test("START sends, R and L review messages, and SELECT copies or clears by hold 
   const usualDay = new Date(2026, 5, 1, 12);
   await page.clock.setFixedTime(usualDay);
   await peer.clock.setFixedTime(usualDay);
-  await bootIntoPictoChat(page, session, "A");
+  await bootIntoPictureChat(page, session, "A");
   await joinRoom(page);
   await collectMessages(page);
   await page.keyboard.type("first");
@@ -100,7 +100,7 @@ test("START sends, R and L review messages, and SELECT copies or clears by hold 
   await page.keyboard.press("Enter");
   await expect.poll(async () => (await messages(page)).length).toBe(1);
 
-  await bootIntoPictoChat(peer, session, "B");
+  await bootIntoPictureChat(peer, session, "B");
   await joinRoom(peer);
   await expect.poll(() => netState(page, "net.members.length")).toBe(2);
   await collectMessages(peer);
@@ -150,8 +150,8 @@ test("START sends, R and L review messages, and SELECT copies or clears by hold 
 test("COPY preserves first-line ink and resends the entire message under the copier's name", async ({ page, newPeer }) => {
   const session = code();
   const peer = await newPeer();
-  await bootIntoPictoChat(page, session, "Jo", 3, "", "dsi");
-  await bootIntoPictoChat(peer, session, "Marguerite");
+  await bootIntoPictureChat(page, session, "Jo", 3, "", "dsi");
+  await bootIntoPictureChat(peer, session, "Marguerite");
   await joinRoom(page);
   await joinRoom(peer);
   await collectMessages(page);
@@ -200,8 +200,8 @@ test("COPY preserves first-line ink and resends the entire message under the cop
 test("a copy that cannot fit leaves the existing draft ready to send", async ({ page, newPeer }) => {
   const session = code();
   const peer = await newPeer();
-  await bootIntoPictoChat(page, session, "Jo");
-  await bootIntoPictoChat(peer, session, "Marguerite");
+  await bootIntoPictureChat(page, session, "Jo");
+  await bootIntoPictureChat(peer, session, "Marguerite");
   await joinRoom(page);
   await joinRoom(peer);
   await collectMessages(peer);
@@ -218,7 +218,7 @@ test("a copy that cannot fit leaves the existing draft ready to send", async ({ 
   expect(existing.length).toBeGreaterThan(0);
   const cursor = await keyboardState(peer);
   await tapBoardAction(peer, "copy");
-  await expect.poll(() => peer.evaluate(() => (window as any).__pictochat.system.app.notice?.text)).toBe("Copy needs more room.");
+  await expect.poll(() => peer.evaluate(() => (window as any).__dualscreen.system.app.notice?.text)).toBe("Copy needs more room.");
   expect(await draft(peer)).toEqual(existing);
   expect(await keyboardState(peer)).toEqual(cursor);
   await tapBoardAction(peer, "send");
@@ -232,7 +232,7 @@ test("a copy that cannot fit leaves the existing draft ready to send", async ({ 
 test("moving focus, cancelling a Select pointer or using the DSi rocker preserves the draft", async ({ page }) => {
   const time = new Date(2026, 5, 1, 12);
   await page.clock.install({ time });
-  await bootIntoPictoChat(page, code(), "A", 3, "", "dsi");
+  await bootIntoPictureChat(page, code(), "A", 3, "", "dsi");
   await joinRoom(page);
   await collectMessages(page);
   await page.keyboard.type("earlier drawing");
@@ -246,7 +246,7 @@ test("moving focus, cancelling a Select pointer or using the DSi rocker preserve
   // Keep both cancelled holds below the long-press threshold even on a slow runner.
   await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1_000));
   const select = button(page, "Select");
-  const held = () => page.evaluate(() => (window as any).__pictochat.system.heldButtons.has("SELECT"));
+  const held = () => page.evaluate(() => (window as any).__dualscreen.system.heldButtons.has("SELECT"));
   await select.focus();
   await page.keyboard.down("Space");
   await expect.poll(held).toBe(true);
@@ -274,7 +274,7 @@ test("moving focus, cancelling a Select pointer or using the DSi rocker preserve
   await select.focus();
   await page.keyboard.down("Space");
   await expect.poll(held).toBe(true);
-  expect(await page.evaluate(() => (window as any).__pictochat.system.adjustBrightnessWithSelect(-1))).toBe(true);
+  expect(await page.evaluate(() => (window as any).__dualscreen.system.adjustBrightnessWithSelect(-1))).toBe(true);
   await page.clock.runFor(650);
   expect(await draft(page)).toEqual(composed);
   await page.keyboard.up("Space");
@@ -288,14 +288,14 @@ test("moving focus, cancelling a Select pointer or using the DSi rocker preserve
 test("DS and DS Lite send birthday greetings based on the virtual date", async ({ page, newPeer }) => {
   const session = code();
   await page.clock.setFixedTime(new Date(2026, 5, 1, 12));
-  await bootIntoPictoChat(page, session, "Reader");
+  await bootIntoPictureChat(page, session, "Reader");
   await joinRoom(page);
   await recordEvents(page);
 
   for (const [model, name] of [["phat", "DS"], ["lite", "Lite"]] as const) {
     const birthday = await newPeer();
     await birthday.clock.setFixedTime(new Date(2026, 0, 1, 12));
-    await bootIntoPictoChat(birthday, session, name, 3, "", model);
+    await bootIntoPictureChat(birthday, session, name, 3, "", model);
     await joinRoom(birthday);
     await expect.poll(() => events(page)).toContainEqual(expect.objectContaining({
       t: "member_join", birthday: true, member: expect.objectContaining({ nickname: name }),
@@ -304,11 +304,11 @@ test("DS and DS Lite send birthday greetings based on the virtual date", async (
 });
 
 test("DSi pen taps toggle rainbow ink even when returning from the eraser", async ({ page }) => {
-  await bootIntoPictoChat(page, code(), "A", 3, "", "dsi");
+  await bootIntoPictureChat(page, code(), "A", 3, "", "dsi");
   await joinRoom(page);
   const at = (x: number, y: number) => [INK_AREA.x + x, INK_AREA.y + y] as [number, number];
   const strokeColors = (y: number) => page.evaluate((y) => {
-    const { w, px } = (window as any).__pictochat.system.app.composer.bitmap;
+    const { w, px } = (window as any).__dualscreen.system.app.composer.bitmap;
     const colors = new Set<number>();
     // Browser pointer coordinates round at fractional CSS scale. Sample the stroke interior.
     for (let row = y - 2; row <= y + 2; row++) {

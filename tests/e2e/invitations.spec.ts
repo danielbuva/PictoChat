@@ -6,13 +6,13 @@ const newSession = () => "INV" + Math.random().toString(36).slice(2, 8).toUpperC
 async function useFlatConsole(page: Page) {
   // A first-time profile with only the rendering preference preselected.
   await page.addInitScript(() => {
-    localStorage.setItem("pictochat:v1", JSON.stringify({ state: { view: "flat" }, version: 4 }));
+    localStorage.setItem("dualscreen:v1", JSON.stringify({ state: { view: "flat" }, version: 4 }));
   });
 }
 
 function connection(page: Page) {
   return page.evaluate(() => {
-    const debug = (window as any).__pictochat;
+    const debug = (window as any).__dualscreen;
     const net = debug.currentNet();
     return net && { session: net.session, room: net.room, status: net.status, wantsText: debug.system.wantsText };
   });

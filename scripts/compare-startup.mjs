@@ -39,10 +39,10 @@ async function visit(base) {
     const fresh = await context.newPage();
     const cold = await navigation(fresh);
     await fresh.evaluate(() => {
-      const key = "pictochat:v1";
+      const key = "dualscreen:v1";
       const { state = {}, version = 4 } = JSON.parse(localStorage.getItem(key) ?? "{}");
       localStorage.setItem(key, JSON.stringify({ state: { ...state, view: "3d" }, version }));
-      localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "high", overrides: {} }));
+      localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "high", overrides: {} }));
     });
     if (await fresh.evaluate(() => window.__scene.quality === "low")) {
       await openConsole(fresh, base);

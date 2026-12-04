@@ -3,7 +3,7 @@ import { isDSiModel, ScreenChange, type App, type AppContext, type Button, type 
 import { sfx } from "./sound";
 import { useStore, type ConsoleModel } from "../store/profile";
 import { virtualNow } from "./time";
-import { closeNet } from "../apps/pictochat/session";
+import { closeNet } from "../apps/picturechat/session";
 
 export type PowerState = "off" | "booting" | "on" | "sleep";
 
@@ -168,11 +168,11 @@ export class System {
     this.emit();
   }
 
-  /** The DSi rocker adjusts brightness while SELECT is held. Cancel PictoChat's
+  /** The DSi rocker adjusts brightness while SELECT is held. Cancel PictureChat's
    * SELECT gesture so the same chord cannot subsequently clear a drawing. */
   adjustBrightnessWithSelect(direction: number) {
     if (!this.awake || !isDSiModel(this.displayedModel) || !this.held.has("SELECT")) return false;
-    if (this.appId === "pictochat") this.app?.button("SELECT", false, true);
+    if (this.appId === "picturechat") this.app?.button("SELECT", false, true);
     this.setBrightness(this.brightness + direction);
     return true;
   }

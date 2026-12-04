@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ROOM_NAMES } from "@pictochat/shared";
-import { currentNet, currentSessionCode, readRoomInvitation, setSessionCode } from "../apps/pictochat/session";
+import { ROOM_NAMES } from "@dualscreen/shared";
+import { currentNet, currentSessionCode, readRoomInvitation, setSessionCode } from "../apps/picturechat/session";
 import { system } from "../os/System";
 
 type InvitePanel = typeof import("./InvitePanel").default;

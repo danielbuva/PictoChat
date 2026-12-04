@@ -26,7 +26,7 @@ const values = (page: Page, kind: string): Promise<number[]> => page.evaluate(ki
 
 async function pressLiteA(page: Page) {
   // The 3D projection also extrapolates off the lower LCD into the face-button cluster.
-  const p = await page.evaluate(() => (window as any).__pictochat.projectScreens({ x: 372, y: 61 }).touchPoint);
+  const p = await page.evaluate(() => (window as any).__dualscreen.projectScreens({ x: 372, y: 61 }).touchPoint);
   await page.mouse.move(p.x, p.y);
   await page.mouse.down();
   await page.mouse.move(p.x + 2, p.y + 2, { steps: 4 });
@@ -68,7 +68,7 @@ test("rolling a held D-pad to a new direction stays quiet", async ({ page }) => 
   test.setTimeout(90_000);
   await observe(page);
   const [up, right] = await page.evaluate(() => [{ x: -86, y: 52 }, { x: -63, y: 74 }].map(p =>
-    (window as any).__pictochat.projectScreens(p).touchPoint));
+    (window as any).__dualscreen.projectScreens(p).touchPoint));
   await page.mouse.move(up.x, up.y);
   await page.mouse.down();
   await page.mouse.move(right.x, right.y, { steps: 10 });
@@ -80,11 +80,11 @@ test("rolling a held D-pad to a new direction stays quiet", async ({ page }) => 
 test("the lid clicks at its rest only after a completed physical gesture", async ({ page }) => {
   test.setTimeout(100_000);
   await observe(page);
-  const center = () => page.evaluate(() => (window as any).__pictochat.projectScreens().touchPoint);
+  const center = () => page.evaluate(() => (window as any).__dualscreen.projectScreens().touchPoint);
   const closeLid = async () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.getByRole("button", { name: "Close lid" }).click();
-    await expect.poll(() => page.evaluate(() => (window as any).__pictochat.system.lidOpen)).toBe(false);
+    await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.system.lidOpen)).toBe(false);
     await page.emulateMedia({ reducedMotion: "no-preference" });
   };
   const dragClosedLid = async () => {
@@ -133,7 +133,7 @@ test("physical cartridge seating emits once after travel and stays silent on res
   expect(await values(page, "sound")).toEqual([1813]);
   const after = await page.evaluate(() => (window as any).__physical[0].time);
   expect(after - start).toBeGreaterThan(450);
-  await expect.poll(() => page.evaluate(() => !!(window as any).__pictochat.library.getState().insertedId)).toBe(true);
+  await expect.poll(() => page.evaluate(() => !!(window as any).__dualscreen.library.getState().insertedId)).toBe(true);
   await page.reload();
   await expect(page.locator(".startup-scene.live .stage canvas")).toBeVisible({ timeout: 60_000 });
   expect(await values(page, "vibrate")).toEqual([]);
@@ -145,17 +145,17 @@ for (const model of ["dsi", "dsixl"] as const) {
     test.skip(process.env.VITE_SCENE_HOOK !== "1", "Positions the Inspect camera at the real left-side buttons.");
     test.setTimeout(90_000);
     await page.addInitScript(model => {
-      if (localStorage.getItem("pictochat:v1")) return;
-      localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "low", overrides: {} }));
-      localStorage.setItem("pictochat:v1", JSON.stringify({ state: { hardware: { model } }, version: 5 }));
+      if (localStorage.getItem("dualscreen:v1")) return;
+      localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "low", overrides: {} }));
+      localStorage.setItem("dualscreen:v1", JSON.stringify({ state: { hardware: { model } }, version: 5 }));
     }, model);
     await page.goto("/?s=ROCKER");
     await page.waitForFunction(() => (window as any).__scene?.rendered);
     await page.getByTestId("power-on").click();
-    await page.waitForFunction(() => (window as any).__pictochat.system.awake);
+    await page.waitForFunction(() => (window as any).__dualscreen.system.awake);
     await page.getByRole("button", { name: "Inspect", exact: true }).click();
     const rocker = await page.evaluate(() => {
-      const firmware = (window as any).__pictochat.app;
+      const firmware = (window as any).__dualscreen.app;
       const receive = firmware.button.bind(firmware);
       (window as any).selectEvents = [];
       firmware.button = (key: string, down: boolean, cancelled = false) => {
@@ -184,7 +184,7 @@ for (const model of ["dsi", "dsixl"] as const) {
       return page.mouse.click(x, y);
     };
     const state = () => page.evaluate(() => {
-      const { system } = (window as any).__pictochat;
+      const { system } = (window as any).__dualscreen;
       return [system.brightness + 1, system.backlight];
     });
     expect(await state()).toEqual([5, 1]);
@@ -222,7 +222,7 @@ test.describe("two-finger DSi hardware controls", () => {
     test.skip(browserName !== "chromium" || process.env.VITE_SCENE_HOOK !== "1", "Uses Chromium trusted multi-touch and instrumented 3D projections.");
     await useLowGraphics(page);
     await page.addInitScript(() => {
-      localStorage.setItem("pictochat:v1", JSON.stringify({ state: { hardware: { model: "dsi" } }, version: 5 }));
+      localStorage.setItem("dualscreen:v1", JSON.stringify({ state: { hardware: { model: "dsi" } }, version: 5 }));
     });
     await page.goto("/?s=TOUCHCHORD");
     await page.waitForFunction(() => (window as any).__scene?.rendered);
@@ -242,7 +242,7 @@ test.describe("two-finger DSi hardware controls", () => {
         const p = mesh.localToWorld(mesh.geometry.boundingBox.getCenter(mesh.position.clone())).project(camera);
         return { x: rect.left + (1 + p.x) * rect.width / 2, y: rect.top + (1 - p.y) * rect.height / 2 };
       };
-      const { x, y } = (window as any).__pictochat.projectScreens({ x: 128, y: 96 }).touchPoint;
+      const { x, y } = (window as any).__dualscreen.projectScreens({ x: 128, y: 96 }).touchPoint;
       return { select: center("button", "SELECT"), rocker: center("control", "volume-down"), lcd: { x, y } };
     });
 
@@ -250,7 +250,7 @@ test.describe("two-finger DSi hardware controls", () => {
     const contact = (type: "touchStart" | "touchEnd" | "touchMove", id: number, point: { x: number; y: number }) =>
       cdp.send("Input.dispatchTouchEvent", { type, touchPoints: [{ id, ...point }] });
     const state = () => page.evaluate(() => {
-      const { system } = (window as any).__pictochat;
+      const { system } = (window as any).__dualscreen;
       return [system.heldButtons.has("SELECT"), system.brightness + 1, (window as any).__scene.controls.enabled];
     });
     for (const firstRelease of ["rocker", "select"] as const) {

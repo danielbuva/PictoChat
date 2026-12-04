@@ -61,7 +61,7 @@ function toHex(bytes: ArrayBuffer) {
 
 // The one synthetic probe has a stable identity across challenges and key rotation.
 async function previewFingerprint() {
-  return toHex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("pictochat/feedback-preview-probe/v1")));
+  return toHex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("dualscreen/feedback-preview-probe/v1")));
 }
 
 export function feedbackPreviewOpen(now = Date.now()) {
@@ -127,7 +127,7 @@ export const submit = internalAction({
             Accept: "application/vnd.github+json",
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
-            "User-Agent": "PictoChat-feedback",
+            "User-Agent": "DualScreen-feedback",
             "X-GitHub-Api-Version": "2026-03-10",
           },
           body: JSON.stringify(issue(report, preview)),

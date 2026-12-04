@@ -141,7 +141,7 @@ export const useStore = create<Store>()(
       setOled: (oled) => set({ oled }),
     }),
     {
-      name: "pictochat:v1",
+      name: "dualscreen:v1",
       version: 5,
       migrate: (persisted, version) => migrateStore(persisted, version) as unknown as Store,
       merge: (persisted, current) => {

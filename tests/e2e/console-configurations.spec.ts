@@ -3,12 +3,12 @@ import { readFile } from "node:fs/promises";
 
 async function start(page: Page) {
   await page.addInitScript(() => {
-    if (localStorage.getItem("pictochat:v1")) return;
-    localStorage.setItem("pictochat:v1", JSON.stringify({ version: 2, state: {
+    if (localStorage.getItem("dualscreen:v1")) return;
+    localStorage.setItem("dualscreen:v1", JSON.stringify({ version: 2, state: {
       profile: { nickname: "PrivateUser", message: "Private bio" }, hardware: { model: "lite", shell: "ice-blue", charm: "star", stylus: "silver" },
       view: "3d",
     } }));
-    localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "low", overrides: {} }));
+    localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "low", overrides: {} }));
   });
   await page.goto("/?s=CONFIGTEST");
 }
@@ -54,7 +54,7 @@ test("saves separate consoles, renames, restores and round-trips a private appea
   expect(download.suggestedFilename()).toBe("dualscreen-space-console-dsixl.json");
   const path = await download.path();
   const bytes = await readFile(path!);
-  expect(JSON.parse(bytes.toString())).toEqual({ format: "pictochat-console", version: 1, appearance: {
+  expect(JSON.parse(bytes.toString())).toEqual({ format: "dualscreen-console", version: 1, appearance: {
     model: "dsixl", shell: "bronze", charms: ["cat"], strap: "pink", stickers: ["peach"],
   } });
   await page.reload();
@@ -63,7 +63,7 @@ test("saves separate consoles, renames, restores and round-trips a private appea
   await d.getByRole("button", { name: "Load", exact: true }).click();
   await expect(page.getByLabel("Console model")).toHaveValue("lite");
   await expect(page.getByLabel("Console colour")).toHaveValue("ice-blue");
-  const savedHardware = await page.evaluate(() => JSON.parse(localStorage.getItem("pictochat:v1")!).state.hardware);
+  const savedHardware = await page.evaluate(() => JSON.parse(localStorage.getItem("dualscreen:v1")!).state.hardware);
   expect(savedHardware).toMatchObject({ charms: ["star"], stylus: "silver", shellByModel: { dsixl: "bronze" } });
   await selected.selectOption("Weekend");
   await d.getByRole("button", { name: "Delete", exact: true }).click();
@@ -86,7 +86,7 @@ test("invalid import leaves the selected console and saved collection intact", a
   await d.getByRole("button", { name: "Save current console" }).click();
   await expect(d.getByRole("combobox", { name: "Saved configuration" })).toHaveValue("Original");
   await d.locator('input[type="file"]').setInputFiles({ name: "bad.json", mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify({ format: "pictochat-console", version: 1, appearance: {
+    buffer: Buffer.from(JSON.stringify({ format: "dualscreen-console", version: 1, appearance: {
       model: "dsixl", shell: "ice-blue", charms: [], stickers: [], strap: null,
     } })) });
   await expect(d.getByRole("alert")).toContainText("shell colour");

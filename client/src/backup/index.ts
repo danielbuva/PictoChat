@@ -1,4 +1,4 @@
-import { COMPOSE_H, COMPOSE_LINE_H, COMPOSE_W } from "@pictochat/shared";
+import { COMPOSE_H, COMPOSE_LINE_H, COMPOSE_W } from "@dualscreen/shared";
 import { collection, LIMIT as CONSOLE_LIMIT, NAME_LIMIT, readRecords, type Configuration } from "../configurations/storage";
 import { getLibrary } from "../library";
 import { checkDrawingCapacity, listDrawings, mergeDrawings, SCRAPBOOK_LIMIT, ScrapbookFullError } from "../scrapbook/storage";
@@ -112,7 +112,7 @@ export async function inspectBackup(file: Blob) {
         return { keptSaves };
       };
       const locks = navigator.locks;
-      return locks ? locks.request("pictochat-device-restore", apply) : apply();
+      return locks ? locks.request("dualscreen-device-restore", apply) : apply();
     },
   };
 }

@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { useLowGraphics } from "./helpers";
 
 const centerScreens = (page: Page) => page.evaluate(() => {
-  const screens = (window as any).__pictochat.projectScreens();
+  const screens = (window as any).__dualscreen.projectScreens();
   const center = (quad: { x: number; y: number }[]) => ({
     x: quad.reduce((sum, p) => sum + p.x / 4, 0),
     y: quad.reduce((sum, p) => sum + p.y / 4, 0),

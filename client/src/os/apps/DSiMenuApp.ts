@@ -1,4 +1,4 @@
-import { FAVORITE_COLORS, SCREEN_H, SCREEN_W } from "@pictochat/shared";
+import { FAVORITE_COLORS, SCREEN_H, SCREEN_W } from "@dualscreen/shared";
 import { CHAT_NAME } from "../../brand";
 import { drawText } from "../../screens/font";
 import { useStore, type SystemSettings } from "../../store/profile";
@@ -23,7 +23,7 @@ interface Entry {
 }
 
 const BUILT_IN: readonly Entry[] = [
-  { id: "pictochat", title: CHAT_NAME, icon: iconChat, color: "#486ab5" },
+  { id: "picturechat", title: CHAT_NAME, icon: iconChat, color: "#486ab5" },
   { id: "settings", title: "System Settings", icon: iconSettings, color: "#435973" },
 ];
 

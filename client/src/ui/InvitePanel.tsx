@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FocusEvent, type FormEvent } from "react";
-import { ROOM_NAMES } from "@pictochat/shared";
-import type { NetStatus } from "../apps/pictochat/net";
-import { closeNet, currentNet, inviteUrl, parseInvitationCode, setSessionCode, type Invitation } from "../apps/pictochat/session";
+import { ROOM_NAMES } from "@dualscreen/shared";
+import type { NetStatus } from "../apps/picturechat/net";
+import { closeNet, currentNet, inviteUrl, parseInvitationCode, setSessionCode, type Invitation } from "../apps/picturechat/session";
 import { system } from "../os/System";
 import "./invite-panel.css";
 
@@ -59,8 +59,8 @@ export default function InvitePanel({ code, incoming, onSession, onClose, openLi
     setSessionCode(invitation.code);
     onSession(invitation.code);
     openLid();
-    if (system.power === "off") system.powerOn("pictochat");
-    else if (system.activeAppId !== "pictochat" || currentNet() !== previous) system.launch("pictochat");
+    if (system.power === "off") system.powerOn("picturechat");
+    else if (system.activeAppId !== "picturechat" || currentNet() !== previous) system.launch("picturechat");
     const net = currentNet();
     if (!net) {
       setProblem("PictureChat could not start. Try again.");
@@ -95,7 +95,7 @@ export default function InvitePanel({ code, incoming, onSession, onClose, openLi
       } else if (event.t === "status") status(event.status);
     });
     const offConsole = system.subscribe(() => {
-      if (currentNet() === net && system.activeAppId === "pictochat") return;
+      if (currentNet() === net && system.activeAppId === "picturechat") return;
       stop();
       setWaiting(null);
     });

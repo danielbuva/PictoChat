@@ -6,13 +6,13 @@ import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import { flushSync, useFrame, useThree } from "@react-three/fiber";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import * as THREE from "three";
-import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
+import { SCREEN_H, SCREEN_W } from "@dualscreen/shared";
 import { backlightIntensity, system } from "../os/System";
 import { isDSiModel } from "../os/types";
 import { getVolume, setVolume } from "../os/sound";
 import { hardwareFeedback, primeHardwareAudio } from "./feedback";
 import { attachTouchBridge, frontmostVisible, pointerRay } from "../input/touchBridge";
-import { getNet } from "../apps/pictochat/session";
+import { getNet } from "../apps/picturechat/session";
 import { useStore, type Hardware } from "../store/profile";
 import { consoleYaw } from "../orientation";
 import { releasedLidAngle, tableOffset, type ClamshellDimensions } from "./models/dimensions";
@@ -204,7 +204,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
   const { View, dims, strapAttachment, cartridgeSlots } = model;
   const shell = useMemo(() => resolveShell(hw.model, hw.shell), [hw.model, hw.shell]);
   const hasReset = hw.model === "dsi" || hw.model === "dsixl";
-  const net = hasReset && system.activeAppId === "pictochat" ? getNet() : null;
+  const net = hasReset && system.activeAppId === "picturechat" ? getNet() : null;
   const wireless = useSyncExternalStore(
     (cb) => net?.on((event) => { if (event.t === "status") cb(); }) ?? (() => {}),
     () => net?.status === "online",
@@ -381,7 +381,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
 
   useEffect(() => {
     // Extend the existing Playwright hook with projections of the actual LCD meshes.
-    const debug = (window as any).__pictochat;
+    const debug = (window as any).__dualscreen;
     if (!debug) return;
     debug.projectScreens = (pixel = { x: SCREEN_W / 2, y: SCREEN_H / 2 }) => {
       const bottom = bottomRef.current;

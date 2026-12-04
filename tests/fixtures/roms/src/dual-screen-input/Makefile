@@ -3,7 +3,7 @@
 BLOCKSDS	?= /opt/wonderful/thirdparty/blocksds/core
 NAME		:= dual-screen-input
 GAME_TITLE	:= PCT dual-screen-input
-GAME_SUBTITLE	:= PictoChat test fixture
+GAME_SUBTITLE	:= PictureChat test fixture
 GAME_AUTHOR	:= PictoChat contributors
 # A non-"####" game code makes cores treat the card as a retail-style card
 # with SPI EEPROM save memory (homebrew cards have no save chip).

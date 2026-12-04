@@ -16,7 +16,7 @@ function sampleFrames(draw: boolean, frames: Frame[], captureTrace = false) {
   const gl = { render: originalRender, info: { autoReset: true, reset: vi.fn(), render: { calls: 3, triangles: 48 } } };
   const model = { traverse: (visit: (object: unknown) => void) => visit({ material: { map: bottom } }) };
   const system = { touch: vi.fn(), flushTouch: vi.fn() };
-  vi.stubGlobal("window", { __scene: { gl, scene, model }, __pictochat: { system } });
+  vi.stubGlobal("window", { __scene: { gl, scene, model }, __dualscreen: { system } });
   vi.stubGlobal("performance", { now: () => now });
   vi.stubGlobal("requestAnimationFrame", (callback: (now: number) => void) => { nextFrame = callback; });
 

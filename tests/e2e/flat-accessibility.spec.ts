@@ -6,8 +6,8 @@ import type { ConsoleModel } from "../../client/src/store/profile";
 
 async function openFlat(page: Page, model: ConsoleModel = "lite") {
   await page.addInitScript((model) => {
-    if (localStorage.getItem("pictochat:v1")) return;
-    localStorage.setItem("pictochat:v1", JSON.stringify({ state: {
+    if (localStorage.getItem("dualscreen:v1")) return;
+    localStorage.setItem("dualscreen:v1", JSON.stringify({ state: {
       view: "flat", hardware: { model },
       profile: { nickname: "Tester", color: 4, message: "", birthMonth: 1, birthDay: 1, configured: true },
     }, version: 4 }));
@@ -18,7 +18,7 @@ async function openFlat(page: Page, model: ConsoleModel = "lite") {
 
 async function startProbe(page: Page) {
   await page.evaluate(() => {
-    const { system }: { system: System } = (window as any).__pictochat;
+    const { system }: { system: System } = (window as any).__dualscreen;
     const buttons: [Button, boolean][] = [];
     const touches: TouchEvent[] = [];
     system.register("input-probe", () => ({
@@ -31,9 +31,9 @@ async function startProbe(page: Page) {
   });
 }
 
-const readButtons = (page: Page) => page.evaluate(() => (window as any).__pictochat.app.buttons);
+const readButtons = (page: Page) => page.evaluate(() => (window as any).__dualscreen.app.buttons);
 const readConsole = (page: Page) => page.evaluate(() => {
-  const { system }: { system: System } = (window as any).__pictochat;
+  const { system }: { system: System } = (window as any).__dualscreen;
   return { power: system.power, lid: system.lidOpen, app: system.activeAppId, brightness: system.brightness };
 });
 const trigger = (page: Page) => page.getByRole("button", { name: "System controls", exact: true });
@@ -96,15 +96,15 @@ test("the extra dim DSi setting persists while DS Lite retains four backlight st
     await expect(page.getByTestId("flat-bottom")).toHaveCSS("filter", levels === 5 ? "brightness(0.25)" : "brightness(0.42)");
     await trigger(page).press("Enter");
     await expect(brightness).toHaveAttribute("aria-valuetext", `Level 1 of ${levels}`);
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("pictochat:v1")!).state.settings.brightness)).toBe(-1);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("dualscreen:v1")!).state.settings.brightness)).toBe(-1);
     await page.keyboard.press("Escape");
   }
 });
 
 test("original DS display light toggles from the firmware and Flat controls without changing the shared step", async ({ page }) => {
   await openFlat(page, "phat");
-  const bootMenu = () => page.evaluate(() => (window as any).__pictochat.system.powerOn("menu"));
-  const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem("pictochat:v1")!).state.settings);
+  const bootMenu = () => page.evaluate(() => (window as any).__dualscreen.system.powerOn("menu"));
+  const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem("dualscreen:v1")!).state.settings);
   const light = dialog(page).getByRole("checkbox", { name: "Display light" });
   const lcd = page.getByTestId("flat-bottom");
   await bootMenu();
@@ -192,7 +192,7 @@ test("joining a private invitation wakes a sleeping Flat console", async ({ page
   await field.fill(`${code}:B`);
   await field.press("Enter");
   await expect(page.getByTestId("people-chip")).toHaveText("Room B · 1/16");
-  expect(await readConsole(page)).toMatchObject({ power: "on", lid: true, app: "pictochat" });
+  expect(await readConsole(page)).toMatchObject({ power: "on", lid: true, app: "picturechat" });
 });
 
 test.describe("small Flat viewport with touch", () => {
@@ -257,7 +257,7 @@ test.describe("small Flat viewport with touch", () => {
     await bottom.scrollIntoViewIfNeeded();
     const screen = (await bottom.boundingBox())!;
     await page.touchscreen.tap(screen.x + screen.width / 2, screen.y + screen.height / 2);
-    const touches: TouchEvent[] = await page.evaluate(() => (window as any).__pictochat.app.touches);
+    const touches: TouchEvent[] = await page.evaluate(() => (window as any).__dualscreen.app.touches);
     expect(touches.map(({ phase }) => phase)).toEqual(["down", "up"]);
     expect(touches[0].x).toBeCloseTo(128, -1);
     expect(touches[0].y).toBeCloseTo(96, -1);
@@ -287,7 +287,7 @@ test.describe("small Flat viewport with touch", () => {
     const lcd = page.getByTestId("flat-bottom");
     const box = (await lcd.boundingBox())!;
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-    const touches: TouchEvent[] = await page.evaluate(() => (window as any).__pictochat.app.touches);
+    const touches: TouchEvent[] = await page.evaluate(() => (window as any).__dualscreen.app.touches);
     expect(touches.map(({ phase }) => phase)).toEqual(["down", "up"]);
     expect(touches[0].x).toBeCloseTo(128, -1);
     expect(touches[0].y).toBeCloseTo(96, -1);
@@ -311,11 +311,11 @@ test("system controls can be opened for the first time during offline use", asyn
 
 test("the firmware brightness editor follows the rocker and exits on a DS Lite swap", async ({ page }) => {
   await openFlat(page, "dsi");
-  await page.evaluate(() => (window as any).__pictochat.system.powerOn("settings"));
+  await page.evaluate(() => (window as any).__dualscreen.system.powerOn("settings"));
   await tap(page, 110, 140); // Brightness
   await tap(page, 105, 20); // Stage the lowest level without saving.
   await page.keyboard.down("ShiftRight");
-  expect(await page.evaluate(() => (window as any).__pictochat.system.adjustBrightnessWithSelect(-1))).toBe(true);
+  expect(await page.evaluate(() => (window as any).__dualscreen.system.adjustBrightnessWithSelect(-1))).toBe(true);
   await page.keyboard.up("ShiftRight");
   await tap(page, 215, 176); // OK keeps the newer rocker level.
   expect(await readConsole(page)).toMatchObject({ brightness: 3 });
@@ -324,6 +324,6 @@ test("the firmware brightness editor follows the rocker and exits on a DS Lite s
   await tap(page, 105, 145); // Stage the DSi-only fifth level.
   await page.getByLabel("Console model").selectOption("lite");
   await tap(page, 65, 75); // User on the DS Lite settings root
-  expect(await page.evaluate(() => (window as any).__pictochat.app.page)).toBe("user");
+  expect(await page.evaluate(() => (window as any).__dualscreen.app.page)).toBe("user");
   expect(await readConsole(page)).toMatchObject({ brightness: 2 });
 });

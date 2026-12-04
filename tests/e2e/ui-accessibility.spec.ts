@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem("pictochat:v1", JSON.stringify({ version: 4, state: { view: "flat" } }));
+    localStorage.setItem("dualscreen:v1", JSON.stringify({ version: 4, state: { view: "flat" } }));
   });
 });
 
@@ -14,12 +14,12 @@ test("appearance radios use the arrow keys without operating the virtual D-pad",
   await expect(system).toHaveAttribute("tabindex", "0");
 
   await page.evaluate(() => {
-    const debug = (window as any).__pictochat;
+    const debug = (window as any).__dualscreen;
     debug.auditButtons = [];
     const previous = debug.system.button.bind(debug.system);
     debug.system.button = (...args: unknown[]) => { debug.auditButtons.push(args.slice(0, 2)); previous(...args); };
   });
-  const events = () => page.evaluate(() => (window as any).__pictochat.auditButtons);
+  const events = () => page.evaluate(() => (window as any).__dualscreen.auditButtons);
   await system.press("ArrowLeft");
   await expect(dark).toBeFocused();
   await expect(dark).toBeChecked();

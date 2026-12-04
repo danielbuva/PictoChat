@@ -15,7 +15,7 @@ test("the local production package serves one safe, private-only release", async
 
 test("the site and private invitations share a branded public card with no room details", async ({ page, request }) => {
   await page.addInitScript(() => {
-    localStorage.setItem("pictochat:v1", JSON.stringify({ version: 4, state: { view: "flat" } }));
+    localStorage.setItem("dualscreen:v1", JSON.stringify({ version: 4, state: { view: "flat" } }));
   });
   const privateCode = "IMAGETEST42";
   for (const path of ["/", `/?s=${privateCode}&r=B`]) {

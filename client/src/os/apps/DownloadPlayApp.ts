@@ -1,4 +1,4 @@
-import { FAVORITE_COLORS, SCREEN_H, SCREEN_W } from "@pictochat/shared";
+import { FAVORITE_COLORS, SCREEN_H, SCREEN_W } from "@dualscreen/shared";
 import type { App, AppContext, Button, TouchEvent } from "../types";
 import { useStore } from "../../store/profile";
 import { drawBold, gridBg, iconWaves, mix, onColor, panel, rrectFill, textCenter } from "../ui/draw";

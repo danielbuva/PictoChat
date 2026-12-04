@@ -1,10 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
-import { roomRect } from "../../client/src/apps/pictochat/layout";
+import { roomRect } from "../../client/src/apps/picturechat/layout";
 import { onlyLocal, test } from "./peers";
 import { publicOwner, stubTurnstile, waitForPosting } from "./public-room-fixture";
-import { bootIntoPictoChat, center, tap } from "./helpers";
+import { bootIntoPictureChat, center, tap } from "./helpers";
 
 // Start the public-enabled production fixture on port 9010 with a fresh local cohort for each project.
 // PUBLIC_BROWSER_E2E=1 VITE_PUBLIC_ROOMS=true npx playwright test tests/e2e/public-rooms.spec.ts --project=chromium --workers=1
@@ -82,7 +82,7 @@ async function openPublic(page: Page) {
 
 async function joinPublic(page: Page, nickname: string) {
   // Skip first-boot setup and 3D rendering while exercising the real public UI.
-  await page.addInitScript(() => localStorage.setItem("pictochat:v1", JSON.stringify({ state: { view: "flat" }, version: 4 })));
+  await page.addInitScript(() => localStorage.setItem("dualscreen:v1", JSON.stringify({ state: { view: "flat" }, version: 4 })));
   await page.goto("/");
   const dialog = await openPublic(page);
   await dialog.getByRole("textbox", { name: "Public nickname", exact: true }).fill(nickname);
@@ -134,9 +134,9 @@ test("joins public chat only after consent and keeps it separate from private in
   const trace = await observe(page, new URL(baseURL!).origin);
   // A longest valid private code must leave the public control pointer-accessible.
   const code = named("W".repeat(28)).toUpperCase();
-  await bootIntoPictoChat(page, code, "Private A");
+  await bootIntoPictureChat(page, code, "Private A");
   await tap(page, privateRoomA.x, privateRoomA.y);
-  await expect.poll(() => page.evaluate(() => (window as any).__pictochat.currentNet()?.room)).toBe(0);
+  await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.currentNet()?.room)).toBe(0);
   expect(trace.paths).toEqual(["/ws"]);
 
   const invite = page.getByRole("button", { name: "Invite to Room A", exact: true });

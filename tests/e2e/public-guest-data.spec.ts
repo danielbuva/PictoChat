@@ -8,8 +8,8 @@ test.use({ serviceWorkers: "block" });
 
 async function join(page: Page, nickname: string) {
   await page.addInitScript(() => {
-    localStorage.setItem("pictochat:v1", JSON.stringify({ state: { view: "flat" }, version: 4 }));
-    localStorage.setItem("pictochat-private-fixture", "untouched");
+    localStorage.setItem("dualscreen:v1", JSON.stringify({ state: { view: "flat" }, version: 4 }));
+    localStorage.setItem("dualscreen-private-fixture", "untouched");
   });
   await stubTurnstile(page);
   await page.goto("/");
@@ -30,7 +30,7 @@ async function confirm(dialog: Locator) {
 }
 
 function hasCredential(page: Page) {
-  return page.evaluate(() => Boolean(localStorage.getItem("pictochat:public-guest")));
+  return page.evaluate(() => Boolean(localStorage.getItem("dualscreen:public-guest")));
 }
 
 test("revokes public drawings and presence, and distinguishes a device-only reset", async ({ page, newPeer, baseURL }) => {
@@ -64,7 +64,7 @@ test("revokes public drawings and presence, and distinguishes a device-only rese
   await expect(owner.getByRole("status").filter({ hasText: "Public guest data deleted" })).toBeVisible();
   await expect(owner.getByRole("checkbox", { name: "I accept the public room rules" })).not.toBeChecked();
   await expect.poll(() => hasCredential(page)).toBe(false);
-  expect(await page.evaluate(() => localStorage.getItem("pictochat-private-fixture"))).toBe("untouched");
+  expect(await page.evaluate(() => localStorage.getItem("dualscreen-private-fixture"))).toBe("untouched");
   expect(requests).toBe(1);
 
   await viewerPage.route("**/api/public-rooms/delete", (route) => route.fulfill({
@@ -78,5 +78,5 @@ test("revokes public drawings and presence, and distinguishes a device-only rese
   await viewer.getByRole("button", { name: "Confirm device-only reset", exact: true }).click();
   await expect(viewer.getByRole("status").filter({ hasText: "Server deletion was not confirmed" })).toBeVisible();
   await expect.poll(() => hasCredential(viewerPage)).toBe(false);
-  expect(await viewerPage.evaluate(() => localStorage.getItem("pictochat-private-fixture"))).toBe("untouched");
+  expect(await viewerPage.evaluate(() => localStorage.getItem("dualscreen-private-fixture"))).toBe("untouched");
 });

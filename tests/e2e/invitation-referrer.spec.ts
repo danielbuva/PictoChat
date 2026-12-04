@@ -4,7 +4,7 @@ test.use({ serviceWorkers: "block" });
 
 test("strips the invitation path and query from referrers while allowing a same-origin POST", async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem("pictochat:v1", JSON.stringify({ state: { view: "flat" }, version: 4 }));
+    localStorage.setItem("dualscreen:v1", JSON.stringify({ state: { view: "flat" }, version: 4 }));
   });
   const navigation = await page.goto("/referrer-check/join?s=LOOPBACKINVITE&r=B", { waitUntil: "domcontentloaded" });
   expect(navigation?.status()).toBe(200);

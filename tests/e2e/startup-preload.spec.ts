@@ -13,7 +13,7 @@ for (const { name, model, chunk } of [
 ]) {
   test(`the index preloads the correct model for a ${name}`, async ({ page }) => {
     if (model !== "lite") await page.addInitScript(() => {
-      localStorage.setItem("pictochat:v1", JSON.stringify({
+      localStorage.setItem("dualscreen:v1", JSON.stringify({
         state: { view: "3d", hardware: { model: "dsi", shell: "matte-black" } },
         version: 4,
       }));
@@ -34,7 +34,7 @@ for (const { name, model, chunk } of [
 test("the index preloads the returning renderer while the device lease is pending", async ({ context, page }) => {
   const digest = await storedLiteDigest(page);
   await page.addInitScript((value) => {
-    localStorage.setItem("pictochat:stored-shapes", value);
+    localStorage.setItem("dualscreen:stored-shapes", value);
     const open = indexedDB.open;
     indexedDB.open = function (...args) {
       document.documentElement.dataset.deviceDatabaseOpened = "";
@@ -46,7 +46,7 @@ test("the index preloads the returning renderer while the device lease is pendin
   await lockOwner.route("**/startup-lock-fixture", (route) => route.fulfill({ contentType: "text/html", body: "Device lease fixture" }));
   await lockOwner.goto("/startup-lock-fixture");
   await lockOwner.evaluate(() => new Promise<void>((acquired) => {
-    void navigator.locks.request("pictochat-device-session", () => new Promise<void>(() => acquired()));
+    void navigator.locks.request("dualscreen-device-session", () => new Promise<void>(() => acquired()));
   }));
   try {
     const renderer = page.waitForRequest((request) => /\/react-three-fiber\.esm-[^/]+\.js$/.test(request.url()));
@@ -55,7 +55,7 @@ test("the index preloads the returning renderer while the device lease is pendin
     await expect(page.locator('link[data-console-chunk][href*="/react-three-fiber.esm-"]')).toHaveCount(1);
     await expect(page.locator(".app")).toHaveCount(0);
     await expect(page.locator("html")).not.toHaveAttribute("data-device-database-opened");
-    expect(await page.evaluate(() => Object.hasOwn(window, "__pictochatGeometryPreload"))).toBe(false);
+    expect(await page.evaluate(() => Object.hasOwn(window, "__dualscreenGeometryPreload"))).toBe(false);
   } finally {
     await lockOwner.close();
   }
@@ -63,8 +63,8 @@ test("the index preloads the returning renderer while the device lease is pendin
 
 test("the index does not preload any 3D assets for saved flat view", async ({ page }) => {
   await page.addInitScript((digest) => {
-    localStorage.setItem("pictochat:v1", JSON.stringify({ state: { view: "flat" }, version: 4 }));
-    localStorage.setItem("pictochat:stored-shapes", digest);
+    localStorage.setItem("dualscreen:v1", JSON.stringify({ state: { view: "flat" }, version: 4 }));
+    localStorage.setItem("dualscreen:stored-shapes", digest);
   }, await storedLiteDigest(page));
 
   const geometry: string[] = [];
@@ -80,24 +80,24 @@ test("the index does not preload any 3D assets for saved flat view", async ({ pa
 for (const returning of [false, true]) {
   test(`a failed ${returning ? "returning" : "first-visit"} 3D scene download leaves the flat console and controls available`, async ({ page }) => {
     if (returning) await page.addInitScript((digest) => {
-      localStorage.setItem("pictochat:stored-shapes", digest);
-      localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "high" }));
+      localStorage.setItem("dualscreen:stored-shapes", digest);
+      localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "high" }));
     }, await storedLiteDigest(page));
     await page.route("**/assets/Stage-*.js", (route) => route.abort());
     await page.goto("/", { waitUntil: "domcontentloaded" });
 
     await expect(page.locator(".flat canvas.touch")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByLabel("Console model")).toBeVisible();
-    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("pictochat:v1") ?? "{}").state?.view)).toBe("flat");
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("dualscreen:v1") ?? "{}").state?.view)).toBe("flat");
   });
 }
 
 test("an explicit low detail override suppresses the final mesh preload", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "high", overrides: { detail: "low" } })));
+  await page.addInitScript(() => localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "high", overrides: { detail: "low" } })));
   await page.route("**/assets/index-*.js", (route) => route.abort());
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(page.locator('link[data-console-chunk][href*="/Stage-"]')).toHaveCount(1);
-  expect(await page.evaluate(() => Object.hasOwn(window, "__pictochatGeometryPreload"))).toBe(false);
+  expect(await page.evaluate(() => Object.hasOwn(window, "__dualscreenGeometryPreload"))).toBe(false);
 });
 
 test("software Auto cancels an unclaimed final geometry preload", async ({ page, browserName }) => {
@@ -123,7 +123,7 @@ test("software Auto cancels an unclaimed final geometry preload", async ({ page,
     await page.goto("/", { waitUntil: "commit" });
     await geometry;
     await expect(page.locator("html")).toHaveAttribute("data-geometry-preload-aborted", "", { timeout: 15_000 });
-    expect(await page.evaluate(() => Object.hasOwn(window, "__pictochatGeometryPreload"))).toBe(false);
+    expect(await page.evaluate(() => Object.hasOwn(window, "__dualscreenGeometryPreload"))).toBe(false);
   } finally {
     releaseLoader();
   }
@@ -150,7 +150,7 @@ test("software Auto cancels adopted High work without building final geometry", 
       if (message.kind === "procedural") document.documentElement.dataset.proceduralStartup = "";
       if (message.kind !== "preloaded-stream" || highWorker) return Reflect.apply(post, this, arguments);
       highWorker = this;
-      document.documentElement.dataset.adoptedHigh = String(!Object.hasOwn(window, "__pictochatGeometryPreload"));
+      document.documentElement.dataset.adoptedHigh = String(!Object.hasOwn(window, "__dualscreenGeometryPreload"));
       window.requestAnimationFrame = frame;
       // Pass through the actual bytes and withhold EOF, keeping the adopted worker pending.
       const body = message.body.pipeThrough(new TransformStream({ flush: () => new Promise<void>(() => {}) }));
@@ -185,17 +185,17 @@ test("software Auto reuses the returning preload graph and draws Low with a save
     };
     if (sessionStorage.getItem("seeded-high")) return;
     sessionStorage.setItem("seeded-high", "1");
-    localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "high" }));
+    localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "high" }));
   });
 
   await page.goto("/?s=WARMSOFT");
   const canvas = page.locator(".startup-scene.live .stage canvas");
   await expect(canvas).toBeAttached({ timeout: 40_000 });
   expect(await canvas.evaluate((element: HTMLCanvasElement) => element.getContext("webgl2")?.getContextAttributes()?.antialias)).toBe(true);
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("pictochat:stored-shapes")), { timeout: 20_000 })
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("dualscreen:stored-shapes")), { timeout: 20_000 })
     .toMatch(/^[a-f0-9]{64}(?:\||$)/);
 
-  await page.evaluate(() => localStorage.removeItem("pictochat:graphics"));
+  await page.evaluate(() => localStorage.removeItem("dualscreen:graphics"));
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator('link[data-console-chunk][href*="react-three-fiber.esm-"]')).toHaveCount(1);
   await expect(canvas).toBeAttached({ timeout: 40_000 });
@@ -243,7 +243,7 @@ for (const font of ["system", "Arial", "wider Arial"]) {
 test("a short 3D viewport keeps power and the console controls operable", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 256 });
   await page.addInitScript(() => {
-    localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "low" }));
+    localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "low" }));
   });
   await page.goto("/");
   await expect(page.getByRole("main", { name: "3D console" })).toBeVisible();

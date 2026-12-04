@@ -114,7 +114,7 @@ async function newPage(browser, { dpr = 1, flat = true, accessories = false } = 
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: dpr });
   await context.addInitScript(([flat, accessories]) => {
     localStorage.setItem(
-      "pictochat:v1",
+      "dualscreen:v1",
       JSON.stringify({
         state: {
           profile: { nickname: "Bench", color: 3, message: "", birthMonth: 1, birthDay: 1, configured: true },
@@ -189,8 +189,8 @@ async function measure(page, { host, core, mode, romUrl, seconds, fixture, optio
         c = booted.core;
         makeCore = booted.make;
       } else {
-        for (let i = 0; i < 100 && !window.__pictochatEmu; i++) await new Promise((r) => setTimeout(r, 100));
-        const emu = window.__pictochatEmu;
+        for (let i = 0; i < 100 && !window.__dualscreenEmu; i++) await new Promise((r) => setTimeout(r, 100));
+        const emu = window.__dualscreenEmu;
         bench = await emu.bench();
         c = await emu.boot(core, rom, { mode, options });
         makeCore = async () => {
@@ -241,8 +241,8 @@ async function measure(page, { host, core, mode, romUrl, seconds, fixture, optio
 
 async function screenshotScreens(page, path) {
   const data = await page.evaluate(async () => {
-    const c = window.__lab?.core ?? window.__pictochatEmu?.core;
-    const bench = window.__lab?.bench ?? (await window.__pictochatEmu.bench());
+    const c = window.__lab?.core ?? window.__dualscreenEmu?.core;
+    const bench = window.__lab?.bench ?? (await window.__dualscreenEmu.bench());
     const f = await bench.nextFrame(c);
     const canvas = document.createElement("canvas");
     canvas.width = 256; canvas.height = 384;
@@ -319,7 +319,7 @@ async function main() {
             const { context, page } = await newPage(browser, { dpr: cfg.dpr ?? 1, flat: cfg.flat ?? true, accessories: cfg.accessories });
             await page.goto(`${BASE}${cfg.url}`);
             if (cfg.host === "lab") await page.waitForFunction(() => window.__lab);
-            else await page.waitForFunction(() => window.__pictochatEmu && window.__pictochat);
+            else await page.waitForFunction(() => window.__dualscreenEmu && window.__dualscreen);
             if (!renderer) renderer = await gpuInfo(page);
             let cdp = null;
             if (cfg.cpu && BROWSER === "chromium") {

@@ -1,18 +1,18 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { fileURLToPath } from "node:url";
-import { INK_AREA, roomRect } from "../../client/src/apps/pictochat/layout";
+import { INK_AREA, roomRect } from "../../client/src/apps/picturechat/layout";
 import { center, collectMessages, messages, netState, stroke, tap } from "./helpers";
 
 const rom = fileURLToPath(new URL("../fixtures/roms/dist/dual-screen-input.nds", import.meta.url));
 
 async function setup(page: Page, compact = false) {
   await page.addInitScript((compact) => {
-    localStorage.setItem("pictochat:v1", JSON.stringify({ version: 4, state: {
+    localStorage.setItem("dualscreen:v1", JSON.stringify({ version: 4, state: {
       view: compact ? "3d" : "flat", profile: { nickname: "Tester", color: 4, message: "", birthMonth: 1, birthDay: 1, configured: true },
     } }));
     // Right stick click belongs to the user's A mapping. Left stick click is the next spare.
-    localStorage.setItem("pictochat:controls", JSON.stringify({ version: 1, gamepad: { A: compact ? 1 : 11 } }));
-    localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "low", overrides: {} }));
+    localStorage.setItem("dualscreen:controls", JSON.stringify({ version: 1, gamepad: { A: compact ? 1 : 11 } }));
+    localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "low", overrides: {} }));
     const pad = { connected: false, id: "", buttons: Array.from({ length: compact ? 6 : 17 }, () => ({ pressed: false })), axes: [0, 0, 0, 0] };
     (window as any).testPad = pad;
     Object.defineProperty(navigator, "getGamepads", { configurable: true, value: () => pad.connected ? [pad] : [] });
@@ -52,7 +52,7 @@ async function powerOn(page: Page) {
 }
 
 function held(page: Page) {
-  return page.evaluate(() => Array.from((window as any).__pictochat.system.heldButtons).sort());
+  return page.evaluate(() => Array.from((window as any).__dualscreen.system.heldButtons).sort());
 }
 
 test("controller powers on, adjusts a native dialog, restores focus and preserves keyboard activation", async ({ page, context, request }) => {
@@ -92,7 +92,7 @@ test("controller powers on, adjusts a native dialog, restores focus and preserve
   if (!release) throw new Error("Missing offline release");
   const expected = JSON.parse(release).controller as string[];
   await expect.poll(() => page.evaluate(async files => {
-    const names = (await caches.keys()).filter(key => key.startsWith("pictochat:offline:"));
+    const names = (await caches.keys()).filter(key => key.startsWith("dualscreen:offline:"));
     const assets = (await Promise.all(names.map(async name => (await caches.open(name)).keys()))).flat();
     const cached = new Set(assets.map(r => new URL(r.url).pathname));
     return files.filter(file => !cached.has("/" + file));
@@ -102,16 +102,16 @@ test("controller powers on, adjusts a native dialog, restores focus and preserve
   await powerOn(page);
 });
 
-test("opening page controls cancels a held PictoChat Select without clearing the draft", async ({ page }) => {
+test("opening page controls cancels a held PictureChat Select without clearing the draft", async ({ page }) => {
   await setup(page);
   await powerOn(page);
-  await page.evaluate(() => (window as any).__pictochat.system.launch("pictochat"));
+  await page.evaluate(() => (window as any).__dualscreen.system.launch("picturechat"));
   const { x: roomX, y: roomY } = center(roomRect(0));
   await tap(page, roomX, roomY);
   await expect.poll(() => netState(page, "net.room")).toBe(0);
 
   const inkCount = () => page.evaluate(() => {
-    const { px } = (window as any).__pictochat.system.app.composer.bitmap;
+    const { px } = (window as any).__dualscreen.system.app.composer.bitmap;
     return px.reduce((count: number, ink: number) => count + Number(ink !== 0), 0);
   });
   await collectMessages(page);
@@ -139,16 +139,16 @@ test("opening page controls cancels a held PictoChat Select without clearing the
 test("page controls isolate a running homebrew game and preserve independently held keys", async ({ page }) => {
   await setup(page);
   await powerOn(page);
-  await page.evaluate(() => (window as any).__pictochat.system.launch("menu"));
+  await page.evaluate(() => (window as any).__dualscreen.system.launch("menu"));
   await page.getByTestId("games-chip").click();
   await page.getByTestId("games-file").setInputFiles(rom);
   await page.getByTestId("games-insert").click();
   await page.getByTestId("games-chip").click();
   await page.evaluate(() => {
-    const s = (window as any).__pictochat.system;
+    const s = (window as any).__dualscreen.system;
     for (const phase of ["down", "up"]) s.touch({ phase, x: 128, y: 30 });
   });
-  await expect.poll(() => page.evaluate(() => (window as any).__pictochat.app?.state?.phase), { timeout: 20_000 }).toBe("running");
+  await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.app?.state?.phase), { timeout: 20_000 }).toBe("running");
   await setPressed(page, 11, true);
   await expect.poll(() => held(page)).toEqual(["A"]);
   await page.keyboard.down("q");
@@ -173,7 +173,7 @@ test("page controls isolate a running homebrew game and preserve independently h
   await expect.poll(() => held(page)).toEqual(["L"]);
   await page.keyboard.up("q");
   await expect.poll(() => held(page)).toEqual([]);
-  expect(await page.evaluate(() => (window as any).__pictochat.app?.state?.phase)).toBe("running");
+  expect(await page.evaluate(() => (window as any).__dualscreen.app?.state?.phase)).toBe("running");
 });
 
 test("a controller with no spare button reaches the 3D HUD using the right stick", async ({ page }) => {

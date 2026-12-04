@@ -1,4 +1,4 @@
-import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
+import { SCREEN_H, SCREEN_W } from "@dualscreen/shared";
 import { expect, it } from "vitest";
 import {
   BOX,
@@ -9,7 +9,7 @@ import {
   MEMBER_HEADER,
   SIDE_BTNS,
   TOOLS,
-} from "../../client/src/apps/pictochat/layout";
+} from "../../client/src/apps/picturechat/layout";
 
 it("places the roster and Exit above the input board and the keyboard below it", () => {
   expect(MEMBER_HEADER.y).toBe(0);

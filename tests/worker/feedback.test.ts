@@ -3,7 +3,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { FEEDBACK_WAIT_MS, PREVIEW_FEEDBACK_REPORT } from "../../shared/src/feedback";
 import worker from "../../worker/src/index";
 
-const origin = "https://pictochat.test";
+const origin = "https://dualscreen.test";
 const site = "https://convex-fixture.invalid";
 const relaySecret = "a".repeat(64);
 const previewSecret = "b".repeat(64);

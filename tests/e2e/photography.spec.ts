@@ -6,8 +6,8 @@ const studioTimeout = 30_000;
 
 async function start(page: Page, sharing: boolean) {
   await page.addInitScript((sharing) => {
-    localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "low", overrides: {} }));
-    localStorage.setItem("pictochat:v1", JSON.stringify({ version: 4, state: { view: "3d",
+    localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "low", overrides: {} }));
+    localStorage.setItem("dualscreen:v1", JSON.stringify({ version: 4, state: { view: "3d",
       profile: { nickname: "Photo", color: 4, message: "", birthMonth: 1, birthDay: 1, configured: true } } }));
     Object.defineProperty(navigator, "canShare", { value: () => sharing, configurable: true });
     Object.defineProperty(navigator, "share", { configurable: true, value: async ({ files }: ShareData) => {
@@ -36,15 +36,15 @@ test("compose a clean console photograph, save the chosen PNG and explicitly sha
   await start(page, true);
   expect(optional).toEqual([]);
   await page.evaluate(() => {
-    const debug = (window as any).__pictochat;
-    debug.system.powerOn("pictochat"); debug.chatBefore = debug.app;
+    const debug = (window as any).__dualscreen;
+    debug.system.powerOn("picturechat"); debug.chatBefore = debug.app;
   });
-  await page.waitForFunction(() => (window as any).__pictochat.currentNet()?.status === "online");
-  await page.evaluate(() => { const s = (window as any).__pictochat.system; s.button("A", true); s.button("A", false); });
-  await page.waitForFunction(() => (window as any).__pictochat.currentNet()?.room === 0);
+  await page.waitForFunction(() => (window as any).__dualscreen.currentNet()?.status === "online");
+  await page.evaluate(() => { const s = (window as any).__dualscreen.system; s.button("A", true); s.button("A", false); });
+  await page.waitForFunction(() => (window as any).__dualscreen.currentNet()?.room === 0);
   const before = await page.evaluate(() => ({
-    screens: (window as any).__pictochat.projectScreens(),
-    profile: localStorage.getItem("pictochat:v1"), graphics: localStorage.getItem("pictochat:graphics"),
+    screens: (window as any).__dualscreen.projectScreens(),
+    profile: localStorage.getItem("dualscreen:v1"), graphics: localStorage.getItem("dualscreen:graphics"),
   }));
   const dialog = await openPhoto(page);
   const preview = dialog.getByLabel("Photo composition");
@@ -77,12 +77,12 @@ test("compose a clean console photograph, save the chosen PNG and explicitly sha
   expect(await page.evaluate(() => (window as any).sharedPhoto)).toEqual({ count: 1, type: "image/png", size: bytes.length });
   await dialog.getByRole("button", { name: "Exit photography" }).click();
   expect(await page.evaluate(() => {
-    const debug = (window as any).__pictochat;
+    const debug = (window as any).__dualscreen;
     return [debug.chatBefore === debug.app, debug.currentNet().room, debug.system.lidOpen];
   })).toEqual([true, 0, true]);
   const after = await page.evaluate(() => ({
-    screens: (window as any).__pictochat.projectScreens(),
-    profile: localStorage.getItem("pictochat:v1"), graphics: localStorage.getItem("pictochat:graphics"),
+    screens: (window as any).__dualscreen.projectScreens(),
+    profile: localStorage.getItem("dualscreen:v1"), graphics: localStorage.getItem("dualscreen:graphics"),
   }));
   expect(after.profile).toBe(before.profile);
   expect(after.graphics).toBe(before.graphics);
@@ -101,18 +101,18 @@ test("a running cartridge survives photo capture with file sharing unavailable",
   await page.getByTestId("games-chip").click();
   await page.getByTestId("games-file").setInputFiles(fixture);
   await page.getByTestId("games-insert").click();
-  await page.waitForFunction(() => (window as any).__pictochat.system.cartridge);
+  await page.waitForFunction(() => (window as any).__dualscreen.system.cartridge);
   await page.getByTestId("games-chip").click();
-  await page.evaluate(() => { const d = (window as any).__pictochat; d.system.powerOn(); d.system.launch("game"); });
-  await page.waitForFunction(() => (window as any).__pictochat.app?.state?.phase === "running");
-  await page.evaluate(() => { const d = (window as any).__pictochat; d.gameBefore = d.app; d.cardBefore = d.system.cartridge; });
+  await page.evaluate(() => { const d = (window as any).__dualscreen; d.system.powerOn(); d.system.launch("game"); });
+  await page.waitForFunction(() => (window as any).__dualscreen.app?.state?.phase === "running");
+  await page.evaluate(() => { const d = (window as any).__dualscreen; d.gameBefore = d.app; d.cardBefore = d.system.cartridge; });
   const dialog = await openPhoto(page);
   await dialog.getByRole("button", { name: "Take photo" }).click();
   await expect(dialog.getByRole("button", { name: "Save PNG" })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Share photo" })).toHaveCount(0);
   await dialog.getByRole("button", { name: "Exit photography" }).click();
   expect(await page.evaluate(() => {
-    const d = (window as any).__pictochat;
+    const d = (window as any).__dualscreen;
     return [d.app === d.gameBefore, d.system.cartridge === d.cardBefore, d.app.state.phase];
   })).toEqual([true, true, "running"]);
 });

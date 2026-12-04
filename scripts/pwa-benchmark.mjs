@@ -19,13 +19,13 @@ try {
         await waitForSavedModels(prime, ["lite"]);
         if (serviceWorkers === "allow") {
           await prime.waitForFunction(async () => {
-            const name = (await caches.keys()).find((key) => key.startsWith("pictochat:offline:"));
+            const name = (await caches.keys()).find((key) => key.startsWith("dualscreen:offline:"));
             const requests = name && await (await caches.open(name)).keys();
             return requests && requests.some((request) => /console-lite-\w+\.meshbin$/.test(request.url));
           });
         }
         await prime.evaluate(() => {
-          const key = "pictochat:v1";
+          const key = "dualscreen:v1";
           const { state = {}, version = 4 } = JSON.parse(localStorage.getItem(key) ?? "{}");
           localStorage.setItem(key, JSON.stringify({ state: { ...state, view: "3d" }, version }));
         });

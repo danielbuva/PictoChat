@@ -5,9 +5,9 @@ import worker, { allowOrigin } from "../../worker/src/index";
 import {
   COMPOSE_LINE_H, COMPOSE_W, PROTOCOL_VERSION, RESUME_GRACE_MS, createBitmap, encodeBitmap,
   type ClientMsg, type ServerMsg,
-} from "@pictochat/shared";
+} from "@dualscreen/shared";
 
-const ORIGIN = "https://pictochat.test";
+const ORIGIN = "https://dualscreen.test";
 const peers: WebSocket[] = [];
 
 function ink() {

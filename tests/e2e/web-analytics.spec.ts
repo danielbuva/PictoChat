@@ -30,7 +30,7 @@ async function mockWebAnalytics(context: BrowserContext) {
   const contentTypes: Record<string, string> = { css: "text/css", html: "text/html", js: "text/javascript", json: "application/json" };
   await context.addInitScript(({ name, message }) => {
     if (window !== window.top) return;
-    localStorage.setItem("pictochat:v1", JSON.stringify({ version: 4, state: { view: "flat", profile: { nickname: name } } }));
+    localStorage.setItem("dualscreen:v1", JSON.stringify({ version: 4, state: { view: "flat", profile: { nickname: name } } }));
     addEventListener("DOMContentLoaded", () => { document.body.dataset.privateMessage = message; });
   }, { name: nickname, message: contents });
   await context.route("**/*", async (route) => {

@@ -14,7 +14,7 @@ import {
   trimToLines,
   type InkBitmap,
   type Member,
-} from "@pictochat/shared";
+} from "@dualscreen/shared";
 import { CHAT_NAME } from "../../brand";
 import { ScreenChange, type App, type AppContext, type Button, type TouchEvent } from "../../os/types";
 import { FONT_HEIGHT, drawText, glyph, measure } from "../../screens/font";
@@ -113,8 +113,8 @@ function entryHeight(e: LogEntry) {
   return e.kind === "msg" ? e.bmp.h + 2 : 13;
 }
 
-export class PictoChatApp implements App {
-  readonly id = "pictochat";
+export class PictureChatApp implements App {
+  readonly id = "picturechat";
   private ctx!: AppContext;
   private mode: "rooms" | "chat" = "rooms";
   private chatRoom: number | null = null;

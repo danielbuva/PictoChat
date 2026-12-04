@@ -13,7 +13,7 @@ ${description}
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem("pictochat:v1", JSON.stringify({
+    localStorage.setItem("dualscreen:v1", JSON.stringify({
       state: { view: "flat", profile: { nickname: "Private Profile", message: "secret stack details", configured: true, color: 3 } },
       version: 4,
     }));
@@ -144,7 +144,7 @@ test("first open offline selects the report when clipboard is blocked and downlo
     const [download] = await Promise.all([
       page.waitForEvent("download"), dialog.getByRole("button", { name: "Download report" }).click(),
     ]);
-    expect(download.suggestedFilename()).toBe("pictochat-feedback.txt");
+    expect(download.suggestedFilename()).toBe("dualscreen-space-feedback.txt");
     const chunks: Buffer[] = [];
     for await (const chunk of await download.createReadStream()) chunks.push(chunk);
     return Buffer.concat(chunks).toString("utf8");

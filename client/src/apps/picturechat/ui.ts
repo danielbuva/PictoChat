@@ -1,8 +1,8 @@
-import { COMPOSE_LINE_H, FAVORITE_COLORS, INK_COLORS, SCREEN_H, SCREEN_W, type InkBitmap, type Member } from "@pictochat/shared";
+import { COMPOSE_LINE_H, FAVORITE_COLORS, INK_COLORS, SCREEN_H, SCREEN_W, type InkBitmap, type Member } from "@dualscreen/shared";
 import { drawText, measure } from "../../screens/font";
 
 /**
- * PictoChat drawing kit: palette, striped paper background, rounded button
+ * PictureChat drawing kit: palette, striped paper background, rounded button
  * sprites and message cards. Everything is drawn with integer fillRects so
  * output is pixel-identical across browsers.
  */

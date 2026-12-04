@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
-import { NICKNAME_MAX, PROFILE_MESSAGE_MAX } from "@pictochat/shared";
+import { NICKNAME_MAX, PROFILE_MESSAGE_MAX } from "@dualscreen/shared";
 import { BOOT_NOTICE, BootApp } from "../os/apps/BootApp";
 import { MONTHS, SettingsApp } from "../os/apps/SettingsApp";
 import { daysInMonth } from "../os/time";

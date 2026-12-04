@@ -8,7 +8,7 @@ describe("portable console configurations", () => {
   it("round-trips a whitelisted appearance without private or unrelated settings", async () => {
     const hardware = { ...appearance, shellByModel: { dsi: "pink" }, charm: "star", buttons: "default", stylus: "silver", nickname: "Private" };
     const json = exportConfiguration(snapshot(hardware as unknown as Hardware));
-    expect(JSON.parse(json)).toEqual({ format: "pictochat-console", version: 1, appearance });
+    expect(JSON.parse(json)).toEqual({ format: "dualscreen-console", version: 1, appearance });
     expect(await importConfiguration(new File([json], "local.json"))).toEqual(appearance);
   });
   it.each([
@@ -20,7 +20,7 @@ describe("portable console configurations", () => {
   });
   it("bounds file size and versions before importing", async () => {
     await expect(importConfiguration(new File([" ".repeat(16 * 1024 + 1)], "local.json"))).rejects.toThrow("16 KB");
-    await expect(importConfiguration(new File([JSON.stringify({ format: "pictochat-console", version: 3, appearance })], "local.json"))).rejects.toThrow("version");
+    await expect(importConfiguration(new File([JSON.stringify({ format: "dualscreen-console", version: 3, appearance })], "local.json"))).rejects.toThrow("version");
   });
   it("round-trips a version 2 custom colour, bounded transforms and back-to-front order", async () => {
     const placement = { orbit: { x: 0.42, y: 0.63, rotation: -42, scale: 1.75 } };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Composer } from "../../client/src/apps/pictochat/composer";
+import { Composer } from "../../client/src/apps/picturechat/composer";
 import {
   K_DAKUTEN,
   K_HANDAKUTEN,
@@ -10,12 +10,12 @@ import {
   SPECIAL_KEYS,
   convertKana,
   keyAt,
-} from "../../client/src/apps/pictochat/keyboard";
+} from "../../client/src/apps/picturechat/keyboard";
 import { FONT_HEIGHT, glyph, hasGlyph } from "../../client/src/screens/font";
-import { SIDE_BTNS } from "../../client/src/apps/pictochat/layout";
-import { label } from "../../client/src/apps/pictochat/ui";
+import { SIDE_BTNS } from "../../client/src/apps/picturechat/layout";
+import { label } from "../../client/src/apps/picturechat/ui";
 
-describe("PictoChat kana keyboard", () => {
+describe("PictureChat kana keyboard", () => {
   it("places Japanese between International and Symbols", () => {
     expect(KEYBOARD_MODES).toEqual(["roman", "accent", "kana", "symbol", "emoji"]);
   });

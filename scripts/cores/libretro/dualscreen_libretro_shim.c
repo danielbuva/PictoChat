@@ -1,5 +1,5 @@
 /*
- * Minimal libretro frontend for PictoChat's emulator benchmarks.
+ * Minimal libretro frontend for PictureChat's emulator benchmarks.
  * Copyright 2026 PictoChat contributors. Licensed GPL-2.0-or-later so it can
  * be linked with GPL-2 (DeSmuME) and GPL-3 (melonDS) libretro cores.
  *

@@ -6,8 +6,8 @@ import { GRAPHICS_KEY } from "../../client/src/graphics/policy";
 import { readBindings } from "../../client/src/input/bindings";
 import { useStore } from "../../client/src/store/profile";
 
-const PROFILE_KEY = "pictochat:v1";
-const CONTROLS_KEY = "pictochat:controls";
+const PROFILE_KEY = "dualscreen:v1";
+const CONTROLS_KEY = "dualscreen:controls";
 
 function useStorage(initial: [string, string][] = []) {
   const values = new Map(initial);
@@ -59,7 +59,7 @@ it("projects only known local settings and rejects invalid bindings and graphics
 });
 
 it("writes the active app storage formats without touching unrelated data and can be retried", () => {
-  const { values, storage } = useStorage([["pictochat:unrelated", "unchanged"]]);
+  const { values, storage } = useStorage([["dualscreen:unrelated", "unchanged"]]);
   const settings = snapshotSettings();
   writeSettings(settings);
   const { controls, graphics, environment, hardwareFeedback, ...state } = settings;
@@ -68,7 +68,7 @@ it("writes the active app storage formats without touching unrelated data and ca
   expect(JSON.parse(values.get(ROOM_PREFERENCE_KEY)!)).toEqual(environment);
   expect(values.get(HARDWARE_FEEDBACK_KEY)).toBe(hardwareFeedback);
   expect(JSON.parse(values.get(GRAPHICS_KEY)!)).toEqual(graphics);
-  expect(values.get("pictochat:unrelated")).toBe("unchanged");
+  expect(values.get("dualscreen:unrelated")).toBe("unchanged");
   storage.setItem.mockClear();
   writeSettings(settings);
   expect(storage.setItem).not.toHaveBeenCalled();

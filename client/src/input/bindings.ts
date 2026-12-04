@@ -24,7 +24,7 @@ export const GAMEPAD_DEFAULTS: Readonly<Record<Button, number>> = {
 
 export const GAMEPAD_BUTTON_COUNT = 17;
 
-const STORAGE_KEY = "pictochat:controls";
+const STORAGE_KEY = "dualscreen:controls";
 const STORAGE_VERSION = 1;
 
 interface Bindings {

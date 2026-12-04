@@ -15,7 +15,7 @@ build_variant() {
   mkdir -p "/out/$name"
   em++ $flags -std=c++17 -fwrapv \
     -I/melonds/src -I"$bdir/src" \
-    /frontend/pictochat_melonds.cpp \
+    /frontend/dualscreen_melonds.cpp \
     "$bdir/src/libcore.a" "$bdir/src/teakra/src/libteakra.a" \
     -o "/out/$name/melonds.mjs" \
     -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createMelonDS \

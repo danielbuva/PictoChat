@@ -10,7 +10,7 @@ import {
   createBitmap,
   encodeBitmap,
   type ServerMsg,
-} from "@pictochat/shared";
+} from "@dualscreen/shared";
 import { CLOSE, Hub, type HubOptions } from "../../shared/relay/hub";
 import { nodeHubCrypto } from "../../shared/relay/nodeCrypto";
 

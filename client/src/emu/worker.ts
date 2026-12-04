@@ -1,6 +1,6 @@
 /**
  * Web Worker host: the core and its pacing loop live here, so emulation never
- * blocks the main thread (3D scene, PictoChat networking, input). Frames are
+ * blocks the main thread (3D scene, PictureChat networking, input). Frames are
  * transferred (zero-copy) from a small buffer pool; audio goes straight to the
  * AudioWorklet through a MessagePort without touching the main thread.
  */

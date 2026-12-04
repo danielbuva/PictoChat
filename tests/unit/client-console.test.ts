@@ -1,11 +1,11 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import * as THREE from "three";
-import { encodeBitmap, type ChatMessage, type ServerMsg } from "@pictochat/shared";
+import { encodeBitmap, type ChatMessage, type ServerMsg } from "@dualscreen/shared";
 import { attachKeyboard } from "../../client/src/input/keyboard";
 import { attachTouchBridge } from "../../client/src/input/touchBridge";
-import { PictoChatApp } from "../../client/src/apps/pictochat/PictoChatApp";
-import { CHAT_EXIT, INK_AREA } from "../../client/src/apps/pictochat/layout";
-import { nameTagWidth } from "../../client/src/apps/pictochat/ui";
+import { PictureChatApp } from "../../client/src/apps/picturechat/PictureChatApp";
+import { CHAT_EXIT, INK_AREA } from "../../client/src/apps/picturechat/layout";
+import { nameTagWidth } from "../../client/src/apps/picturechat/ui";
 import type { System as VirtualSystem } from "../../client/src/os/System";
 import type { Button } from "../../client/src/os/types";
 
@@ -49,10 +49,10 @@ class TestSocket {
 
 const me = { id: "alice0001", nickname: "A", color: 3 };
 let System: typeof VirtualSystem;
-let getNet: typeof import("../../client/src/apps/pictochat/session").getNet;
-let PictoChatAppClass: typeof PictoChatApp;
+let getNet: typeof import("../../client/src/apps/picturechat/session").getNet;
+let PictureChatAppClass: typeof PictureChatApp;
 let system: VirtualSystem;
-let app: PictoChatApp;
+let app: PictureChatApp;
 let seat = 0;
 const state = () => app as unknown as {
   composer: { bitmap: { px: Uint8Array }; nameTagW: number };
@@ -87,12 +87,12 @@ async function welcome() {
 beforeEach(async () => {
   vi.resetModules();
   ({ System } = await import("../../client/src/os/System"));
-  ({ getNet } = await import("../../client/src/apps/pictochat/session"));
-  ({ PictoChatApp: PictoChatAppClass } = await import("../../client/src/apps/pictochat/PictoChatApp"));
+  ({ getNet } = await import("../../client/src/apps/picturechat/session"));
+  ({ PictureChatApp: PictureChatAppClass } = await import("../../client/src/apps/picturechat/PictureChatApp"));
   system = new System();
-  system.register("pictochat", () => (app = new PictoChatAppClass()));
+  system.register("picturechat", () => (app = new PictureChatAppClass()));
   system.register("menu", () => ({ id: "menu", start() {}, stop() {}, frame: () => false, touch() {}, button() {} }));
-  system.powerOn("pictochat");
+  system.powerOn("picturechat");
   await welcome();
 });
 
@@ -120,7 +120,7 @@ it("clears the displayed chat log when the acknowledged room changes", () => {
   expect(state().log.map(({ kind, room }) => [kind, room])).toEqual([["notice", 1]]);
 });
 
-it("power-off leaves and closes the singleton even after switching away from PictoChat", async () => {
+it("power-off leaves and closes the singleton even after switching away from PictureChat", async () => {
   startRoom();
   const net = getNet();
   const socket = TestSocket.latest;
@@ -129,7 +129,7 @@ it("power-off leaves and closes the singleton even after switching away from Pic
   expect(net.status).toBe("offline");
   expect(socket.sent.at(-1)).toEqual({ t: "leave" });
   expect(socket.readyState).toBe(3);
-  system.powerOn("pictochat");
+  system.powerOn("picturechat");
   expect(getNet()).not.toBe(net);
   await welcome();
   expect(TestSocket.latest.sent[0]).not.toHaveProperty("resume");

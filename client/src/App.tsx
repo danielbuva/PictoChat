@@ -270,9 +270,9 @@ function hasWebGL() {
       if (useGraphics.getState().effective.detail === "low") {
         startupSpeculation?.abort();
         // The loader removes this slot when it takes ownership of the fetch.
-        const preload = window.__pictochatGeometryPreload;
+        const preload = window.__dualscreenGeometryPreload;
         if (preload) {
-          delete window.__pictochatGeometryPreload;
+          delete window.__dualscreenGeometryPreload;
           preload.controller.abort();
         }
       }

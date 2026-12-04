@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
-import { publicNicknameAllowed, sanitizeNickname } from "@pictochat/shared";
+import { publicNicknameAllowed, sanitizeNickname } from "@dualscreen/shared";
 import { Drawing, DrawingPad } from "./DrawingPad";
 import { GuestDataControls } from "./GuestDataControls";
 import { PublicAppealEntry } from "./PublicAppealEntry";

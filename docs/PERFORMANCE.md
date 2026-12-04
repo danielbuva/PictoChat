@@ -250,7 +250,7 @@ git worktree add --detach "$reference" "$revision"
   VITE_SCENE_HOOK=1 npm run build
 )
 VITE_SCENE_HOOK=1 npm run build
-node scripts/check-runtime.mjs "$reference" "$PWD" --out /tmp/pictochat-runtime.json
+node scripts/check-runtime.mjs "$reference" "$PWD" --out /tmp/dualscreen-runtime.json
 ```
 
 ### Hosted runtime pass for the previous candidate

@@ -7,7 +7,7 @@ async function panel(page: Page, name: string) {
   await page.getByRole("button", { name, exact: true }).click();
   return page.getByRole("dialog", { name });
 }
-const hardware = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("pictochat:v1")!).state.hardware);
+const hardware = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("dualscreen:v1")!).state.hardware);
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: "reduce" });
 test("design a lid with touch, pointer and keyboard, then restore its portable configuration", async ({ page }) => {
@@ -18,9 +18,9 @@ test("design a lid with touch, pointer and keyboard, then restore its portable c
     if (/\/(AccessoryPanel|ShellEditor)-[^/]+\.js$/.test(path)) accessoryRequests.push(path);
   });
   await page.addInitScript(() => {
-    if (localStorage.getItem("pictochat:v1")) return;
-    localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "low", overrides: {} }));
-    localStorage.setItem("pictochat:v1", JSON.stringify({ version: 4, state: { hardware: {
+    if (localStorage.getItem("dualscreen:v1")) return;
+    localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "low", overrides: {} }));
+    localStorage.setItem("dualscreen:v1", JSON.stringify({ version: 4, state: { hardware: {
       model: "lite", shell: "ice-blue", stickers: ["peach", "cloud"], charms: ["star"], strap: "blue",
     } } }));
   });
@@ -68,7 +68,7 @@ test("design a lid with touch, pointer and keyboard, then restore its portable c
   await page.getByRole("button", { name: "Accessories", exact: true }).click();
   await page.getByRole("button", { name: "Close lid" }).click();
   await expect(page.getByRole("button", { name: "Open lid" })).toBeVisible();
-  await page.waitForFunction(() => (window as any).__pictochat.system.lidOpen === false);
+  await page.waitForFunction(() => (window as any).__dualscreen.system.lidOpen === false);
   await page.screenshot({ path: test.info().outputPath("custom-console.png") });
   await test.info().attach("custom-console", { path: test.info().outputPath("custom-console.png"), contentType: "image/png" });
   await page.reload();
@@ -90,7 +90,7 @@ test("design a lid with touch, pointer and keyboard, then restore its portable c
   expect((await hardware(page)).shell).toBe("#946ac4");
   saved = await panel(page, "Saved consoles");
   const file = saved.locator('input[type="file"]');
-  const legacy = { format: "pictochat-console", version: 1, appearance: {
+  const legacy = { format: "dualscreen-console", version: 1, appearance: {
     model: "lite", shell: "polar-white", stickers: ["cloud"], charms: [], strap: null,
   } };
   await file.setInputFiles({ name: "legacy.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(legacy)) });

@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
-import { ROOM_NAMES } from "@pictochat/shared";
-import { currentNet } from "../apps/pictochat/session";
+import { ROOM_NAMES } from "@dualscreen/shared";
+import { currentNet } from "../apps/picturechat/session";
 import { system } from "../os/System";
 import { useRevealFocusedFlatPad } from "./useRevealFocusedFlatPad";
 

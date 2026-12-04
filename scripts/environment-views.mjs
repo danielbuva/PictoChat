@@ -47,15 +47,15 @@ try {
   for (const preset of ["high", "low"]) {
     const page = await browser.newPage({ viewport: { width: 1100, height: 760 }, reducedMotion: "reduce", colorScheme: "light" });
     await page.addInitScript(preset => {
-      localStorage.setItem("pictochat:graphics", JSON.stringify({ preset, overrides: {} }));
-      localStorage.setItem("pictochat:v1", JSON.stringify({ state: { hardware: { model: "lite", shell: "polar-white" }, view: "3d", profile: {
+      localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset, overrides: {} }));
+      localStorage.setItem("dualscreen:v1", JSON.stringify({ state: { hardware: { model: "lite", shell: "polar-white" }, view: "3d", profile: {
         nickname: "Tester", color: 4, message: "", birthMonth: 1, birthDay: 1, configured: true,
       } }, version: 4 }));
     }, preset);
     await page.goto(url);
     await page.waitForFunction(() => window.__scene?.rendered, undefined, { timeout: 120_000 });
     await page.evaluate(() => {
-      const system = window.__pictochat.system;
+      const system = window.__dualscreen.system;
       system.now = () => new Date(2026, 0, 15, 12, 34);
       if (system.power === "off") system.powerOn("menu");
       system.launch("menu"); system.frame(1, 0); system.activeApp.frame = () => false;

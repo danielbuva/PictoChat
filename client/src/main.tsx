@@ -7,9 +7,9 @@ import { createSystemMenu } from "./os/apps/MenuApp";
 import { SettingsApp } from "./os/apps/SettingsApp";
 import { DownloadPlayApp } from "./os/apps/DownloadPlayApp";
 import { CardErrorApp } from "./os/apps/CardErrorApp";
-import { PictoChatApp } from "./apps/pictochat/PictoChatApp";
+import { PictureChatApp } from "./apps/picturechat/PictureChatApp";
 import { attachKeyboard } from "./input/keyboard";
-import { currentNet, getNet } from "./apps/pictochat/session";
+import { currentNet, getNet } from "./apps/picturechat/session";
 import { useLibrary } from "./library/useLibrary";
 import { createGameApp } from "./apps/game";
 import { getLibrary } from "./library";
@@ -29,12 +29,12 @@ system.register("settings", (model) => new SettingsApp("settings", model));
 system.register("setup", (model) => new SettingsApp("setup", model));
 system.register("alarm", (model) => new SettingsApp("alarm", model));
 system.register("download", () => new DownloadPlayApp());
-system.register("pictochat", () => new PictoChatApp());
+system.register("picturechat", () => new PictureChatApp());
 system.register("card-error", () => new CardErrorApp());
 system.register("game", createGameApp);
 
 // Test/debug hook (used by Playwright e2e). Exposes the virtual console only.
-(window as any).__pictochat = { system, getNet, currentNet, library: useLibrary, getLibrary, get app() { return system.activeApp; } };
+(window as any).__dualscreen = { system, getNet, currentNet, library: useLibrary, getLibrary, get app() { return system.activeApp; } };
 if (import.meta.env.VITE_SCENE_HOOK) (window as any).__checkGeometryWorker = async (model: unknown, source: unknown) => {
   const { checkGeometryWorker } = await import("./hardware/models/checkGeometryWorker");
   return checkGeometryWorker(model as Parameters<typeof checkGeometryWorker>[0], source as Parameters<typeof checkGeometryWorker>[1]);

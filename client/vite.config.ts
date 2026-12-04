@@ -147,27 +147,27 @@ function savedConsolePreloads(base: string, stage: string[], warm: string[], mod
   return `<script data-console-preload>(()=>{try{
     if(navigator.locks){
       const opening=new Promise((resolve,reject)=>{
-        const finished=navigator.locks.request("pictochat-device-session",{mode:"shared"},()=>new Promise(release=>resolve({release,finished})));
+        const finished=navigator.locks.request("dualscreen-device-session",{mode:"shared"},()=>new Promise(release=>resolve({release,finished})));
         finished.catch(reject);
       });
       opening.catch(()=>{});
-      window.__pictochatDeviceLease=opening;
+      window.__dualscreenDeviceLease=opening;
     }
     const read=(key)=>{try{return localStorage.getItem(key)}catch{return null}};
     let state;
-    try{state=JSON.parse(read("pictochat:v1"))?.state}catch{}
+    try{state=JSON.parse(read("dualscreen:v1"))?.state}catch{}
     if(state?.view==="flat")return;
     const {base,stage,warm,models}=${data};
     const id=state?.hardware?.model;
     const model=Object.hasOwn(models,id)?models[id]:models.lite;
-    const stored=(read("pictochat:stored-shapes")||"").split("|").includes(model.digest);
+    const stored=(read("dualscreen:stored-shapes")||"").split("|").includes(model.digest);
     const files=stored?new Set([...warm,...stage,...model.imports]):[...stage,...model.imports];
     for(const file of files){
       const link=document.createElement("link");
       link.rel="modulepreload";link.href=base+file;link.crossOrigin="anonymous";link.dataset.consoleChunk="";document.head.append(link);
     }
     let graphics;
-    try{graphics=JSON.parse(read("pictochat:graphics"))}catch{}
+    try{graphics=JSON.parse(read("dualscreen:graphics"))}catch{}
     const detail=graphics?.overrides?.detail,preset=graphics?.preset;
     const auto=!["high","medium","low"].includes(preset);
     if(detail==="low"||(detail!=="final"&&(preset==="low"||(auto&&(navigator.connection?.saveData||navigator.deviceMemory<=2)))))return;
@@ -175,7 +175,7 @@ function savedConsolePreloads(base: string, stage: string[], warm: string[], mod
     const url=new URL(base+model.geometry,document.baseURI).href;
     const controller=new AbortController();
     const response=fetch(url,{credentials:"same-origin",priority:"low",signal:controller.signal}).catch(()=>undefined);
-    window.__pictochatGeometryPreload={url,controller,response};
+    window.__dualscreenGeometryPreload={url,controller,response};
   }catch{}})()</script>`;
 }
 

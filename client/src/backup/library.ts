@@ -210,7 +210,7 @@ export async function restoreLibrary(games: RestoredGame[], storage: LibraryBack
     // A stable staging filename makes an interrupted OPFS copy reusable. Web Locks prevent
     // another restore from replacing that file during the commit. Plain HTTP uses IndexedDB.
     const kept = locks
-      ? await locks.request(`pictochat-restore-${game.gameId}`, () => installGame(storage, game, true))
+      ? await locks.request(`dualscreen-restore-${game.gameId}`, () => installGame(storage, game, true))
       : await installGame(storage, game, false);
     if (kept) keptSaves++;
   }

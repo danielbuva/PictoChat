@@ -8,6 +8,10 @@ Restore validates the archive before merging data. Its durability boundary is ea
 
 The archive’s first format uses a 16-byte header containing the magic, version, and manifest length, then a bounded UTF-8 manifest and raw binary sections. ROMs, artwork, drawings, and saves carry SHA-256 checksums. The reader bounds total bytes, records, and payload sizes, verifies game headers and image formats, and calculates ROM checksums in file slices. The archive preserves files originally stored as IndexedDB Blobs or ArrayBuffers as well as files stored in the origin’s private filesystem. Export and restore work offline once this device data panel has loaded.
 
+## Naming and existing device data
+
+The repository rename starts a fresh browser storage namespace for settings, games, saves, drawings, and cached files. The app does not open the previous storage automatically. Before switching versions, close other tabs and export a device backup from the old version. If the picker filters out the file, rename its extension to `.dualscreen-space-backup` and restore it using Device data. An older standalone console configuration can be imported after updating its `format` field to `dualscreen-console`.
+
 ## Erase device data
 
 In **Games → Device data**, type `DELETE` and choose **Erase device data**. Close other DualScreen Space tabs first. DualScreen Space exits the running console before clearing the local profile, settings, imported games and saves, artwork, saved consoles, drawings, and private room resume data for the current tab. A browser with Web Locks can isolate the reset from other tabs. If storage is blocked or interrupted, the reset view lists the unfinished cleanup and can retry it. Copies you downloaded remain in your files. Use **Public rooms → Delete public guest data** for your public room identity and contributions.

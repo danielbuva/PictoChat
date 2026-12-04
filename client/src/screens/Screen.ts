@@ -1,4 +1,4 @@
-import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
+import { SCREEN_H, SCREEN_W } from "@dualscreen/shared";
 
 type TextureAPI = Pick<typeof import("three"),
   "CanvasTexture" | "NearestFilter" | "LinearMipmapLinearFilter" | "SRGBColorSpace">;

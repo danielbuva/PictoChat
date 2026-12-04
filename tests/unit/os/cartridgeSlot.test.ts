@@ -54,9 +54,9 @@ describe("DS card slot", () => {
 it("holds cartridge SELECT through DSi brightness changes until the last input owner releases it", () => {
   const s = new System();
   const game = { id: "game", start() {}, stop() {}, frame: () => false, touch() {}, button: vi.fn() };
-  const chat = { ...game, id: "pictochat", button: vi.fn() };
+  const chat = { ...game, id: "picturechat", button: vi.fn() };
   s.register("game", () => game);
-  s.register("pictochat", () => chat);
+  s.register("picturechat", () => chat);
   s.setDisplayedModel("dsi");
   s.powerOn("game");
   const keyboard = Symbol("keyboard");
@@ -70,7 +70,7 @@ it("holds cartridge SELECT through DSi brightness changes until the last input o
   s.button("SELECT", false, controller);
   expect(game.button.mock.calls.at(-1)).toEqual(["SELECT", false, undefined]);
 
-  s.launch("pictochat");
+  s.launch("picturechat");
   s.button("SELECT", true, controller);
   expect(s.adjustBrightnessWithSelect(1)).toBe(true);
   expect(chat.button.mock.calls.at(-1)).toEqual(["SELECT", false, true]);

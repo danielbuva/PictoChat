@@ -1,6 +1,6 @@
 /* VERSION and RELEASE are generated from the production bundle. */
 const scope = self.registration.scope;
-const prefix = `pictochat:offline:${scope}:`;
+const prefix = `dualscreen:offline:${scope}:`;
 const cacheName = prefix + VERSION;
 const fileUrl = (path) => new URL(path, scope).href;
 const find = (cache, path) => cache.match(fileUrl(path), { ignoreVary: true });

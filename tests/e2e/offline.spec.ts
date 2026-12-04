@@ -6,7 +6,7 @@ const dist = new URL("../../client/dist/", import.meta.url);
 
 async function cachedAssets(page: Page) {
   return page.evaluate(async () => {
-    const names = (await caches.keys()).filter((name) => name.startsWith("pictochat:offline:"));
+    const names = (await caches.keys()).filter((name) => name.startsWith("dualscreen:offline:"));
     const entries = await Promise.all(names.map(async (name) => (await (await caches.open(name)).keys()).map((r) => new URL(r.url).pathname)));
     return entries.flat();
   });
@@ -14,7 +14,7 @@ async function cachedAssets(page: Page) {
 
 async function seedView(page: Page, view: "3d" | "flat") {
   await page.addInitScript((view) => {
-    if (!localStorage.getItem("pictochat:v1")) localStorage.setItem("pictochat:v1", JSON.stringify({ state: { view }, version: 4 }));
+    if (!localStorage.getItem("dualscreen:v1")) localStorage.setItem("dualscreen:v1", JSON.stringify({ state: { view }, version: 4 }));
   }, view);
 }
 
@@ -55,7 +55,7 @@ test("warms the first and newly displayed 3D models for a disconnected reload", 
   test.setTimeout(100_000);
   await seedView(page, "3d");
   // This fixture checks the final asset group across model changes.
-  await page.addInitScript(() => localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "high" })));
+  await page.addInitScript(() => localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "high" })));
   await page.goto("/");
   await expect(page.locator(".startup-scene.live")).toBeAttached({ timeout: 40_000 });
   await expect.poll(async () => (await cachedAssets(page)).some((name) => /\/console-lite-\w+\.meshbin$/.test(name)), { timeout: 15_000 }).toBe(true);
@@ -113,11 +113,15 @@ test("a staged release keeps old tabs on their own shell and assets", async ({ b
       const next = await context.newPage();
       try {
         await next.goto(url);
-        return await next.locator('script[type="module"]').getAttribute("src");
+        // An online navigation can see the new HTML before its worker takes control.
+        const controlled = await next.evaluate(() => Boolean(navigator.serviceWorker.controller));
+        const assets = await cachedAssets(next);
+        return controlled && assets.includes(`/${entryB}`) && !assets.includes(`/${entryA}`)
+          && await next.locator('script[type="module"]').getAttribute("src") === `/${entryB}`;
       } finally {
         await next.close();
       }
-    }).toBe(`/${entryB}`);
+    }).toBe(true);
     const cached = await context.newPage();
     await context.setOffline(true);
     await cached.goto(url);
@@ -149,7 +153,7 @@ test("a staged release preserves the selected 3D assets and warmed core before a
     const three = await context.newPage();
     await useLowGraphics(three);
     await three.addInitScript(() => {
-      const key = "pictochat:v1";
+      const key = "dualscreen:v1";
       const profile = JSON.parse(localStorage.getItem(key) ?? "{}");
       localStorage.setItem(key, JSON.stringify({ ...profile, state: { ...profile.state, view: "3d" } }));
     });
@@ -162,7 +166,7 @@ test("a staged release preserves the selected 3D assets and warmed core before a
 
     // Existing released workers predate the static asset inventory marker.
     await three.evaluate(async () => {
-      const name = (await caches.keys()).find((key) => key.startsWith("pictochat:offline:"))!;
+      const name = (await caches.keys()).find((key) => key.startsWith("dualscreen:offline:"))!;
       await (await caches.open(name)).delete(new URL("_offline-inventory", location.href).href);
     });
 

@@ -10,7 +10,7 @@ afterEach(() => {
 
 it("recovers defaults from an existing profile and preserves that profile when saving or resetting bindings", () => {
   const profile = '{"state":{"view":"flat"},"version":4}';
-  const storage = new Map([["pictochat:v1", profile]]);
+  const storage = new Map([["dualscreen:v1", profile]]);
   vi.stubGlobal("localStorage", { getItem: storage.get.bind(storage), setItem: storage.set.bind(storage) });
   expect(readBindings()).toMatchObject({ keyboard: { A: "KeyX", B: "KeyZ", B_ALTERNATE: "Backspace" }, gamepad: { A: 1, B: 0 } });
 
@@ -21,11 +21,11 @@ it("recovers defaults from an existing profile and preserves that profile when s
   controls.setKeyboard("A", "Escape");
   controls.setGamepad("A", 99);
   expect(readBindings()).toMatchObject({ keyboard: { A: "KeyZ" }, gamepad: { A: 0 } });
-  expect(storage.get("pictochat:v1")).toBe(profile);
+  expect(storage.get("dualscreen:v1")).toBe(profile);
 
   controls.reset();
   expect(readBindings()).toMatchObject({ keyboard: { A: "KeyX" }, gamepad: { A: 1 } });
-  expect(storage.get("pictochat:v1")).toBe(profile);
+  expect(storage.get("dualscreen:v1")).toBe(profile);
 });
 
 it("recovers defaults for malformed or duplicate stored bindings", () => {

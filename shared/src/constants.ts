@@ -3,7 +3,7 @@ export const SCREEN_W = 256;
 export const SCREEN_H = 192;
 
 /**
- * PictoChat composition area. The message box is 5 ruled lines of 16px,
+ * PictureChat composition area. The message box is 5 ruled lines of 16px,
  * the first line partly occupied by the sender's name tag.
  */
 export const COMPOSE_W = 228;

@@ -1,4 +1,4 @@
-const DATABASE = "pictochat-scrapbook";
+const DATABASE = "dualscreen-scrapbook";
 const STORE = "drawings";
 export const SCRAPBOOK_LIMIT = 100;
 

@@ -26,7 +26,7 @@ export const reapplyErasure = internalMutation({
   returns: v.null(),
   handler: async (ctx, { guestId }) => {
     const config = await publicConfig(ctx);
-    if (!restoreMode() || process.env.PICTOCHAT_PUBLIC_ROOMS !== "false" || config?.enabled) fail("recovery_gates_open");
+    if (!restoreMode() || process.env.DUALSCREEN_PUBLIC_ROOMS !== "false" || config?.enabled) fail("recovery_gates_open");
     const guest = await ctx.db.get("guests", guestId);
     if (guest && !guest.deleted) await eraseGuestData(ctx, guest);
     else await scheduleScrub(ctx, guestId);

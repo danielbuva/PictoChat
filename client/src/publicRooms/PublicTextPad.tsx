@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { PUBLIC_TEXT_LIMIT, publicTextAllowed } from "@pictochat/shared";
+import { PUBLIC_TEXT_LIMIT, publicTextAllowed } from "@dualscreen/shared";
 import {
   convertKana, K_BACK, K_CAPS, K_DAKUTEN, K_ENTER, K_HANDAKUTEN, K_HIRAGANA, K_KATAKANA, K_SHIFT, K_SMALL,
   K_SPACE, KEYBOARDS, KEYBOARD_MODES, moveCursor, type KeyboardMode,
-} from "../apps/pictochat/keyboard";
+} from "../apps/picturechat/keyboard";
 
 const labels: Record<string, string> = {
   roman: "Letters", accent: "Accents", kana: "Kana", symbol: "Symbols", emoji: "Icons",

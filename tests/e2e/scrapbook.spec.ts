@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
-import { INK_AREA, SEND, TOOLS, roomRect } from "../../client/src/apps/pictochat/layout";
-import { bootIntoPictoChat, center, collectMessages, messages, privateProtocolFrame, stroke, tap } from "./helpers";
+import { INK_AREA, SEND, TOOLS, roomRect } from "../../client/src/apps/picturechat/layout";
+import { bootIntoPictureChat, center, collectMessages, messages, privateProtocolFrame, stroke, tap } from "./helpers";
 
 const ROOM_A = center(roomRect(0));
 const SEND_POINT = center(SEND);
@@ -19,8 +19,8 @@ test("the local scrapbook saves drafts and selected messages, and exports the sa
   const downloadedNames: string[] = [];
   page.on("download", (download) => downloadedNames.push(download.suggestedFilename()));
   await page.addInitScript(() => {
-    if (!localStorage.getItem("pictochat:v1")) {
-      localStorage.setItem("pictochat:v1", JSON.stringify({ version: 4, state: { view: "flat" } }));
+    if (!localStorage.getItem("dualscreen:v1")) {
+      localStorage.setItem("dualscreen:v1", JSON.stringify({ version: 4, state: { view: "flat" } }));
     }
     const share = { supported: true, outcome: "shared", files: [] as object[] };
     (window as any).drawingShare = share;
@@ -42,10 +42,10 @@ test("the local scrapbook saves drafts and selected messages, and exports the sa
   await page.goto(`/?s=${session}`);
   await expect.poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.active))).toBe(true);
   // An already-open document stays uncontrolled until its next navigation.
-  await bootIntoPictoChat(page, session, "Artist", 7);
+  await bootIntoPictureChat(page, session, "Artist", 7);
   expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
   await tap(page, ROOM_A.x, ROOM_A.y);
-  await expect.poll(() => page.evaluate(() => (window as any).__pictochat.getNet().room)).toBe(0);
+  await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.getNet().room)).toBe(0);
   await collectMessages(page);
   await stroke(page, firstDrawing);
   expect(requests.some((url) => url.includes("ScrapbookPanel-"))).toBe(false);
@@ -80,7 +80,7 @@ test("the local scrapbook saves drafts and selected messages, and exports the sa
     await img.decode();
     const width = img.naturalWidth;
     const height = img.naturalHeight;
-    const top = (window as any).__pictochat.system.screens.top.ctx as CanvasRenderingContext2D;
+    const top = (window as any).__dualscreen.system.screens.top.ctx as CanvasRenderingContext2D;
     const lcd = top.getImageData(25, 191 - height, width - 2, height - 2).data;
     const canvas = document.createElement("canvas");
     canvas.width = width;
@@ -109,7 +109,7 @@ test("the local scrapbook saves drafts and selected messages, and exports the sa
   expect(pngSrc).toMatch(/^blob:/);
   const storedPng = await page.evaluate(async () => {
     const bytes = await new Promise<ArrayBuffer>((resolve, reject) => {
-      const open = indexedDB.open("pictochat-scrapbook", 1);
+      const open = indexedDB.open("dualscreen-scrapbook", 1);
       open.onerror = () => reject(open.error);
       open.onsuccess = () => {
         const read = open.result.transaction("drawings").objectStore("drawings").get(2);

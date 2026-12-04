@@ -47,8 +47,8 @@ stayed closed throughout.
 2. Take the affected public relay out of service and drain active sessions
    and requests. Pin the recovery target to the reviewed application revision
    with the recovery functions. Keep the target away from public traffic.
-   Set `PICTOCHAT_RESTORE_MODE=true` and `PICTOCHAT_PUBLIC_ROOMS=false` on
-   the target before importing, and keep `PICTOCHAT_PUBLIC_RELAY` off. Recovery
+   Set `DUALSCREEN_RESTORE_MODE=true` and `DUALSCREEN_PUBLIC_ROOMS=false` on
+   the target before importing, and keep `DUALSCREEN_PUBLIC_RELAY` off. Recovery
    mode fences public access through the Convex API as well as relay-backed
    operations. Route new deletion requests to the operator's private support
    channel during the freeze. Environment and code changes belong to the

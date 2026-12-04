@@ -19,11 +19,11 @@ try {
   for (const [model, target] of Object.entries(reference)) {
     const page = await browser.newPage({ viewport: { width: 480, height: 320 }, reducedMotion: "reduce" });
     await page.addInitScript((model) => {
-      localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "high", overrides: {} }));
-      localStorage.setItem("pictochat:v1", JSON.stringify({ state: { hardware: { model }, view: "3d" }, version: 4 }));
+      localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "high", overrides: {} }));
+      localStorage.setItem("dualscreen:v1", JSON.stringify({ state: { hardware: { model }, view: "3d" }, version: 4 }));
     }, model);
     await page.goto(base);
-    await page.waitForFunction(model => window.__pictochat?.system.displayedModel === model
+    await page.waitForFunction(model => window.__dualscreen?.system.displayedModel === model
       && window.__scene?.rendered && window.__scene.quality === "final", model, { timeout: 120_000 });
     const measured = await page.evaluate(() => {
       const lid = window.__scene.model.getObjectByName("Console lid");
@@ -34,7 +34,7 @@ try {
       const min = body.position.clone().setScalar(Infinity);
       const max = body.position.clone().setScalar(-Infinity);
       const point = body.position.clone();
-      const screens = window.__pictochat.system.screens;
+      const screens = window.__dualscreen.system.screens;
       const lcd = {};
       body.traverseVisible(mesh => {
         if (!mesh.isMesh) return;

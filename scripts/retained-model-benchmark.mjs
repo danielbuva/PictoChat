@@ -51,7 +51,7 @@ function observe(hint) {
       renderer.render = function (...args) {
         render.apply(this, args);
         const start = probe.start;
-        if (start && args[0] === scene.scene && scene.quality === "final" && window.__pictochat.system.displayedModel === start.id) {
+        if (start && args[0] === scene.scene && scene.quality === "final" && window.__dualscreen.system.displayedModel === start.id) {
           probe.last = { id: start.id, frames: frame - start.frame, ms: +(performance.now() - start.ms).toFixed(2) };
           probe.start = null;
         }
@@ -140,7 +140,7 @@ async function checkParkedControls(page, select, lid) {
   });
   await page.mouse.move(point.x, point.y);
   await page.mouse.down();
-  assert.equal(await page.evaluate(() => window.__pictochat.system.heldButtons.has("A")), true, "live A button picked");
+  assert.equal(await page.evaluate(() => window.__dualscreen.system.heldButtons.has("A")), true, "live A button picked");
   const parkedId = await lid();
   await page.evaluate(() => {
     // Instrument the actual meshes so a hidden R3F pick would be observed directly.
@@ -154,7 +154,7 @@ async function checkParkedControls(page, select, lid) {
     });
   });
   await select("lite");
-  assert.equal(await page.evaluate(() => window.__pictochat.system.heldButtons.has("A")), false, "park cancels hold");
+  assert.equal(await page.evaluate(() => window.__dualscreen.system.heldButtons.has("A")), false, "park cancels hold");
   await page.mouse.up();
   await page.evaluate(() => { window.parkedPicks = 0; });
   await page.mouse.click(point.x, point.y);

@@ -18,8 +18,8 @@ Both historical transports validate the same generated PictureChat drawing throu
 Create a detached checkout of `b6918f0`, which contains the Node runtime and the matching protocol. Run the historical commands there with Node 22 or newer.
 
 ```bash
-git worktree add --detach ../pictochat-node-probe b6918f0
-cd ../pictochat-node-probe
+git worktree add --detach ../dualscreen-node-probe b6918f0
+cd ../dualscreen-node-probe
 npm ci
 npm run build -w server
 npm --prefix scripts/transport-probe ci

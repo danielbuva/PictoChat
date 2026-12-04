@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { COMPOSE_H, COMPOSE_W, INK_COLORS, decodeBitmap, encodeBitmap, trimToLines, type InkBitmap } from "@pictochat/shared";
-import { Composer } from "../apps/pictochat/composer";
+import { COMPOSE_H, COMPOSE_W, INK_COLORS, decodeBitmap, encodeBitmap, trimToLines, type InkBitmap } from "@dualscreen/shared";
+import { Composer } from "../apps/picturechat/composer";
 import type { Drawing as DrawingData } from "./usePublicRoom";
 
 const ink = INK_COLORS.map((color) => color[0] === "#" ? parseInt(color.slice(1), 16) : 0);

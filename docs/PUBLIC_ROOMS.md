@@ -5,7 +5,7 @@ Public rooms open only after the owner approves the pinned release and the hoste
 ## Prepare an isolated preview
 
 1. Select the exact candidate commit. Confirm the dedicated `public-preview` Worker target, matching Convex deployment and a disposable restore target. Authorize access in the platform dashboards. Check restricted email and provider retention before putting anything except synthetic fixtures into the deployment.
-2. Deploy the matching Convex code with the scoped preview deploy key from the operator secret store. Set `PICTOCHAT_PUBLIC_ROOMS=true` on that isolated deployment, and explicitly keep its runtime gate closed during provisioning. Use `moderation:setEnabled` with the selected deployment. Set the matched relay secret there. Keep the production Convex gate false.
+2. Deploy the matching Convex code with the scoped preview deploy key from the operator secret store. Set `DUALSCREEN_PUBLIC_ROOMS=true` on that isolated deployment, and explicitly keep its runtime gate closed during provisioning. Use `moderation:setEnabled` with the selected deployment. Set the matched relay secret there. Keep the production Convex gate false.
 3. Build the client with `VITE_PUBLIC_ROOMS=true` and package the approved Worker from the same checkout. Use the `public-preview` Wrangler environment. Configure the public Convex origin, cohort and relay credentials, Turnstile widget and operator key on the hosted Worker. Confirm `PUBLIC_MODERATION_EMAIL` sends from `moderation@dualscreen.space` to the verified operator address. The ordinary preview and production configurations retain the private-first release defaults until explicitly promoted.
 4. Run the closed-gate checks first. `/api/public-rooms` should publish no rooms, `/ws/public` should decline upgrades, and private room joins and drawings should still work. Record the Worker version, exact commit, site origin and both deployment names.
 5. Open only the isolated preview using [the gate procedure](#close-or-open-public-rooms). Verify 13+ confirmation and rules, actual Turnstile validation and expiry, filtered names and text, the newcomer delay, room capacity, and history clearing on leave or rejoin. Check the victim and uninvolved peers in independent browser contexts. Verify a report hides for the reporter immediately, a qualifying hold hides it for everyone, and a muted device cannot post. Check the guest-data erase flow and replay of prior erasures in the disposable restore. [Recovery procedure](CONVEX_RECOVERY.md)
@@ -15,7 +15,7 @@ Retain commit, Worker version, time and results for each report, mail, action, r
 
 ## Close or open public rooms
 
-The Worker exposes an owner-authenticated runtime gate at `POST /api/public-rooms/operator`. A successful close disables discovery and admission, invalidates connected sessions and empties live views, without deploying code. Confirm this with a browser that already has the room open and a second browser trying to join. The Worker persists the closed state locally. The owner can fence the Convex deployment independently. Start by verifying the intended origin and deployment. Load `PICTOCHAT_PUBLIC_OPERATOR_SECRET` from the operator secret manager into the process environment. Keep it out of shell arguments and terminal output.
+The Worker exposes an owner-authenticated runtime gate at `POST /api/public-rooms/operator`. A successful close disables discovery and admission, invalidates connected sessions and empties live views, without deploying code. Confirm this with a browser that already has the room open and a second browser trying to join. The Worker persists the closed state locally. The owner can fence the Convex deployment independently. Start by verifying the intended origin and deployment. Load `DUALSCREEN_PUBLIC_OPERATOR_SECRET` from the operator secret manager into the process environment. Keep it out of shell arguments and terminal output.
 
 ```sh
 PUBLIC_ROOM_ENABLED=false node --input-type=module <<'EOF_JS'
@@ -23,7 +23,7 @@ const origin = new URL(process.env.PUBLIC_ROOM_ORIGIN);
 if (origin.protocol !== "https:" || origin.pathname !== "/" || origin.search || origin.hash || origin.username || origin.password) {
   throw new Error("Expected the approved HTTPS Worker origin");
 }
-const secret = process.env.PICTOCHAT_PUBLIC_OPERATOR_SECRET;
+const secret = process.env.DUALSCREEN_PUBLIC_OPERATOR_SECRET;
 if (!/^[0-9a-f]{64}$/.test(secret ?? "")) throw new Error("Missing operator credential");
 const requested = process.env.PUBLIC_ROOM_ENABLED;
 if (requested !== "true" && requested !== "false") throw new Error("Expected an explicit gate state");

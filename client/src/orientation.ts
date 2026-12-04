@@ -1,4 +1,4 @@
-import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
+import { SCREEN_H, SCREEN_W } from "@dualscreen/shared";
 
 export type Orientation = "normal" | "book-right" | "book-left";
 

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import {
   FEEDBACK_CATEGORIES, FEEDBACK_LABELS, FEEDBACK_MAX_DESCRIPTION, FEEDBACK_MIN_DESCRIPTION, FEEDBACK_MIN_LETTERS, FEEDBACK_WAIT_MS,
   isFeedbackResult, normalizeFeedbackDescription, type FeedbackCategory, type FeedbackDiagnostics, type FeedbackResult,
-} from "@pictochat/shared";
+} from "@dualscreen/shared";
 import { collectDiagnostics } from "./diagnostics";
 import "./feedback.css";
 
@@ -145,7 +145,7 @@ export default function FeedbackPanel({ close }: { close(): void }) {
         const url = URL.createObjectURL(new Blob([report], { type: "text/plain;charset=utf-8" }));
         const link = document.createElement("a");
         link.href = url;
-        link.download = "pictochat-feedback.txt";
+        link.download = "dualscreen-space-feedback.txt";
         document.body.append(link);
         try { link.click(); }
         finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); }

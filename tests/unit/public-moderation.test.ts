@@ -21,7 +21,7 @@ function setup() {
 }
 
 async function start() {
-  vi.stubEnv("PICTOCHAT_PUBLIC_ROOMS", "true");
+  vi.stubEnv("DUALSCREEN_PUBLIC_ROOMS", "true");
   const t = setup();
   await t.mutation(internal.moderation.setEnabled, { enabled: true });
   return t;
@@ -250,11 +250,11 @@ describe("public moderation", () => {
   });
 
   it("requires both deployment gates and a separate relay bearer", async () => {
-    vi.stubEnv("PICTOCHAT_PUBLIC_ROOMS", "false");
+    vi.stubEnv("DUALSCREEN_PUBLIC_ROOMS", "false");
     const t = setup();
     expect((await t.query(internal.publicRooms.discover, {})).rooms).toEqual([]);
     await expect(t.mutation(internal.moderation.setEnabled, { enabled: true })).rejects.toThrow("disabled");
-    vi.stubEnv("PICTOCHAT_PUBLIC_ROOMS", "true");
+    vi.stubEnv("DUALSCREEN_PUBLIC_ROOMS", "true");
     await expect(t.mutation(internal.relay.enroll, { credential: hex(1), cohort: hex(1) })).rejects.toThrow("disabled");
     await t.mutation(internal.moderation.setEnabled, { enabled: true });
     expect((await t.query(internal.publicRooms.discover, {})).rooms.map(({ id }) => id)).toEqual([lobby, sketch]);
@@ -642,21 +642,21 @@ describe("public moderation", () => {
     const replay = () => t.mutation(internal.publicGuestData.reapplyErasure, { guestId: saved.guestId });
     await expect(replay()).rejects.toThrow("recovery_gates_open");
 
-    vi.stubEnv("PICTOCHAT_RESTORE_MODE", "true");
+    vi.stubEnv("DUALSCREEN_RESTORE_MODE", "true");
     expect((await t.query(internal.publicRooms.discover, {})).rooms).toEqual([]);
     await expect(t.query(internal.publicRooms.preferences, { credential: saved.member.credential })).rejects.toThrow("disabled");
     await expect(t.mutation(internal.publicGuestData.erase, { credential: saved.member.credential })).rejects.toThrow("disabled");
     await expect(t.mutation(internal.moderation.setEnabled, { enabled: true })).rejects.toThrow("disabled");
     await expect(replay()).rejects.toThrow("recovery_gates_open");
 
-    vi.stubEnv("PICTOCHAT_PUBLIC_ROOMS", "false");
+    vi.stubEnv("DUALSCREEN_PUBLIC_ROOMS", "false");
     await expect(replay()).rejects.toThrow("recovery_gates_open");
     await t.mutation(internal.moderation.setEnabled, { enabled: false });
     await replay();
     await replay();
     await t.finishAllScheduledFunctions(() => vi.runAllTimers());
 
-    vi.stubEnv("PICTOCHAT_RESTORE_MODE", "false");
+    vi.stubEnv("DUALSCREEN_RESTORE_MODE", "false");
     expect((await t.query(internal.publicRooms.discover, {})).rooms).toEqual([]);
     await expect(t.query(internal.publicRooms.preferences, { credential: saved.member.credential })).rejects.toThrow("invalid_credential");
     await expect(replay()).rejects.toThrow("recovery_gates_open");
@@ -678,8 +678,8 @@ describe("public moderation", () => {
       await ctx.db.delete("members", member!._id);
       await ctx.db.delete("guests", erased.guestId);
     });
-    vi.stubEnv("PICTOCHAT_RESTORE_MODE", "true");
-    vi.stubEnv("PICTOCHAT_PUBLIC_ROOMS", "false");
+    vi.stubEnv("DUALSCREEN_RESTORE_MODE", "true");
+    vi.stubEnv("DUALSCREEN_PUBLIC_ROOMS", "false");
     await t.mutation(internal.moderation.setEnabled, { enabled: false });
     await t.mutation(internal.publicGuestData.reapplyErasure, { guestId: erased.guestId });
     await t.finishAllScheduledFunctions(() => vi.runAllTimers());

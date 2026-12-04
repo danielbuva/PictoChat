@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import type { ClientMsg, ServerMsg } from "../../shared/src";
-import { INK_AREA, type Rect } from "../../client/src/apps/pictochat/layout";
+import { INK_AREA, type Rect } from "../../client/src/apps/picturechat/layout";
 import type { ConsoleModel } from "../../client/src/store/profile";
 
 export function privateProtocolFrame(data: string | Buffer): ClientMsg | ServerMsg | undefined {
@@ -12,8 +12,8 @@ export function privateProtocolFrame(data: string | Buffer): ClientMsg | ServerM
 /** Use the product's Low preset for 3D interaction checks on software renderers. */
 export async function useLowGraphics(page: Page) {
   await page.addInitScript(() => {
-    if (!localStorage.getItem("pictochat:graphics")) {
-      localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "low", overrides: {} }));
+    if (!localStorage.getItem("dualscreen:graphics")) {
+      localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "low", overrides: {} }));
     }
   });
 }
@@ -38,12 +38,12 @@ export function inkPoint(x: number, y: number) {
   return { x: INK_AREA.x + x, y: INK_AREA.y + y };
 }
 
-/** Boot the console (flat view for deterministic input) and open PictoChat. */
-export async function bootIntoPictoChat(page: Page, session: string, nickname: string, color = 3, message = "", model: ConsoleModel = "lite") {
+/** Boot the console (flat view for deterministic input) and open PictureChat. */
+export async function bootIntoPictureChat(page: Page, session: string, nickname: string, color = 3, message = "", model: ConsoleModel = "lite") {
   await page.addInitScript(
     ([nickname, color, message, model]) => {
       localStorage.setItem(
-        "pictochat:v1",
+        "dualscreen:v1",
         JSON.stringify({
           state: {
             profile: { nickname, color, message, birthMonth: 1, birthDay: 1, configured: true },
@@ -57,13 +57,13 @@ export async function bootIntoPictoChat(page: Page, session: string, nickname: s
     [nickname, color, message, model] as const,
   );
   await page.goto(`/?s=${session}`);
-  await page.waitForFunction(() => (window as any).__pictochat);
+  await page.waitForFunction(() => (window as any).__dualscreen);
   await page.evaluate(() => {
-    const { system } = (window as any).__pictochat;
+    const { system } = (window as any).__dualscreen;
     system.powerOn();
-    system.launch("pictochat");
+    system.launch("picturechat");
   });
-  await page.waitForFunction(() => (window as any).__pictochat.getNet().status === "online");
+  await page.waitForFunction(() => (window as any).__dualscreen.getNet().status === "online");
 }
 
 /** Tap the bottom screen at logical pixel coordinates through the real DOM canvas. */
@@ -95,7 +95,7 @@ export function collectMessages(page: Page) {
     const w = window as any;
     if (!w.__msgs) {
       w.__msgs = [];
-      w.__pictochat.getNet().on((e: any) => e.t === "message" && w.__msgs.push(e.msg));
+      w.__dualscreen.getNet().on((e: any) => e.t === "message" && w.__msgs.push(e.msg));
     }
   });
 }
@@ -109,7 +109,7 @@ export function messages(page: Page): Promise<any[]> {
 /** Read a field of the page's ChatNet (room, counts, members, status, me...). */
 export function netState<T = any>(page: Page, expr: string): Promise<T> {
   return page.evaluate((expr) => {
-    const net = (window as any).__pictochat.getNet();
+    const net = (window as any).__dualscreen.getNet();
     return new Function("net", `return (${expr});`)(net);
   }, expr);
 }
@@ -120,7 +120,7 @@ export function recordEvents(page: Page) {
     const w = window as any;
     if (!w.__events) {
       w.__events = [];
-      w.__pictochat.getNet().on((e: any) => w.__events.push(e));
+      w.__dualscreen.getNet().on((e: any) => w.__events.push(e));
     }
   });
 }

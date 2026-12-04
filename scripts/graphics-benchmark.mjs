@@ -18,18 +18,18 @@ try {
         await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
         await cdp.send("Network.enable");
         await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 30, downloadThroughput: 20_000_000 / 8, uploadThroughput: 5_000_000 / 8 });
-        await page.addInitScript((preset) => localStorage.setItem("pictochat:graphics", JSON.stringify({ preset, overrides: {} })), preset);
+        await page.addInitScript((preset) => localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset, overrides: {} })), preset);
         await page.goto(new URL("?s=GRAPHICS", base).href, { waitUntil: "commit" });
         await page.waitForFunction(() => window.__scene?.rendered === true, null, { timeout: 60_000 });
         const usableMs = await page.evaluate(() => performance.now());
-        await page.evaluate(() => window.__pictochat.system.powerOn("pictochat"));
-        await page.waitForFunction(() => window.__pictochat.getNet().status === "online");
+        await page.evaluate(() => window.__dualscreen.system.powerOn("picturechat"));
+        await page.waitForFunction(() => window.__dualscreen.getNet().status === "online");
         await page.evaluate(() => {
-          const { system } = window.__pictochat;
+          const { system } = window.__dualscreen;
           system.button("A", true);
           system.button("A", false);
         });
-        await page.waitForFunction(() => window.__pictochat.getNet().room === 0 && window.__pictochat.system.wantsText);
+        await page.waitForFunction(() => window.__dualscreen.getNet().room === 0 && window.__dualscreen.system.wantsText);
         await page.waitForTimeout(5500);
         const idle = await frameSample(page, false);
         const drawing = await frameSample(page, true);

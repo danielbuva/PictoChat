@@ -1,6 +1,6 @@
 import { isValidElement, type ComponentProps, type ReactElement } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { NetEvent } from "../../client/src/apps/pictochat/net";
+import type { NetEvent } from "../../client/src/apps/picturechat/net";
 import { attachKeyboard } from "../../client/src/input/keyboard";
 import type { System } from "../../client/src/os/System";
 import { People } from "../../client/src/ui/People";
@@ -16,7 +16,7 @@ const net = {
     return () => { listeners.delete(listener); };
   },
 };
-vi.mock("../../client/src/apps/pictochat/session", () => ({ currentNet: () => net }));
+vi.mock("../../client/src/apps/picturechat/session", () => ({ currentNet: () => net }));
 vi.mock("../../client/src/os/System", () => ({ system: { subscribe: () => () => {} } }));
 
 // Keep separate hook state for the launcher and the lazy panel, without a DOM.

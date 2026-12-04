@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { PublicReportReason } from "@pictochat/shared";
+import type { PublicReportReason } from "@dualscreen/shared";
 import { forgetPublicGuest, publicCredentialFormat, readPublicGuest, storePublicGuest, subscribePublicGuest } from "./guestData";
 
 export type RoomId = "public:lobby" | "public:sketch";
