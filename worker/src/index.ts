@@ -5,10 +5,11 @@ import {
 } from "../../shared/relay/feedback";
 import { PrivateRoom, PRIVATE_ROOM_HEADER } from "./PrivateRoom";
 import { serveMesh } from "./static";
+import { HealthAlert, runScheduledHealth, type HealthEnvironment } from "./scheduledHealth";
 
-export { PrivateRoom };
+export { HealthAlert, PrivateRoom };
 
-interface RelayEnvironment {
+interface RelayEnvironment extends HealthEnvironment {
   ASSETS: Fetcher;
   PRIVATE_ROOMS: DurableObjectNamespace<PrivateRoom>;
   RELAY_IP_LIMIT: RateLimit;
@@ -110,6 +111,9 @@ async function privateRelay(request: Request, url: URL, env: RelayEnvironment) {
 }
 
 export default {
+  scheduled(_controller, env, ctx) {
+    ctx.waitUntil(runScheduledHealth(env));
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/ws" || url.pathname === "/__relay/diagnostics") return privateRelay(request, url, env);
