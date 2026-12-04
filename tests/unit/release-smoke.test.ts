@@ -58,6 +58,11 @@ it("accepts one consistent release with literal CSP and both compressed variants
   await expect(checkStaticRelease(fixture())).resolves.toMatchObject({ release: version, preloadHash: hash(preload), workerCacheControl: "no-cache" });
 });
 
+it("checks the packaged release ID and rejects a healthy older release", async () => {
+  await expect(checkStaticRelease(fixture(), { expectRelease: version })).resolves.toMatchObject({ release: version });
+  await expect(checkStaticRelease(fixture(), { expectRelease: "a".repeat(24) })).rejects.toThrow("must match the packaged release");
+});
+
 it("reports identity delivery when the Workers asset edge offers no compression", async () => {
   await expect(checkStaticRelease(fixture({ edgeManaged: true, identityOnly: true }))).resolves.toMatchObject({
     relay: "durable-object", identityEntryBytes: entryBody.length, compressedEntryBytes: { br: null, gzip: null },

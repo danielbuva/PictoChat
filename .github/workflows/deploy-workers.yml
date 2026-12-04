@@ -112,15 +112,23 @@ jobs:
         env:
           APP_ORIGIN: ${{ env.WORKERS_ENV == 'production' && 'https://dualscreen.space' || steps.cloudflare.outputs.deployment-url }}
         run: |
-          args=(--expect-private-only)
+          expected_release=$(sed -n 's/^const VERSION = "\([0-9a-f]\{24\}\)";$/\1/p' client/dist/service-worker.js)
+          [[ "$expected_release" =~ ^[0-9a-f]{24}$ ]]
+          args=(--expect-private-only --expect-release "$expected_release")
           if [[ "$WORKERS_ENV" == production ]]; then
             args+=(--expect-hosted-feedback)
           else
             [[ "${APP_ORIGIN%/}" == "$PREVIEW_ORIGIN" ]]
           fi
-          curl --fail --silent --show-error --max-time 5 --retry 10 --retry-delay 3 --retry-max-time 45 --retry-all-errors "${APP_ORIGIN%/}/health" > /dev/null
-          node scripts/check-release.mjs "${args[@]}" "$APP_ORIGIN"
-          if [[ "$WORKERS_ENV" == production ]]; then node scripts/check-production-domain.mjs "$APP_ORIGIN"; fi
+          # Cloudflare can serve the Worker before its hashed assets reach the same edge.
+          for attempt in {1..10}; do
+            if node scripts/check-release.mjs "${args[@]}" "$APP_ORIGIN"; then
+              if [[ "$WORKERS_ENV" == production ]]; then node scripts/check-production-domain.mjs "$APP_ORIGIN"; fi
+              exit 0
+            fi
+            if [[ "$attempt" != 10 ]]; then sleep 5; fi
+          done
+          exit 1
 
   rollback:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.rollback_version

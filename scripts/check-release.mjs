@@ -94,7 +94,7 @@ function checkImmutableAsset(response, path, mime, encoding, edgeManaged = false
   return received;
 }
 
-export async function checkStaticRelease(request, { expectPrivateOnly = false } = {}) {
+export async function checkStaticRelease(request, { expectPrivateOnly = false, expectRelease } = {}) {
   const javascript = /^(?:text|application)\/javascript(?:;|$)/i;
   const [health, document, worker] = await Promise.all([request("/health"), request("/"), request("/service-worker.js")]);
   checkResponse(health, "/health", /^application\/json(?:;|$)/i);
@@ -127,6 +127,9 @@ export async function checkStaticRelease(request, { expectPrivateOnly = false } 
   const version = source.match(/^const VERSION = "([\da-f]{24})";$/m)?.[1];
   const manifest = source.match(/^const RELEASE = (.*);$/m)?.[1];
   assert(version && manifest, "Service worker is missing its build-versioned release manifest");
+  if (expectRelease !== undefined) {
+    assert.equal(version, expectRelease, "The deployed service worker must match the packaged release");
+  }
   const release = JSON.parse(manifest);
   assert(release.shell?.includes(entry.slice(1)) && release.files?.["index.html"] === sha256(document.body),
     "Service worker and live document belong to different releases");
@@ -264,7 +267,8 @@ async function chatSmoke(origin) {
   }
 }
 
-export async function checkRelease(input, { loopback = false, expectPrivateOnly = false, expectHostedFeedback = false } = {}) {
+export async function checkRelease(input, { loopback = false, expectPrivateOnly = false, expectHostedFeedback = false, expectRelease } = {}) {
+  assert(expectRelease === undefined || /^[0-9a-f]{24}$/.test(expectRelease), "Supply a 24-digit hexadecimal release ID");
   assert(!expectHostedFeedback || expectPrivateOnly, "Use --expect-hosted-feedback with --expect-private-only");
   const origin = releaseOrigin(input, loopback);
   const session = loopback ? undefined : http2Connect(origin.origin);
@@ -276,7 +280,7 @@ export async function checkRelease(input, { loopback = false, expectPrivateOnly 
     }
     const request = (path, method = "GET", encoding = "identity", browserOrigin) => session
       ? requestHttp2(session, path, method, encoding, browserOrigin) : requestLocal(origin, path, method, encoding, browserOrigin);
-    const release = await checkStaticRelease(request, { expectPrivateOnly });
+    const release = await checkStaticRelease(request, { expectPrivateOnly, expectRelease });
     await Promise.all([chatSmoke(origin), checkOriginRejections(origin, request, expectPrivateOnly, expectHostedFeedback)]);
     return {
       origin: origin.origin, transport: loopback ? "HTTP/1.1 (loopback only)" : "HTTPS / HTTP/2", ...release,
@@ -292,16 +296,16 @@ if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[
   try {
     const { values, positionals } = parseArgs({
       options: { loopback: { type: "boolean" }, "expect-private-only": { type: "boolean" },
-        "expect-hosted-feedback": { type: "boolean" }, help: { type: "boolean" } },
+        "expect-hosted-feedback": { type: "boolean" }, "expect-release": { type: "string" }, help: { type: "boolean" } },
       allowPositionals: true,
     });
-    const usage = "Usage: node scripts/check-release.mjs [--loopback] [--expect-private-only [--expect-hosted-feedback]] <app-origin>";
+    const usage = "Usage: node scripts/check-release.mjs [--loopback] [--expect-private-only [--expect-hosted-feedback]] [--expect-release id] <app-origin>";
     if (values.help) console.log(usage);
     else {
       assert.equal(positionals.length, 1, usage);
       console.log(JSON.stringify(await checkRelease(positionals[0], {
         loopback: values.loopback, expectPrivateOnly: values["expect-private-only"],
-        expectHostedFeedback: values["expect-hosted-feedback"],
+        expectHostedFeedback: values["expect-hosted-feedback"], expectRelease: values["expect-release"],
       }), null, 2));
     }
   } catch (error) {
