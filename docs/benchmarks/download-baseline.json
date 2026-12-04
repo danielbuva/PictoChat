@@ -86,6 +86,10 @@
       "br": 39120,
       "gzip": 44007
     },
+    "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
+      "br": 1576,
+      "gzip": 1826
+    },
     "lazy/src/hardware/accessories/ShellEditor.tsx": {
       "br": 2649,
       "gzip": 3038
@@ -117,6 +121,14 @@
     "lazy/src/photography/PhotoPanel.tsx": {
       "br": 7313,
       "gzip": 8201
+    },
+    "lazy/src/publicRooms/PublicGuestDataPanel.tsx": {
+      "br": 2007,
+      "gzip": 2397
+    },
+    "lazy/src/publicRooms/PublicRoomDiscovery.tsx": {
+      "br": 802,
+      "gzip": 929
     },
     "lazy/src/publicRooms/PublicRoomPanel.tsx": {
       "br": 5365,
@@ -364,9 +376,14 @@
       "reason": "6266a54 adds the lossless decoder for exact float components. The extra decoder bytes reduce final model Brotli downloads by 18–34% while reproducing all previous geometry bytes."
     },
     "lazy/src/ui/GraphicsSettings.tsx": {
-      "br": 1515,
-      "gzip": 1779,
-      "reason": "The Environments disclosure in the existing on-demand Graphics dialog loads a separate picker on expansion, handles a failed request and lets the user retry. This adds 281 B Brotli and 314 B gzip to opening Graphics. Room geometry and textures stay out of the first view."
+      "br": 1585,
+      "gzip": 1840,
+      "reason": "The on-demand Graphics dialog includes an Environments disclosure, plus retry when the separate picker cannot load. The combined build measured 1,550 B Brotli and 1,810 B gzip. Room geometry and textures stay out of the first view."
+    },
+    "lazy/src/configurations/ConfigurationPanel.tsx": {
+      "br": 3235,
+      "gzip": 3720,
+      "reason": "The on-demand panel validates and exports v2 console files with custom shell colours and sticker position, rotation, scale and layer order. It also accepts v1 files. The combined build measured 3,211 B Brotli and 3,668 B gzip."
     }
   }
 }

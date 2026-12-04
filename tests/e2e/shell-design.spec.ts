@@ -12,8 +12,11 @@ const hardware = (page: Page) => page.evaluate(() => JSON.parse(localStorage.get
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: "reduce" });
 test("design a lid with touch, pointer and keyboard, then restore its portable configuration", async ({ page }) => {
   test.setTimeout(100_000);
-  const editorRequests: string[] = [];
-  page.on("request", (r) => { if (r.url().includes("/ShellEditor-")) editorRequests.push(r.url()); });
+  const accessoryRequests: string[] = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (/\/(AccessoryPanel|ShellEditor)-[^/]+\.js$/.test(path)) accessoryRequests.push(path);
+  });
   await page.addInitScript(() => {
     if (localStorage.getItem("pictochat:v1")) return;
     localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "low", overrides: {} }));
@@ -23,9 +26,10 @@ test("design a lid with touch, pointer and keyboard, then restore its portable c
   });
   await page.goto("/?s=SHELLTEST");
   await expect(page.locator(".startup-scene.live")).toBeAttached({ timeout: 45_000 });
-  expect(editorRequests).toEqual([]);
+  expect(accessoryRequests).toEqual([]);
   let editor = await panel(page, "Design shell");
   await expect(editor).toBeVisible();
+  expect(accessoryRequests.map((path) => path.split("/").at(-1)?.split("-")[0])).toEqual(["AccessoryPanel", "ShellEditor"]);
   const canvas = editor.locator("canvas");
   await expect(editor.getByLabel("Selected sticker")).toHaveValue("cloud");
   const box = (await canvas.boundingBox())!;
