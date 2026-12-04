@@ -37,10 +37,20 @@ async function readBody(stream) {
   return Buffer.concat(chunks, size);
 }
 
-async function requestLocal(origin, path, method, encoding) {
+function requestHeaders(method, encoding, browserOrigin) {
+  return {
+    "accept-encoding": encoding,
+    ...(method === "POST" && { "content-length": "0" }),
+    ...(browserOrigin && { origin: browserOrigin }),
+  };
+}
+
+async function requestLocal(origin, path, method, encoding, browserOrigin) {
   const response = await new Promise((resolve, reject) => {
     const request = httpRequest(new URL(path, origin), {
-      method, headers: { "accept-encoding": encoding }, signal: AbortSignal.timeout(timeoutMs),
+      method,
+      headers: requestHeaders(method, encoding, browserOrigin),
+      signal: AbortSignal.timeout(timeoutMs),
     }, resolve);
     request.once("error", reject);
     request.end();
@@ -49,8 +59,10 @@ async function requestLocal(origin, path, method, encoding) {
   return { status: response.statusCode, headers: response.headers, body: await readBody(response) };
 }
 
-async function requestHttp2(session, path, method, encoding) {
-  const stream = session.request({ ":path": path, ":method": method, "accept-encoding": encoding }, { signal: AbortSignal.timeout(timeoutMs) });
+async function requestHttp2(session, path, method, encoding, browserOrigin) {
+  const stream = session.request({
+    ":path": path, ":method": method, ...requestHeaders(method, encoding, browserOrigin),
+  }, { endStream: true, signal: AbortSignal.timeout(timeoutMs) });
   const [headers] = await once(stream, "response");
   return { status: headers[":status"], headers, body: await readBody(stream) };
 }
@@ -123,9 +135,50 @@ export async function checkStaticRelease(request) {
   return { release: version, preloadHash: sha256(preload), compressedEntryBytes: Object.fromEntries(assetBytes), workerCacheControl: worker.headers["cache-control"] };
 }
 
-async function chatSmoke(origin) {
-  const url = new URL("/ws", origin);
+function relayUrl(origin, path) {
+  const url = new URL(path, origin);
   url.protocol = origin.protocol === "https:" ? "wss:" : "ws:";
+  return url;
+}
+
+async function checkUpgradeRejection(origin, path, browserOrigin, expectedStatus) {
+  const socket = new WebSocket(relayUrl(origin, path), { origin: browserOrigin, handshakeTimeout: timeoutMs });
+  try {
+    const status = await new Promise((resolve, reject) => {
+      socket.once("error", reject);
+      socket.once("open", () => reject(new Error(`${path} accepted an unexpected WebSocket upgrade`)));
+      socket.once("unexpected-response", (_request, response) => {
+        response.resume();
+        resolve(response.statusCode);
+      });
+    });
+    assert.equal(status, expectedStatus, `${path} must reject the WebSocket upgrade with HTTP ${expectedStatus}`);
+  } finally {
+    socket.terminate();
+  }
+}
+
+async function checkOriginRejections(origin, request, expectPrivateOnly) {
+  const foreignOrigin = "https://pictochat-smoke.invalid";
+  const [feedback, erasure] = await Promise.all([
+    request("/api/feedback/prepare", "POST", "identity", foreignOrigin),
+    request("/api/public-rooms/delete", "POST", "identity", foreignOrigin),
+    checkUpgradeRejection(origin, "/ws", foreignOrigin, 403),
+  ]);
+  assert.equal(feedback.status, 403, "Feedback must reject cross-origin preparation");
+  assert.equal(erasure.status, 403, "Public guest erasure must reject cross-origin requests");
+  if (expectPrivateOnly) {
+    const [discovery] = await Promise.all([
+      request("/api/public-rooms"),
+      checkUpgradeRejection(origin, "/ws/public", origin.origin, 404),
+    ]);
+    assert.equal(discovery.status, 404, "Private-only deployment must keep public discovery closed");
+    assert.deepEqual(JSON.parse(discovery.body.toString()), { rooms: [] }, "Closed public discovery must return an empty room list");
+  }
+}
+
+async function chatSmoke(origin) {
+  const url = relayUrl(origin, "/ws");
   const session = `SMOKE${randomBytes(12).toString("hex").toUpperCase()}`;
   const sockets = [];
   const signal = AbortSignal.timeout(timeoutMs);
@@ -179,7 +232,7 @@ async function chatSmoke(origin) {
   }
 }
 
-export async function checkRelease(input, { loopback = false } = {}) {
+export async function checkRelease(input, { loopback = false, expectPrivateOnly = false } = {}) {
   const origin = releaseOrigin(input, loopback);
   const session = loopback ? undefined : http2Connect(origin.origin);
   try {
@@ -188,10 +241,14 @@ export async function checkRelease(input, { loopback = false } = {}) {
       await once(session, "connect", { signal: AbortSignal.timeout(timeoutMs) });
       assert(session.encrypted && session.alpnProtocol === "h2", "Deployed HTTPS origin must negotiate HTTP/2");
     }
-    const release = await checkStaticRelease((path, method = "GET", encoding = "identity") => session
-      ? requestHttp2(session, path, method, encoding) : requestLocal(origin, path, method, encoding));
-    await chatSmoke(origin);
-    return { origin: origin.origin, transport: loopback ? "HTTP/1.1 (loopback only)" : "HTTPS / HTTP/2", ...release, privateChat: "passed" };
+    const request = (path, method = "GET", encoding = "identity", browserOrigin) => session
+      ? requestHttp2(session, path, method, encoding, browserOrigin) : requestLocal(origin, path, method, encoding, browserOrigin);
+    const release = await checkStaticRelease(request);
+    await Promise.all([chatSmoke(origin), checkOriginRejections(origin, request, expectPrivateOnly)]);
+    return {
+      origin: origin.origin, transport: loopback ? "HTTP/1.1 (loopback only)" : "HTTPS / HTTP/2", ...release,
+      privateChat: "passed", originRejections: "passed", ...(expectPrivateOnly && { publicRoomsClosed: "passed" }),
+    };
   } finally {
     session?.destroy();
   }
@@ -199,12 +256,17 @@ export async function checkRelease(input, { loopback = false } = {}) {
 
 if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    const { values, positionals } = parseArgs({ options: { loopback: { type: "boolean" }, help: { type: "boolean" } }, allowPositionals: true });
-    const usage = "Usage: node scripts/check-release.mjs [--loopback] <app-origin>";
+    const { values, positionals } = parseArgs({
+      options: { loopback: { type: "boolean" }, "expect-private-only": { type: "boolean" }, help: { type: "boolean" } },
+      allowPositionals: true,
+    });
+    const usage = "Usage: node scripts/check-release.mjs [--loopback] [--expect-private-only] <app-origin>";
     if (values.help) console.log(usage);
     else {
       assert.equal(positionals.length, 1, usage);
-      console.log(JSON.stringify(await checkRelease(positionals[0], { loopback: values.loopback }), null, 2));
+      console.log(JSON.stringify(await checkRelease(positionals[0], {
+        loopback: values.loopback, expectPrivateOnly: values["expect-private-only"],
+      }), null, 2));
     }
   } catch (error) {
     console.error(`Release smoke failed: ${error.message}`);

@@ -75,7 +75,7 @@ PORT=9006 npm start
 In another terminal from the same checkout, run the smoke check.
 
 ```sh
-node scripts/check-release.mjs --loopback http://127.0.0.1:9006
+node scripts/check-release.mjs --loopback --expect-private-only http://127.0.0.1:9006
 ```
 
 The check verifies `/health`, the literal inline preload CSP hash, the worker's
@@ -84,8 +84,10 @@ served document and entry script. It compares Brotli and gzip entry bytes
 against the identity response and checks the same encoding and immutable cache
 policy for the default model's mesh using HEAD. Two synthetic peers join a
 fresh private session, exchange one drawing, verify the sender's acknowledgement,
-and leave. The check prints the cache release ID and content sizes for the
-release record. It uses only the target app's origin.
+and leave. A separate synthetic browser origin must be rejected by private chat,
+feedback preparation and guest erasure. The private-only check also requires
+public discovery and its WebSocket to stay closed. The probe only connects to the
+target app. It prints the cache release ID and content sizes for the release record.
 
 For an authorized Fly preview, select the preview app and run the following
 from the verified branch checkout. For production, use the verified `main`
@@ -97,10 +99,12 @@ issuing the deploy command. Confirm exactly one Machine is running after deploy.
 fly releases --app "$FLY_APP" --image
 fly deploy --app "$FLY_APP" --config fly.toml --ha=false --strategy rolling
 fly machine list --app "$FLY_APP"
-node scripts/check-release.mjs "$FLY_ORIGIN"
+node scripts/check-release.mjs --expect-private-only "$FLY_ORIGIN"
 ```
 
 The hosted smoke verifies a valid TLS certificate and actual HTTP/2 negotiation.
+Keep the private-only expectation for default deployments. An authorized
+public-room staging deployment uses the public-room checks below.
 After preview smoke passes, use the [device checklist](DEVICE_CHECKLIST.md) and
 record the deployment URL, commit and checks. A failed smoke or unexpected
 Machine count leaves that release unverified. [Fly deploy](https://docs.fly.io/launch/deploy) · [List releases](https://docs.fly.io/flyctl/cmd/fly_releases) · [List Machines](https://docs.fly.io/flyctl/cmd/fly_machine_list)

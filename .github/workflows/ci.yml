@@ -91,7 +91,7 @@ jobs:
               if docker exec "$container" wget -qO- http://127.0.0.1:8080/health >/dev/null; then break; fi
               sleep 1
             done
-            docker exec "$container" node /app/check-release.mjs --loopback http://127.0.0.1:8080
+            docker exec "$container" node /app/check-release.mjs --loopback --expect-private-only http://127.0.0.1:8080
             docker exec -i "$container" node --input-type=module - "$2" <<'NODE'
           import assert from "node:assert/strict";
           import { readdirSync } from "node:fs";
