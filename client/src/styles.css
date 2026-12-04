@@ -80,6 +80,13 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
   text-align: center; font-size: 11px; color: var(--muted); pointer-events: none; padding: 0 16px;
 }
 .disclaimer a { color: inherit; pointer-events: auto; }
+/* Match the wide stock frame's measured edges across native control and font metrics. */
+@media (min-width: 1400px) {
+  .hud, .session { line-height: 18px; }
+  .hud button, .hud select { padding-inline: 10px; }
+  .hud select { height: 32px; }
+  .disclaimer { line-height: 13px; }
+}
 .feedback-link {
   color: inherit; pointer-events: auto; background: none; border: 0;
   text-decoration: underline; font: inherit; padding: 6px 4px; margin: -6px 0; cursor: pointer;

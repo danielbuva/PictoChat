@@ -55,19 +55,35 @@ test("an explicit low detail override suppresses the final mesh preload", async 
   expect(await page.evaluate(() => Object.hasOwn(window, "__pictochatGeometryPreload"))).toBe(false);
 });
 
-test("a standard private invite strip leaves the wide stock poster aligned", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.emulateMedia({ colorScheme: "light" });
-  let resumeScene!: () => void;
-  const sceneReady = new Promise<void>((resolve) => { resumeScene = resolve; });
-  await page.route("**/assets/Stage-*.js", async (route) => {
-    await sceneReady;
-    await route.continue();
+for (const font of ["system", "Arial"]) {
+  test(`the wide stock poster aligns behind the private invite strip with ${font} fonts`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ colorScheme: "light" });
+    if (font === "Arial") {
+      await page.route("**/assets/index-*.css", async (route) => {
+        const css = await route.fetch();
+        await route.fulfill({ contentType: "text/css", body: await css.text() + "\n:root { font-family: Arial, sans-serif; }" });
+      });
+    }
+    let resumeScene!: () => void;
+    const sceneReady = new Promise<void>((resolve) => { resumeScene = resolve; });
+    await page.route("**/assets/Stage-*.js", async (route) => {
+      await sceneReady;
+      await route.continue();
+    });
+    try {
+      await page.goto("/?s=FRAMING", { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("button", { name: "Flat view" })).toBeVisible();
+      await expect.poll(() => page.evaluate(() => ({
+        hudBottom: document.querySelector(".hud")!.getBoundingClientRect().bottom,
+        inviteBottom: document.querySelector(".session")!.getBoundingClientRect().bottom,
+        disclaimerTop: document.querySelector(".disclaimer")!.getBoundingClientRect().top,
+      }))).toEqual({ hudBottom: 44, inviteBottom: 44, disclaimerTop: 879 });
+      const poster = page.locator(".scene-poster");
+      await expect(poster).toHaveAttribute("src", "/console-posters/lite-1440x900.webp");
+      await expect.poll(() => poster.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1440);
+    } finally {
+      resumeScene();
+    }
   });
-  try {
-    await page.goto("/?s=FRAMING", { waitUntil: "domcontentloaded" });
-    await expect(page.locator(".scene-poster")).toHaveAttribute("src", /\/console-posters\/lite-1440x900(?:-wk)?\.webp$/);
-  } finally {
-    resumeScene();
-  }
-});
+}
