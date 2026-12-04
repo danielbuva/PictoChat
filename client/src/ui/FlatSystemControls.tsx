@@ -13,7 +13,9 @@ export function FlatSystemControls({ close, model }: { close(): void; model: Con
   const power = useSyncExternalStore(subscribeToConsole, () => system.power);
   const lidOpen = useSyncExternalStore(subscribeToConsole, () => system.lidOpen);
   const volume = Math.round(useSyncExternalStore(onVolume, getVolume) * 100);
-  const brightness = useSyncExternalStore(subscribeToConsole, () => system.brightness) + 1;
+  const brightness = useSyncExternalStore(subscribeToConsole, () => system.brightness);
+  const level = brightness + 1;
+  const original = model === "phat";
   const levels = system.brightnessLevels;
 
   useLayoutEffect(() => {
@@ -42,10 +44,12 @@ export function FlatSystemControls({ close, model }: { close(): void; model: Con
         <span aria-hidden="true">{volume}%</span>
       </label>
       <label>
-        <span>Screen brightness</span>
-        <input type="range" min={1} max={levels} value={brightness}
-          aria-valuetext={`Level ${brightness} of ${levels}`} onChange={(e) => system.setBrightness(e.currentTarget.valueAsNumber - 1)} />
-        <span aria-hidden="true">{brightness} / {levels}</span>
+        <span>{original ? "Display light" : "Screen brightness"}</span>
+        {original
+          ? <input type="checkbox" checked={brightness === 1} onChange={(e) => system.setBrightness(Number(e.currentTarget.checked))} />
+          : <input type="range" min={1} max={levels} value={level} aria-valuetext={`Level ${level} of ${levels}`}
+              onChange={(e) => system.setBrightness(e.currentTarget.valueAsNumber - 1)} />}
+        <span aria-hidden="true">{original ? (brightness ? "On" : "Off") : `${level} / ${levels}`}</span>
       </label>
       <div className="flat-system-actions">
         <button type="button" onClick={() => system.setLid(!lidOpen)}>{lidOpen ? "Close lid" : "Open lid"}</button>

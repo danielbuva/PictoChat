@@ -82,7 +82,7 @@ test("named Flat buttons work with keyboard holds and focus loss", async ({ page
   ]);
 });
 
-test("the extra dim DSi setting persists while DS and Lite retain four backlight steps", async ({ page }) => {
+test("the extra dim DSi setting persists while DS Lite retains four backlight steps", async ({ page }) => {
   await openFlat(page, "dsi");
   await trigger(page).press("Enter");
   const brightness = dialog(page).getByRole("slider", { name: "Screen brightness" });
@@ -91,7 +91,7 @@ test("the extra dim DSi setting persists while DS and Lite retain four backlight
   await page.reload();
   await page.getByTestId("power-on").press("Space");
   await startProbe(page);
-  for (const [model, levels] of [["dsi", 5], ["lite", 4], ["phat", 4], ["dsixl", 5]] as const) {
+  for (const [model, levels] of [["dsi", 5], ["lite", 4], ["dsixl", 5]] as const) {
     await page.getByLabel("Console model").selectOption(model);
     await expect(page.getByTestId("flat-bottom")).toHaveCSS("filter", levels === 5 ? "brightness(0.25)" : "brightness(0.42)");
     await trigger(page).press("Enter");
@@ -99,6 +99,44 @@ test("the extra dim DSi setting persists while DS and Lite retain four backlight
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem("pictochat:v1")!).state.settings.brightness)).toBe(-1);
     await page.keyboard.press("Escape");
   }
+});
+
+test("original DS display light toggles from the firmware and Flat controls without changing the shared step", async ({ page }) => {
+  await openFlat(page, "phat");
+  const bootMenu = () => page.evaluate(() => (window as any).__pictochat.system.powerOn("menu"));
+  const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem("pictochat:v1")!).state.settings);
+  const light = dialog(page).getByRole("checkbox", { name: "Display light" });
+  const lcd = page.getByTestId("flat-bottom");
+  await bootMenu();
+  await trigger(page).press("Enter");
+  await expect(light).toBeChecked();
+  await page.keyboard.press("Escape");
+  await tap(page, 19, 178); // Display Light ON/OFF on the original firmware menu.
+  await expect(lcd).toHaveCSS("filter", "brightness(0.42)");
+  await expect(page.getByTestId("flat-top")).toHaveCSS("filter", "brightness(0.42)");
+  expect(await stored()).toMatchObject({ originalDisplayLight: false, brightness: 3 });
+  await page.keyboard.press("KeyX"); // A activates the selected firmware light control again.
+  await expect(lcd).toHaveCSS("filter", "none");
+
+  await trigger(page).press("Enter");
+  await light.press("Space");
+  await expect(light).not.toBeChecked();
+  await page.reload();
+  await bootMenu();
+  await expect(lcd).toHaveCSS("filter", "brightness(0.42)");
+  await page.getByLabel("Console model").selectOption("lite");
+  await expect(lcd).toHaveCSS("filter", "none");
+  await trigger(page).press("Enter");
+  const slider = dialog(page).getByRole("slider", { name: "Screen brightness" });
+  await slider.press("ArrowLeft");
+  await expect(slider).toHaveAttribute("aria-valuetext", "Level 3 of 4");
+  await page.keyboard.press("Escape");
+  await page.getByLabel("Console model").selectOption("phat");
+  await expect(lcd).toHaveCSS("filter", "brightness(0.42)");
+  await trigger(page).press("Enter");
+  await expect(light).not.toBeChecked();
+  await light.press("Space");
+  expect(await stored()).toMatchObject({ originalDisplayLight: true, brightness: 2 });
 });
 
 test("keyboard system controls adjust audio and both LCDs, sleep, reset and power off", async ({ page }) => {

@@ -112,3 +112,21 @@ it("preserves the environment preference when restoring an earlier archive", () 
   expect(values.get(ROOM_PREFERENCE_KEY)).toBe(room);
   expect(values.get(HARDWARE_FEEDBACK_KEY)).toBe("off");
 });
+
+it("restores the original display light independently and accepts older backups without it", async () => {
+  useStorage();
+  const previous = useStore.getState();
+  const old = snapshotSettings();
+  const settings = { ...old.settings, brightness: -1 };
+  try {
+    for (const choice of [false, true, undefined]) {
+      const stored = choice === undefined ? settings : { ...settings, originalDisplayLight: choice };
+      writeSettings({ ...old, settings: stored });
+      await useStore.persist.rehydrate();
+      expect(snapshotSettings().settings).toEqual(stored);
+    }
+    expect(() => parseSettings({ ...old, settings: { ...settings, originalDisplayLight: 0 } })).toThrow("original DS display light");
+  } finally {
+    useStore.setState(previous, true);
+  }
+});

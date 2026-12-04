@@ -282,7 +282,8 @@ export class MenuApp implements App {
         textCenter(b, "DS Download Play", cx, r.y + 38, INK);
         break;
       case "brightness":
-        iconBrightness(b, r.x + 3, r.y + 3, "#e0a000", system.brightness);
+        iconBrightness(b, r.x + 3, r.y + 3, "#e0a000",
+          system.displayedModel === "phat" ? (system.brightness ? 3 : -1) : system.brightness);
         break;
       case "settings":
         iconSettings(b, r.x + 3, r.y + 2, "#707070");

@@ -22,6 +22,8 @@ export interface Profile {
 export interface SystemSettings {
   /** Shared backlight step 0..3; −1 selects the additional dim DSi/XL level. */
   brightness: number;
+  /** Original DS display light. Profiles without a saved choice start with it on. */
+  originalDisplayLight?: boolean;
   /** Virtual clock = real time + this offset (ms). Set via Settings → Clock. */
   clockOffsetMs: number;
   alarm: { enabled: boolean; hour: number; minute: number };

@@ -26,6 +26,7 @@ Record results inline: date, device, OS, browser, pass/fail, notes.
 - [ ] Switch from DS Lite to original DS for the first time over Wi-Fi and cellular. Record the wait for the first visible change and for final detail. Try the same switch again with both models already displayed in the tab.
 - [ ] While a switch is loading, draw or tap on the visible console. Select two other models quickly and check that the last selection stays on screen. In PictoChat, check that your room and drawing survive the lightweight-to-final swap.
 - [ ] Switch DSi → DS Lite → DSi while on the home menu and while viewing Settings or the boot notice. Check the displayed model, matching screen style and preserved selection or draft.
+- [ ] On an original DS, switch the display light off and on from the menu. Compare the unlit LCDs with the simulation under ordinary room light, then check the Flat View **Display light** checkbox.
 - [ ] On DSi and DSi XL in 3D, hold Select with one finger and tap each end of the volume rocker with another. Check all five brightness levels, the power and active wireless indicators, and that the draft and volume survive the chord. Release Select and check that the rocker adjusts volume. Verify the five-level slider in Flat View.
 - [ ] Return from background or rotate during startup. Check that the poster aligns or disappears, the final view becomes interactive, and the browser keeps its WebGL context.
 - [ ] iPhone (Safari): 3D console renders, close-up play camera readable, drawing in PictoChat feels immediate (no visible lag behind the finger)

@@ -144,12 +144,14 @@ export class System {
   }
 
   get brightnessLevels() {
-    return 4 - this.minimumBrightnessStep;
+    return this.displayedModel === "phat" ? 2 : 4 - this.minimumBrightnessStep;
   }
 
   /** Zero-based position in the displayed console's brightness control. */
   get brightness(): number {
-    return Math.max(0, useStore.getState().settings.brightness - this.minimumBrightnessStep);
+    const { settings } = useStore.getState();
+    if (this.displayedModel === "phat") return Number(settings.originalDisplayLight !== false);
+    return Math.max(0, settings.brightness - this.minimumBrightnessStep);
   }
 
   set brightness(level: number) {
@@ -160,7 +162,9 @@ export class System {
     const b = Math.max(0, Math.min(this.brightnessLevels - 1, Math.round(level)));
     this.app?.brightnessChanged?.(b);
     if (b === this.brightness) return;
-    useStore.getState().setSettings({ brightness: b + this.minimumBrightnessStep });
+    useStore.getState().setSettings(this.displayedModel === "phat"
+      ? { originalDisplayLight: b === 1 }
+      : { brightness: b + this.minimumBrightnessStep });
     this.emit();
   }
 
@@ -173,14 +177,16 @@ export class System {
     return true;
   }
 
-  /** Cycle to the next level, wrapping (the DS Lite menu's brightness button). */
+  /** Activate the original DS or DS Lite menu light control. */
   cycleBrightness() {
     this.setBrightness((this.brightness + 1) % this.brightnessLevels);
   }
 
   get backlight(): number {
-    const step = Math.max(this.minimumBrightnessStep, useStore.getState().settings.brightness);
-    return this.awake ? backlightIntensity(step) : 0;
+    if (!this.awake) return 0;
+    // Ambient light keeps the original DS's transflective LCD readable with its lamp off.
+    if (this.displayedModel === "phat") return this.brightness ? 1 : backlightIntensity(0);
+    return backlightIntensity(Math.max(this.minimumBrightnessStep, useStore.getState().settings.brightness));
   }
 
   // ---- virtual clock ------------------------------------------------------

@@ -136,11 +136,17 @@ A desktop Chromium pointer check on the High DSi XL at 170094f dragged the upper
 
 For each available console, record the model code and hinge condition. Lay the base level, view the hinge end-on, and measure the included angle between straight edges parallel to the inner panels. Record every stable position reached on gentle opening and closing and the end of free travel separately. Repeat three times and record readings, tool resolution and spread. Stop at mechanical resistance. Record the numbers in the owner checklist. Reference photographs stay outside the repository. [Owner actions](OWNER_ACTIONS.md#physical-hardware).
 
+## Original DS display light and DS Lite brightness
+
+The lower-left sun icon in the original DS (NTR-001) home menu toggles **Display Light ON/OFF**. The DS Lite (USG-001) calls the same control **Display Brightness** and cycles through four levels. Flat View provides a **Display light** checkbox for the original and a brightness slider for the Lite. [Original DS manual, section 8, printed p. 16, item 7](https://www.nintendo.com/eu/media/downloads/support_1/nintendo_ds_19/NDS_Manual_UK_DE_FR.pdf#page=8) · [DS Lite manual, section 8, printed p. 16, item 7](https://www.nintendo.com/eu/media/downloads/support_1/nintendo_ds_lite/NDSLite_Manual_UK_DE_FR.pdf#page=8) · [Nintendo Support, step 4](https://en-americas-support.nintendo.com/app/answers/detail/a_id/7464)
+
+Nintendo specifies transflective LCDs for the original DS. In the simulation, the awake console uses full intensity with its lamp on and 0.42 with the lamp off to keep the content visible under ambient light. The unlit appearance awaits physical comparison. Older profiles and backups start with the original lamp on. Toggling it saves an independent choice and preserves the selected Lite or DSi brightness. [Nintendo display specifications](https://www.nintendo.co.jp/ds/spec/index.html)
+
 ## DSi and DSi XL rocker
 
 With the console awake, hold SELECT and press the left-side volume rocker. Plus raises brightness and minus lowers it. Pressing the rocker on its own adjusts volume. The five brightness steps stop at either end. The Flat View **System controls** slider and firmware **Settings → Brightness** page expose the same steps. The power and active wireless indicators follow the display setting. [Nintendo Support](https://en-americas-support.nintendo.com/app/answers/detail/a_id/3816/p/50) · [DSi manual, printed p. 15](https://csassets.nintendo.com/noaext/image/private/t_KA_PDF/DSi_English#page=9) · [DSi XL manual, printed pp. 6 and 15](https://csassets.nintendo.com/noaext/image/private/t_KA_PDF/UTL_ops_eng#page=9)
 
-Existing settings and backups retain their light output on every model. The extra dim DSi step uses an app-rendered intensity of 0.25. The other four remain 0.42, 0.60, 0.80 and 1.00. Original DS and Lite retain their four existing app settings. Physical luminance and rocker repeat timing remain unmeasured. [Physical rocker regression](../tests/e2e/hardware-feedback.spec.ts) · [Flat keyboard controls](../tests/e2e/flat-accessibility.spec.ts)
+The DSi models use an app-rendered intensity of 0.25 for their additional dim step. Their other four levels share the DS Lite settings of 0.42, 0.60, 0.80 and 1.00. Physical luminance and rocker repeat timing remain unmeasured. [Physical rocker regression](../tests/e2e/hardware-feedback.spec.ts) · [Flat keyboard controls](../tests/e2e/flat-accessibility.spec.ts)
 
 On a touch screen, use Inspect to expose both controls, hold Select with one
 finger and press the rocker with a second. The second contact must hit an

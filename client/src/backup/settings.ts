@@ -64,7 +64,9 @@ function parseSystem(value: unknown): SystemSettings {
   const alarm = record(raw.alarm, "alarm");
   const clockOffsetMs = integer(raw.clockOffsetMs, Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER, "console clock");
   if (!Number.isFinite(new Date(Date.now() + clockOffsetMs).getTime())) throw new Error("Invalid console clock in backup.");
-  return { brightness: integer(raw.brightness, -1, 3, "screen brightness"), clockOffsetMs, alarm: {
+  return { brightness: integer(raw.brightness, -1, 3, "screen brightness"),
+    ...(raw.originalDisplayLight === undefined ? {} : { originalDisplayLight: boolean(raw.originalDisplayLight, "original DS display light") }),
+    clockOffsetMs, alarm: {
     enabled: boolean(alarm.enabled, "alarm state"), hour: integer(alarm.hour, 0, 23, "alarm hour"),
     minute: integer(alarm.minute, 0, 59, "alarm minute"),
   } };
