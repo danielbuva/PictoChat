@@ -134,6 +134,15 @@ use raised the shell by 495 B Brotli and 389 B gzip, exceeding both shell
 limits. The experiment ended before browser timing and the bundle stayed
 as shipped. [Build measurements](benchmarks/bundle-nds-trial-8a07e7c.json)
 
+The `68f094c` build packs the authored screen font into row masks at
+bundle time. It removes 11,595 decoded bytes from the default JavaScript
+entry with the same static dependency count. Against the otherwise matching
+`9da784a` build, Flat first view fell by 449 B Brotli and 657 B gzip in the
+default package and 436 B and 637 B in the opt-in package. The opt-in
+offline shell fell to 137,535 B Brotli and 159,820 B gzip. The glyph tests
+compare pixels, metrics, fallback and drawing calls against the editable
+rows. [Package measurements](benchmarks/bundle-font-68f094c.json) · [Glyph parity](../tests/unit/screen-font.test.ts)
+
 ## Retained console models
 
 `node scripts/retained-model-benchmark.mjs` compares a profile that permits one

@@ -1,0 +1,77 @@
+{
+  "reference": "9da784aa628546db129a283f6eb231ae79221cc8",
+  "candidate": "68f094c9d98c423f999c27908a02ca864f402e93",
+  "scope": "Production Vite packages with Node v22.23.5 and matched source before and after packing authored glyph rows",
+  "entryDefault": {
+    "reference": {
+      "bytes": 413406,
+      "manifestEntries": 88,
+      "staticDependencies": 1
+    },
+    "candidate": {
+      "bytes": 401811,
+      "manifestEntries": 88,
+      "staticDependencies": 1
+    }
+  },
+  "default": {
+    "reference": {
+      "first-view/flat": {
+        "br": 122267,
+        "gzip": 143379
+      },
+      "first-view/3d/lite": {
+        "br": 2088535,
+        "gzip": 2420235
+      },
+      "feature/offline-shell": {
+        "br": 137868,
+        "gzip": 160202
+      }
+    },
+    "candidate": {
+      "first-view/flat": {
+        "br": 121818,
+        "gzip": 142722
+      },
+      "first-view/3d/lite": {
+        "br": 2087998,
+        "gzip": 2419559
+      },
+      "feature/offline-shell": {
+        "br": 137480,
+        "gzip": 159549
+      }
+    }
+  },
+  "publicOptIn": {
+    "reference": {
+      "first-view/flat": {
+        "br": 122355,
+        "gzip": 143593
+      },
+      "first-view/3d/lite": {
+        "br": 2088602,
+        "gzip": 2420423
+      },
+      "feature/offline-shell": {
+        "br": 137976,
+        "gzip": 160460
+      }
+    },
+    "candidate": {
+      "first-view/flat": {
+        "br": 121919,
+        "gzip": 142956
+      },
+      "first-view/3d/lite": {
+        "br": 2088106,
+        "gzip": 2419807
+      },
+      "feature/offline-shell": {
+        "br": 137535,
+        "gzip": 159820
+      }
+    }
+  }
+}

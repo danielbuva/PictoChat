@@ -497,19 +497,24 @@
       "gzip": 1953,
       "reason": "The short Controls dialog keeps the heading and rebind status outside the scrolling bindings. The 0fff5ab focus margin fully exposes all 28 controls in Firefox and sets the measured ceilings at 1,656 B Brotli and 1,953 B gzip."
     },
+    "lazy/src/ui/FlatSystemControls.tsx": {
+      "br": 1282,
+      "gzip": 1535,
+      "reason": "The original DS needs a named binary Display light control. The largest 68f094c packages measure 1,282 B Brotli and 1,535 B gzip, adding 41 B and 32 B above the previous five-percent limits."
+    },
     "lazy/src/feedback/FeedbackPanel.tsx": {
       "gzip": 4281,
       "reason": "The Feedback Description field boundary was below 3:1 in all themes. The discernible border requires 9 B above the prior gzip limit in the default 30a2199 build."
     },
     "lazy/src/hardware/loadModel.ts": {
-      "br": 2827,
+      "br": 2830,
       "gzip": 3123,
-      "reason": "The loader cancels speculative High geometry to avoid the measured expanded shape transfer on software Auto. Generated references in 0fff5ab add 3 B Brotli and 5 B gzip to the measured ceilings."
+      "reason": "The loader cancels speculative High geometry to avoid the measured expanded shape transfer on software Auto. Generated asset references in the 68f094c opt-in package add 3 B to the measured Brotli ceiling."
     },
     "lazy/src/ui/GameCards.tsx": {
-      "br": 2437,
+      "br": 2440,
       "gzip": 2760,
-      "reason": "The native game card menu closes when focus leaves it so the next button stays reachable by keyboard and pointer. Generated references in the 0fff5ab builds add 1 B to the measured ceilings for each encoding."
+      "reason": "The native game card menu closes when focus leaves it so the next button stays reachable by keyboard and pointer. Generated references in the default 68f094c package add 3 B to the measured Brotli ceiling."
     },
     "lazy/src/environments/EnvironmentControls.tsx": {
       "br": 380,
@@ -524,8 +529,8 @@
       "reason": "Generated import references in the opt-in 0fff5ab build put DSi XL code at 28,063 B Brotli, 37 B above the five-percent limit."
     },
     "model/phat/code": {
-      "br": 27732,
-      "reason": "Generated import references in the opt-in 0fff5ab build put original DS code at 27,732 B Brotli, 3 B above the five-percent limit."
+      "br": 27754,
+      "reason": "Generated import references in the opt-in 68f094c package put original DS code at 27,754 B Brotli, 22 B above the previous measured ceiling."
     }
   }
 }
