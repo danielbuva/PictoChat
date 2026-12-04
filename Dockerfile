@@ -13,7 +13,9 @@ COPY shared shared
 COPY server server
 COPY client client
 COPY scripts/check-dist.mjs scripts/
-RUN npm run build
+# Non-secret client flag, enabled only for selected builds.
+ARG VITE_PUBLIC_ROOMS=false
+RUN VITE_PUBLIC_ROOMS="$VITE_PUBLIC_ROOMS" npm run build
 
 # ---- runtime deps: only the server's production dependencies (just `ws`) ----
 FROM node:22-alpine AS deps

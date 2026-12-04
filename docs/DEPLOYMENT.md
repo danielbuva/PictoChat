@@ -105,6 +105,29 @@ After preview smoke passes, use the [device checklist](DEVICE_CHECKLIST.md) and
 record the deployment URL, commit and checks. A failed smoke or unexpected
 Machine count leaves that release unverified. [Fly deploy](https://docs.fly.io/launch/deploy) · [List releases](https://docs.fly.io/flyctl/cmd/fly_releases) · [List Machines](https://docs.fly.io/flyctl/cmd/fly_machine_list)
 
+### Public rooms preview
+
+The Dockerfile defaults the browser build to closed public-room discovery. An
+authorized preview can package the public-room UI using the non-secret build
+argument. [Fly build arguments](https://docs.fly.io/flyctl/cmd/fly_deploy) ·
+[Docker build variables](https://docs.docker.com/build/building/variables/)
+
+```sh
+fly deploy --build-arg VITE_PUBLIC_ROOMS=true --app "$FLY_PREVIEW_APP" --config fly.toml --ha=false --strategy rolling
+```
+
+The public-room UI appears after the same-origin relay returns enabled rooms.
+Configure the isolated Fly app at runtime with `PICTOCHAT_PUBLIC_RELAY=true`,
+`CONVEX_SITE_URL`, `PICTOCHAT_RELAY_SECRET`, and `PICTOCHAT_COHORT_KEY`. The
+preview Convex deployment also requires its matching relay secret,
+`PICTOCHAT_PUBLIC_ROOMS=true`, and the internal `moderation:setEnabled` gate.
+Keep the gates closed until the preview's [public-room launch
+checks](../convex/README.md#review-and-retention) pass. Set secrets in the
+runtime environments. [Owner actions](OWNER_ACTIONS.md#hosting-and-public-moderation)
+
+The container packaging CI job checks that only the opt-in image contains the
+public-room panel and runs the loopback release smoke against both images.
+
 ## Rollback drill
 
 On preview, deploy two verified commits. Record the working release's client

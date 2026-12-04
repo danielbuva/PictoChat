@@ -71,3 +71,38 @@ jobs:
           path: test-results-public/
           if-no-files-found: ignore
           retention-days: 7
+
+  container-package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and verify default and opt-in images
+        run: |
+          probe_image() (
+            container=$(docker run --detach "$1")
+            trap 'docker rm -f "$container" >/dev/null' EXIT
+            docker cp scripts/check-release.mjs "$container":/app/check-release.mjs
+            for attempt in {1..30}; do
+              if docker exec "$container" wget -qO- http://127.0.0.1:8080/health >/dev/null; then break; fi
+              sleep 1
+            done
+            docker exec "$container" node /app/check-release.mjs --loopback http://127.0.0.1:8080
+            docker exec -i "$container" node --input-type=module - "$2" <<'NODE'
+          import assert from "node:assert/strict";
+          import { readdirSync } from "node:fs";
+
+          const panels = readdirSync("/app/client/dist/assets").filter((file) => /^PublicRoomPanel-[\w-]+\.js$/.test(file));
+          assert.equal(panels.length, process.argv[2] === "true" ? 1 : 0);
+          assert.equal(process.env.VITE_PUBLIC_ROOMS, undefined);
+          NODE
+          )
+
+          docker build --tag pictochat-ci-default .
+          probe_image pictochat-ci-default false
+          docker build --tag pictochat-ci-public --build-arg VITE_PUBLIC_ROOMS=true .
+          probe_image pictochat-ci-public true
