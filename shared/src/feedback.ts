@@ -5,6 +5,8 @@ export const FEEDBACK_LABELS: Record<FeedbackCategory, string> = {
   suggestion: "Feature suggestion",
   documentation: "Documentation",
 };
+export const FEEDBACK_MIN_DESCRIPTION = 20;
+export const FEEDBACK_MIN_LETTERS = 12;
 export const FEEDBACK_MAX_DESCRIPTION = 1200;
 export const FEEDBACK_MAX_REQUEST = 8192;
 export const FEEDBACK_WAIT_MS = 1500;
@@ -73,7 +75,7 @@ export function isFeedbackDiagnostics(value: unknown): value is FeedbackDiagnost
 export function normalizeFeedbackDescription(value: unknown) {
   if (typeof value !== "string" || value.length > FEEDBACK_MAX_DESCRIPTION) return null;
   const description = value.normalize("NFC").trim().replace(/\r\n?/g, "\n").replace(/[\t\p{Zs}]+/gu, " ");
-  if (description.length < 20 || description.length > FEEDBACK_MAX_DESCRIPTION) return null;
+  if (description.length < FEEDBACK_MIN_DESCRIPTION || description.length > FEEDBACK_MAX_DESCRIPTION) return null;
   // Reject common forms of private data and pasted logs. Human-entered prose still
   // needs the public warning and acknowledgement because its meaning is unrestricted.
   const potentialPrivateData =
@@ -81,7 +83,7 @@ export function normalizeFeedbackDescription(value: unknown) {
   const roomCode = [...description.matchAll(/\b(?:room|invite|session)\s+(?:code|id)\s*[:=]?\s*["']?([a-z\d]{4,16})\b/giu)]
     .some((match) => /^[A-Z\d]+$/.test(match[1]));
   if (roomCode || potentialPrivateData.test(description) || /[^\S\n ]|[\p{Cc}\p{Cf}]/u.test(description.replace(/\n/g, ""))) return null;
-  if ((description.match(/\p{L}/gu)?.length ?? 0) < 12) return null;
+  if ((description.match(/\p{L}/gu)?.length ?? 0) < FEEDBACK_MIN_LETTERS) return null;
   return description;
 }
 

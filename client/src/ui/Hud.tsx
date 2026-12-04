@@ -15,8 +15,8 @@ import { SetupEntry } from "./SetupEntry";
 
 const ORIENTATIONS = [
   { id: "normal", text: "Normal", label: "Normal orientation" },
-  { id: "book-right", text: "Book R", label: "Book orientation, touch screen on the right" },
-  { id: "book-left", text: "Book L", label: "Book orientation, touch screen on the left" },
+  { id: "book-right", text: "Book R", label: "Book R, touch screen on the right" },
+  { id: "book-left", text: "Book L", label: "Book L, touch screen on the left" },
 ] as const satisfies readonly { id: Orientation; text: string; label: string }[];
 const APPEARANCES = ["system", "light", "dark"] as const satisfies readonly Appearance[];
 

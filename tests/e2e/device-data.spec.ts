@@ -177,10 +177,13 @@ test("prepares a local backup lazily and restores it without replacing an existi
   await openData(page);
 
   await context.setOffline(true);
-  await source.getByRole("button", { name: "Prepare backup" }).click();
+  const prepareStatus = source.getByRole("region", { name: "Back up this device" }).getByRole("status");
+  await expect(prepareStatus).toBeEmpty();
+  await source.getByRole("button", { name: "Prepare backup" }).press("Enter");
+  await expect(prepareStatus).toHaveText("Backup ready to download.");
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    source.getByRole("link", { name: "Download backup" }).click(),
+    source.getByRole("link", { name: "Download backup" }).press("Enter"),
   ]);
   expect(download.suggestedFilename()).toMatch(/\.pictochat-backup$/);
   const bytes = await readFile((await download.path())!);
@@ -198,9 +201,13 @@ test("prepares a local backup lazily and restores it without replacing an existi
     await expect(panel).toBeVisible();
     const restore = panel.getByRole("button", { name: "Restore backup" });
     const reload = panel.getByRole("button", { name: "Reload PictoChat" });
-    const select = (buffer: Buffer) => destination.getByLabel("Backup file").setInputFiles({
-      name: `test${EXTENSION}`, mimeType: "application/octet-stream", buffer,
-    });
+    const previewStatus = panel.getByRole("region", { name: "Restore a backup" }).getByRole("status");
+    await expect(previewStatus).toBeEmpty();
+    const select = async (buffer: Buffer) => {
+      const chooser = destination.waitForEvent("filechooser");
+      await panel.getByRole("button", { name: "Choose backup…" }).press("Enter");
+      await (await chooser).setFiles({ name: `test${EXTENSION}`, mimeType: "application/octet-stream", buffer });
+    };
 
     await recipient.setOffline(true);
     const corrupt = Buffer.from(bytes);
@@ -211,7 +218,7 @@ test("prepares a local backup lazily and restores it without replacing an existi
     expect(await destination.evaluate(() => (window as any).__pictochat.getLibrary().list())).toEqual([]);
 
     await select(bytes);
-    await expect(panel.getByText("1 games · 1 cards · 1 with saves")).toBeVisible();
+    await expect(previewStatus).toContainText("Backup checked. 1 games · 1 cards · 1 with saves");
     expect(await destination.evaluate(() => (window as any).__pictochat.getLibrary().list())).toEqual([]);
     await restore.press("Enter");
     await expect(reload).toBeFocused();
@@ -238,7 +245,8 @@ test("prepares a local backup lazily and restores it without replacing an existi
     await openData(destination);
     await select(bytes);
     await restore.click();
-    await expect(panel.getByRole("status")).toContainText("Kept existing saves for 1 game.");
+    await expect(panel.getByRole("status").filter({ hasText: "Backup restored." }))
+      .toContainText("Kept existing saves for 1 game.");
     await Promise.all([destination.waitForEvent("load"), reload.click()]);
     await expect(panel).toBeHidden();
     expect(await restoredCollections(destination)).toMatchObject({

@@ -49,6 +49,8 @@ test("HUD orientation persists across reload", async ({ page }) => {
   await openConsole(page, "flat");
   const left = page.getByTestId("orientation-book-left");
   const right = page.getByTestId("orientation-book-right");
+  await expect(left).toHaveAccessibleName("Book L, touch screen on the left");
+  await expect(right).toHaveAccessibleName("Book R, touch screen on the right");
   await left.click();
   await expect(left).toHaveAttribute("aria-checked", "true");
   await page.reload();

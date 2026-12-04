@@ -187,7 +187,7 @@ export default function GameCards({ physical, open }: { physical: React.RefObjec
                 <li key={c.id} data-testid="games-card" className={inserted ? "inserted" : ""}>
                   <span className="games-swatch" style={{ background: c.labelColor }} />
                   {editing === c.id ? (
-                    <input className="games-label-input" defaultValue={c.label} autoFocus maxLength={40}
+                    <input className="games-label-input" aria-label={`New name for ${c.label}`} defaultValue={c.label} autoFocus maxLength={40}
                       onBlur={(e) => { setEditing(null); void lib.rename(c.id, e.target.value); }}
                       onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); e.stopPropagation(); }} />
                   ) : (

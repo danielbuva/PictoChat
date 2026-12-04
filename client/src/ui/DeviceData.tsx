@@ -127,6 +127,7 @@ export default function DeviceData({ close }: { close(): void }) {
                 <button type="button" disabled={locked} onClick={() => void prepareDownload()}>Prepare backup</button>
                 {download && <a href={download} download={`pictochat-${new Date().toISOString().slice(0, 10)}${BACKUP_EXTENSION}`}>Download backup</a>}
               </div>
+              <div role="status">{download && <p>Backup ready to download.</p>}</div>
             </section>
             <section aria-labelledby="restore-heading">
               <h3 id="restore-heading">Restore a backup</h3>
@@ -134,13 +135,13 @@ export default function DeviceData({ close }: { close(): void }) {
               <button type="button" disabled={locked} onClick={() => fileInput.current?.click()}>Choose backup…</button>
               <input type="file" hidden ref={fileInput} accept={BACKUP_EXTENSION} aria-label="Backup file"
                 onChange={(event) => { void previewRestore(event.target.files?.[0]); event.target.value = ""; }} />
-              {preview && (
-                <div className="device-data-preview">
-                  <p>{preview.counts.games} games · {preview.counts.cartridges} cards · {preview.counts.saves} with saves</p>
+              <div className={preview ? "device-data-preview" : undefined}>
+                <div role="status">{preview && <>
+                  <p>Backup checked. {preview.counts.games} games · {preview.counts.cartridges} cards · {preview.counts.saves} with saves</p>
                   <p>{preview.counts.consoles} saved consoles · {preview.counts.drawings} scrapbook drawings</p>
-                  <button type="button" disabled={locked} onClick={() => void restore()}>Restore backup</button>
-                </div>
-              )}
+                </>}</div>
+                {preview && <button type="button" disabled={locked} onClick={() => void restore()}>Restore backup</button>}
+              </div>
             </section>
             {canEraseDeviceData() && (
               <section aria-labelledby="erase-heading">

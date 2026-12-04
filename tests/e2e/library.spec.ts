@@ -39,9 +39,11 @@ test("importing a game creates a card locally and never sends it over the networ
   await expect.poll(() => page.evaluate(() => (window as any).__pictochat.system.cartridge?.label)).toBe(SECRET_TITLE);
 
   // Rename updates the card in the slot too.
-  await page.locator(".games-label").click();
-  await page.locator(".games-label-input").fill("Renamed card");
-  await page.locator(".games-label-input").press("Enter");
+  await page.getByRole("button", { name: SECRET_TITLE, exact: true }).press("Enter");
+  const rename = page.getByRole("textbox", { name: `New name for ${SECRET_TITLE}`, exact: true });
+  await expect(rename).toBeFocused();
+  await rename.fill("Renamed card");
+  await rename.press("Enter");
   await expect.poll(() => page.evaluate(() => (window as any).__pictochat.system.cartridge?.label)).toBe("Renamed card");
 
   // Eject empties the slot.

@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
-  FEEDBACK_CATEGORIES, FEEDBACK_LABELS, FEEDBACK_MAX_DESCRIPTION, FEEDBACK_WAIT_MS,
+  FEEDBACK_CATEGORIES, FEEDBACK_LABELS, FEEDBACK_MAX_DESCRIPTION, FEEDBACK_MIN_DESCRIPTION, FEEDBACK_MIN_LETTERS, FEEDBACK_WAIT_MS,
   isFeedbackResult, normalizeFeedbackDescription, type FeedbackCategory, type FeedbackDiagnostics, type FeedbackResult,
 } from "@pictochat/shared";
 import { collectDiagnostics } from "./diagnostics";
 import "./feedback.css";
 
 const githubFeedback = import.meta.env.VITE_GITHUB_FEEDBACK === "true";
+const DESCRIPTION_HINT = `Write at least ${FEEDBACK_MIN_DESCRIPTION} characters, including ${FEEDBACK_MIN_LETTERS} letters.`;
 const LOCAL_MESSAGES = {
   copied: "Report copied.",
   manual: "Copy the selected report.",
@@ -18,7 +19,7 @@ const MESSAGES: Record<FeedbackResult, string> = {
   unconfirmed: "Delivery could not be confirmed. Retrying the same report is safe.",
   unavailable: "Feedback is unavailable here.",
   rate_limited: "Feedback limit reached. Please try again later.",
-  invalid: "Use plain text and leave out links, personal details, room codes, logs and game information.",
+  invalid: `${DESCRIPTION_HINT} Leave out links, personal details, room codes, logs and game information.`,
   expired: "The form expired. Review your report and send it again.",
 };
 
@@ -56,6 +57,8 @@ export default function FeedbackPanel({ close }: { close(): void }) {
   const [result, setResult] = useState<FeedbackResult>();
   const [localResult, setLocalResult] = useState<{ text: string; status: keyof typeof LOCAL_MESSAGES }>();
   const finished = result === "submitted" || result === "duplicate";
+  const invalidDescription = result === "invalid";
+  const descriptionTooShort = description.trim().length < FEEDBACK_MIN_DESCRIPTION;
   const clean = normalizeFeedbackDescription(description);
   const report = clean && [
     "PictoChat feedback",
@@ -185,9 +188,14 @@ export default function FeedbackPanel({ close }: { close(): void }) {
             {FEEDBACK_CATEGORIES.map((value) => <option key={value} value={value}>{FEEDBACK_LABELS[value]}</option>)}
           </select>
           <label htmlFor="feedback-description">Description</label>
-          <textarea id="feedback-description" aria-describedby="feedback-privacy" value={description} minLength={20}
-            maxLength={FEEDBACK_MAX_DESCRIPTION} required disabled={sending}
-            onChange={(event) => setDescription(event.target.value)} />
+          <span id="feedback-description-hint">{DESCRIPTION_HINT}</span>
+          <textarea id="feedback-description" aria-describedby={invalidDescription
+            ? "feedback-description-error" : "feedback-description-hint feedback-privacy"}
+            aria-invalid={invalidDescription || undefined} value={description} minLength={FEEDBACK_MIN_DESCRIPTION}
+            maxLength={FEEDBACK_MAX_DESCRIPTION} required disabled={sending} onChange={(event) => {
+              setDescription(event.target.value);
+              if (invalidDescription) setResult(undefined);
+            }} />
           {githubFeedback && <input aria-hidden="true" className="feedback-website" name="website" autoComplete="off" tabIndex={-1}
             value={website} onChange={(event) => setWebsite(event.target.value)} />}
           <label className="feedback-check"><input type="checkbox" checked={!!diagnostics} disabled={sending}
@@ -203,10 +211,10 @@ export default function FeedbackPanel({ close }: { close(): void }) {
               data-testid="feedback-preview" onKeyDown={scrollDiagnosticsPage}>{JSON.stringify(diagnostics, null, 2)}</pre>
           </section>}
           <div className="feedback-actions">
-            <button type="button" disabled={sending || description.trim().length < 20} onClick={() => void exportReport(false)}>
+            <button type="button" disabled={sending || descriptionTooShort} onClick={() => void exportReport(false)}>
               Copy report
             </button>
-            <button type="button" disabled={sending || description.trim().length < 20} onClick={() => void exportReport(true)}>
+            <button type="button" disabled={sending || descriptionTooShort} onClick={() => void exportReport(true)}>
               Download report
             </button>
           </div>
@@ -224,11 +232,12 @@ export default function FeedbackPanel({ close }: { close(): void }) {
               <p role="status">{MESSAGES.unavailable}</p>
               <button type="button" onClick={() => setRefresh((value) => value + 1)}>Try again</button>
             </div>}
-            <button type="submit" disabled={sending || !challenge || !acknowledged || description.trim().length < 20}>
+            <button type="submit" disabled={sending || !challenge || !acknowledged || descriptionTooShort}>
               {sending ? "Sending…" : "Send feedback"}
             </button>
           </>}
-          {result && <p role="status">{MESSAGES[result]}</p>}
+          {result && <p id={invalidDescription ? "feedback-description-error" : undefined}
+            role={invalidDescription ? "alert" : "status"}>{MESSAGES[result]}</p>}
         </form>}
     </dialog>
   );
