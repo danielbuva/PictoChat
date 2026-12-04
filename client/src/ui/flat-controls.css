@@ -25,7 +25,3 @@
   .flat:not(.flat-book) .flat-controls { --flat-pad-size: clamp(28px, (100cqw - 88px) / 6, 44px); }
   .flat-screen:not(.touch) { touch-action: pan-y; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .app:has(.flat) .power-hint { animation: none; }
-}

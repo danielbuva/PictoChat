@@ -38,6 +38,16 @@ const readConsole = (page: Page) => page.evaluate(() => {
 const trigger = (page: Page) => page.getByRole("button", { name: "System controls", exact: true });
 const dialog = (page: Page) => page.getByRole("dialog", { name: "System controls" });
 
+test("the Flat power prompt stays fully visible without reduced motion", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+  await openFlat(page);
+  const power = page.getByRole("button", { name: "Power on", exact: true });
+  await expect(power).toHaveCSS("animation-name", "none");
+  await expect(power).toHaveCSS("opacity", "1");
+  await power.press("Enter");
+  await expect(power).toHaveCount(0);
+});
+
 test("named Flat buttons work with keyboard holds and focus loss", async ({ page }) => {
   await openFlat(page);
   await page.getByTestId("power-on").press("Enter");
