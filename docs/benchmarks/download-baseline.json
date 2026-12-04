@@ -453,9 +453,9 @@
       "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. Generated import references in the default 0fff5ab build add 12 B to its measured Brotli ceiling."
     },
     "feature/offline-shell": {
-      "br": 147140,
-      "gzip": 170972,
-      "reason": "The branded offline shell contains the installed name, generic social tags and native controls. The private package is 146,461 B Brotli and 170,253 B gzip. The feedback opt-in package sets both caps."
+      "br": 147257,
+      "gzip": 170988,
+      "reason": "The shell includes the sampled diagnostics boot guard and release manifest entry. The reporter loads on demand and is outside the precache. The production feedback package sets the cap."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1680,
@@ -465,7 +465,12 @@
     "first-view/flat": {
       "br": 123663,
       "gzip": 144997,
-      "reason": "The private entry packages DualScreen Space branding and a generic social card. It measures 123,477 B Brotli and 144,791 B gzip. The opt-in public build sets both caps."
+      "reason": "The private entry includes branding and the diagnostics sample guard. The reporter loads on demand."
+    },
+    "lazy/src/diagnostics/report.ts": {
+      "br": 1160,
+      "gzip": 1336,
+      "reason": "The sampled diagnostic reporter checks script groups and sends the bounded report without credentials or a referrer. The cap uses the largest measured size per encoding across all three packages."
     },
     "lazy/src/ui/SetupPanel.tsx": {
       "br": 1571,

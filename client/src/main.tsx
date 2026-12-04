@@ -16,6 +16,10 @@ import { getLibrary } from "./library";
 import { openDeviceSession } from "./device/session";
 import "./styles.css";
 
+// Sample each production page once, without retaining the sample decision or a device ID.
+if (import.meta.env.PROD && location.origin === "https://dualscreen.space" && Math.random() < 0.05) {
+  void import("./diagnostics/report").then(({ registerDiagnosticReports }) => registerDiagnosticReports()).catch(() => {});
+}
 const initialWebGL = prepareReturningScene();
 
 system.register("boot", (model) => new BootApp(model));

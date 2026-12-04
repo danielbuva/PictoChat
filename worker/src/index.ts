@@ -1,4 +1,5 @@
 import { validSessionCode } from "@pictochat/shared";
+import { DIAGNOSTIC_REPORT_PATH } from "../../shared/src/diagnosticReport";
 import { networkBucket } from "../../server/src/ip";
 import {
   createFeedbackRelay, FEEDBACK_PREPARE, FEEDBACK_SUBMIT, PREVIEW_FEEDBACK_PREPARE, PREVIEW_FEEDBACK_SUBMIT,
@@ -6,15 +7,15 @@ import {
 import { PrivateRoom, PRIVATE_ROOM_HEADER } from "./PrivateRoom";
 import { serveMesh } from "./static";
 import { HealthAlert, runScheduledHealth, type HealthEnvironment } from "./scheduledHealth";
+import { receiveDiagnosticReport, type DiagnosticReportBindings } from "./diagnosticReports";
 
 export { HealthAlert, PrivateRoom };
 
-interface RelayEnvironment extends HealthEnvironment {
+interface RelayEnvironment extends HealthEnvironment, DiagnosticReportBindings {
   ASSETS: Fetcher;
   PRIVATE_ROOMS: DurableObjectNamespace<PrivateRoom>;
   RELAY_IP_LIMIT: RateLimit;
   RELAY_DEVICE_LIMIT: RateLimit;
-  RELAY_CANONICAL_ORIGIN?: string;
   ALLOWED_ORIGINS?: string;
   RELAY_DIAGNOSTICS?: string;
   PICTOCHAT_PUBLIC_RELAY?: string;
@@ -116,6 +117,7 @@ export default {
   },
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === DIAGNOSTIC_REPORT_PATH) return receiveDiagnosticReport(request, url, env);
     if (url.pathname === "/ws" || url.pathname === "/__relay/diagnostics") return privateRelay(request, url, env);
     if (url.pathname === "/health") return json({ ok: true, relay: "durable-object" });
     if (url.pathname.startsWith("/assets/console-")) return serveMesh(request, env.ASSETS);

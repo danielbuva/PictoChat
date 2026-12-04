@@ -86,6 +86,17 @@ RELAY_CANONICAL_ORIGIN = "https://dualscreen.space"
 PICTOCHAT_PUBLIC_RELAY = "false"
 PICTOCHAT_FEEDBACK_SUBMISSION = "true"
 
+[env.production.version_metadata]
+binding = "DIAGNOSTIC_BUILD"
+
+[[env.production.kv_namespaces]]
+binding = "DIAGNOSTIC_REPORTS"
+
+[[env.production.ratelimits]]
+name = "DIAGNOSTIC_RATE_LIMIT"
+namespace_id = "50122"
+simple = { limit = 5, period = 60 }
+
 [[env.production.durable_objects.bindings]]
 name = "PRIVATE_ROOMS"
 class_name = "PrivateRoom"
