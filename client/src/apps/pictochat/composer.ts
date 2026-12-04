@@ -57,15 +57,37 @@ export class Composer {
     this.dirty = true;
   }
 
-  load(b: InkBitmap) {
+  /** Fit the entire copy around the name tag before replacing the current draft. */
+  load(b: InkBitmap): boolean {
+    let right = 0, down = 0;
+    let lastX = -1, lastY = -1;
+    for (let y = 0; y < b.h; y++) {
+      for (let x = 0; x < b.w; x++) {
+        if (!b.px[y * b.w + x]) continue;
+        lastX = Math.max(lastX, x);
+        lastY = y;
+        if (y < COMPOSE_LINE_H && x < this.nameTagW) {
+          right = Math.max(right, this.nameTagW - x);
+          down = Math.max(down, COMPOSE_LINE_H - y);
+        }
+      }
+    }
+    const fitsRight = lastX + right < COMPOSE_W && lastY < COMPOSE_H;
+    const fitsDown = lastX < COMPOSE_W && lastY + down < COMPOSE_H;
+    if (!fitsRight && !fitsDown) return false;
+    if (fitsRight && (!fitsDown || right <= down)) down = 0;
+    else right = 0;
+
     const fresh = createBitmap();
-    const h = Math.min(b.h, COMPOSE_H);
-    fresh.px.set(b.px.subarray(0, b.w * h));
+    for (let y = 0; y <= lastY; y++) {
+      const row = y * b.w;
+      fresh.px.set(b.px.subarray(row, row + lastX + 1), (y + down) * COMPOSE_W + right);
+    }
     this.bitmap = fresh;
-    this.clearNameTag();
     this.home();
     this.inkDirty = true;
     this.dirty = true;
+    return true;
   }
 
   snapshot(): InkBitmap {

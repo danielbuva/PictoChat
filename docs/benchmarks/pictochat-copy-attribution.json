@@ -1,0 +1,157 @@
+{
+  "workersReplay": {
+    "productionBase": "2a580b8504aaf952f187056e3de4f906e4caba92",
+    "attributionPatch": "473860184b8bde3502bc906f12e45bfb66712e98",
+    "runtime": "Local Wrangler 4.171.0, test environment, private Durable Object relay",
+    "test": "tests/e2e/pictochat-parity.spec.ts",
+    "scenario": "Jo types on the first line, sends, and Marguerite taps Copy and Send. Received bitmaps are compared after translating the entire drawing clear of the new sender tag.",
+    "results": [
+      {
+        "engine": "chromium",
+        "version": "159.0.8154.6",
+        "viewport": {
+          "width": 1280,
+          "height": 720
+        },
+        "sourcePixels": 16,
+        "translatedPixels": 16,
+        "down": 12,
+        "sender": "Marguerite",
+        "deliveredPixels": 16
+      },
+      {
+        "engine": "webkit",
+        "version": "27.2",
+        "viewport": {
+          "width": 1280,
+          "height": 720
+        },
+        "sourcePixels": 16,
+        "translatedPixels": 16,
+        "down": 12,
+        "sender": "Marguerite",
+        "deliveredPixels": 16
+      }
+    ],
+    "additionalChecks": [
+      "Exact unchanged rainbow resend without overlap",
+      "Editable, erasable copied bitmap",
+      "Existing draft and cursor retained when no move fits"
+    ],
+    "suite": "14 browser checks passed across Chromium and WebKit, plus two directional unit cases."
+  },
+  "historicalNodeReplay": {
+    "reference": "75832eda8962f5458e7942ad418ad23ab653dbda",
+    "candidate": "4de61bb",
+    "scope": "Production Flat view on desktop Chromium and WebKit with a 390 × 844 simulated touchscreen, real private relay and synthetic guest names.",
+    "referenceRuns": [
+      {
+        "engine": "chromium",
+        "version": "159.0.8154.6",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "syntheticProfiles": [
+          "Jo",
+          "Marguerite"
+        ],
+        "tagWidths": [
+          19,
+          62
+        ],
+        "sourcePixelCount": 23,
+        "sourceInkX": [
+          21,
+          27
+        ],
+        "copiedPixelCount": 0,
+        "sourceMessageCount": 1,
+        "resendMessageCount": 1
+      },
+      {
+        "engine": "webkit",
+        "version": "27.2",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "syntheticProfiles": [
+          "Jo",
+          "Marguerite"
+        ],
+        "tagWidths": [
+          19,
+          62
+        ],
+        "sourcePixelCount": 23,
+        "sourceInkX": [
+          21,
+          27
+        ],
+        "copiedPixelCount": 0,
+        "sourceMessageCount": 1,
+        "resendMessageCount": 1
+      }
+    ],
+    "candidateRuns": [
+      {
+        "engine": "chromium",
+        "version": "159.0.8154.6",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "syntheticProfiles": [
+          "Jo",
+          "Marguerite"
+        ],
+        "tagWidths": [
+          19,
+          62
+        ],
+        "sourcePixelCount": 23,
+        "sourceInkX": [
+          21,
+          27
+        ],
+        "copiedPixelCount": 23,
+        "down": 12,
+        "reply": "Marguerite",
+        "sourceMessageCount": 1,
+        "resendMessageCount": 2
+      },
+      {
+        "engine": "webkit",
+        "version": "27.2",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "syntheticProfiles": [
+          "Jo",
+          "Marguerite"
+        ],
+        "tagWidths": [
+          19,
+          62
+        ],
+        "sourcePixelCount": 23,
+        "sourceInkX": [
+          21,
+          27
+        ],
+        "copiedPixelCount": 23,
+        "down": 12,
+        "reply": "Marguerite",
+        "sourceMessageCount": 1,
+        "resendMessageCount": 2
+      }
+    ],
+    "additionalChecks": [
+      "Exact unchanged rainbow resend without overlap",
+      "Editable, erasable copied bitmap",
+      "Existing draft and cursor retained when no move fits"
+    ]
+  }
+}

@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
-import { INK_BLACK, INK_RAINBOW_FIRST } from "@pictochat/shared";
+import { COMPOSE_H, COMPOSE_LINE_H, COMPOSE_W, INK_BLACK, INK_RAINBOW_FIRST, createBitmap, decodeBitmap } from "@pictochat/shared";
 import { KEYBOARDS, K_ENTER } from "../../client/src/apps/pictochat/keyboard";
-import { INK_AREA, KB, TOOLS, roomRect } from "../../client/src/apps/pictochat/layout";
+import { INK_AREA, KB, SIDE_BTNS, TOOLS, roomRect } from "../../client/src/apps/pictochat/layout";
 import { bootIntoPictoChat, center, collectMessages, events, messages, netState, recordEvents, stroke, tap } from "./helpers";
 import { test } from "./peers";
 
@@ -29,6 +29,7 @@ const keyboardState = (page: Page) => page.evaluate(() => {
     shifted: app.shifted,
     text: app.composer.typed.map(({ ch }: { ch: string }) => ch).join(""),
     line: app.composer.cursorLine,
+    column: app.composer.cursorX,
   };
 });
 
@@ -40,6 +41,11 @@ const draft = (page: Page): Promise<number[]> => page.evaluate(() => {
 });
 
 const scroll = (page: Page): Promise<number> => page.evaluate(() => (window as any).__pictochat.system.app.scroll);
+
+const tapBoardAction = async (page: Page, id: "send" | "copy") => {
+  const { x, y } = center(SIDE_BTNS.find((action) => action.id === id)!.r);
+  await tap(page, x, y);
+};
 
 test("room buttons and the PictoChat keyboard follow the documented controls", async ({ page }) => {
   await bootIntoPictoChat(page, code(), "A");
@@ -139,6 +145,88 @@ test("START sends, R and L review messages, and SELECT copies or clears by hold 
   expect(await draft(page)).toEqual([]);
   expect(await netState(page, "net.room")).toBe(0);
   expect(await messages(page)).toHaveLength(3);
+});
+
+test("COPY preserves first-line ink and resends the entire message under the copier's name", async ({ page, newPeer }) => {
+  const session = code();
+  const peer = await newPeer();
+  await bootIntoPictoChat(page, session, "Jo", 3, "", "dsi");
+  await bootIntoPictoChat(peer, session, "Marguerite");
+  await joinRoom(page);
+  await joinRoom(peer);
+  await collectMessages(page);
+  await collectMessages(peer);
+
+  await tapKey(page, "roman", "h");
+  const original = await draft(page);
+  expect(original.length).toBeGreaterThan(0);
+  const down = COMPOSE_LINE_H - Math.floor(original[0] / COMPOSE_W);
+  const shifted = original.map(pixel => pixel + down * COMPOSE_W);
+  await tapBoardAction(page, "send");
+  await expect.poll(async () => (await messages(peer)).length).toBe(1);
+  await tapBoardAction(peer, "copy");
+  await expect.poll(() => draft(peer)).toEqual(shifted);
+  await tapBoardAction(peer, "send");
+  await expect.poll(async () => (await messages(page)).length).toBe(2);
+  const reply = (await messages(page))[1];
+  expect(reply.from.nickname).toBe("Marguerite");
+  const translated = createBitmap(COMPOSE_W, 2 * COMPOSE_LINE_H);
+  for (const pixel of shifted) translated.px[pixel] = INK_BLACK;
+  expect(decodeBitmap(reply.data, reply.w, reply.h)).toEqual(translated);
+
+  // A non-overlapping rainbow drawing stays bit-for-bit identical after Copy and Send.
+  const pen = center(TOOLS.find(tool => tool.id === "pen")!.r);
+  await tap(page, pen.x, pen.y);
+  const line: [number, number][] = [[INK_AREA.x + 100, INK_AREA.y + 40], [INK_AREA.x + 120, INK_AREA.y + 40]];
+  await stroke(page, line);
+  await tapBoardAction(page, "send");
+  await expect.poll(async () => (await messages(peer)).length).toBe(3);
+  const rainbow = (await messages(peer))[2];
+  expect(decodeBitmap(rainbow.data, rainbow.w, rainbow.h)!.px.some(ink => ink >= INK_RAINBOW_FIRST)).toBe(true);
+  await tapBoardAction(peer, "copy");
+  await tapBoardAction(peer, "send");
+  await expect.poll(async () => (await messages(page)).length).toBe(4);
+  expect((await messages(page))[3]).toMatchObject({ data: rainbow.data, w: rainbow.w, h: rainbow.h });
+
+  // Copied ink can still be erased with the ordinary drawing tool.
+  await tapBoardAction(peer, "copy");
+  await expect.poll(() => draft(peer)).not.toEqual([]);
+  const eraser = center(TOOLS.find(tool => tool.id === "eraser")!.r);
+  await tap(peer, eraser.x, eraser.y);
+  await stroke(peer, line);
+  await expect.poll(() => draft(peer)).toEqual([]);
+});
+
+test("a copy that cannot fit leaves the existing draft ready to send", async ({ page, newPeer }) => {
+  const session = code();
+  const peer = await newPeer();
+  await bootIntoPictoChat(page, session, "Jo");
+  await bootIntoPictoChat(peer, session, "Marguerite");
+  await joinRoom(page);
+  await joinRoom(peer);
+  await collectMessages(peer);
+  await collectMessages(page);
+
+  await tapKey(page, "roman", "h");
+  await tap(page, INK_AREA.x + COMPOSE_W - 0.25, INK_AREA.y + COMPOSE_H - 0.25);
+  await expect.poll(() => draft(page)).toContain(COMPOSE_W * COMPOSE_H - 1);
+  await tapBoardAction(page, "send");
+  await expect.poll(async () => (await messages(peer)).length).toBe(1);
+
+  await tapKey(peer, "roman", "k");
+  const existing = await draft(peer);
+  expect(existing.length).toBeGreaterThan(0);
+  const cursor = await keyboardState(peer);
+  await tapBoardAction(peer, "copy");
+  await expect.poll(() => peer.evaluate(() => (window as any).__pictochat.system.app.notice?.text)).toBe("Copy needs more room.");
+  expect(await draft(peer)).toEqual(existing);
+  expect(await keyboardState(peer)).toEqual(cursor);
+  await tapBoardAction(peer, "send");
+  await expect.poll(async () => (await messages(page)).length).toBe(2);
+  const reply = (await messages(page))[1];
+  const retained = createBitmap(COMPOSE_W, COMPOSE_LINE_H);
+  for (const pixel of existing) retained.px[pixel] = INK_BLACK;
+  expect(decodeBitmap(reply.data, reply.w, reply.h)).toEqual(retained);
 });
 
 test("moving focus, cancelling a Select pointer or using the DSi rocker preserves the draft", async ({ page }) => {

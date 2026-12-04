@@ -594,7 +594,11 @@ export class PictoChatApp implements App {
       this.ctx.sound("error");
       return;
     }
-    this.composer.load(target.bmp);
+    if (!this.composer.load(target.bmp)) {
+      this.ctx.sound("error");
+      this.flash("Copy needs more room.");
+      return;
+    }
     this.ctx.sound("copy");
   }
 
