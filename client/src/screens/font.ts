@@ -21,6 +21,10 @@ export interface Glyph {
 }
 
 export const FONT_HEIGHT = 12;
+// The production build packs each uniform glyph as a width followed by row masks.
+// Both are offset above the characters that start the authored pixel rows.
+export const PACKED_FONT_ROW_OFFSET = 48;
+export const PACKED_FONT_MAX_WIDTH = 12;
 
 type Def = [top: number, rows: string];
 
@@ -361,8 +365,17 @@ const COMPACT_GLYPHS: Record<string, Glyph> = {
   L: fromRows(2, parse("#.../#.../#.../#.../#.../#.../#.../####")),
 };
 
-function parse(rows: string): string[] {
-  return rows.split("/");
+function parse(data: string): string[] {
+  const width = data.charCodeAt(0) - PACKED_FONT_ROW_OFFSET;
+  if (!(width >= 1 && width <= PACKED_FONT_MAX_WIDTH)) return data.split("/");
+  const rows: string[] = [];
+  for (let i = 1; i < data.length; i++) {
+    const mask = data.charCodeAt(i) - PACKED_FONT_ROW_OFFSET;
+    let row = "";
+    for (let x = 0; x < width; x++) row += mask & (1 << x) ? "#" : ".";
+    rows.push(row);
+  }
+  return rows;
 }
 
 function fromRows(top: number, rows: string[], minW = 0): Glyph {
