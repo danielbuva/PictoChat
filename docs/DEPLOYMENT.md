@@ -181,6 +181,11 @@ each browser reopened offline with the expected cache and matching asset
 hashes. The two guests exchanged 12 matching pointer-drawn messages across
 the initial, deploy and rollback stages. [Local rehearsal trace](benchmarks/rollback-loopback-ad412ee.json)
 
+The normal `30a2199` build repeated the loopback release smoke. It verified
+its new worker version and served preload hash, both compressed entry
+encodings, peer delivery, origin rejection and closed public routes.
+[Local release receipt](benchmarks/release-loopback-30a2199.json)
+
 Public TLS, edge headers and ALPN, the hosted rollback drill and hosted Convex
 recovery await the selected host and owner access. Hosted CI passed both
 container variants for `ad412ee`. [Container verification](https://github.com/danielbuva/PictoChat/actions/runs/47273034708/job/144840008572)

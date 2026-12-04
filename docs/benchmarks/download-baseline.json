@@ -453,9 +453,9 @@
       "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. The default 43cd558 build measures 20,324 B Brotli after the keyboard focus changes affected generated references. The ceiling rises by 4 B."
     },
     "feature/offline-shell": {
-      "br": 137436,
-      "gzip": 159774,
-      "reason": "The larger opt-in 43cd558 build measures 137,436 B Brotli and 159,774 B gzip. The focus and contrast fixes lower the Brotli ceiling by 6 B and add 55 B to the gzip ceiling from f9a2403."
+      "br": 137608,
+      "gzip": 160023,
+      "reason": "The opt-in 30a2199 build includes the DSi brightness system and the shared entry for cancelling unused startup geometry. The measured ceilings add 172 B Brotli and 249 B gzip. Room scenes and cores remain on demand."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1680,
@@ -463,9 +463,9 @@
       "reason": "The on-demand Accessories panel uses the DS Lite stylus animation for keyboard removal and return. The integrated opt-in panel measures 1,656 B Brotli and 1,908 B gzip."
     },
     "first-view/flat": {
-      "br": 121924,
-      "gzip": 143053,
-      "reason": "The larger opt-in 43cd558 build measures 121,924 B Brotli and 143,053 B gzip. The shared entry references the focus and contrast fixes and its ceiling falls 57 B Brotli and grows 21 B gzip from f9a2403."
+      "br": 122128,
+      "gzip": 143314,
+      "reason": "The opt-in 30a2199 build updates the shared five-step DSi settings and startup entry. The measured ceilings add 204 B Brotli and 261 B gzip. The Flat view still skips console meshes and the geometry worker."
     },
     "lazy/src/ui/DeviceData.tsx": {
       "br": 7250,
@@ -496,6 +496,19 @@
       "br": 1480,
       "gzip": 1745,
       "reason": "The on-demand Controls panel lets users turn mechanical audio and vibration off. The combined builds measured at most 1,451 B Brotli and 1,713 B gzip."
+    },
+    "lazy/src/environments/EnvironmentControls.tsx": {
+      "br": 381,
+      "reason": "The opt-in 30a2199 build changed generated import names for the same lazy controls. The measured Brotli ceiling is 381 B, 7 B above the prior limit."
+    },
+    "lazy/src/feedback/FeedbackPanel.tsx": {
+      "gzip": 4281,
+      "reason": "The Feedback Description field boundary was below 3:1 in all themes. The discernible border requires 9 B above the prior gzip limit in the default 30a2199 build."
+    },
+    "lazy/src/hardware/loadModel.ts": {
+      "br": 2829,
+      "gzip": 3118,
+      "reason": "The 30a2199 loader tracks cancellation once its worker takes the speculative High stream. The measured ceilings add 56 B Brotli and 66 B gzip. The controlled SwiftShader trace avoided a 6,559,742 B expanded shape transfer while explicit final detail and ordinary fallback still worked."
     }
   }
 }

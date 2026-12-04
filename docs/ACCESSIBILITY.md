@@ -123,7 +123,9 @@ The unfocused, empty Feedback Description field had a border contrast of
 secondary foreground colour raised those ratios to 6.45:1, 5.31:1 and
 5.77:1 respectively in Chromium and WebKit. Firefox passed the same
 three-theme threshold. The scoped test measures the composited border
-against the dialog surface at 320 × 568. [Feedback regression](../tests/e2e/feedback.spec.ts)
+against the dialog surface at 320 × 568. On `30a2199`, five focused Firefox
+cases passed. Its 60 Chromium and WebKit axe scans produced zero automated
+violations and 42 color-contrast review requests. [Feedback regression](../tests/e2e/feedback.spec.ts)
 
 ## Open verification
 

@@ -67,6 +67,25 @@ increase was 2.07%, for cold final geometry. A separate exact workload
 probe completed 182 drawing and 182 gameplay renders with 16.7 ms median
 animation callbacks in both workloads. [Startup pairs](benchmarks/startup-metal-43cd558.json) · [Workload sample](benchmarks/runtime-metal-43cd558.json)
 
+The combined `30a2199` build adds the DSi brightness controls and cancels a
+final geometry worker when software Auto has already chosen Low. The larger
+opt-in Flat group measures 122,128 B Brotli and 143,314 B gzip, and its offline
+shell measures 137,608 B and 160,023 B. This adds at most 261 B to either Flat
+encoding and 249 B to either offline encoding. The maximum lazy loader sizes
+are 2,829 B Brotli and 3,118 B gzip. Its comparison trace avoids transferring
+6,559,742 B of expanded geometry to the page. The Feedback border adds 9 B
+above its previous gzip limit. Each affected ceiling is limited to the measured
+bytes across the two production builds. [Download limits](benchmarks/download-baseline.json) · [Worker trace](benchmarks/startup-adopted-779adf0.json)
+
+Six alternating Chromium Metal pairs on the same desktop compared
+`ad412ee` with `30a2199`. The standalone medians for the first visible
+console were 332 and 328 ms cold and 116 and 114 ms on return. The
+corresponding paired changes were −0.60% and 0.00%. Every measured startup
+endpoint stayed within 5% by paired median. One exact candidate workload
+sample recorded 182 actual WebGL renders each for drawing and gameplay. The
+median callback interval was 16.7 ms in both, and the homebrew core ran at
+88.17 fps unthrottled. [Combined startup comparison](benchmarks/startup-metal-30a2199.json) · [Workload trace](benchmarks/runtime-metal-30a2199.json)
+
 ## Retained console models
 
 `node scripts/retained-model-benchmark.mjs` compares a profile that permits one
