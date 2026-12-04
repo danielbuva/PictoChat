@@ -18,6 +18,54 @@ function connection(page: Page) {
   });
 }
 
+test("keeps the room-code example readable across themes", async ({ page }, testInfo) => {
+  await useFlatConsole(page);
+  await page.goto("/");
+  const panel = page.getByRole("dialog", { name: "Private room invitations" });
+  const field = panel.getByRole("textbox", { name: "Enter a room code", exact: true });
+  const samples = [];
+
+  for (const theme of ["light", "dark", "oled"]) {
+    if (theme === "oled") await page.getByRole("button", { name: "OLED", exact: true }).click();
+    else await page.getByRole("radio", { name: theme === "light" ? "Light" : "Dark", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    await page.getByRole("button", { name: "Invite a friend" }).click();
+    await expect(field).toBeVisible();
+    await expect(field).toHaveValue("");
+    await expect(field).toHaveAttribute("placeholder", "ABC234:B");
+
+    const sample = await field.evaluate((input) => {
+      const style = getComputedStyle(input, "::placeholder");
+      const surface = getComputedStyle(input).backgroundColor;
+      // Composite the placeholder over the real field background, including
+      // its computed alpha and opacity, before comparing luminance.
+      const swatch = document.createElement("canvas");
+      swatch.width = swatch.height = 1;
+      const context = swatch.getContext("2d")!;
+      const luminance = () => Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3))
+        .map((channel) => channel / 255)
+        .map((channel) => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)
+        .reduce((sum, channel, i) => sum + channel * [0.2126, 0.7152, 0.0722][i], 0);
+      context.fillStyle = surface;
+      context.fillRect(0, 0, 1, 1);
+      const background = luminance();
+      context.globalAlpha = Number(style.opacity);
+      context.fillStyle = style.color;
+      context.fillRect(0, 0, 1, 1);
+      const foreground = luminance();
+      return { color: style.color, opacity: style.opacity, surface,
+        ratio: (Math.max(background, foreground) + 0.05) / (Math.min(background, foreground) + 0.05) };
+    });
+    expect(sample.ratio, `${theme} room-code example contrast`).toBeGreaterThanOrEqual(4.5);
+    expect(sample.opacity).toBe("1");
+    samples.push({ theme, ...sample });
+    await panel.getByRole("button", { name: "Close", exact: true }).click();
+  }
+  await testInfo.attach("room-code-placeholder-contrast", {
+    body: JSON.stringify(samples), contentType: "application/json",
+  });
+});
+
 test("shares a private room by link, QR, and code, and a fresh guest joins it directly", async ({ browser, page, baseURL }) => {
   const context = await browser.newContext({ baseURL });
   const guest = await context.newPage();

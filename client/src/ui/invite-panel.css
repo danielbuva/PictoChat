@@ -27,5 +27,6 @@
 .invite-panel button { cursor: pointer; font-size: 14px; }
 .invite-panel .invite-primary { background: var(--chip-on); color: var(--chip-on-ink); }
 .invite-join { margin-top: 14px; border-top: 1px solid var(--chip-border); }
+.invite-join input::placeholder { color: var(--muted); opacity: 1; }
 .invite-panel p { font-size: 14px; }
 .invite-qr { display: block; width: min(100%, 208px); height: auto; margin: 12px auto; }
