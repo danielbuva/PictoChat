@@ -260,7 +260,8 @@ export async function frameSample(page, draw, durationMs = 4000, minRenders = 0)
         frames.push(now - last);
         last = now;
         const elapsed = now - start;
-        if (elapsed < durationMs || (renders < minRenders && elapsed < 20_000)) {
+        // Software rendering can need more wall time for the same number of actual draws.
+        if (elapsed < durationMs || (renders < minRenders && elapsed < 30_000)) {
           if (draw) {
             x += 2;
             if (x > 230) {
