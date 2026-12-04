@@ -6,7 +6,8 @@ async function discover(signal?: AbortSignal): Promise<Discovery | undefined> {
     const response = await fetch("/api/public-rooms", { signal, cache: "no-store" });
     if (!response.ok) return;
     const value: Discovery = await response.json();
-    if (Number.isSafeInteger(value.rulesVersion) && value.rooms.length && value.rooms.every(({ id, name }) =>
+    if (Number.isSafeInteger(value.rulesVersion) && typeof value.siteKey === "string" &&
+      /^[A-Za-z0-9_-]{10,100}$/.test(value.siteKey) && value.rooms.length && value.rooms.every(({ id, name }) =>
       (id === "public:lobby" || id === "public:sketch") && typeof name === "string")) return value;
   } catch {
     // Public discovery can be unavailable while the console and invite relay are usable.

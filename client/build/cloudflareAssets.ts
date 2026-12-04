@@ -8,11 +8,13 @@ import { ANALYTICS_BOOTSTRAP } from "../../shared/src/webAnalyticsMarkup";
 export function cloudflareAssets(): Plugin {
   let socketUrl: string | undefined;
   let analyticsToken: string | undefined;
+  let publicRooms = false;
   return {
     name: "cloudflare-static-assets",
     apply: "build",
     configResolved(config) {
       socketUrl = config.env.VITE_WS_URL;
+      publicRooms = config.env.VITE_PUBLIC_ROOMS === "true";
       if (config.isProduction && config.env.VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN) {
         const token = config.env.VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN;
         if (!/^[A-Za-z0-9_-]{16,128}$/.test(token)) throw new Error("Invalid Cloudflare Web Analytics site token.");
@@ -22,7 +24,7 @@ export function cloudflareAssets(): Plugin {
     writeBundle({ dir }) {
       if (!dir) return;
       // Read the final HTML, after the inline preload has acquired its model manifest.
-      const security = staticSecurityHeaders(dir, socketUrl, Boolean(analyticsToken))(undefined);
+      const security = staticSecurityHeaders(dir, socketUrl, Boolean(analyticsToken), publicRooms)(undefined);
       if (analyticsToken) {
         const document = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Site visit analytics</title>` +
           `<body data-token="${analyticsToken}"><script>${ANALYTICS_BOOTSTRAP}</script></body></html>`;

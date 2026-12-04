@@ -30,7 +30,9 @@ export function Drawing({ drawing, nickname }: { drawing: DrawingData; nickname:
     role="img" aria-label={`Drawing by ${nickname}`} />;
 }
 
-export function DrawingPad({ sent, busy, send }: { sent: string; busy: boolean; send(drawing: DrawingData): void }) {
+export function DrawingPad({ sent, busy, postingPaused, send }: {
+  sent: string; busy: boolean; postingPaused: boolean; send(drawing: Omit<DrawingData, "text">): void;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const composer = useRef<Composer>(null);
   if (!composer.current) composer.current = new Composer();
@@ -119,7 +121,7 @@ export function DrawingPad({ sent, busy, send }: { sent: string; busy: boolean; 
     <div className="public-actions">
       <button type="button" aria-pressed={tool === "eraser"} disabled={busy} onClick={() => setTool(tool === "pen" ? "eraser" : "pen")}>Eraser</button>
       <button type="button" disabled={!hasInk || busy} onClick={() => { board.clear(); refresh(); setProblem(""); }}>Clear</button>
-      <button type="button" className="public-primary" disabled={!hasInk || busy} onClick={() => {
+      <button type="button" className="public-primary" disabled={!hasInk || busy || postingPaused} onClick={() => {
         const bitmap = trimToLines(board.bitmap);
         const data = encodeBitmap(bitmap);
         if (data.length > 8192) {

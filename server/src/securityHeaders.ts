@@ -4,7 +4,9 @@ import { join } from "node:path";
 import { isHttpHost } from "./origin";
 import { ANALYTICS_ORIGIN, ANALYTICS_PATH } from "../../shared/src/webAnalytics";
 
-export function staticSecurityHeaders(directory: string, socketUrl?: string, analytics = false) {
+const turnstileOrigin = "https://challenges.cloudflare.com";
+
+export function staticSecurityHeaders(directory: string, socketUrl?: string, analytics = false, publicRooms = false) {
   const index = join(directory, "index.html");
   const preload = existsSync(index) && /<script data-console-preload>([\s\S]*?)<\/script>/
     .exec(readFileSync(index, "utf8").replace(/\r\n?/g, "\n"))?.[1];
@@ -18,16 +20,20 @@ export function staticSecurityHeaders(directory: string, socketUrl?: string, ana
     // Older Safari does not always treat WebSockets on the page's host as 'self'.
     const sockets = isHttpHost(host) ? ` ws://${host} wss://${host}` : "";
     const external = externalSocket ? ` ${externalSocket.origin}` : "";
+    const frames = [
+      ...(analytics ? [`${ANALYTICS_ORIGIN}${ANALYTICS_PATH}`] : []),
+      ...(publicRooms ? [turnstileOrigin] : []),
+    ];
     return {
       "content-security-policy": [
         "default-src 'none'",
-        `script-src 'self' 'wasm-unsafe-eval'${hash}`,
+        `script-src 'self' 'wasm-unsafe-eval'${hash}${publicRooms ? ` ${turnstileOrigin}` : ""}`,
         "style-src 'self'",
         "img-src 'self' data: blob:",
         `connect-src 'self'${sockets}${external}`,
         "worker-src 'self'",
         "manifest-src 'self'",
-        ...(analytics ? [`frame-src ${ANALYTICS_ORIGIN}${ANALYTICS_PATH}`] : []),
+        ...(frames.length ? [`frame-src ${frames.join(" ")}`] : []),
         "base-uri 'none'",
         "frame-ancestors 'none'",
         "form-action 'none'",

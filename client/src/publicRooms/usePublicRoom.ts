@@ -1,27 +1,33 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { PublicReportReason } from "@pictochat/shared";
 import { forgetPublicGuest, publicCredentialFormat, readPublicGuest, storePublicGuest, subscribePublicGuest } from "./guestData";
 
 export type RoomId = "public:lobby" | "public:sketch";
-export type Discovery = { rulesVersion: number; rooms: { id: RoomId; name: string }[] };
+export type Discovery = { rulesVersion: number; siteKey: string; rooms: { id: RoomId; name: string }[] };
 export type PublicGuest = { guestId: string; nickname: string; color: number };
-export type Drawing = { w: number; h: number; data: string };
+export type Drawing = { w: number; h: number; data: string; text?: string };
 export type PublicDrawing = { drawingId: string; author: PublicGuest; drawing: Drawing; expiresAt: number };
 export type Preference = { targetGuestId: string; muted: boolean; blocked: boolean };
 export const reasons = [
-  ["harassment", "Harassment or threats"],
+  ["harassment", "Harassment"],
+  ["inappropriate_name", "Inappropriate name"],
   ["unsafe_content", "Unsafe content"],
+  ["child_safety", "Child safety"],
+  ["threats", "Threats of harm"],
+  ["illegal_content", "Illegal content"],
   ["personal_information", "Personal information"],
   ["spam", "Spam"],
   ["other", "Other behaviour"],
-] as const;
-export type Reason = typeof reasons[number][0];
+] as const satisfies ReadonlyArray<readonly [PublicReportReason, string]>;
+export type Reason = PublicReportReason;
 
 type Operation =
-  | ({ t: "send" } & Drawing)
+  | ({ t: "send" } & Omit<Drawing, "text">)
+  | { t: "text"; text: string }
   | ({ t: "preference" } & Preference)
   | { t: "report"; targetGuestId: string; drawingId?: string; reason: Reason };
 type WireFrame =
-  | { t: "welcome"; room: RoomId; member: PublicGuest; credential: string; preferences: Preference[] }
+  | { t: "welcome"; room: RoomId; member: PublicGuest; credential: string; preferences: Preference[]; postAfter?: number }
   | { t: "presence"; members: PublicGuest[] }
   | { t: "snapshot"; drawings: PublicDrawing[] }
   | ({ t: "drawing" } & PublicDrawing)
@@ -37,6 +43,7 @@ type View = {
   members: PublicGuest[];
   drawings: PublicDrawing[];
   preferences: Preference[];
+  postAfter?: number;
 };
 
 const initial: View = { status: "idle", members: [], drawings: [], preferences: [] };
@@ -48,10 +55,18 @@ const errors: Record<string, string> = {
   invalid_credential: "This guest credential expired. Join again to create a new guest.",
   invalid_target: "That guest or drawing is unavailable for this action.",
   rules_required: "The rules changed. Close this panel and open Public rooms again.",
+  invalid_name: "Choose a nickname without links, slurs or staff titles.",
+  rename_required: "Your public nickname was reported. Choose a different name to join.",
+  filtered_text: "This message contains a link or language that public rooms block.",
+  turnstile_required: "Complete a new security check and try joining again.",
+  turnstile_failed: "The security check was not accepted. Complete a new one and try again.",
   not_in_room: "Your public room connection expired. Join again.",
   held: "Your drawings are on hold for review.",
-  drawing_removed: "A moderator removed this drawing.",
+  drawing_removed: "This drawing was removed.",
   suspended: "This guest is temporarily suspended from public rooms.",
+  muted: "Posting is temporarily muted for this guest. You can submit an appeal.",
+  banned: "This guest cannot join public rooms. You can submit an appeal.",
+  posting_cooldown: "New guests wait briefly before posting. Try again in a moment.",
   enrollment_cooldown: "New public guest access is temporarily unavailable. Try again later.",
   replaced: "This guest joined from another tab.",
   busy: "The public relay is busy. Try again.",
@@ -68,18 +83,21 @@ export function usePublicRoom() {
   const [problem, setProblem] = useState("");
   const [pending, setPending] = useState<Operation["t"]>();
   const [lastDrawingAck, setLastDrawingAck] = useState("");
+  const [lastTextAck, setLastTextAck] = useState("");
   const [lastReportAck, setLastReportAck] = useState("");
+  const [reportedGuests, setReportedGuests] = useState<ReadonlySet<string>>(new Set());
   const socket = useRef<WebSocket | null>(null);
   const activeCredential = useRef<string | undefined>(undefined);
   const storedCredential = useSyncExternalStore(subscribePublicGuest, readPublicGuest);
   const timer = useRef<number | undefined>(undefined);
-  const operation = useRef<string | null>(null);
+  const operation = useRef<{ id: string; type: Operation["t"] } | null>(null);
 
   const reset = useCallback(() => {
     window.clearTimeout(timer.current);
     operation.current = null;
     activeCredential.current = undefined;
     setPending(undefined);
+    setReportedGuests(new Set());
     setView(initial);
   }, []);
 
@@ -102,8 +120,8 @@ export function usePublicRoom() {
     };
   }, [leave]);
 
-  function join(room: RoomId, nickname: string, rulesVersion: number) {
-    if (socket.current) return;
+  function join(room: RoomId, nickname: string, rulesVersion: number, turnstileToken: string) {
+    if (socket.current || !turnstileToken) return;
     const credential = readPublicGuest();
     setStatus("");
     setProblem("");
@@ -122,7 +140,9 @@ export function usePublicRoom() {
 
     channel.addEventListener("open", () => {
       if (socket.current === channel) {
-        channel.send(JSON.stringify({ t: "hello", v: 1, room, nickname, color: 0, rulesVersion, credential }));
+        channel.send(JSON.stringify({
+          t: "hello", v: 1, room, nickname, color: 0, rulesVersion, credential, ageConfirmed: true, turnstileToken,
+        }));
       }
     });
     channel.addEventListener("message", (event) => {
@@ -134,11 +154,12 @@ export function usePublicRoom() {
         activeCredential.current = frame.credential;
         storePublicGuest(frame.credential);
         window.clearTimeout(timer.current);
-        setView({ ...initial, status: "connected", guest: frame.member, preferences: frame.preferences });
+        setView({ ...initial, status: "connected", guest: frame.member, preferences: frame.preferences,
+          postAfter: Number.isSafeInteger(frame.postAfter) ? frame.postAfter : undefined });
         return;
       }
       if (frame.t === "error") {
-        const matching = operation.current && (!frame.id || operation.current === frame.id);
+        const matching = operation.current && (!frame.id || operation.current.id === frame.id);
         if (matching) {
           window.clearTimeout(timer.current);
           operation.current = null;
@@ -170,15 +191,21 @@ export function usePublicRoom() {
           break;
         case "ack":
         case "preference_ack":
-        case "report_ack":
-          if (operation.current !== frame.id) break;
+        case "report_ack": {
+          const sent = operation.current;
+          if (sent?.id !== frame.id) break;
           window.clearTimeout(timer.current);
           operation.current = null;
           setPending(undefined);
           setProblem("");
           if (frame.t === "ack") {
-            setStatus("Drawing sent.");
-            setLastDrawingAck(frame.id);
+            if (sent.type === "text") {
+              setStatus("Message sent.");
+              setLastTextAck(frame.id);
+            } else {
+              setStatus("Drawing sent.");
+              setLastDrawingAck(frame.id);
+            }
           } else if (frame.t === "report_ack") {
             setStatus("Report sent.");
             setLastReportAck(frame.id);
@@ -192,6 +219,7 @@ export function usePublicRoom() {
             setStatus("Safety preference saved.");
           }
           break;
+        }
       }
     });
     channel.addEventListener("close", () => {
@@ -208,7 +236,10 @@ export function usePublicRoom() {
     const channel = socket.current;
     if (!channel || channel.readyState !== WebSocket.OPEN || operation.current || view.status !== "connected") return;
     const id = crypto.randomUUID();
-    operation.current = id;
+    operation.current = { id, type: input.t };
+    if (input.t === "report") {
+      setReportedGuests((current) => new Set([...current, input.targetGuestId]));
+    }
     setPending(input.t);
     setProblem("");
     setStatus("");
@@ -219,7 +250,7 @@ export function usePublicRoom() {
     }, 16_000);
   }
 
-  return { view, status, problem, pending, lastDrawingAck, lastReportAck, join, leave, request,
+  return { view, status, problem, pending, lastDrawingAck, lastTextAck, lastReportAck, reportedGuests, join, leave, request,
     credential: activeCredential.current ?? storedCredential,
     finishDeletion: () => { leave(); setStatus(""); setProblem(""); },
   };

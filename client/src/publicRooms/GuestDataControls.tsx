@@ -49,7 +49,7 @@ export function GuestDataControls({ credential, disabled, disconnected }: {
       }}>Delete public guest data</button>}
       {(step === "confirm" || step === "waiting") && <>
         <h3>Delete this public guest?</h3>
-        <p>This ends your public session and removes your guest profile, recent drawings, and mute and block settings. Limited safety records can remain for up to 30 days from the start of the case. Other guests may have kept copies.</p>
+        <p>This ends your public session and removes your public nickname, recent messages, and mute and block settings. Ordinary case records can remain for up to 30 days from the start of a case. The operator may keep restricted evidence longer for a safety or legal report.</p>
         <div className="public-actions">
           <button type="button" className="public-primary" disabled={disabled || step === "waiting"} onClick={() => void erase(credential)}>
             {step === "waiting" ? "Deleting…" : "Confirm deletion"}
