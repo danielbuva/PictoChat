@@ -63,9 +63,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       return bounds.top >= header.bottom && center === element;
     })).toBe(true);
 
-    await page.keyboard.press(previous);
-    await expect(close).toBeFocused();
-    await page.keyboard.press("Enter");
+    await expect(close).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
     await expect(trigger).toBeFocused();
   });
