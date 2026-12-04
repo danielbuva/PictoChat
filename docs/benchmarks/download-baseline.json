@@ -453,24 +453,24 @@
       "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. Generated import references in the default 0fff5ab build add 12 B to its measured Brotli ceiling."
     },
     "feature/offline-shell": {
-      "br": 146967,
-      "gzip": 170641,
-      "reason": "The service worker precaches native setup, private chat controls and local reports for first use offline. The rebranded private shell is 146,324 B Brotli and 169,926 B gzip. The feedback opt-in package sets the cap."
+      "br": 147140,
+      "gzip": 170972,
+      "reason": "The branded offline shell contains the installed name, generic social tags and native controls. The private package is 146,461 B Brotli and 170,253 B gzip. The feedback opt-in package sets both caps."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1680,
-      "gzip": 1917,
-      "reason": "The on-demand Accessories panel uses the DS Lite stylus animation for keyboard removal and return. The integrated opt-in panel measures 1,656 B Brotli and 1,908 B gzip."
+      "gzip": 1928,
+      "reason": "The Accessories dialog keeps the keyboard stylus entry. The branded builds change shared import references. The private and opt-in public builds set the gzip cap."
     },
     "first-view/flat": {
-      "br": 123441,
-      "gzip": 144637,
-      "reason": "The private HUD exposes native setup and chat entry points while forms stay lazy. Private Flat View is 123,186 B Brotli and 144,422 B gzip. The public opt-in package sets the cap."
+      "br": 123663,
+      "gzip": 144997,
+      "reason": "The private entry packages DualScreen Space branding and a generic social card. It measures 123,477 B Brotli and 144,791 B gzip. The opt-in public build sets both caps."
     },
     "lazy/src/ui/SetupPanel.tsx": {
-      "br": 1570,
+      "br": 1571,
       "gzip": 1865,
-      "reason": "The separate native first-boot form includes the console notice, labelled fields, and focus and validation feedback. The default build sets the cap."
+      "reason": "The lazy native setup notice uses the public brand and preserves offline access. The three exact release builds set these caps."
     },
     "lazy/src/ui/DeviceData.tsx": {
       "br": 7250,
@@ -499,8 +499,8 @@
     },
     "lazy/src/ui/Controls.tsx": {
       "br": 1657,
-      "gzip": 1954,
-      "reason": "The short Controls dialog keeps the heading and rebind status visible. Generated import references add 1 B each to Brotli and gzip in the public opt-in Worker build."
+      "gzip": 1955,
+      "reason": "The short Controls dialog keeps the heading and rebind status visible. The branded public opt-in package sets the measured gzip cap."
     },
     "lazy/src/ui/FlatSystemControls.tsx": {
       "br": 1283,
@@ -541,7 +541,7 @@
     "lazy/src/ui/ChatControlsPanel.tsx": {
       "br": 1905,
       "gzip": 2204,
-      "reason": "The lazy private chat dialog adds keyboard room selection, a text composer with visible validation and a readable message log. Generated references in the rebranded build set the measured Brotli cap."
+      "reason": "The lazy chat dialog exposes private room selection, readable history and visible validation. The branded private entry sets the gzip cap."
     },
     "lazy/src/ui/InvitePanel.tsx": {
       "br": 2247,

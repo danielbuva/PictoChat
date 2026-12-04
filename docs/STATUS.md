@@ -15,8 +15,8 @@ DualScreen Space v1 ships private PictureChat invitations, the four consoles, lo
 | Startup | Done on reference desktop | Returning 3D median 244.95 ms across four runs. [Measurements](PERFORMANCE.md#returning-3d-preload-graph) |
 | Onboarding and WCAG 2.2 AA | Partial | Native setup and readable chat passed keyboard checks. Full WCAG review remains open. [Accessibility](ACCESSIBILITY.md#private-workers-candidate) |
 | Local feedback | Done locally | Copy or download a report with optional previewed diagnostics. [Feedback](FEEDBACK.md) |
-| GitHub issue feedback | In progress | Production Worker relay and a labelled preview issue require scoped credentials. [Feedback](FEEDBACK.md) |
-| Rebrand, link cards and sharing | In progress | DualScreen Space and PictureChat, privacy-safe cards and PNG sharing are v1 requirements. |
+| GitHub issue feedback | Done on fixtures | The production relay is gated by credentials. A labelled issue through the hosted preview remains. [Feedback](FEEDBACK.md) |
+| Rebrand, link cards and sharing | Done locally | Original marks, generic invite card, PNG sharing, and prominent invitations verified in desktop browsers. [Release tests](../tests/e2e/release.spec.ts) |
 | iOS install and backup guidance | Pending | One-time home-screen hint and a backup reminder for unconfirmed persistent storage. |
 | Legal pages and GPL | Done locally | Operator and contact published in the candidate. Check served metadata and retention on preview. [Privacy](../client/public/legal/privacy.html) · [Licences](LICENSES.md) |
 

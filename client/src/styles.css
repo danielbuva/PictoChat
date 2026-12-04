@@ -85,7 +85,7 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
   /* Let the invite strip claim its actual width before the HUD wraps. */
   .app { display: flex; align-items: start; }
   .hud, .session { position: relative; line-height: 18px; column-gap: 4px; }
-  .hud { --hud-inline-padding: 8px; min-width: 0; max-width: none; }
+  .hud { --hud-inline-padding: 6px; column-gap: 3px; min-width: 0; max-width: none; }
   .session { flex-shrink: 0; margin-left: auto; }
   .hud button, .hud select { padding-inline: var(--hud-inline-padding); }
   .session button { padding-inline: 10px; }

@@ -756,6 +756,8 @@ On the hosted Linux runner, the wide private-session test found that neither eng
 
 ### Compact landscape startup frames
 
+The branded model names made the wide HUD wrap from 44 px to 82 px when Arial was rendered with 1 px letter spacing. At widths from 1400 px, reduced horizontal padding and gaps preserve the full labels and the stock poster's 44 px inset. All six system and fallback font cases passed in Chromium and WebKit at 1440 × 900. [Poster tests](../tests/e2e/startup-preload.spec.ts)
+
 A cold 800 × 600 window previously waited for the 3D renderer because the stock asset selector required an exact viewport size. A returning window waited for the cartridge library, layout measurement and saved-frame lookup in sequence. The client now reads the last saved frame while loading the app, measures framing while the library loads and reveals an image only after the library confirms an empty shelf. The image request has high priority.
 
 Two new stock sizes cover compact landscape and 720p windows. Existing stock sizes can also serve narrower windows. The capture tool evaluates the production camera solver at each smaller width and records where camera position or target first changes. At runtime the saved hardware, selected appearance, canvas height, observed HUD insets and whole-pixel centre alignment must match. A half-pixel crop or a changed camera uses the existing live/saved-frame path. Only the selected image is requested. The 16 new Chromium/WebKit captures are 9,974–19,464 bytes each.
