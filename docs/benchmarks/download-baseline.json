@@ -448,6 +448,10 @@
     }
   },
   "exceptions": {
+    "model/lite/code": {
+      "br": 20300,
+      "reason": "The DS Lite uses the common pointer and keyboard stylus control shared with the DSi models. The integrated Node 22 build measures 20,224 B Brotli by default and 20,261 B with public discovery, 15 B above the original Brotli ceiling in the opt-in build. The Lite mesh and seated High framing match the preceding candidate."
+    },
     "feature/offline-shell": {
       "br": 137675,
       "gzip": 159950,
