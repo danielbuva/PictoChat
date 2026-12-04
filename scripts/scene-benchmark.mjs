@@ -217,8 +217,10 @@ export async function waitForSavedModels(page, models = switches) {
   }, models, { polling: 250, timeout: 20_000 });
 }
 
-export async function frameSample(page, draw, durationMs = 4000, { minRenders = 0, maxDurationMs = durationMs } = {}) {
-  return page.evaluate(({ draw, durationMs, minRenders, maxDurationMs }) => new Promise((resolve) => {
+export async function frameSample(page, draw, durationMs = 4000, {
+  minRenders = 0, maxDurationMs = durationMs, captureTrace = false,
+} = {}) {
+  return page.evaluate(({ draw, durationMs, minRenders, maxDurationMs, captureTrace }) => new Promise((resolve) => {
     const { gl, scene, model } = window.__scene;
     const { system } = window.__pictochat;
     const originalRender = gl.render;
@@ -237,6 +239,8 @@ export async function frameSample(page, draw, durationMs = 4000, { minRenders = 
       };
     });
     const frames = [];
+    const trace = captureTrace ? { animationFrames: [], renderIntervalsMs: [] } : undefined;
+    let previousRenderMs;
     let calls = 0;
     let triangles = 0;
     let renders = 0;
@@ -244,6 +248,11 @@ export async function frameSample(page, draw, durationMs = 4000, { minRenders = 
     gl.info.autoReset = false;
     gl.render = function (renderScene, camera) {
       if (renderScene !== scene) return originalRender.call(this, renderScene, camera);
+      if (trace) {
+        const renderMs = performance.now();
+        if (previousRenderMs !== undefined) trace.renderIntervalsMs.push(renderMs - previousRenderMs);
+        previousRenderMs = renderMs;
+      }
       gl.info.reset();
       originalRender.call(this, renderScene, camera);
       calls += gl.info.render.calls;
@@ -255,9 +264,22 @@ export async function frameSample(page, draw, durationMs = 4000, { minRenders = 
       let last = start;
       let x = 30;
       let y = 40;
+      let previousRenders = 0;
+      let previousTopUploads = 0;
+      let previousBottomUploads = 0;
       if (draw) touch("down", x, y);
       const tick = (now) => {
-        frames.push(now - last);
+        const intervalMs = now - last;
+        frames.push(intervalMs);
+        if (trace) {
+          trace.animationFrames.push({
+            intervalMs, renders: renders - previousRenders,
+            topUploads: uploads.top - previousTopUploads, bottomUploads: uploads.bottom - previousBottomUploads,
+          });
+          previousRenders = renders;
+          previousTopUploads = uploads.top;
+          previousBottomUploads = uploads.bottom;
+        }
         last = now;
         const elapsed = now - start;
         // Software rendering can need more wall time for the same number of actual draws.
@@ -282,9 +304,9 @@ export async function frameSample(page, draw, durationMs = 4000, { minRenders = 
         frames.sort((a, b) => a - b);
         resolve({ fps: renders * 1000 / elapsed, elapsedMs: elapsed,
           p50Ms: frames[Math.ceil(frames.length * 0.5) - 1], p95Ms: frames[Math.ceil(frames.length * 0.95) - 1],
-          drawsPerFrame: calls / renders, trianglesPerFrame: triangles / renders, renders, uploads });
+          drawsPerFrame: calls / renders, trianglesPerFrame: triangles / renders, renders, uploads, trace });
       };
       requestAnimationFrame(tick);
     });
-  }), { draw, durationMs, minRenders, maxDurationMs });
+  }), { draw, durationMs, minRenders, maxDurationMs, captureTrace });
 }

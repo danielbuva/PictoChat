@@ -73,9 +73,14 @@ export async function startupMetrics(page) {
     const marks = window.__perceived;
     const fcp = performance.getEntriesByName("first-contentful-paint")[0];
     if (!fcp) throw new Error("No first-contentful-paint event");
+    const posterWasFirst = marks.poster && marks.poster < marks.firstLive;
     return {
       fcpMs: fcp.startTime,
-      firstConsoleMs: marks.poster && marks.poster < marks.firstLive ? marks.poster : marks.firstLive,
+      firstConsoleMs: posterWasFirst ? marks.poster : marks.firstLive,
+      firstConsoleSource: posterWasFirst ? marks.posterSource : marks.firstQuality,
+      posterMs: marks.poster || null,
+      firstLiveMs: marks.firstLive,
+      firstLiveQuality: marks.firstQuality,
       finalModelMs: marks.firstFinal,
     };
   });
@@ -152,14 +157,15 @@ async function sceneMetrics(page, cdp, durationMs, progress) {
   await openChat(page, progress);
   // Let the room's initial screen presentation settle before timing drawing.
   await page.waitForTimeout(1500);
+  const observedWorkload = { ...runtimeWorkload, captureTrace: true };
   progress("sampling drawing frames");
-  const drawing = await frameSample(page, true, durationMs, runtimeWorkload);
+  const drawing = await frameSample(page, true, durationMs, observedWorkload);
   if (drawing.renders < runtimeWorkload.minRenders || drawing.uploads.bottom === 0) {
     throw new Error(`Insufficient drawing workload: ${drawing.renders} renders, ${drawing.uploads.bottom} touch-screen uploads in ${Math.round(drawing.elapsedMs)} ms`);
   }
   await bootHomebrew(page, progress);
   progress("sampling gameplay frames");
-  const gameplay = await frameSample(page, false, durationMs, runtimeWorkload);
+  const gameplay = await frameSample(page, false, durationMs, observedWorkload);
   if (gameplay.renders < runtimeWorkload.minRenders || gameplay.uploads.top === 0 || gameplay.uploads.bottom === 0) {
     throw new Error(`Insufficient gameplay workload: ${gameplay.renders} renders, ${JSON.stringify(gameplay.uploads)} screen uploads in ${Math.round(gameplay.elapsedMs)} ms`);
   }
@@ -178,8 +184,16 @@ async function sceneMetrics(page, cdp, durationMs, progress) {
       uploads: drawing.uploads,
       drawsPerFrame: drawing.drawsPerFrame,
       trianglesPerFrame: drawing.trianglesPerFrame,
+      trace: drawing.trace,
     },
-    gameplayWorkload: { elapsedMs: gameplay.elapsedMs, renders: gameplay.renders, uploads: gameplay.uploads },
+    gameplayWorkload: {
+      elapsedMs: gameplay.elapsedMs,
+      renders: gameplay.renders,
+      uploads: gameplay.uploads,
+      drawsPerFrame: gameplay.drawsPerFrame,
+      trianglesPerFrame: gameplay.trianglesPerFrame,
+      trace: gameplay.trace,
+    },
     core: { unthrottledFps },
   };
 }
