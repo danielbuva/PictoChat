@@ -59,7 +59,7 @@ export function publicServices(env: PublicBindings) {
           method: "POST",
           body: new URLSearchParams({ secret: turnstileSecret, response: token }),
           signal: AbortSignal.timeout(2_500),
-          redirect: "error",
+          redirect: "manual",
         });
         if (!response.ok) return false;
         const result = await response.json<{ success?: boolean; hostname?: string; action?: string }>();

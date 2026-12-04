@@ -243,7 +243,8 @@ export class PublicRooms extends DurableObject<PublicBindings> {
     const hello = parseHello(input);
     if (!hello || !hello.ageConfirmed) throw new RelayError("rules_required");
     if (!publicNicknameAllowed(hello.nickname)) throw new RelayError("invalid_name");
-    if (!hello.turnstileToken || !await this.backend.verify(hello.turnstileToken, peer.hostname)) throw new RelayError("challenge_required");
+    if (!hello.turnstileToken) throw new RelayError("turnstile_required");
+    if (!await this.backend.verify(hello.turnstileToken, peer.hostname)) throw new RelayError("turnstile_failed");
     if (!this.open || ws.readyState !== WebSocket.OPEN) return;
     const { room, nickname, color, rulesVersion } = hello;
     const { cohort, cohortKnown } = peer;

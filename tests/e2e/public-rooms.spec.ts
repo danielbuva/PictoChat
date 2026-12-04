@@ -253,7 +253,7 @@ test("enforces report hiding, preferences, a serious escalation, owner mute, and
 
   const paginationOpts = { numItems: 20, cursor: null };
   const queue = (priority: "digest" | "low") => publicOwner("moderation:queue", { status: "open", priority, paginationOpts });
-  const caseId = (await queue("digest")).page.find((entry: { targetGuestId: string }) => entry.targetGuestId === fence.author.guestId)?._id;
+  const caseId = (await queue("digest")).page.find((entry: { targetGuestId: string }) => entry.targetGuestId === fence.author.guestId)?.caseId;
   expect(caseId).toBeTruthy();
   expect(await publicOwner("moderation:evidence", { caseId })).toBeTruthy();
   await publicOwner("moderation:review", { caseId, decision: "uphold" });
@@ -266,7 +266,7 @@ test("enforces report hiding, preferences, a serious escalation, owner mute, and
   await witness.dialog.getByRole("textbox", { name: "Why should we review this decision?" }).fill("Synthetic browser test. Please review this decision.");
   await witness.dialog.getByRole("button", { name: "Send appeal", exact: true }).click();
   await expect(witness.dialog.getByText("Appeal submitted.", { exact: true })).toBeVisible();
-  const appealCaseId = (await queue("low")).page.find((entry: { targetGuestId: string }) => entry.targetGuestId === fence.author.guestId)?._id;
+  const appealCaseId = (await queue("low")).page.find((entry: { targetGuestId: string }) => entry.targetGuestId === fence.author.guestId)?.caseId;
   expect(appealCaseId).toBeTruthy();
   await publicOwner("moderation:review", { caseId: appealCaseId, decision: "restore" });
 

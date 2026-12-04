@@ -139,7 +139,7 @@ export async function callPublicBackend<T extends keyof Backend>(site: URL, secr
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${secret}` },
       body: JSON.stringify(input),
       signal: AbortSignal.timeout(BACKEND_TIMEOUT),
-      redirect: "error",
+      redirect: "manual",
     });
     const result = await response.json();
     if (!response.ok) {

@@ -185,7 +185,7 @@ try {
   const siteUrl = `http://127.0.0.1:${sitePort}`;
   const convexFlags = ["--import", convexPreload, convex];
   const extraEnv = { CONVEX_AGENT_MODE: "anonymous" };
-  if (backendVersion) extraEnv.PICTOCHAT_CONVEX_LOCAL_ONLY = "1";
+  if (backendVersion) extraEnv.PICTOCHAT_CONVEX_CACHED_VERSION = backendVersion;
   let logTail = "";
   const pushed = Promise.withResolvers();
   const backend = start("Anonymous Convex", process.execPath,

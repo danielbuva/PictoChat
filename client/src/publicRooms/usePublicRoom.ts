@@ -51,6 +51,7 @@ const initial: View = { status: "idle", members: [], drawings: [], preferences: 
 const errors: Record<string, string> = {
   admission_timeout: "The room took too long to respond. Try joining again.",
   disabled: "Public rooms are currently unavailable.",
+  public_closed: "Public rooms are closed right now.",
   full: "This public room is full. Choose another room or try again later.",
   invalid_credential: "This guest credential expired. Join again to create a new guest.",
   invalid_target: "That guest or drawing is unavailable for this action.",
