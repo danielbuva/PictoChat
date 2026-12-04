@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
   FEEDBACK_CATEGORIES, FEEDBACK_LABELS, FEEDBACK_MAX_DESCRIPTION, FEEDBACK_WAIT_MS,
   isFeedbackResult, normalizeFeedbackDescription, type FeedbackCategory, type FeedbackDiagnostics, type FeedbackResult,
@@ -6,6 +6,12 @@ import {
 import { collectDiagnostics } from "./diagnostics";
 import "./feedback.css";
 
+const githubFeedback = import.meta.env.VITE_GITHUB_FEEDBACK === "true";
+const LOCAL_MESSAGES = {
+  copied: "Report copied.",
+  manual: "Copy the selected report.",
+  download: "Report download started.",
+};
 const MESSAGES: Record<FeedbackResult, string> = {
   submitted: "Your report was sent to GitHub.",
   duplicate: "An identical report was already sent.",
@@ -36,6 +42,7 @@ function scrollDiagnosticsPage(event: KeyboardEvent<HTMLPreElement>) {
 
 export default function FeedbackPanel({ close }: { close(): void }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const reportField = useRef<HTMLTextAreaElement>(null);
   const [category, setCategory] = useState<FeedbackCategory>("bug");
   const [description, setDescription] = useState("");
   const [acknowledged, setAcknowledged] = useState(false);
@@ -47,7 +54,17 @@ export default function FeedbackPanel({ close }: { close(): void }) {
   const [challenge, setChallenge] = useState<string>();
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<FeedbackResult>();
+  const [localResult, setLocalResult] = useState<{ text: string; status: keyof typeof LOCAL_MESSAGES }>();
   const finished = result === "submitted" || result === "duplicate";
+  const clean = normalizeFeedbackDescription(description);
+  const report = clean && [
+    "PictoChat feedback",
+    FEEDBACK_LABELS[category],
+    clean,
+    ...(diagnostics ? ["Diagnostics\n" + JSON.stringify(diagnostics, null, 2)] : []),
+  ].join("\n\n") + "\n";
+  const local = report === localResult?.text ? localResult : undefined;
+  const manual = local?.status === "manual" ? local : undefined;
 
   useLayoutEffect(() => {
     const dialog = ref.current!;
@@ -55,7 +72,17 @@ export default function FeedbackPanel({ close }: { close(): void }) {
     return () => dialog.close();
   }, []);
 
+  useLayoutEffect(() => {
+    if (manual) {
+      const field = reportField.current;
+      field?.focus();
+      field?.select();
+      field?.scrollIntoView({ block: "nearest" });
+    }
+  }, [manual]);
+
   useEffect(() => {
+    if (!githubFeedback) return;
     const controller = new AbortController();
     let wait: ReturnType<typeof setTimeout> | undefined;
     const deadline = setTimeout(() => controller.abort(), 5000);
@@ -88,10 +115,32 @@ export default function FeedbackPanel({ close }: { close(): void }) {
     };
   }, [refresh]);
 
-  async function send(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function exportReport(download: boolean) {
+    if (!report) {
+      setResult("invalid");
+      return;
+    }
+    setResult(undefined);
+    try {
+      if (download) {
+        const url = URL.createObjectURL(new Blob([report], { type: "text/plain;charset=utf-8" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "pictochat-feedback.txt";
+        document.body.append(link);
+        try { link.click(); }
+        finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+      } else {
+        await navigator.clipboard.writeText(report);
+      }
+      setLocalResult({ text: report, status: download ? "download" : "copied" });
+    } catch {
+      setLocalResult({ text: report, status: "manual" });
+    }
+  }
+
+  async function send() {
     if (!challenge || !acknowledged || sending || finished) return;
-    const clean = normalizeFeedbackDescription(description);
     if (!clean || website) {
       setResult("invalid");
       return;
@@ -125,19 +174,22 @@ export default function FeedbackPanel({ close }: { close(): void }) {
       onCancel={(event) => { event.preventDefault(); if (!sending) close(); }}>
       <header><h2 id="feedback-title">Feedback</h2><button type="button" disabled={sending} onClick={close}>Close</button></header>
       {finished ? <p role="status">{MESSAGES[result]}</p> :
-        <form onSubmit={(event) => void send(event)}>
-          <p id="feedback-public">Reports are published on the public GitHub issue tracker. Leave out personal details, room codes, messages and game information.</p>
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          if (githubFeedback) void send();
+        }}>
+          <p id="feedback-privacy">Copy or download a text report to share yourself. Leave out personal details, room codes, messages and game information.</p>
           <label htmlFor="feedback-category">Category</label>
           <select id="feedback-category" value={category} disabled={sending}
             onChange={(event) => setCategory(event.target.value as FeedbackCategory)}>
             {FEEDBACK_CATEGORIES.map((value) => <option key={value} value={value}>{FEEDBACK_LABELS[value]}</option>)}
           </select>
           <label htmlFor="feedback-description">Description</label>
-          <textarea id="feedback-description" aria-describedby="feedback-public" value={description} minLength={20}
+          <textarea id="feedback-description" aria-describedby="feedback-privacy" value={description} minLength={20}
             maxLength={FEEDBACK_MAX_DESCRIPTION} required disabled={sending}
             onChange={(event) => setDescription(event.target.value)} />
-          <input aria-hidden="true" className="feedback-website" name="website" autoComplete="off" tabIndex={-1}
-            value={website} onChange={(event) => setWebsite(event.target.value)} />
+          {githubFeedback && <input aria-hidden="true" className="feedback-website" name="website" autoComplete="off" tabIndex={-1}
+            value={website} onChange={(event) => setWebsite(event.target.value)} />}
           <label className="feedback-check"><input type="checkbox" checked={!!diagnostics} disabled={sending}
             onChange={(event) => {
               const snapshot = event.target.checked ? collectDiagnostics() : undefined;
@@ -150,19 +202,33 @@ export default function FeedbackPanel({ close }: { close(): void }) {
             <pre role="region" aria-labelledby="feedback-preview-title" tabIndex={0}
               data-testid="feedback-preview" onKeyDown={scrollDiagnosticsPage}>{JSON.stringify(diagnostics, null, 2)}</pre>
           </section>}
-          <label className="feedback-check"><input type="checkbox" checked={acknowledged} required disabled={sending}
-            onChange={(event) => setAcknowledged(event.target.checked)} /> I understand this report will be public.</label>
-          {availability === "checking" && <p role="status">Checking availability…</p>}
-          {availability === "unavailable" && <div className="feedback-unavailable">
-            <p role="status">{MESSAGES.unavailable}</p>
-            <button type="button" onClick={() => setRefresh((value) => value + 1)}>Try again</button>
-          </div>}
           <div className="feedback-actions">
+            <button type="button" disabled={sending || description.trim().length < 20} onClick={() => void exportReport(false)}>
+              Copy report
+            </button>
+            <button type="button" disabled={sending || description.trim().length < 20} onClick={() => void exportReport(true)}>
+              Download report
+            </button>
+          </div>
+          {local && <p role="status">{LOCAL_MESSAGES[local.status]}</p>}
+          {manual && <>
+            <label htmlFor="feedback-copy">Report text</label>
+            <textarea id="feedback-copy" ref={reportField} value={manual.text} readOnly spellCheck={false} />
+          </>}
+          {githubFeedback && <>
+            <p>Reports sent to GitHub are published on its public issue tracker.</p>
+            <label className="feedback-check"><input type="checkbox" checked={acknowledged} required disabled={sending}
+              onChange={(event) => setAcknowledged(event.target.checked)} /> I understand this report will be public.</label>
+            {availability === "checking" && <p role="status">Checking availability…</p>}
+            {availability === "unavailable" && <div className="feedback-unavailable">
+              <p role="status">{MESSAGES.unavailable}</p>
+              <button type="button" onClick={() => setRefresh((value) => value + 1)}>Try again</button>
+            </div>}
             <button type="submit" disabled={sending || !challenge || !acknowledged || description.trim().length < 20}>
               {sending ? "Sending…" : "Send feedback"}
             </button>
-            {result && <p role="status">{MESSAGES[result]}</p>}
-          </div>
+          </>}
+          {result && <p role="status">{MESSAGES[result]}</p>}
         </form>}
     </dialog>
   );

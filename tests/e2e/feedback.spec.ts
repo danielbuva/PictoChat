@@ -2,6 +2,13 @@ import { expect, test } from "@playwright/test";
 
 const privateValues = ["SECRETROOM", "Private Profile", "Secret game.nds", "secret stack details"];
 const description = "The Power button loses focus after closing the settings dialog.";
+const githubFeedback = process.env.VITE_GITHUB_FEEDBACK === "true";
+const reportText = `PictoChat feedback
+
+Bug report
+
+${description}
+`;
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -13,31 +20,116 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("feedback is lazy, private by default and gated when the relay is unavailable", async ({ page }) => {
+test("private feedback stays local and uses the clipboard only on explicit copy", async ({ page, baseURL }) => {
+  test.skip(githubFeedback, "The production launch package has no GitHub delivery affordance.");
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: {
+      writeText: async (value: string) => { (window as any).__copiedReport = value; },
+    } });
+  });
   const requests: string[] = [];
   page.on("request", (request) => requests.push(request.url()));
   await page.goto("/?s=SECRETROOM");
   const trigger = page.getByRole("button", { name: "Feedback", exact: true });
   await expect(trigger).toBeVisible();
   expect(requests.some((url) => /FeedbackPanel-|\/api\/feedback/.test(url))).toBe(false);
-  const pending = page.waitForResponse((response) => response.url().endsWith("/api/feedback/prepare"));
   await trigger.click();
-  const prepared = await pending;
-  expect(prepared.status()).toBe(503);
-  expect(await prepared.json()).toEqual({ available: false });
   const dialog = page.getByRole("dialog", { name: "Feedback" });
-  await expect(dialog.getByText("Feedback is unavailable here.")).toBeVisible();
-  await expect(dialog.getByText(/published on the public GitHub/)).toBeVisible();
+  await expect(dialog.getByText(/Copy or download a text report/)).toBeVisible();
   await expect(dialog.getByLabel("Include diagnostics")).not.toBeChecked();
-  await expect(dialog.getByRole("button", { name: "Send feedback" })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Send feedback" })).toHaveCount(0);
+  const copy = dialog.getByRole("button", { name: "Copy report" });
+  await expect(copy).toBeDisabled();
+  await dialog.getByLabel("Description").fill("The problem only happens with a fake file called Secret game.nds.");
+  await copy.click();
+  await expect(dialog.getByRole("status")).toHaveText(/Leave out links|leave out links/);
+  expect(await page.evaluate(() => (window as any).__copiedReport)).toBeUndefined();
+  await dialog.getByLabel("Description").fill(description);
+  expect(await page.evaluate(() => (window as any).__copiedReport)).toBeUndefined();
+  await copy.click();
+  await expect(dialog.getByRole("status")).toHaveText("Report copied.");
+  expect(await page.evaluate(() => (window as any).__copiedReport)).toBe(reportText);
+  expect(requests.every((url) => new URL(url).origin === new URL(baseURL!).origin)).toBe(true);
+  expect(requests.some((url) => new URL(url).pathname.startsWith("/api/feedback"))).toBe(false);
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
 });
 
+test("first open offline selects the report when clipboard is blocked and downloads exact text", async ({ context, page }) => {
+  test.skip(githubFeedback, "Exercise the private launch package without any delivery affordance.");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: {
+      writeText: async () => { throw new DOMException("Fixture blocks the clipboard", "NotAllowedError"); },
+    } });
+  });
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(request.url()));
+  await page.goto("/?s=SECRETROOM");
+  await page.evaluate(() => navigator.serviceWorker.ready.then((registration) => registration.active!.state));
+  expect(requests.some((url) => /FeedbackPanel-/.test(url))).toBe(false);
+  await context.setOffline(true);
+  const response = await page.reload();
+  expect(response?.ok()).toBe(true);
+  expect(response?.fromServiceWorker()).toBe(true);
+  expect(await page.evaluate(() => fetch("/health", { cache: "no-store" }).then(() => true, () => false))).toBe(false);
+
+  await page.getByRole("button", { name: "Feedback", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Feedback" });
+  await dialog.getByLabel("Description").fill(description);
+  const diagnostics = dialog.getByLabel("Include diagnostics");
+  await diagnostics.check();
+  const approved = JSON.parse(await dialog.getByTestId("feedback-preview").innerText());
+  const expected = reportText + "\nDiagnostics\n" + JSON.stringify(approved, null, 2) + "\n";
+  await dialog.getByRole("button", { name: "Copy report" }).click();
+  await expect(dialog.getByRole("status")).toHaveText("Copy the selected report.");
+  const selected = dialog.getByRole("textbox", { name: "Report text" });
+  await expect(selected).toHaveValue(expected);
+  await expect(selected).toBeFocused();
+  await expect(selected).toBeInViewport({ ratio: 1 });
+  expect(await selected.evaluate((element: HTMLTextAreaElement) =>
+    element.value.slice(element.selectionStart, element.selectionEnd))).toBe(expected);
+  for (const value of privateValues) expect(expected).not.toContain(value);
+
+  const downloadText = async () => {
+    const [download] = await Promise.all([
+      page.waitForEvent("download"), dialog.getByRole("button", { name: "Download report" }).click(),
+    ]);
+    expect(download.suggestedFilename()).toBe("pictochat-feedback.txt");
+    const chunks: Buffer[] = [];
+    for await (const chunk of await download.createReadStream()) chunks.push(chunk);
+    return Buffer.concat(chunks).toString("utf8");
+  };
+  expect(await downloadText()).toBe(expected);
+  await expect(dialog.getByRole("status")).toHaveText("Report download started.");
+  await diagnostics.uncheck();
+  await expect(selected).toHaveCount(0);
+  expect(await downloadText()).toBe(reportText);
+  expect(requests.every((address) => {
+    const url = new URL(address);
+    return url.origin === new URL(page.url()).origin && !url.pathname.startsWith("/api/feedback");
+  })).toBe(true);
+});
+
+test("GitHub feedback opt-in keeps local export when the relay is disabled", async ({ page }) => {
+  test.skip(!githubFeedback, "Build with VITE_GITHUB_FEEDBACK=true to exercise hosted delivery.");
+  await page.goto("/?s=SECRETROOM");
+  const pending = page.waitForResponse((response) => response.url().endsWith("/api/feedback/prepare"));
+  await page.getByRole("button", { name: "Feedback", exact: true }).click();
+  const prepared = await pending;
+  expect(prepared.status()).toBe(503);
+  expect(await prepared.json()).toEqual({ available: false });
+  const dialog = page.getByRole("dialog", { name: "Feedback" });
+  await expect(dialog.getByText("Feedback is unavailable here.")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Send feedback" })).toBeDisabled();
+  await dialog.getByLabel("Description").fill(description);
+  await expect(dialog.getByRole("button", { name: "Copy report" })).toBeEnabled();
+  await expect(dialog.getByRole("button", { name: "Download report" })).toBeEnabled();
+});
+
 test("the empty Feedback description boundary is visible across themes", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.route("**/api/feedback/prepare", (route) => route.fulfill({ json: { available: true, challenge: "fixture-challenge" } }));
   await page.goto("/?s=SECRETROOM");
   const trigger = page.getByRole("button", { name: "Feedback", exact: true });
   const dialog = page.getByRole("dialog", { name: "Feedback" });
@@ -91,7 +183,6 @@ for (const colorScheme of ["light", "dark"] as const) {
   test(`short Feedback keeps the focused Category below its header in ${colorScheme}`, async ({ page, browserName }) => {
     await page.setViewportSize({ width: 320, height: 256 });
     await page.emulateMedia({ colorScheme, reducedMotion: "no-preference" });
-    await page.route("**/api/feedback/prepare", (route) => route.fulfill({ json: { available: true, challenge: "fixture-challenge" } }));
     await page.goto("/?s=SECRETROOM");
     await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
 
@@ -123,7 +214,8 @@ for (const colorScheme of ["light", "dark"] as const) {
 }
 
 for (const includeDiagnostics of [false, true]) {
-  test(`posts ${includeDiagnostics ? "only the approved diagnostic preview" : "no diagnostic data"}`, async ({ page }) => {
+  test(`GitHub feedback opt-in posts ${includeDiagnostics ? "only the approved diagnostic preview" : "no diagnostic data"}`, async ({ page }) => {
+    test.skip(!githubFeedback, "Build with VITE_GITHUB_FEEDBACK=true to exercise hosted delivery.");
     await page.setViewportSize({ width: 390, height: 640 });
     let body: unknown;
     await page.route("**/api/feedback/prepare", (route) => route.fulfill({ json: { available: true, challenge: "fixture-challenge" } }));

@@ -10,17 +10,22 @@ let server: Server;
 let base: string;
 let time: number;
 
-beforeEach(async () => {
+beforeEach(() => {
   time = Date.now();
   vi.spyOn(Date, "now").mockImplementation(() => time);
-  const handler = feedbackHandler({ CONVEX_SITE_URL: "http://127.0.0.1:3237", PICTOCHAT_FEEDBACK_SECRET: secret }, "none", new Set());
+});
+
+async function startRelay(flag?: string) {
+  const handler = feedbackHandler({
+    CONVEX_SITE_URL: "http://127.0.0.1:3237", PICTOCHAT_FEEDBACK_SECRET: secret, PICTOCHAT_FEEDBACK_SUBMISSION: flag,
+  }, "none", new Set());
   server = createServer((req, res) => void handler(req, res, req.url!));
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const address = server.address();
   if (!address || typeof address === "string") throw new Error("Missing server address");
   base = `http://127.0.0.1:${address.port}`;
-});
+}
 
 afterEach(async () => {
   vi.restoreAllMocks();
@@ -29,7 +34,20 @@ afterEach(async () => {
   await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
 });
 
+it.each([undefined, "false", "1"])("keeps GitHub submission closed with configured credentials and flag %s", async (flag) => {
+  await startRelay(flag);
+  const outbound = vi.fn();
+  vi.stubGlobal("fetch", outbound);
+  for (const [path, body] of [["/api/feedback/prepare", { available: false }], ["/api/feedback", { status: "unavailable" }]] as const) {
+    const response = await request(base + path, { method: "POST", headers: { Origin: base } });
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual(body);
+  }
+  expect(outbound).not.toHaveBeenCalled();
+});
+
 it("checks origin and challenge before sending sanitized data to Convex", async () => {
+  await startRelay("true");
   const outbound = vi.fn<(url: URL, options: RequestInit) => Promise<Response>>()
     .mockResolvedValueOnce(Response.json({ available: true }))
     .mockResolvedValueOnce(Response.json({ status: "submitted", ignored: "private" }));

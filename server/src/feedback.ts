@@ -40,6 +40,7 @@ async function readRequest(req: IncomingMessage) {
 }
 
 function config(env: NodeJS.ProcessEnv) {
+  if (env.PICTOCHAT_FEEDBACK_SUBMISSION !== "true") return null;
   const secret = env.PICTOCHAT_FEEDBACK_SECRET;
   if (!secret || !SECRET.test(secret) || secret === env.PICTOCHAT_RELAY_SECRET || secret === env.PICTOCHAT_COHORT_KEY) return null;
   try {
