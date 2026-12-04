@@ -132,26 +132,28 @@ exempt so local development and same-host reverse proxies are not capped
 
 ## Private vs public sessions
 
-A random six-character code identifies each private session. Anyone with its
-link or code can open it. Mute and report are available during a chat.
+A private invite code opens a room on `/ws` for people who have the code or
+link. Private drawing replay lives in the relay process. The private room
+list and reports use the invitation session described above.
 
-**Public sessions (a lobby anyone can join, like walking into range of a
-stranger's DS) are NOT enabled.** Before enabling them we need at least:
+Public discovery and `/ws/public` use Convex for short-lived drawings, guest
+leases, persistent cross-room mute and block preferences, and report
+evidence. The client requires explicit consent to the linked community
+rules before opening a public socket. The server accepts only the distinct
+`public:lobby` and `public:sketch` IDs. Guests can report a member or drawing,
+reverse a mute or block, and delete their public guest data.
 
-1. **Operator path for reports**: reports go somewhere a human sees promptly
-   (log drain + alert), with a documented response time and a way to act.
-2. **Server-side enforcement**: kick/ban of a seat by id, and temporary
-   per-IP / per-device bans that survive reconnects (in memory is fine).
-3. **Report evidence**: keep the reported message's payload (it's tiny) with
-   the report so moderators can see what was drawn; retention limit and
-   deletion policy.
-4. **Automatic mitigation**: hide a member's messages for everyone after N
-   independent reports in a room, pending review.
-5. **Stricter defaults**: lower message rate, longer cool-down for new seats,
-   cap on rooms joined per minute, nickname filter for slurs.
-6. **Age and content policy**: terms/community rules shown before joining a
-   public room, and a minimum age statement.
-7. **UI**: visible mute/report controls on each message and member (the client
-   API exists; the UI is not wired yet), and a clear public/private indicator.
-8. **Separate surface**: public rooms under a distinct code namespace so
-   private invite codes can never collide with or be listed as public ones.
+Three independent guests from three relay network cohorts reporting the
+same author within one room trigger a hold. Convex exposes a private queue,
+evidence, restore and suspension operations for authorized operators. The
+relay clears public drawings and closes its public connections if the safety
+check becomes unavailable. Private invitations continue through their own path.
+[Public relay and moderation details](../convex/README.md#review-and-retention)
+
+The gates start closed. Hosted activation still requires a private safety
+contact, the age and content policy, an assigned operator with working
+alerts and review access, trusted proxy verification, capacity measurement,
+and deployment and recovery checks. A guest suspension follows its
+credential. Reconnect-resistant sanctions across new credentials and
+stronger new-guest controls remain open.
+[Owner launch checks](OWNER_ACTIONS.md#hosting-and-public-moderation)
