@@ -127,6 +127,13 @@ view measures 122,284 B and 143,315 B, and its offline shell measures
 137,824 B and 160,090 B. Both packages passed the compressed limits and
 the distribution check. [Download limits](benchmarks/download-baseline.json)
 
+An opt-in build experiment moved the ROM header parser into the lazy
+Games path. Flat first view fell by 352 B Brotli and 519 B gzip with the
+same two initial JavaScript resources. Installing the parser for offline
+use raised the shell by 495 B Brotli and 389 B gzip, exceeding both shell
+limits. The experiment ended before browser timing and the bundle stayed
+as shipped. [Build measurements](benchmarks/bundle-nds-trial-8a07e7c.json)
+
 ## Retained console models
 
 `node scripts/retained-model-benchmark.mjs` compares a profile that permits one
