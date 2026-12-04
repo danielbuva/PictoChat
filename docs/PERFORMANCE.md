@@ -107,6 +107,14 @@ gzip. The lazy Games card panel’s focus-leave dismissal sets its measured
 ceilings at 2,436 B Brotli and 2,759 B gzip across both builds.
 [Download limits](benchmarks/download-baseline.json)
 
+The `aa7a2d4` compact Controls build measures at most 122,131 B Brotli and
+143,308 B gzip for Flat, and 137,665 B and 160,056 B for the offline shell.
+The lazy Controls group measures 1,490 B Brotli and 1,754 B gzip. Its exact
+ceilings account for the compact mapping width and keyboard focus outline.
+In six local Chromium Metal pairs, the first visible console measured
+330 → 332 ms cold and 112 ms on both returning profiles. The largest
+paired increase was 2.38% for cold FCP. [Download limits](benchmarks/download-baseline.json) · [Startup pairs](benchmarks/startup-metal-aa7a2d4.json)
+
 ## Retained console models
 
 `node scripts/retained-model-benchmark.mjs` compares a profile that permits one
@@ -314,6 +322,15 @@ DOMContentLoaded shifted by +5.35 ms. The saved image loaded 5.15 ms later.
 The paired FCP-to-poster interval had zero median change. These timings
 locate the difference between resource delivery and page paint on the
 headless SwiftShader runner. [Hosted job](https://github.com/danielbuva/PictoChat/actions/runs/47273034476/job/144842095890) · [Raw report](benchmarks/runtime-hosted-ad412ee.json)
+
+The `8f21e05` hosted run completed ten pairs and passed 14 of 15 limits.
+Returning FCP remained inconclusive at +7.69%, with an 8 ms paired median
+increase and seven pairs above the limit. Warm entry-script response end
+moved 1.05 ms earlier, while its interval to first paint grew 6.95 ms.
+Every warm visit used its saved poster. The first visible console passed its
+limit, and cold first console improved by about 1.8 seconds by paired
+median. Each observation completed 20 drawing and 20 gameplay renders.
+[Hosted job](https://github.com/danielbuva/PictoChat/actions/runs/47277008738/job/144853826258) · [Raw report](benchmarks/runtime-hosted-8f21e05.json)
 
 A local Chromium trace comparing `8f21e05` with the pinned reference
 reproduced the frame delay at 4× CPU throttling. The candidate’s initial

@@ -131,10 +131,19 @@ The 42 contrast review flags repeat 258 node instances across 56 targets.
 The same 32 Controls dialog targets account for 128 of those instances.
 Browser measurements cover idle Flat pad glyphs, the Power prompt, System
 values, visible Games menu text, Feedback text and the incoming invitation’s
-Join button. Source colours bound the authored Controls text, visible
-Scrapbook text and the dark Photo Exit button. Rendered native Controls
-states and focus indicators, the desktop Scrapbook’s overlap and obscured
-Flat pads underneath Games remain open.
+Join button. The authored palette gives visible Scrapbook text at least 5.47:1 and the dark Photo Exit button 11.42:1.
+Desktop Scrapbook overlap and obscured Flat pads underneath Games remain
+open.
+
+On desktop Chromium and WebKit, all 28 Controls tab stops remained visible
+at 320 × 256 in each theme. Keyboard capture retained focus, changing a
+binding reached the running homebrew and Space toggled the feedback
+checkbox. Giving the native select its intrinsic width at compact sizes
+kept binding names readable with zero horizontal scrolling. The author
+focus outline measured 12.83:1 against the Light panel in WebKit. The
+paired 1280 × 800 layouts kept the same measured widths. Native popup-list
+paint and screen-reader announcements remain unverified.
+[Compact controls test](../tests/e2e/ui-accessibility.spec.ts) · [Paint and layout evidence](benchmarks/controls-compact-965046d.json)
 
 At 320 × 256, WebKit hit Export save at the center of the focused Keep my
 library button while a card’s More panel was open. The menu now closes

@@ -189,7 +189,8 @@ origin rejection and closed public routes. [Local HTTP receipt](benchmarks/relea
 
 The `95a48a8` touch and startup build and the `0a1a7ce` Games focus build
 both passed the same HTTPS/HTTP/2 and secure WebSocket smoke with their
-matching worker version and preload hash. [Touch and startup receipt](benchmarks/release-loopback-h2-95a48a8.json) · [Games focus receipt](benchmarks/release-loopback-h2-0a1a7ce.json)
+matching worker version and preload hash. The `aa7a2d4` compact Controls
+build passed the same smoke. [Touch and startup receipt](benchmarks/release-loopback-h2-95a48a8.json) · [Games focus receipt](benchmarks/release-loopback-h2-0a1a7ce.json) · [Compact Controls receipt](benchmarks/release-loopback-h2-aa7a2d4.json)
 
 Public TLS, edge headers and ALPN, the hosted rollback drill and hosted Convex
 recovery await the selected host and owner access. Hosted CI passed both
