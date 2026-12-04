@@ -43,8 +43,8 @@ describe("feedback submission", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(now);
-    vi.stubEnv("PICTOCHAT_FEEDBACK_SECRET", secret);
-    vi.stubEnv("PICTOCHAT_RELAY_SECRET", "b".repeat(64));
+    vi.stubEnv("FEEDBACK_SECRET", secret);
+    vi.stubEnv("RELAY_SECRET", "b".repeat(64));
     vi.stubEnv("GITHUB_ISSUES_TOKEN", "mock-issues-token");
     vi.stubGlobal("fetch", github);
     github.mockResolvedValue(new Response(null, { status: 201 }));
@@ -67,7 +67,7 @@ describe("feedback submission", () => {
     vi.stubEnv("GITHUB_ISSUES_TOKEN", "");
     expect(await (await http(t, "availability")).json()).toEqual({ available: false });
     expect((await submit(t, 1)).status).toBe(503);
-    vi.stubEnv("PICTOCHAT_FEEDBACK_SECRET", "b".repeat(64));
+    vi.stubEnv("FEEDBACK_SECRET", "b".repeat(64));
     expect((await http(t, "availability", undefined, "b".repeat(64))).status).toBe(401);
     expect(github).not.toHaveBeenCalled();
   });
@@ -99,8 +99,8 @@ describe("feedback submission", () => {
 
   it("authenticates the preview separately, enforces the fixture and returns the one labelled issue on retry", async () => {
     const t = setup();
-    vi.stubEnv("PICTOCHAT_FEEDBACK_PREVIEW_SECRET", previewSecret);
-    vi.stubEnv("PICTOCHAT_FEEDBACK_PREVIEW_EXPIRES_AT", String(now.getTime() + 60_000));
+    vi.stubEnv("FEEDBACK_PREVIEW_SECRET", previewSecret);
+    vi.stubEnv("FEEDBACK_PREVIEW_EXPIRES_AT", String(now.getTime() + 60_000));
     const probe = (id: number, report: unknown = PREVIEW_FEEDBACK_REPORT, bearer = previewSecret) =>
       http(t, "preview/submit", { requestId: requestId(id), bucket: "0a", report }, bearer);
     expect((await http(t, "preview/availability")).status).toBe(401);
@@ -119,7 +119,7 @@ describe("feedback submission", () => {
       title: "Synthetic DualScreen Space preview feedback check", labels: [PREVIEW_FEEDBACK_LABEL],
     });
     const rotatedPreviewSecret = "d".repeat(64);
-    vi.stubEnv("PICTOCHAT_FEEDBACK_PREVIEW_SECRET", rotatedPreviewSecret);
+    vi.stubEnv("FEEDBACK_PREVIEW_SECRET", rotatedPreviewSecret);
     expect(await (await probe(5, PREVIEW_FEEDBACK_REPORT, rotatedPreviewSecret)).json()).toEqual({ status: "duplicate", previewIssue });
     expect(github).toHaveBeenCalledTimes(1);
     vi.setSystemTime(now.getTime() + 60_001);
@@ -129,8 +129,8 @@ describe("feedback submission", () => {
 
   it("keeps a created preview issue discoverable when GitHub omits the label", async () => {
     const t = setup();
-    vi.stubEnv("PICTOCHAT_FEEDBACK_PREVIEW_SECRET", previewSecret);
-    vi.stubEnv("PICTOCHAT_FEEDBACK_PREVIEW_EXPIRES_AT", String(now.getTime() + 60_000));
+    vi.stubEnv("FEEDBACK_PREVIEW_SECRET", previewSecret);
+    vi.stubEnv("FEEDBACK_PREVIEW_EXPIRES_AT", String(now.getTime() + 60_000));
     github.mockResolvedValueOnce(Response.json({ number: 123, labels: [] }, { status: 201 }));
     const probe = (id: number) => http(t, "preview/submit", {
       requestId: requestId(id), bucket: "0a", report: PREVIEW_FEEDBACK_REPORT,

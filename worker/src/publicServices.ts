@@ -5,8 +5,8 @@ import { HEX_SECRET, RelayError, callPublicBackend, type Backend } from "../../s
 export interface PublicBindings {
   PICTOCHAT_PUBLIC_RELAY?: string;
   PICTOCHAT_PUBLIC_CONVEX_SITE_URL?: string;
-  PICTOCHAT_RELAY_SECRET?: string;
-  PICTOCHAT_COHORT_KEY?: string;
+  RELAY_SECRET?: string;
+  COHORT_KEY?: string;
   PICTOCHAT_TURNSTILE_SITE_KEY?: string;
   PICTOCHAT_TURNSTILE_SECRET_KEY?: string;
   PICTOCHAT_PUBLIC_OPERATOR_SECRET?: string;
@@ -23,8 +23,8 @@ const encoder = new TextEncoder();
 
 export function publicServices(env: PublicBindings) {
   const site = URL.parse(env.PICTOCHAT_PUBLIC_CONVEX_SITE_URL ?? "");
-  const relaySecret = env.PICTOCHAT_RELAY_SECRET ?? "";
-  const cohortKey = env.PICTOCHAT_COHORT_KEY ?? "";
+  const relaySecret = env.RELAY_SECRET ?? "";
+  const cohortKey = env.COHORT_KEY ?? "";
   const siteKey = env.PICTOCHAT_TURNSTILE_SITE_KEY ?? "";
   const turnstileSecret = env.PICTOCHAT_TURNSTILE_SECRET_KEY ?? "";
   const operatorSecret = env.PICTOCHAT_PUBLIC_OPERATOR_SECRET ?? "";

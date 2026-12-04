@@ -45,7 +45,7 @@ simple = { limit = 30, period = 60 }
 
 [vars]
 PICTOCHAT_PUBLIC_RELAY = "false"
-PICTOCHAT_FEEDBACK_SUBMISSION = "false"
+FEEDBACK_SUBMISSION = "false"
 
 [env.preview]
 name = "dualscreen-space-preview"
@@ -54,8 +54,8 @@ preview_urls = false
 
 [env.preview.vars]
 PICTOCHAT_PUBLIC_RELAY = "false"
-PICTOCHAT_FEEDBACK_SUBMISSION = "false"
-PICTOCHAT_FEEDBACK_PREVIEW_PROBE = "true"
+FEEDBACK_SUBMISSION = "false"
+FEEDBACK_PREVIEW_PROBE = "true"
 
 [[env.preview.durable_objects.bindings]]
 name = "PRIVATE_ROOMS"
@@ -88,7 +88,7 @@ allowed_sender_addresses = ["health@dualscreen.space"]
 [env.production.vars]
 RELAY_CANONICAL_ORIGIN = "https://dualscreen.space"
 PICTOCHAT_PUBLIC_RELAY = "false"
-PICTOCHAT_FEEDBACK_SUBMISSION = "true"
+FEEDBACK_SUBMISSION = "true"
 
 [env.production.version_metadata]
 binding = "DIAGNOSTIC_BUILD"
@@ -125,7 +125,7 @@ workers_dev = false
 
 [env.test.vars]
 PICTOCHAT_PUBLIC_RELAY = "false"
-PICTOCHAT_FEEDBACK_SUBMISSION = "false"
+FEEDBACK_SUBMISSION = "false"
 RELAY_DIAGNOSTICS = "true"
 
 [[env.test.durable_objects.bindings]]
@@ -172,7 +172,7 @@ preview_urls = false
 
 [env.public-preview.vars]
 PICTOCHAT_PUBLIC_RELAY = "true"
-PICTOCHAT_FEEDBACK_SUBMISSION = "false"
+FEEDBACK_SUBMISSION = "false"
 
 [env.public-preview.triggers]
 crons = ["*/15 * * * *"]

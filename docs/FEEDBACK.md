@@ -18,7 +18,7 @@ description because private information can still be typed as ordinary prose.
 ## Relay and GitHub
 
 The protected production build enables `VITE_GITHUB_FEEDBACK` and Wrangler
-enables production `PICTOCHAT_FEEDBACK_SUBMISSION`. Copy and download stay
+enables production `FEEDBACK_SUBMISSION`. Copy and download stay
 available. Direct delivery becomes available after the production Worker and
 Convex are configured. It requires acknowledgement that direct submissions
 become public GitHub issues. Ordinary preview and local builds offer local
@@ -71,10 +71,10 @@ the approved target.
 | Setting | Destination |
 | --- | --- |
 | `CONVEX_SITE_URL` | Production Worker and preview Worker. Use the approved **production Convex HTTP site origin**, such as the `.convex.site` origin shown in deployment settings. |
-| `PICTOCHAT_FEEDBACK_SECRET` | Same secret on production Worker and production Convex. |
-| `PICTOCHAT_FEEDBACK_PREVIEW_SECRET` | Same separately scoped secret on preview Worker and production Convex. |
-| `PICTOCHAT_FEEDBACK_PREVIEW_TRIGGER_SECRET` | Preview Worker. Load it separately into the authorized operator's process for the one synthetic check. |
-| `PICTOCHAT_FEEDBACK_PREVIEW_EXPIRES_AT` | Production Convex. Use a decimal Unix timestamp in milliseconds within the next 24 hours. A one-hour window can be calculated with `node -p 'Date.now() + 3_600_000'`. |
+| `FEEDBACK_SECRET` | Same secret on production Worker and production Convex. |
+| `FEEDBACK_PREVIEW_SECRET` | Same separately scoped secret on preview Worker and production Convex. |
+| `FEEDBACK_PREVIEW_TRIGGER_SECRET` | Preview Worker. Load it separately into the authorized operator's process for the one synthetic check. |
+| `FEEDBACK_PREVIEW_EXPIRES_AT` | Production Convex. Use a decimal Unix timestamp in milliseconds within the next 24 hours. A one-hour window can be calculated with `node -p 'Date.now() + 3_600_000'`. |
 
 ## Hosted synthetic preview check
 

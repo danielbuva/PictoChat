@@ -258,7 +258,7 @@ describe("public moderation", () => {
     await expect(t.mutation(internal.relay.enroll, { credential: hex(1), cohort: hex(1) })).rejects.toThrow("disabled");
     await t.mutation(internal.moderation.setEnabled, { enabled: true });
     expect((await t.query(internal.publicRooms.discover, {})).rooms.map(({ id }) => id)).toEqual([lobby, sketch]);
-    vi.stubEnv("PICTOCHAT_RELAY_SECRET", hex(88));
+    vi.stubEnv("RELAY_SECRET", hex(88));
     await expect(t.fetch("/public-relay/enroll", {
       method: "POST",
       headers: { Authorization: `Bearer ${hex(89)}`, "Content-Type": "application/json" },
@@ -561,7 +561,7 @@ describe("public moderation", () => {
     await t.mutation(internal.publicRooms.setPreference, {
       credential: other.member.credential, targetGuestId: own.guestId, muted: false, blocked: true,
     });
-    vi.stubEnv("PICTOCHAT_RELAY_SECRET", hex(88));
+    vi.stubEnv("RELAY_SECRET", hex(88));
     const headers = { Authorization: `Bearer ${hex(88)}`, "Content-Type": "application/json" };
     const erase = (input: object, authorization = headers.Authorization) => t.fetch("/public-relay/erase", {
       method: "POST", headers: { ...headers, Authorization: authorization }, body: JSON.stringify(input),

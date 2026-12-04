@@ -72,7 +72,7 @@ The relay keeps bounded recent drawings and resume state in SQLite for reconnect
 
 ### Release flags
 
-Public room discovery is closed by default. Hosted sync and RetroAchievements remain disabled. Feedback copy and download work in every environment. Production builds enable explicit GitHub issue submission with the Worker and Convex credentials. Preview builds support the fixed, authenticated synthetic test during its approved time window. The separate public-room preview pairs its own Worker with a matching Convex deployment. [Public room operations](PUBLIC_ROOMS.md) [Release scope](V1_GOAL.md#release-gates) · [Feedback setup](OWNER_ACTIONS.md#github-issue-submission)
+Public room discovery is closed by default. Hosted sync and RetroAchievements remain disabled. Feedback copy and download work in every environment. Production enables explicit GitHub issue submission with the Worker flag `FEEDBACK_SUBMISSION` and matching Worker and Convex `FEEDBACK_SECRET` values. The private preview uses `FEEDBACK_PREVIEW_PROBE` for the fixed, authenticated synthetic test during its approved window. The separate public-room preview pairs its own Worker with a matching Convex deployment using `RELAY_SECRET`. The Worker alone holds `COHORT_KEY`. [Public room operations](PUBLIC_ROOMS.md) · [Release scope](V1_GOAL.md#release-gates) · [Feedback setup](OWNER_ACTIONS.md#github-issue-submission)
 
 ### Public rooms preview
 

@@ -16,7 +16,7 @@ function respond(body: unknown, status = 200) {
   });
 }
 
-function authenticated(request: Request, configured = process.env.PICTOCHAT_RELAY_SECRET) {
+function authenticated(request: Request, configured = env.RELAY_SECRET) {
   const header = request.headers.get("Authorization");
   if (!configured || !digestIsValid(configured) || !header?.startsWith("Bearer ")) return false;
   const supplied = header.slice(7);
@@ -146,11 +146,11 @@ const relay = httpAction(async (ctx, request) => {
 
 function feedbackAuthorized(request: Request, preview: boolean) {
   // An absent feedback key must never fall back to the moderation relay key.
-  const normal = env.PICTOCHAT_FEEDBACK_SECRET;
-  const probe = env.PICTOCHAT_FEEDBACK_PREVIEW_SECRET;
+  const normal = env.FEEDBACK_SECRET;
+  const probe = env.FEEDBACK_PREVIEW_SECRET;
   const secret = preview ? probe : normal;
-  return !!secret && normal !== probe && secret !== process.env.PICTOCHAT_RELAY_SECRET
-    && secret !== process.env.PICTOCHAT_COHORT_KEY && authenticated(request, secret);
+  return !!secret && normal !== probe && secret !== env.RELAY_SECRET
+    && secret !== process.env.COHORT_KEY && authenticated(request, secret);
 }
 
 const feedbackAvailability = (preview: boolean) => httpAction(async (_ctx, request) => {

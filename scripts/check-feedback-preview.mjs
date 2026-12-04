@@ -7,7 +7,7 @@ try {
   assert(origin && confirmation === "--confirm-public-synthetic-issue" && !extra.length,
     "Usage: node scripts/check-feedback-preview.mjs <preview-https-origin> --confirm-public-synthetic-issue");
   const target = releaseOrigin(origin, false);
-  const secret = process.env.PICTOCHAT_FEEDBACK_PREVIEW_TRIGGER_SECRET;
+  const secret = process.env.FEEDBACK_PREVIEW_TRIGGER_SECRET;
   assert(/^[a-f0-9]{64}$/.test(secret ?? ""), "Load the preview operator credential through the secret store");
 
   const submit = async (suffix, body) => {

@@ -8,10 +8,10 @@ export { FEEDBACK_PREPARE, FEEDBACK_SUBMIT } from "../../shared/relay/feedback";
 
 export function feedbackHandler(env: NodeJS.ProcessEnv, trustProxy: TrustProxy, origins: ReadonlySet<string>) {
   const relay = createFeedbackRelay({
-    enabled: env.PICTOCHAT_FEEDBACK_SUBMISSION === "true",
-    secret: env.PICTOCHAT_FEEDBACK_SECRET,
+    enabled: env.FEEDBACK_SUBMISSION === "true",
+    secret: env.FEEDBACK_SECRET,
     siteUrl: env.CONVEX_SITE_URL,
-    otherSecrets: [env.PICTOCHAT_RELAY_SECRET, env.PICTOCHAT_COHORT_KEY],
+    otherSecrets: [env.RELAY_SECRET, env.COHORT_KEY],
     allowLoopback: true,
   });
 

@@ -17,7 +17,7 @@ beforeEach(() => {
 
 async function startRelay(flag?: string) {
   const handler = feedbackHandler({
-    CONVEX_SITE_URL: "http://127.0.0.1:3237", PICTOCHAT_FEEDBACK_SECRET: secret, PICTOCHAT_FEEDBACK_SUBMISSION: flag,
+    CONVEX_SITE_URL: "http://127.0.0.1:3237", FEEDBACK_SECRET: secret, FEEDBACK_SUBMISSION: flag,
   }, "none", new Set());
   server = createServer((req, res) => void handler(req, res, req.url!));
   server.listen(0, "127.0.0.1");

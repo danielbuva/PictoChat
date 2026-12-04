@@ -34,7 +34,7 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
 
 const fixture = await mkdtemp(join(tmpdir(), "pictochat-public-browser-"));
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
-  !/^(CLOUDFLARE_|WRANGLER_|CONVEX_|PICTOCHAT_|VITE_|E2E_|PUBLIC_(?:BROWSER|ERASURE)_E2E$|NODE_OPTIONS$|NODE_ENV$|PORT$|TRUST_PROXY$|ALLOWED_ORIGINS$)/.test(key)));
+  !/^(CLOUDFLARE_|WRANGLER_|CONVEX_|PICTOCHAT_|FEEDBACK_|RELAY_SECRET$|COHORT_KEY$|GITHUB_ISSUES_TOKEN$|VITE_|E2E_|PUBLIC_(?:BROWSER|ERASURE)_E2E$|NODE_OPTIONS$|NODE_ENV$|PORT$|TRUST_PROXY$|ALLOWED_ORIGINS$)/.test(key)));
 env.PATH = `${dirname(process.execPath)}:${env.PATH ?? ""}`;
 env.CI = "1";
 env.WRANGLER_SEND_METRICS = "false";
@@ -208,7 +208,7 @@ try {
   const secret = randomBytes(32).toString("hex");
   const secretFile = join(fixture, "relay-secret");
   await writeFile(secretFile, secret, { mode: 0o600 });
-  await admin("env", "set", "PICTOCHAT_RELAY_SECRET", "--from-file", secretFile);
+  await admin("env", "set", "RELAY_SECRET", "--from-file", secretFile);
   await rm(secretFile);
   await admin("env", "set", "PICTOCHAT_PUBLIC_ROOMS", "true");
   await admin("run", "moderation:setEnabled", '{"enabled":true}');
@@ -217,7 +217,7 @@ try {
   const devVars = [
     "PICTOCHAT_PUBLIC_RELAY=true",
     `PICTOCHAT_PUBLIC_CONVEX_SITE_URL=${siteUrl}`,
-    `PICTOCHAT_RELAY_SECRET=${secret}`,
+    `RELAY_SECRET=${secret}`,
     `PICTOCHAT_PUBLIC_OPERATOR_SECRET=${operator}`,
     "PICTOCHAT_TURNSTILE_SITE_KEY=1x00000000000000000000AA",
     "PICTOCHAT_TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA",
@@ -229,7 +229,7 @@ try {
     const state = join(fixture, `workerd-${spec}-${engine}`);
     try {
       await writeFile(join(fixture, ".dev.vars.test"), [...devVars,
-        `PICTOCHAT_COHORT_KEY=${randomBytes(32).toString("hex")}`,
+        `COHORT_KEY=${randomBytes(32).toString("hex")}`,
       ].join("\n"), { mode: 0o600 });
       worker = start(`Workerd for ${label}`, process.execPath, [
         wrangler, "dev", "--local", "--env", "test", "--ip", "127.0.0.1", "--port", String(workerPort),

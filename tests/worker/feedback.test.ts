@@ -22,7 +22,7 @@ test("release and unconfigured production feedback close without contacting Conv
   const outbound = vi.fn();
   vi.stubGlobal("fetch", outbound);
   expect((await exports.default.fetch(request("/api/feedback/prepare"))).status).toBe(503);
-  expect((await worker.fetch(request("/api/feedback/prepare"), { ...env, PICTOCHAT_FEEDBACK_SUBMISSION: "true" })).status).toBe(503);
+  expect((await worker.fetch(request("/api/feedback/prepare"), { ...env, FEEDBACK_SUBMISSION: "true" })).status).toBe(503);
   expect((await exports.default.fetch(request("/api/feedback/preview/prepare", {}, triggerSecret))).status).toBe(404);
   expect(outbound).not.toHaveBeenCalled();
 });
@@ -34,8 +34,8 @@ test("an authenticated preview sends the fixed probe through a separate Convex r
     .mockResolvedValueOnce(Response.json({ available: true }))
     .mockResolvedValueOnce(Response.json({ status: "submitted", previewIssue: { number: 42, labelled: true, extra: "discard" } }));
   vi.stubGlobal("fetch", outbound);
-  const configured = { ...env, CONVEX_SITE_URL: site, PICTOCHAT_FEEDBACK_PREVIEW_PROBE: "true",
-    PICTOCHAT_FEEDBACK_PREVIEW_SECRET: previewSecret, PICTOCHAT_FEEDBACK_PREVIEW_TRIGGER_SECRET: triggerSecret };
+  const configured = { ...env, CONVEX_SITE_URL: site, FEEDBACK_PREVIEW_PROBE: "true",
+    FEEDBACK_PREVIEW_SECRET: previewSecret, FEEDBACK_PREVIEW_TRIGGER_SECRET: triggerSecret };
   const prepare = "/api/feedback/preview/prepare";
   const submit = "/api/feedback/preview";
   expect((await worker.fetch(request(prepare, {}, previewSecret), configured)).status).toBe(404);
@@ -66,7 +66,7 @@ test("configured production retains normal publishing and hides preview details"
     .mockResolvedValueOnce(Response.json({ available: true }))
     .mockResolvedValueOnce(Response.json({ status: "submitted", previewIssue: { number: 42, labelled: true } }));
   vi.stubGlobal("fetch", outbound);
-  const configured = { ...env, CONVEX_SITE_URL: site, PICTOCHAT_FEEDBACK_SUBMISSION: "true", PICTOCHAT_FEEDBACK_SECRET: relaySecret };
+  const configured = { ...env, CONVEX_SITE_URL: site, FEEDBACK_SUBMISSION: "true", FEEDBACK_SECRET: relaySecret };
   const { challenge } = await (await worker.fetch(request("/api/feedback/prepare"), configured)).json() as { challenge: string };
   time += FEEDBACK_WAIT_MS;
   const report = { category: "bug", description: "The settings panel overlaps the console.", acknowledgePublic: true };

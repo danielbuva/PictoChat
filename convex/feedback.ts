@@ -65,7 +65,7 @@ async function previewFingerprint() {
 }
 
 export function feedbackPreviewOpen(now = Date.now()) {
-  const expires = env.PICTOCHAT_FEEDBACK_PREVIEW_EXPIRES_AT ?? "";
+  const expires = env.FEEDBACK_PREVIEW_EXPIRES_AT ?? "";
   return /^\d{13}$/.test(expires) && Number(expires) > now && Number(expires) - now <= DAY;
 }
 
@@ -102,7 +102,7 @@ export const submit = internalAction({
   handler: async (ctx, args): Promise<{ status: FeedbackResult; previewIssue?: PreviewIssue }> => {
     const preview = args.preview === true;
     const token = env.GITHUB_ISSUES_TOKEN?.trim();
-    const secret = preview ? env.PICTOCHAT_FEEDBACK_PREVIEW_SECRET : env.PICTOCHAT_FEEDBACK_SECRET;
+    const secret = preview ? env.FEEDBACK_PREVIEW_SECRET : env.FEEDBACK_SECRET;
     if (!token || !secret || !/^[a-f0-9]{64}$/.test(secret) || restoreMode() || (preview && !feedbackPreviewOpen())) {
       return { status: "unavailable" };
     }

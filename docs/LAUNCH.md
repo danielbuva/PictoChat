@@ -48,7 +48,7 @@ test "$(git rev-parse HEAD)" = "$APPROVED_SHA"
 npx --no-install convex deploy
 ```
 
-Verify the repository has a `feedback-preview` label. Load `PICTOCHAT_FEEDBACK_PREVIEW_TRIGGER_SECRET` from the operator’s secret store into the command environment.
+Verify the repository has a `feedback-preview` label. Load `FEEDBACK_PREVIEW_TRIGGER_SECRET` from the operator’s secret store into the command environment.
 
 ```sh
 gh label list --search feedback-preview

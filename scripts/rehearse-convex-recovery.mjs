@@ -21,7 +21,7 @@ const cachedBackend = process.argv[2]?.match(/^--local-backend-version=([a-z0-9.
 assert(process.argv.length === 2 || process.argv.length === 3 && cachedBackend,
   "Usage: node scripts/rehearse-convex-recovery.mjs [--local-backend-version=VERSION]");
 const environment = {
-  ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(CONVEX_|PICTOCHAT_|VITE_|GITHUB_ISSUES_TOKEN$|NODE_OPTIONS$)/.test(key))),
+  ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(CONVEX_|PICTOCHAT_|FEEDBACK_|RELAY_SECRET$|COHORT_KEY$|VITE_|GITHUB_ISSUES_TOKEN$|NODE_OPTIONS$)/.test(key))),
   CI: "1",
   CONVEX_AGENT_MODE: "anonymous",
   ...(cachedBackend ? { PICTOCHAT_CONVEX_CACHED_VERSION: cachedBackend } : {}),
@@ -100,7 +100,7 @@ async function launch(name, port, sitePort) {
   const secretFile = join(cwd, "relay-secret");
   writeFileSync(secretFile, bearer, { mode: 0o600 });
   try {
-    command("env", "set", "PICTOCHAT_RELAY_SECRET", "--from-file", secretFile);
+    command("env", "set", "RELAY_SECRET", "--from-file", secretFile);
   } finally {
     rmSync(secretFile);
   }

@@ -33,7 +33,7 @@ The server issues authoritative snapshots after moderation and preference
 changes. `{t:"ping"}` gets an automatic pong while the object is hibernating.
 
 The relay sends bounded POST requests to `/public-relay/<operation>` on the
-Convex HTTP Actions origin and authenticates with `PICTOCHAT_RELAY_SECRET`.
+Convex HTTP Actions origin and authenticates with `RELAY_SECRET`.
 The browser never receives that secret. The internal operations cover
 enrollment, leases, visibility, sending, replay, reports, safety preferences,
 appeals and guest deletion. The relay authenticates the guest credential

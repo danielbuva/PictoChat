@@ -23,14 +23,12 @@ interface RelayEnvironment extends HealthEnvironment, DiagnosticReportBindings, 
   RELAY_DEVICE_LIMIT: RateLimit;
   ALLOWED_ORIGINS?: string;
   RELAY_DIAGNOSTICS?: string;
-  PICTOCHAT_FEEDBACK_SUBMISSION?: string;
-  PICTOCHAT_FEEDBACK_PREVIEW_PROBE?: string;
+  FEEDBACK_SUBMISSION?: string;
+  FEEDBACK_PREVIEW_PROBE?: string;
   CONVEX_SITE_URL?: string;
-  PICTOCHAT_FEEDBACK_SECRET?: string;
-  PICTOCHAT_FEEDBACK_PREVIEW_SECRET?: string;
-  PICTOCHAT_FEEDBACK_PREVIEW_TRIGGER_SECRET?: string;
-  PICTOCHAT_RELAY_SECRET?: string;
-  PICTOCHAT_COHORT_KEY?: string;
+  FEEDBACK_SECRET?: string;
+  FEEDBACK_PREVIEW_SECRET?: string;
+  FEEDBACK_PREVIEW_TRIGGER_SECRET?: string;
   PUBLIC_ROOMS?: DurableObjectNamespace<PublicRooms>;
   PUBLIC_IP_LIMIT?: RateLimit;
 }
@@ -42,20 +40,20 @@ const feedbackRelays = new WeakMap<RelayEnvironment, { regular: ReturnType<typeo
 function feedbackRelaysFor(env: RelayEnvironment) {
   let relays = feedbackRelays.get(env);
   if (relays) return relays;
-  const relaySecrets = [env.PICTOCHAT_RELAY_SECRET, env.PICTOCHAT_COHORT_KEY];
+  const relaySecrets = [env.RELAY_SECRET, env.COHORT_KEY];
   relays = {
     regular: createFeedbackRelay({
-      enabled: env.PICTOCHAT_FEEDBACK_SUBMISSION === "true",
+      enabled: env.FEEDBACK_SUBMISSION === "true",
       siteUrl: env.CONVEX_SITE_URL,
-      secret: env.PICTOCHAT_FEEDBACK_SECRET,
-      otherSecrets: [...relaySecrets, env.PICTOCHAT_FEEDBACK_PREVIEW_SECRET, env.PICTOCHAT_FEEDBACK_PREVIEW_TRIGGER_SECRET],
+      secret: env.FEEDBACK_SECRET,
+      otherSecrets: [...relaySecrets, env.FEEDBACK_PREVIEW_SECRET, env.FEEDBACK_PREVIEW_TRIGGER_SECRET],
     }),
     preview: createFeedbackRelay({
-      enabled: env.PICTOCHAT_FEEDBACK_PREVIEW_PROBE === "true",
+      enabled: env.FEEDBACK_PREVIEW_PROBE === "true",
       siteUrl: env.CONVEX_SITE_URL,
-      secret: env.PICTOCHAT_FEEDBACK_PREVIEW_SECRET,
-      previewTrigger: env.PICTOCHAT_FEEDBACK_PREVIEW_TRIGGER_SECRET,
-      otherSecrets: [...relaySecrets, env.PICTOCHAT_FEEDBACK_SECRET],
+      secret: env.FEEDBACK_PREVIEW_SECRET,
+      previewTrigger: env.FEEDBACK_PREVIEW_TRIGGER_SECRET,
+      otherSecrets: [...relaySecrets, env.FEEDBACK_SECRET],
       preview: true,
     }),
   };
