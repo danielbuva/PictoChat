@@ -130,6 +130,62 @@ test("joining a private invitation wakes a sleeping Flat console", async ({ page
 test.describe("small Flat viewport with touch", () => {
   test.use({ hasTouch: true });
 
+  test("Flat screens and System remain reachable in a short narrow viewport", async ({ page, browserName }) => {
+    await page.setViewportSize({ width: 320, height: 256 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openFlat(page);
+    const shell = page.locator("#root");
+    const system = trigger(page);
+    const panel = dialog(page);
+    const close = panel.getByRole("button", { name: "Close system controls" });
+    const bottom = page.getByTestId("flat-bottom");
+    const hitCenter = () => system.evaluate((button) => {
+      const { x, y, width, height } = button.getBoundingClientRect();
+      return document.elementFromPoint(x + width / 2, y + height / 2) === button;
+    });
+    const scrollTop = () => shell.evaluate((element) => element.scrollTop);
+    expect(await shell.evaluate((element) => element.scrollWidth)).toBe(await shell.evaluate((element) => element.clientWidth));
+    await expect(page.getByTestId("flat-top")).toBeVisible();
+    await expect(bottom).toBeVisible();
+
+    // On macOS, Option+Tab includes native buttons in WebKit's sequential navigation.
+    const tab = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+    for (let i = 0; i < 20 && !await system.evaluate((button) => button === document.activeElement); i++) {
+      await page.keyboard.press(tab);
+    }
+    await expect(system).toBeFocused();
+    await expect(system).toHaveCSS("outline-width", "2px");
+    await expect.poll(hitCenter).toBe(true);
+    await page.keyboard.press("Enter");
+    await expect(close).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(panel).toHaveCount(0);
+    await expect(system).toBeFocused();
+    await expect.poll(hitCenter).toBe(true);
+
+    await page.mouse.move(160, 130);
+    await page.mouse.wheel(0, -600);
+    await expect.poll(scrollTop).toBe(0);
+    await page.mouse.wheel(0, 600);
+    await expect.poll(scrollTop).toBeGreaterThan(0);
+    await expect.poll(hitCenter).toBe(true);
+    const { x, y, width, height } = (await system.boundingBox())!;
+    await page.touchscreen.tap(x + width / 2, y + height / 2);
+    await expect(close).toBeVisible();
+    await close.tap();
+    await expect(system).toBeFocused();
+
+    await page.getByTestId("power-on").tap();
+    await startProbe(page);
+    await bottom.scrollIntoViewIfNeeded();
+    const screen = (await bottom.boundingBox())!;
+    await page.touchscreen.tap(screen.x + screen.width / 2, screen.y + screen.height / 2);
+    const touches: TouchEvent[] = await page.evaluate(() => (window as any).__pictochat.app.touches);
+    expect(touches.map(({ phase }) => phase)).toEqual(["down", "up"]);
+    expect(touches[0].x).toBeCloseTo(128, -1);
+    expect(touches[0].y).toBeCloseTo(96, -1);
+  });
+
   test("buttons, touch screen and the dark system dialog fit on a narrow phone", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });

@@ -134,7 +134,7 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
   /* Leave the bottom band for the people / session chips so nothing overlaps the pads. */
   .flat { --flat-top: max(72px, var(--flat-hud-bottom, 0px)); inset: var(--flat-top) 8px 128px; align-content: flex-start; gap: 10px; }
   .flat-screens { padding: 8px; gap: 6px; }
-  .flat-screen { width: min(calc(100vw - 32px), calc((100vh - var(--flat-top) - 128px - 150px - 30px) / 1.5)); }
+  .flat-screen { width: min(calc(100vw - 32px), calc((var(--flat-height, 100vh) - var(--flat-top) - 128px - 150px - 30px) / 1.5)); }
   .flat-controls { gap: 12px; }
 }
 

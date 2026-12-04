@@ -69,9 +69,9 @@ export function FlatView() {
 
   useLayoutEffect(() => {
     const view = flatRef.current;
-    const hud = document.querySelector(".hud");
+    const hud = document.querySelector<HTMLElement>(".hud");
     if (!view || !hud) return;
-    const update = () => view.style.setProperty("--flat-hud-bottom", `${hud.getBoundingClientRect().bottom + 8}px`);
+    const update = () => view.style.setProperty("--flat-hud-bottom", `${hud.offsetTop + hud.offsetHeight + 8}px`);
     update();
     const observer = new ResizeObserver(update);
     observer.observe(hud);

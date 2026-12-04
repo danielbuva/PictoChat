@@ -16,6 +16,13 @@
 :root[data-theme="oled"] .flat-controls .pad { border: 1px solid #85817a; }
 .flat-controls .pad:focus-visible,
 .app:has(.flat) .power-hint:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+@media (max-width: 480px) and (max-height: 480px) {
+  /* Keep the narrow console layout usable when the viewport can only show part of it. */
+  #root:has(.flat) { overflow-y: auto; }
+  .app:has(.flat) { --flat-height: 568px; position: relative; min-height: var(--flat-height); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .app:has(.flat) .power-hint { animation: none; }
 }
