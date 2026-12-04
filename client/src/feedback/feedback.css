@@ -3,7 +3,7 @@
   width: min(100% - 24px, 460px);
   max-height: calc(100% - 32px);
   padding: 0;
-  overflow: auto;
+  overflow: hidden;
   border: 1px solid var(--chip-border);
   border-radius: 14px;
   color: var(--ink);
@@ -12,18 +12,19 @@
   font-size: 1rem;
   text-align: left;
 }
+.feedback-dialog[open] { display: flex; flex-direction: column; }
 .feedback-dialog::backdrop { background: rgb(18 17 16 / 46%); }
 .feedback-dialog header, .feedback-unavailable, .feedback-actions { display: flex; gap: 12px; align-items: center; }
 .feedback-dialog header {
-  position: sticky; top: 0; z-index: 1; justify-content: space-between;
+  flex: none; justify-content: space-between;
   padding: 16px 20px 12px; background: var(--panel); border-bottom: 1px solid var(--rule);
 }
 .feedback-dialog h2, .feedback-dialog h3 { margin: 0; }
 .feedback-dialog h2 { font-size: 1.25rem; }
 .feedback-dialog h3 { font-size: 0.9rem; }
 .feedback-dialog p { line-height: 1.4; }
-.feedback-dialog form { display: grid; gap: 8px; }
-.feedback-dialog form, .feedback-dialog > p { padding: 14px 20px 18px; margin: 0; }
+.feedback-dialog form { display: grid; gap: 8px; scroll-padding-block: 4px; }
+.feedback-dialog form, .feedback-dialog > p { min-height: 0; overflow: auto; padding: 14px 20px 18px; margin: 0; }
 .feedback-dialog form > p { margin: 4px 0 10px; }
 .feedback-dialog button, .feedback-dialog select, .feedback-dialog textarea {
   min-height: 44px;

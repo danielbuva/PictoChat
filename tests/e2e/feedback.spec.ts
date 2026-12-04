@@ -35,6 +35,42 @@ test("feedback is lazy, private by default and gated when the relay is unavailab
   await expect(trigger).toBeFocused();
 });
 
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`short Feedback keeps the focused Category below its header in ${colorScheme}`, async ({ page, browserName }) => {
+    await page.setViewportSize({ width: 320, height: 256 });
+    await page.emulateMedia({ colorScheme, reducedMotion: "no-preference" });
+    await page.route("**/api/feedback/prepare", (route) => route.fulfill({ json: { available: true, challenge: "fixture-challenge" } }));
+    await page.goto("/?s=SECRETROOM");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+
+    const trigger = page.getByRole("button", { name: "Feedback", exact: true });
+    await trigger.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Feedback" });
+    const close = dialog.getByRole("button", { name: "Close", exact: true });
+    await dialog.getByRole("checkbox", { name: "Include diagnostics" }).press("Space");
+    await expect(dialog.getByTestId("feedback-preview")).toBeVisible();
+
+    const previous = browserName === "webkit" && process.platform === "darwin" ? "Alt+Shift+Tab" : "Shift+Tab";
+    await page.keyboard.press(previous);
+    await expect(dialog.getByRole("textbox", { name: "Description" })).toBeFocused();
+    await page.keyboard.press(previous);
+    const category = dialog.getByRole("combobox", { name: "Category" });
+    await expect(category).toBeFocused();
+    await expect.poll(() => category.evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      const header = element.closest("dialog")!.querySelector("header")!.getBoundingClientRect();
+      const center = document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+      return bounds.top >= header.bottom && center === element;
+    })).toBe(true);
+
+    await page.keyboard.press(previous);
+    await expect(close).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(dialog).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+  });
+}
+
 for (const includeDiagnostics of [false, true]) {
   test(`posts ${includeDiagnostics ? "only the approved diagnostic preview" : "no diagnostic data"}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 640 });
