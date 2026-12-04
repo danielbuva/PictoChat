@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 const fixture = fileURLToPath(new URL("../fixtures/roms/dist/dual-screen-input.nds", import.meta.url));
+const studioTimeout = 30_000;
 
 async function start(page: Page, sharing: boolean) {
   await page.addInitScript((sharing) => {
@@ -21,7 +22,11 @@ async function openPhoto(page: Page) {
   const launcher = page.getByRole("button", { name: "Accessories", exact: true });
   if (await launcher.getAttribute("aria-expanded") !== "true") await launcher.click();
   await page.getByRole("button", { name: "Photograph console" }).click();
-  return page.getByRole("dialog", { name: "Console photography" });
+  const dialog = page.getByRole("dialog", { name: "Console photography" });
+  // The launcher imports the studio on demand before the modal can enable capture.
+  await expect(dialog.getByRole("button", { name: "Take photo" }), "the photo studio is ready to capture")
+    .toBeEnabled({ timeout: studioTimeout });
+  return dialog;
 }
 
 test("compose a clean console photograph, save the chosen PNG and explicitly share it", async ({ page }) => {
@@ -42,10 +47,12 @@ test("compose a clean console photograph, save the chosen PNG and explicitly sha
     profile: localStorage.getItem("pictochat:v1"), graphics: localStorage.getItem("pictochat:graphics"),
   }));
   const dialog = await openPhoto(page);
-  const preview = dialog.getByRole("img").or(dialog.locator("canvas")).first();
-  await expect(dialog.getByRole("button", { name: "Take photo" })).toBeEnabled();
-  const image = () => preview.evaluate((node) => (node as HTMLCanvasElement).toDataURL());
-  await expect.poll(() => preview.evaluate((node) => (node as HTMLCanvasElement).width)).toBeGreaterThan(300);
+  const preview = dialog.getByLabel("Photo composition");
+  const image = () => preview.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+  await expect.poll(() => preview.evaluate((canvas: HTMLCanvasElement) => canvas.width > 300 &&
+    canvas.getContext("2d")?.getImageData(0, 0, 1, 1).data[3] === 255), {
+    timeout: studioTimeout, message: "the photo studio painted its first preview frame",
+  }).toBe(true);
   const first = await image();
   await preview.focus(); await page.keyboard.press("ArrowRight"); await page.keyboard.press("+");
   await expect.poll(image).not.toBe(first);
