@@ -235,6 +235,12 @@ The candidate let the saved image paint before the synchronous WebGL probe
 in nine of ten local returns. The hosted paint endpoints leave the source
 of the delays unresolved. [Local phase trace](benchmarks/runtime-swiftshader-warm-65d8125.json)
 
+Subsequent artifacts record native navigation and entry-script milestones,
+resource transfer bytes, the poster load timestamp when it is available,
+and observed long tasks that start before the final model. The report can
+show a late response or busy main thread alongside the existing paint and
+render timings. The gate evaluates the same 15 metrics. [Artifact collector](../scripts/runtime-profile.mjs) · [Collector tests](../tests/unit/runtime-startup.test.ts)
+
 ### Painting the saved console before the WebGL probe
 
 A returning 3D visit schedules the synchronous WebGL probe one frame later
