@@ -224,7 +224,7 @@ try {
       await within(relay, (signal) => relayReady(relayPort, signal), 12_000);
       await run(label, process.execPath, [playwright, "test", `tests/e2e/${spec}.spec.ts`,
         `--project=${engine}`, "--workers=1", "--trace=retain-on-failure",
-        `--output=${join(root, "test-results", `${spec}-${engine}`)}`], 120_000, {
+        `--output=${join(root, "test-results-public", `${spec}-${engine}`)}`], 120_000, {
         extraEnv: { [optIn]: "1", VITE_PUBLIC_ROOMS: "true", E2E_PORT: String(relayPort) },
       });
     } catch (error) {

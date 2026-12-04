@@ -68,6 +68,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: playwright-public-results
-          path: test-results/public-*/
+          path: test-results-public/
           if-no-files-found: ignore
           retention-days: 7

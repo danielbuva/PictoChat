@@ -194,7 +194,7 @@ The runner installs the locked dependencies in a disposable source copy,
 starts an anonymous Convex database and the production relay on loopback
 ports, and uses generated test credentials. It restarts the relay with a
 fresh guest cohort per suite and engine and removes the temporary build
-and database on exit. Failed traces stay in separate `test-results/public-*/`
+and database on exit. Failed traces stay in separate `test-results-public/`
 directories.
 The ordinary CI job builds with public rooms disabled and skips these tests.
 [Convex Agent Mode](https://docs.convex.dev/cli/agent-mode)

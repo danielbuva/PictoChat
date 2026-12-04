@@ -24,6 +24,7 @@ yarn.lock
 *.sln
 *.sw?
 test-results
+test-results-public
 playwright-report
 .env
 
