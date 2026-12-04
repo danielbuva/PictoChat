@@ -518,6 +518,13 @@ reached first console at 328 ms cold. Every returning observation in
 both builds showed its saved image before live geometry.
 [Both measurement batches](benchmarks/startup-metal-68f094c.json)
 
+Six further returning pairs isolated font packing at 4× CPU throttling
+in desktop Chromium with SwiftShader. The cached entry-to-root interval
+changed by +0.35 ms by paired median. First paint and saved image both
+changed by +2 ms. All 12 observations used the matching saved image.
+This records the startup effect separately from the measured transfer
+savings. [Warm trace reduction](benchmarks/warm-entry-font-68f094c.json)
+
 ### Device erasure startup lease
 
 The production preload acquires the shared device data lease while the entry module downloads. Both Flat View and 3D reuse it before mounting the console. An exclusive reset can finish before another console opens a private database.
