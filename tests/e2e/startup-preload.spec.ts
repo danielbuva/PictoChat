@@ -55,6 +55,38 @@ test("an explicit low detail override suppresses the final mesh preload", async 
   expect(await page.evaluate(() => Object.hasOwn(window, "__pictochatGeometryPreload"))).toBe(false);
 });
 
+test("software Auto cancels an unclaimed final geometry preload", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "The Chromium project selects SwiftShader.");
+  await page.addInitScript(() => {
+    const fetchOriginal = window.fetch;
+    window.fetch = (input, options) => {
+      if (typeof input === "string" && /\/console-lite-[a-f0-9]+\.meshbin$/.test(input)) {
+        options?.signal?.addEventListener("abort", () => { document.documentElement.dataset.geometryPreloadAborted = ""; });
+      }
+      return fetchOriginal.call(window, input, options);
+    };
+  });
+  let releaseLoader!: () => void;
+  const loader = new Promise<void>((resolve) => { releaseLoader = resolve; });
+  await page.route("**/assets/loadModel-*.js", async (route) => {
+    await loader;
+    await route.continue();
+  });
+
+  const geometry = page.waitForRequest((request) => /\/console-lite-[a-f0-9]+\.meshbin$/.test(request.url()));
+  try {
+    await page.goto("/", { waitUntil: "commit" });
+    await geometry;
+    await expect(page.locator("html")).toHaveAttribute("data-geometry-preload-aborted", "", { timeout: 15_000 });
+    expect(await page.evaluate(() => Object.hasOwn(window, "__pictochatGeometryPreload"))).toBe(false);
+  } finally {
+    releaseLoader();
+  }
+  const canvas = page.locator(".startup-scene.live .stage canvas");
+  await expect(canvas).toBeAttached({ timeout: 40_000 });
+  expect(await canvas.evaluate((element: HTMLCanvasElement) => element.getContext("webgl2")?.getContextAttributes()?.antialias)).toBe(false);
+});
+
 for (const font of ["system", "Arial", "wider Arial"]) {
   test(`the wide stock poster aligns behind the private invite strip with ${font} fonts`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });

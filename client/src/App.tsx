@@ -227,7 +227,15 @@ function hasWebGL() {
     // Match the 3D Canvas adapter. Flat View only needs a capability check.
     const options: WebGLContextAttributes | undefined = useStore.getState().view === "3d" ? { powerPreference: "high-performance" } : undefined;
     const gl = c.getContext("webgl2", options) || c.getContext("webgl", options);
-    if (options && gl && isSoftwareRenderer(rendererName(gl))) applyGpuTier(0);
+    if (options && gl && isSoftwareRenderer(rendererName(gl))) {
+      applyGpuTier(0);
+      // The loader removes this slot when it takes ownership of the fetch.
+      const preload = window.__pictochatGeometryPreload;
+      if (preload && useGraphics.getState().effective.detail === "low") {
+        delete window.__pictochatGeometryPreload;
+        preload.controller.abort();
+      }
+    }
     gl?.getExtension("WEBGL_lose_context")?.loseContext();
     return !!gl;
   } catch {
