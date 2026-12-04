@@ -601,9 +601,9 @@ function inventoryLabel() {
     g.fillRect(0, 0, 800, 490);
     g.fillStyle = "#bab8b4";
     g.font = "bold 31px sans-serif";
-    g.fillText("PORTABLE SYSTEM", 18, 47);
+    g.fillText("DualScreen", 18, 47);
     g.font = "bold 22px sans-serif";
-    g.fillText("MODEL 001", 394, 47);
+    g.fillText("NTR-001", 394, 47);
     g.textAlign = "right";
     g.fillText("SERIES 04", 782, 50);
     g.textAlign = "left";

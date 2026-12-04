@@ -585,6 +585,7 @@ function markings(dark: boolean) {
     g.beginPath(); g.moveTo(0.4945, 0.253); g.lineTo(0.5055, 0.253); g.lineTo(0.5, 0.264); g.fill();
     g.restore();
     label("5.2V ⎓ IN", 0.704, 0.163, 31.5, lightFont, 300);
+    label("DualScreen   USG-001", 0.5, 0.705, 35, lightFont, 600);
     label("SLOT-2", 0.5, 0.885, 30, lightFont, 300);
 
     // A fictional serial on thin, slightly warm label stock.

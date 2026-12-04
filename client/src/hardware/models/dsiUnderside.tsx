@@ -356,8 +356,9 @@ function legends(light: boolean) {
     g.fillRect(symbol, dcY - 17, 24, 2.4);
     for (let i = 0; i < 3; i++) g.fillRect(symbol + i * 9, dcY - 10, 6, 2.4);
     g.fillText("IN", symbol + 31, dcY);
-    g.font = "500 24px Arial";
-    g.fillText("· FOR CONSUMER SERVICE CALL 1-800-255-3700", w * 0.293, h * 0.430);
+    g.textAlign = "center";
+    g.font = "600 34px Arial";
+    g.fillText("DualScreen   TWL-001", w / 2, h * 0.431);
   });
 }
 function serialPaper() {

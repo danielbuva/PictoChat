@@ -444,7 +444,7 @@ function shellPrint(color: THREE.Color, wall: THREE.Color) {
     const pitch = w * 0.0154;
     g.textAlign = "left";
     g.font = "600 27px Arial";
-    g.fillText("• FOR SERVICE INFORMATION AND SUPPORT, SEE THE OPERATIONS MANUAL.", printX, printTop, printWidth);
+    g.fillText("DualScreen", printX, printTop);
     const lines = [
       "Power supply and battery information. RATING: 4.6V DC, 2.8W. BATTERY:",
       "Li-ion (UTL-003) 3.6–3.7V. ADAPTER INPUT: 4.6V DC, 900mA. Use the",
