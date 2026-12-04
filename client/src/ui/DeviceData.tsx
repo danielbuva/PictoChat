@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { BACKUP_EXTENSION, BackupError } from "../backup/binary";
+import { BACKUP_ACCEPT, BACKUP_EXTENSION, BackupError } from "../backup/binary";
+import { FILE_PREFIX, PRODUCT_NAME } from "../brand";
 import { createBackup, inspectBackup } from "../backup";
 import { DeviceResetError, scheduleDeviceReset } from "../device/reset";
 import { canEraseDeviceData } from "../device/session";
@@ -55,7 +56,7 @@ export default function DeviceData({ close }: { close(): void }) {
     try {
       setPreview(await inspectBackup(file));
     } catch (failure) {
-      setError(message(failure, "Couldn’t check the backup. Choose a valid PictoChat backup and try again."));
+      setError(message(failure, `Couldn’t check the backup. Choose a valid ${PRODUCT_NAME} backup and try again.`));
     } finally {
       setBusy(undefined);
     }
@@ -115,7 +116,7 @@ export default function DeviceData({ close }: { close(): void }) {
             <p id="device-data-restored" role="status">Backup restored. {keptSaves > 0 && `Kept existing saves for ${keptSaves} game${keptSaves === 1 ? "" : "s"}. `}
               Reload to use the restored settings.</p>
             <button type="button" autoFocus aria-describedby="device-data-restored" onClick={() => location.reload()}>
-              Reload PictoChat
+              Reload {PRODUCT_NAME}
             </button>
           </>
         ) : (
@@ -125,7 +126,7 @@ export default function DeviceData({ close }: { close(): void }) {
               <p>Save your profile, settings, controls, saved consoles, scrapbook, and imported games with their saves in one file. Keep the file private.</p>
               <div className="device-data-actions">
                 <button type="button" disabled={locked} onClick={() => void prepareDownload()}>Prepare backup</button>
-                {download && <a href={download} download={`pictochat-${new Date().toISOString().slice(0, 10)}${BACKUP_EXTENSION}`}>Download backup</a>}
+                {download && <a href={download} download={`${FILE_PREFIX}-${new Date().toISOString().slice(0, 10)}${BACKUP_EXTENSION}`}>Download backup</a>}
               </div>
               <div role="status">{download && <p>Backup ready to download.</p>}</div>
             </section>
@@ -133,7 +134,7 @@ export default function DeviceData({ close }: { close(): void }) {
               <h3 id="restore-heading">Restore a backup</h3>
               <p>This replaces this device’s profile and settings. Existing cards, saved consoles, drawings, and game saves are kept.</p>
               <button type="button" disabled={locked} onClick={() => fileInput.current?.click()}>Choose backup…</button>
-              <input type="file" hidden ref={fileInput} accept={BACKUP_EXTENSION} aria-label="Backup file"
+              <input type="file" hidden ref={fileInput} accept={BACKUP_ACCEPT} aria-label="Backup file"
                 onChange={(event) => { void previewRestore(event.target.files?.[0]); event.target.value = ""; }} />
               <div className={preview ? "device-data-preview" : undefined}>
                 <div role="status">{preview && <>

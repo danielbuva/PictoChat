@@ -32,7 +32,7 @@ export class DownloadPlayApp implements App {
     gridBg(t, SCREEN_W, SCREEN_H);
     t.fillStyle = accent;
     t.fillRect(0, 0, SCREEN_W, 18);
-    drawBold(t, "DS Download Play", 6, 3, onColor(accent));
+    drawBold(t, "Wireless Search", 6, 3, onColor(accent));
     panel(t, 24, 60, 208, 72, 6, "#ffffff", "#b4b4b4");
     textCenter(t, "Looking for software", 128, 78, "#303030");
     textCenter(t, "available for download...", 128, 92, "#303030");

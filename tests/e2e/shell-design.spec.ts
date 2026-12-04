@@ -94,11 +94,11 @@ test("design a lid with touch, pointer and keyboard, then restore its portable c
     model: "lite", shell: "polar-white", stickers: ["cloud"], charms: [], strap: null,
   } };
   await file.setInputFiles({ name: "legacy.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(legacy)) });
-  await expect(saved.getByRole("combobox", { name: "Saved configuration", exact: true })).toHaveValue("DS Lite · Polar White");
+  await expect(saved.getByRole("combobox", { name: "Saved configuration", exact: true })).toHaveValue("DualScreen Lite · Polar White");
   await saved.getByRole("button", { name: "Load", exact: true }).click();
   expect((await hardware(page)).stickerPlacement).toEqual({});
   await file.setInputFiles({ name: "design.json", mimeType: "application/json", buffer: bytes });
-  await expect(saved.getByRole("combobox", { name: "Saved configuration", exact: true })).toHaveValue("DS Lite · Custom #946ac4");
+  await expect(saved.getByRole("combobox", { name: "Saved configuration", exact: true })).toHaveValue("DualScreen Lite · Custom #946ac4");
   await saved.getByRole("button", { name: "Load", exact: true }).click();
   expect((await hardware(page)).stickerPlacement).toEqual(design.stickerPlacement);
 });

@@ -15,6 +15,7 @@ import {
   type InkBitmap,
   type Member,
 } from "@pictochat/shared";
+import { CHAT_NAME } from "../../brand";
 import { ScreenChange, type App, type AppContext, type Button, type TouchEvent } from "../../os/types";
 import { FONT_HEIGHT, drawText, glyph, measure } from "../../screens/font";
 import { useStore } from "../../store/profile";
@@ -1062,9 +1063,9 @@ function drawNotice(c: CanvasRenderingContext2D, x: number, y: number, e: LogEnt
   drawText(c, e.who.nickname, cx + 3, y, inkFor(e.who.color));
 }
 
-/** "PictoChat" title with a pencil scribble underline (original artwork, not the trademark logo). */
+/** PictureChat title with an illustrated pencil underline. */
 function drawTitle(c: CanvasRenderingContext2D, cx: number, y: number) {
-  const s = "PictoChat";
+  const s = CHAT_NAME;
   // double-strike for a bold title
   const x = Math.floor(cx - (measure(s) + 1) / 2);
   drawText(c, s, x, y, PAL.tealDark);

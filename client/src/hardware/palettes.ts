@@ -25,10 +25,10 @@ export const SHELLS: Record<string, ShellPalette> = {
 };
 
 export const MODEL_NAMES: Record<ConsoleModel, string> = {
-  lite: "DS Lite",
-  phat: "Original DS",
-  dsi: "DSi",
-  dsixl: "DSi XL",
+  lite: "DualScreen Lite",
+  phat: "DualScreen",
+  dsi: "DualScreen Camera",
+  dsixl: "DualScreen Camera XL",
 };
 
 export const MODEL_SHELLS: Record<ConsoleModel, Record<string, ShellPalette>> = {

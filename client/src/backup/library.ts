@@ -135,7 +135,7 @@ export async function checkLibrary(reader: BackupReader, input: unknown) {
   for (const game of games) {
     const header = await readNdsHeader(game.rom.blob);
     requireBackup(header.ok && game.cartridges.every((card) => card.headerTitle === header.title && card.gameCode === header.gameCode),
-      "A DS game header in the backup is invalid.");
+      "An .nds game header in the backup is invalid.");
     await verifyPart(game.rom);
     for (const save of game.saves) await verifyPart(save.part);
     for (const image of game.artwork) {

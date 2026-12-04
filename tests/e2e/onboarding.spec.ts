@@ -71,7 +71,7 @@ test("the native setup completes first boot with labelled fields and keyboard su
   const heading = panel.getByRole("heading", { name: "Console setup", exact: true });
   await trigger.press("Enter");
   await expect(heading).toBeFocused();
-  await expect(panel.getByRole("heading", { name: "Notice - fan project" })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Welcome to DualScreen Space" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
   await trigger.press("Enter");

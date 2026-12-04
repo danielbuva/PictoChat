@@ -1,11 +1,13 @@
 import { sha256BlobHex } from "../util/sha256";
+import { FILE_PREFIX, PRODUCT_NAME } from "../brand";
 
 const MAGIC = "PCTBACKP";
 const VERSION = 1;
 const HEADER_BYTES = MAGIC.length + 8;
 const MAX_MANIFEST_BYTES = 4 * 1024 * 1024;
 const MAX_ARCHIVE_BYTES = 128 * 1024 ** 3;
-export const BACKUP_EXTENSION = ".pictochat-backup";
+export const BACKUP_EXTENSION = `.${FILE_PREFIX}-backup`;
+export const BACKUP_ACCEPT = `${BACKUP_EXTENSION},.pictochat-backup`;
 
 export class BackupError extends Error {}
 
@@ -75,11 +77,11 @@ export class BackupWriter {
 
 export async function readBackup(file: Blob) {
   requireBackup(file.size >= HEADER_BYTES && file.size <= MAX_ARCHIVE_BYTES + MAX_MANIFEST_BYTES + HEADER_BYTES,
-    "Choose a PictoChat backup file within the size limit.");
+    `Choose a ${PRODUCT_NAME} backup file within the size limit.`);
   const header = await file.slice(0, HEADER_BYTES).arrayBuffer();
   const view = new DataView(header);
-  requireBackup(new TextDecoder().decode(header.slice(0, MAGIC.length)) === MAGIC, "Choose a PictoChat backup file.");
-  requireBackup(view.getUint32(MAGIC.length) === VERSION, "This PictoChat backup version is unsupported.");
+  requireBackup(new TextDecoder().decode(header.slice(0, MAGIC.length)) === MAGIC, `Choose a ${PRODUCT_NAME} backup file.`);
+  requireBackup(view.getUint32(MAGIC.length) === VERSION, `This ${PRODUCT_NAME} backup version is unsupported.`);
   const manifestBytes = view.getUint32(MAGIC.length + 4);
   let cursor = HEADER_BYTES + manifestBytes;
   requireBackup(manifestBytes > 0 && manifestBytes <= MAX_MANIFEST_BYTES && cursor <= file.size,

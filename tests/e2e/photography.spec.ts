@@ -71,7 +71,7 @@ test("compose a clean console photograph, save the chosen PNG and explicitly sha
   const bytes = await readFile(path);
   expect(bytes.subarray(1, 4).toString()).toBe("PNG"); expect(bytes.readUInt32BE(16)).toBe(1200); expect(bytes.readUInt32BE(20)).toBe(1200);
   await test.info().attach("console-photo", { path, contentType: "image/png" });
-  expect(output.suggestedFilename()).toBe("pictochat-console.png");
+  expect(output.suggestedFilename()).toBe("dualscreen-space-console.png");
   expect(await page.evaluate(() => (window as any).sharedPhoto)).toBeUndefined();
   await dialog.getByRole("button", { name: "Share photo" }).click();
   expect(await page.evaluate(() => (window as any).sharedPhoto)).toEqual({ count: 1, type: "image/png", size: bytes.length });

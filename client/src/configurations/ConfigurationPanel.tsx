@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { FILE_PREFIX } from "../brand";
 import { useStore } from "../store/profile";
 import { appearanceName, exportConfiguration, importConfiguration, snapshot } from "./format";
 import { changeConsole, cleanName, collection, NAME_LIMIT, saveConsole, type Configuration } from "./storage";
@@ -67,7 +68,7 @@ export function ConfigurationPanel({ close }: { close(): void }) {
     void action(async () => {
       const url = URL.createObjectURL(new Blob([exportConfiguration(item.appearance)], { type: "application/json" }));
       const link = document.createElement("a");
-      link.href = url; link.download = `pictochat-console-${item.appearance.model}.json`;
+      link.href = url; link.download = `${FILE_PREFIX}-console-${item.appearance.model}.json`;
       document.body.append(link);
       try { link.click(); } finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
       setNotice({ text: "Configuration exported." });

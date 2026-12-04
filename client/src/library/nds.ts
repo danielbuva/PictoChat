@@ -24,10 +24,10 @@ function printableAscii(bytes: Uint8Array): boolean {
 
 export async function readNdsHeader(file: Blob): Promise<HeaderResult> {
   if (file.size > MAX_ROM_SIZE) {
-    return { ok: false, reason: "too_large", message: "DS ROMs must be 512 MiB or smaller." };
+    return { ok: false, reason: "too_large", message: ".nds game files must be 512 MiB or smaller." };
   }
   if (file.size < MIN_ROM_SIZE) {
-    return { ok: false, reason: "not_nds", message: "This file is too small to be a DS ROM." };
+    return { ok: false, reason: "not_nds", message: "This file is too small to be an .nds game file." };
   }
 
   const header = new DataView(await file.slice(0, HEADER_SIZE).arrayBuffer());
@@ -40,10 +40,10 @@ export async function readNdsHeader(file: Blob): Promise<HeaderResult> {
   const unitCode = header.getUint8(0x12);
   if (![0, 2, 3].includes(unitCode) || !printableAscii(title) ||
       !titlePadding.every((byte) => byte === 0 || byte === 0x20) || !printableAscii(gameCode)) {
-    return { ok: false, reason: "not_nds", message: "This file does not have a recognizable DS header." };
+    return { ok: false, reason: "not_nds", message: "This file does not have a recognizable .nds header." };
   }
   if (header.getUint16(0x15e, true) !== headerCrc(bytes)) {
-    return { ok: false, reason: "corrupt", message: "The DS header checksum does not match." };
+    return { ok: false, reason: "corrupt", message: "The .nds header checksum does not match." };
   }
 
   const u32 = (offset: number) => header.getUint32(offset, true);
@@ -61,7 +61,7 @@ export async function readNdsHeader(file: Blob): Promise<HeaderResult> {
   const banner = u32(0x68);
   if (!validArm(arm9) || !validArm(arm7) || !disjoint || !validTables ||
       (banner !== 0 && !inRom(banner, 0x840))) {
-    return { ok: false, reason: "corrupt", message: "The DS header points to invalid ROM sections." };
+    return { ok: false, reason: "corrupt", message: "The .nds header points to invalid game data." };
   }
   return { ok: true, title: String.fromCharCode(...title).trim(), gameCode: String.fromCharCode(...gameCode) };
 }

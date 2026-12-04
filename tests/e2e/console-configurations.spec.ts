@@ -23,6 +23,9 @@ async function panel(page: Page) {
 test("saves separate consoles, renames, restores and round-trips a private appearance file", async ({ page }) => {
   test.setTimeout(100_000);
   await start(page);
+  await expect(page.getByLabel("Console model").locator("option")).toHaveText([
+    "DualScreen Lite", "DualScreen", "DualScreen Camera", "DualScreen Camera XL",
+  ]);
   let d = await panel(page);
   await d.getByRole("textbox", { name: "Configuration name" }).fill("Ice");
   await d.getByRole("button", { name: "Save current console" }).click();
@@ -47,7 +50,9 @@ test("saves separate consoles, renames, restores and round-trips a private appea
   await expect(selected).toHaveValue("Weekend");
   const downloaded = page.waitForEvent("download");
   await d.getByRole("button", { name: "Export JSON" }).click();
-  const path = await (await downloaded).path();
+  const download = await downloaded;
+  expect(download.suggestedFilename()).toBe("dualscreen-space-console-dsixl.json");
+  const path = await download.path();
   const bytes = await readFile(path!);
   expect(JSON.parse(bytes.toString())).toEqual({ format: "pictochat-console", version: 1, appearance: {
     model: "dsixl", shell: "bronze", charms: ["cat"], strap: "pink", stickers: ["peach"],
@@ -65,7 +70,7 @@ test("saves separate consoles, renames, restores and round-trips a private appea
   await d.getByRole("button", { name: "Confirm delete", exact: true }).click();
   await expect(selected).toHaveValue("Ice");
   await d.locator('input[type="file"]').setInputFiles({ name: "console.json", mimeType: "application/json", buffer: bytes });
-  await expect(selected).toHaveValue("DSi XL · Bronze");
+  await expect(selected).toHaveValue("DualScreen Camera XL · Bronze");
   await d.getByRole("button", { name: "Load", exact: true }).click();
   await expect(page.getByLabel("Console model")).toHaveValue("dsixl");
   await expect(page.getByLabel("Console colour")).toHaveValue("bronze");

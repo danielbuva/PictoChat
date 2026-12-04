@@ -125,7 +125,7 @@ it("restores the original display light independently and accepts older backups 
       await useStore.persist.rehydrate();
       expect(snapshotSettings().settings).toEqual(stored);
     }
-    expect(() => parseSettings({ ...old, settings: { ...settings, originalDisplayLight: 0 } })).toThrow("original DS display light");
+    expect(() => parseSettings({ ...old, settings: { ...settings, originalDisplayLight: 0 } })).toThrow("DualScreen display light");
   } finally {
     useStore.setState(previous, true);
   }

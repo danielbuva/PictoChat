@@ -185,7 +185,7 @@ test("prepares a local backup lazily and restores it without replacing an existi
     page.waitForEvent("download"),
     source.getByRole("link", { name: "Download backup" }).press("Enter"),
   ]);
-  expect(download.suggestedFilename()).toMatch(/\.pictochat-backup$/);
+  expect(download.suggestedFilename()).toMatch(/^dualscreen-space-\d{4}-\d{2}-\d{2}\.dualscreen-space-backup$/);
   const bytes = await readFile((await download.path())!);
   expect(bytes.includes(GUEST)).toBe(false);
   expect(bytes.includes("private-safety-never-backs-up")).toBe(false);
@@ -200,13 +200,14 @@ test("prepares a local backup lazily and restores it without replacing an existi
     const panel = await openData(destination);
     await expect(panel).toBeVisible();
     const restore = panel.getByRole("button", { name: "Restore backup" });
-    const reload = panel.getByRole("button", { name: "Reload PictoChat" });
+    const reload = panel.getByRole("button", { name: "Reload DualScreen Space" });
     const previewStatus = panel.getByRole("region", { name: "Restore a backup" }).getByRole("status");
     await expect(previewStatus).toBeEmpty();
-    const select = async (buffer: Buffer) => {
+    await expect(panel.locator('input[type="file"]')).toHaveAttribute("accept", ".dualscreen-space-backup,.pictochat-backup");
+    const select = async (buffer: Buffer, name = `test${EXTENSION}`) => {
       const chooser = destination.waitForEvent("filechooser");
       await panel.getByRole("button", { name: "Choose backup…" }).press("Enter");
-      await (await chooser).setFiles({ name: `test${EXTENSION}`, mimeType: "application/octet-stream", buffer });
+      await (await chooser).setFiles({ name, mimeType: "application/octet-stream", buffer });
     };
 
     await recipient.setOffline(true);
@@ -218,6 +219,8 @@ test("prepares a local backup lazily and restores it without replacing an existi
     expect(await destination.evaluate(() => (window as any).__pictochat.getLibrary().list())).toEqual([]);
 
     await select(bytes);
+    await expect(previewStatus).toContainText("Backup checked. 1 games · 1 cards · 1 with saves");
+    await select(bytes, download.suggestedFilename());
     await expect(previewStatus).toContainText("Backup checked. 1 games · 1 cards · 1 with saves");
     expect(await destination.evaluate(() => (window as any).__pictochat.getLibrary().list())).toEqual([]);
     await restore.press("Enter");
@@ -287,7 +290,7 @@ test("device erase requires confirmation and exclusive access, then clears local
   await confirm.fill("DELETE");
   await Promise.all([erase.click(), otherPanel.getByRole("button", { name: "Erase device data" }).click()]);
   for (const activePanel of [panel, otherPanel]) {
-    await expect(activePanel.getByRole("alert")).toHaveText("Close the other PictoChat tabs and try again.");
+    await expect(activePanel.getByRole("alert")).toHaveText("Close the other DualScreen Space tabs and try again.");
   }
   expect(await page.evaluate(() => (window as any).__pictochat.getLibrary().list())).toHaveLength(1);
 
@@ -316,7 +319,7 @@ test("device erase requires confirmation and exclusive access, then clears local
     settings: [null, null, null, null, null, null], hasPersonalDatabase: false, hasRomDirectory: false,
     guest: GUEST, privateSeat: null, privateSafety: [null, null], unrelated: "keep",
   });
-  await page.getByRole("link", { name: "Open PictoChat" }).click();
+  await page.getByRole("link", { name: "Open DualScreen Space" }).click();
   await page.getByTestId("games-chip").click();
   await expect(page.getByText("No cards yet.", { exact: false })).toBeVisible();
 });

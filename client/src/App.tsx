@@ -1,4 +1,5 @@
 import { useRoom } from "./environments/preference";
+import { PRODUCT_NAME } from "./brand";
 import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import type { CameraMode } from "./hardware/Stage";
 import { loadSceneModules } from "./hardware/sceneImports";
@@ -357,7 +358,7 @@ export default function App({ initialWebGL }: { initialWebGL?: boolean }) {
       <Scrapbook />
       <Games physical={{ get current() { return flat ? null : shelfControls.current; } } as React.RefObject<InsertRequest | null>} />
       <Hud mode={mode} setMode={(m) => { setMode(m); if (m === "play") setViewKey((k) => k + 1); }} lidOpen={lidOpen} setLidOpen={setLidOpen} webgl={webgl === true} />
-      {waitingUpdate && <p className="offline-update" role="status">Update ready. Close each PictoChat tab or app window, then reopen.</p>}
+      {waitingUpdate && <p className="offline-update" role="status">Update ready. Close each {PRODUCT_NAME} tab or app window, then reopen.</p>}
     </div>
   );
 }

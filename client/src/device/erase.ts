@@ -1,4 +1,5 @@
 import { ROOM_PREFERENCE_KEY } from "../environments/preference";
+import { PRODUCT_NAME } from "../brand";
 import { GRAPHICS_KEY } from "../graphics/policy";
 import { hasErrorName } from "../library/backend";
 import { createBrowserBackend, DATABASE_NAME, ROM_DIRECTORY } from "../library/browser";
@@ -10,7 +11,7 @@ function deleteDatabase(name: string) {
     const request = indexedDB.deleteDatabase(name);
     function fail() {
       clearTimeout(timer);
-      reject(new Error("A PictoChat tab is using this storage."));
+      reject(new Error(`A ${PRODUCT_NAME} tab is using this storage.`));
     }
     // A delete queued behind an older blocked request may not emit its own blocked event.
     const timer = setTimeout(fail, 2_500);

@@ -1,0 +1,36 @@
+{
+  "base": "de9bcad",
+  "node": "22.23.5",
+  "verification": {
+    "unit": 545,
+    "typecheck": "passed",
+    "workersBuild": "passed (dry run)",
+    "desktopBrowser": {
+      "chromium": 13,
+      "webkit": 13,
+      "scenarios": [
+        "Exact model labels, saved console selection, and configuration JSON filename and schema",
+        "Native and console setup, private chat, and narrow layout with a long invitation code",
+        "Branded and legacy backup selections, backup restore, device erasure, and game save reopened after closing the tab",
+        "Console photo PNG download and share"
+      ]
+    }
+  },
+  "compressedBytes": {
+    "privateDefault": {
+      "groups": 111,
+      "firstFlatView": { "br": 123316, "gzip": 144443 },
+      "offlineShell": { "br": 146324, "gzip": 169926 }
+    },
+    "publicOptIn": {
+      "groups": 113,
+      "firstFlatView": { "br": 123355, "gzip": 144637 },
+      "offlineShell": { "br": 146392, "gzip": 170152 }
+    },
+    "githubFeedbackOptIn": {
+      "groups": 111,
+      "firstFlatView": { "br": 123331, "gzip": 144443 },
+      "offlineShell": { "br": 146967, "gzip": 170641 }
+    }
+  }
+}

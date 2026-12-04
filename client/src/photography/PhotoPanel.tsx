@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { FILE_PREFIX } from "../brand";
 import { readPhotoSource } from "./source";
 import { createStudio, LIGHTS, SIZES, type Lighting } from "./studio";
 import "./photo.css";
@@ -51,7 +52,7 @@ export function PhotoPanel({ close }: { close(): void }) {
     try {
       const blob = await current.capture();
       if (version === revision.current) {
-        setFile(new File([blob], "pictochat-console.png", { type: "image/png" }));
+        setFile(new File([blob], `${FILE_PREFIX}-console.png`, { type: "image/png" }));
         setMessage("Photo ready.");
       }
     } catch (error) { setError(error instanceof Error ? error.message : "Couldn’t capture this photo."); }

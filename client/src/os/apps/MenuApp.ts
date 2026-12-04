@@ -1,6 +1,7 @@
 import { isDSiModel, type App, type AppContext, type Button, type TouchEvent } from "../types";
 import { drawText, measure } from "../../screens/font";
 import { FAVORITE_COLORS, SCREEN_H, SCREEN_W } from "@pictochat/shared";
+import { CHAT_NAME } from "../../brand";
 import { useStore, type ConsoleModel } from "../../store/profile";
 import { system } from "../System";
 import { DSiMenuApp } from "./DSiMenuApp";
@@ -31,7 +32,7 @@ import {
  *
  * Top screen: top bar (nickname · time · date · battery), analog clock and
  * month calendar. Bottom screen: the firmware's button layout — DS Card slot,
- * PictoChat + DS Download Play, Game Pak slot, and the small brightness /
+ * PictureChat, wireless search, legacy cartridge slot, and the small brightness /
  * settings / alarm buttons. Empty slots show the firmware's "no card" state;
  * nothing pretends to be software we do not have.
  */
@@ -265,21 +266,21 @@ export class MenuApp implements App {
           textCenter(b, fitLabel(card.label, r.w - 48), cx + 10, r.y + 16, INK);
         } else {
           iconCard(b, r.x + 12, r.y + 14, "#b0b0b0");
-          textCenter(b, "There is no DS Card inserted.", cx + 10, r.y + 16, GREY_TEXT);
+          textCenter(b, "No game card inserted.", cx + 10, r.y + 16, GREY_TEXT);
         }
         break;
       }
       case "gba":
         iconPak(b, r.x + 10, r.y + 10, "#b0b0b0");
-        textCenter(b, "There is no Game Pak inserted.", cx + 10, r.y + 13, GREY_TEXT);
+        textCenter(b, "No legacy cartridge inserted.", cx + 10, r.y + 13, GREY_TEXT);
         break;
       case "pictochat":
         iconChat(b, cx - 9, r.y + 9, accent);
-        textCenter(b, "PictoChat", cx, r.y + 38, INK);
+        textCenter(b, CHAT_NAME, cx, r.y + 38, INK);
         break;
       case "download":
         iconWaves(b, cx - 9, r.y + 9, accent);
-        textCenter(b, "DS Download Play", cx, r.y + 38, INK);
+        textCenter(b, "Wireless Search", cx, r.y + 38, INK);
         break;
       case "brightness":
         iconBrightness(b, r.x + 3, r.y + 3, "#e0a000",

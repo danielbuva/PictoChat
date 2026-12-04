@@ -102,7 +102,7 @@ export class GameApp implements CartridgeAwareApp {
     try {
       core = (await this.deps.createCore()) as CrashAware;
     } catch {
-      return this.fail(["This browser can't run", "DS games."], "WebAssembly is unavailable or blocked.");
+      return this.fail(["This browser can't run", "this game."], "WebAssembly is unavailable or blocked.");
     }
     if (this.phase !== "loading") return void core.destroy().catch(() => {});
     this.core = core;

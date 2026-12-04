@@ -1,4 +1,5 @@
 import { readAppearance, type ConsoleAppearance } from "./format";
+import { PRODUCT_NAME } from "../brand";
 
 export interface Configuration { name: string; appearance: ConsoleAppearance }
 export const LIMIT = 32;
@@ -16,7 +17,7 @@ function openCollection() {
     const open = indexedDB.open("pictochat-console-configurations", 1);
     open.onupgradeneeded = () => open.result.createObjectStore(STORE);
     let blocked = false;
-    open.onblocked = () => { blocked = true; reject(new Error("Close other PictoChat tabs and try again.")); };
+    open.onblocked = () => { blocked = true; reject(new Error(`Close other ${PRODUCT_NAME} tabs and try again.`)); };
     open.onerror = () => reject(new Error("Couldn’t open saved consoles in this browser."));
     open.onsuccess = () => { if (blocked) open.result.close(); else resolve(open.result); };
   });

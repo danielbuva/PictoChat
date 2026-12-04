@@ -2,6 +2,7 @@ import { isDSiModel, type App, type AppContext, type Button, type TouchEvent } f
 import { drawText, measure, FONT_HEIGHT } from "../../screens/font";
 import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
 import { useStore, type ConsoleModel } from "../../store/profile";
+import { PRODUCT_NAME } from "../../brand";
 import { drawDSiNotice } from "../ui/dsiDraw";
 import { drawBold, iconWarning, textCenter, wrapText } from "../ui/draw";
 
@@ -12,13 +13,12 @@ import { drawBold, iconWarning, textCenter, wrapText } from "../ui/draw";
  *      "Touch the Touch Screen to continue." on the bottom;
  *   3. touch → fade to white → first-boot setup (if not configured) or the menu.
  *
- * The notice text is our own (an unofficial fan-project notice), set in the
- * original layout: bold heading with warning triangle, centred upper-case body.
+ * The startup notice is also available from the native console setup dialog.
  */
 export const BOOT_NOTICE = {
-  heading: "Notice - fan project",
+  heading: `Welcome to ${PRODUCT_NAME}`,
   body: [
-    "This is an unofficial, non-commercial fan recreation. It is not affiliated with or endorsed by Nintendo.",
+    "Share private invitation links only with the people you want to join your room.",
     "Please take a break every hour, and be kind to everyone you chat with.",
   ],
 };

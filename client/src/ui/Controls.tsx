@@ -61,7 +61,7 @@ export default function Controls() {
       <p className="games-note">The left stick moves the D-pad. To browse page controls, press the spare button named when you connect or hold the right stick up. Move with up/down, adjust with left/right, and use your mapped A/B to select or go back.</p>
       <p className="controls-notice" role="status">{notice}</p>
       <table>
-        <thead><tr><th scope="col">DS button</th><th scope="col">Keyboard</th><th scope="col">Controller</th></tr></thead>
+        <thead><tr><th scope="col">Console button</th><th scope="col">Keyboard</th><th scope="col">Controller</th></tr></thead>
         <tbody>
           {DS_BUTTONS.map((button) => {
             const label = BUTTON_LABELS[button];

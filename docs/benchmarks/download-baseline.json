@@ -453,9 +453,9 @@
       "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. Generated import references in the default 0fff5ab build add 12 B to its measured Brotli ceiling."
     },
     "feature/offline-shell": {
-      "br": 146811,
-      "gzip": 170608,
-      "reason": "The service worker precaches native setup, private chat controls and local reports for first use offline. The private shell is 146,190 B Brotli and 169,900 B gzip. The feedback opt-in package sets the cap."
+      "br": 146967,
+      "gzip": 170641,
+      "reason": "The service worker precaches native setup, private chat controls and local reports for first use offline. The rebranded private shell is 146,324 B Brotli and 169,926 B gzip. The feedback opt-in package sets the cap."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1680,
@@ -509,8 +509,8 @@
     },
     "lazy/src/feedback/FeedbackPanel.tsx": {
       "br": 4278,
-      "gzip": 4985,
-      "reason": "The lazy panel supports offline report copy, download, previewed diagnostics and visible validation at short heights. The isolated GitHub opt-in package sets the cap."
+      "gzip": 4986,
+      "reason": "The lazy panel supports offline report copy, download, previewed diagnostics and visible validation at short heights. Generated references in the rebranded GitHub opt-in build set the gzip cap."
     },
     "lazy/src/hardware/loadModel.ts": {
       "br": 2857,
@@ -518,9 +518,9 @@
       "reason": "The loader cancels speculative High geometry on software Auto. The Worker client build changes generated import references, adding 17 B Brotli in the default package."
     },
     "lazy/src/ui/GameCards.tsx": {
-      "br": 2451,
-      "gzip": 2773,
-      "reason": "The card rename input needs an associated visible label. Cap measured across the three release configurations."
+      "br": 2452,
+      "gzip": 2775,
+      "reason": "The card rename input needs an associated visible label. The .nds file validation messages and generated references set the measured caps across the three release configurations."
     },
     "lazy/src/environments/EnvironmentControls.tsx": {
       "br": 380,
@@ -539,13 +539,13 @@
       "reason": "Generated import references in the opt-in 68f094c package put original DS code at 27,754 B Brotli, 22 B above the previous measured ceiling."
     },
     "lazy/src/ui/ChatControlsPanel.tsx": {
-      "br": 1903,
+      "br": 1905,
       "gzip": 2204,
-      "reason": "The lazy private chat dialog adds keyboard room selection, a text composer with visible validation and a readable message log. Cap measured across all three release configurations."
+      "reason": "The lazy private chat dialog adds keyboard room selection, a text composer with visible validation and a readable message log. Generated references in the rebranded build set the measured Brotli cap."
     },
     "lazy/src/ui/InvitePanel.tsx": {
-      "br": 2241,
-      "reason": "Keep the readonly invitation link visible under native keyboard focus at short viewport heights. The public opt-in package sets the Brotli cap."
+      "br": 2247,
+      "reason": "Keep the readonly invitation link visible under native keyboard focus at short viewport heights. Generated references in the rebranded public opt-in package set the Brotli cap."
     }
   }
 }
