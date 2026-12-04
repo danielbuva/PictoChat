@@ -190,7 +190,13 @@ origin rejection and closed public routes. [Local HTTP receipt](benchmarks/relea
 The `95a48a8` touch and startup build and the `0a1a7ce` Games focus build
 both passed the same HTTPS/HTTP/2 and secure WebSocket smoke with their
 matching worker version and preload hash. The `aa7a2d4` compact Controls
-build and `61b7a5b` short Controls status build passed the same smoke. [Touch and startup receipt](benchmarks/release-loopback-h2-95a48a8.json) · [Games focus receipt](benchmarks/release-loopback-h2-0a1a7ce.json) · [Latest Controls receipt](benchmarks/release-loopback-h2-61b7a5b.json)
+build, `61b7a5b` short Controls status build and `0fff5ab` keyboard focus
+update passed the same smoke. [Touch and startup receipt](benchmarks/release-loopback-h2-95a48a8.json) · [Games focus receipt](benchmarks/release-loopback-h2-0a1a7ce.json) · [Latest Controls receipt](benchmarks/release-loopback-h2-0fff5ab.json)
+
+Chromium and desktop WebKit also reopened and played a cached homebrew
+cartridge after a loopback deployment and rollback through the same
+origin. With the relay stopped at each stage, fresh offline tabs
+recovered both save generations and committed a new one. [Offline game rollback](benchmarks/offline-save-rollback-92cfa87.json)
 
 Public TLS, edge headers and ALPN, the hosted rollback drill and hosted Convex
 recovery await the selected host and owner access. Hosted CI passed both

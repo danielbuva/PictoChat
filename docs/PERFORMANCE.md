@@ -121,6 +121,12 @@ group at up to 1,636 B Brotli and 1,937 B gzip. The larger opt-in Flat view
 measures 122,129 B and 143,312 B, and its offline shell measures 137,665 B
 and 160,076 B. [Download limits](benchmarks/download-baseline.json)
 
+The `0fff5ab` focus-margin update sets the lazy Controls ceilings at
+1,656 B Brotli and 1,953 B gzip across both packages. The opt-in Flat
+view measures 122,284 B and 143,315 B, and its offline shell measures
+137,824 B and 160,090 B. Both packages passed the compressed limits and
+the distribution check. [Download limits](benchmarks/download-baseline.json)
+
 ## Retained console models
 
 `node scripts/retained-model-benchmark.mjs` compares a profile that permits one
@@ -474,6 +480,12 @@ Both returning builds reached first paint at 98 ms and the saved console
 image at 112 ms. The largest paired median timing increase was +1.30% for
 the cold first live draw. Every returning visit showed its saved image
 ahead of live geometry. [Raw comparison](benchmarks/startup-metal-61b7a5b.json)
+
+The six-pair repeat for `0fff5ab` against `aa7a2d4` measured first console
+at 330 ms cold and 114 ms returning in the candidate. Every returning visit
+showed its saved console ahead of live geometry. Paired warm FCP and first
+console changed +2 ms each. The largest increase was +2.08% for warm FCP.
+[Raw comparison](benchmarks/startup-metal-0fff5ab.json)
 
 ### Device erasure startup lease
 

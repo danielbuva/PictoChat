@@ -1,0 +1,71 @@
+{
+  "build": "0fff5abdc31d35e83bd345a605a38ce737113c7a",
+  "compare": "61b7a5b2fa7de8cdbdcd0a2c1df9f7cf3cc81642",
+  "scope": "Local desktop Firefox, trusted keyboard navigation",
+  "browserVersion": "159.0",
+  "viewport": [
+    320,
+    256
+  ],
+  "controlsFullyExposed": 28,
+  "scrollViewport": {
+    "verticalBounds": [
+      42,
+      187
+    ],
+    "authoredTabIndex": null,
+    "centerHit": true,
+    "focusOutline": [
+      "rgb(47, 47, 47)",
+      "solid",
+      "2px",
+      "2px"
+    ]
+  },
+  "focusedBindingsPreviouslyClippedBy1_5Px": [
+    {
+      "control": "Keyboard X, S",
+      "priorVerticalBounds": [
+        164.5,
+        188.5
+      ],
+      "currentVerticalBounds": [
+        102.5,
+        126.5
+      ]
+    },
+    {
+      "control": "Controller X",
+      "priorVerticalBounds": [
+        164.5,
+        188.5
+      ],
+      "currentVerticalBounds": [
+        102.5,
+        126.5
+      ]
+    },
+    {
+      "control": "Keyboard R, W",
+      "priorVerticalBounds": [
+        164.5,
+        188.5
+      ],
+      "currentVerticalBounds": [
+        133.5,
+        157.5
+      ]
+    },
+    {
+      "control": "Controller R",
+      "priorVerticalBounds": [
+        164.5,
+        188.5
+      ],
+      "currentVerticalBounds": [
+        133.5,
+        157.5
+      ]
+    }
+  ]
+}

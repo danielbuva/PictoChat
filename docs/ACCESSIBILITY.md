@@ -172,12 +172,18 @@ text-spacing overrides and trusted coordinate taps on the binding and Back.
 The 1280 × 800 geometry matched the previous build. Actual screen-reader
 output remains pending. [Browser geometry](benchmarks/controls-status-layout-61b7a5b.json) · [Regression](../tests/e2e/ui-accessibility.spec.ts)
 
-The short-status build repeated the 60-scan Chromium and WebKit matrix
+Firefox adds a native keyboard stop for the short scroll pane. It has a
+2 px focus outline and responds to Page Down and Page Up before Tab enters
+the mappings. Four focused bindings extended 1.5 px below the pane before
+the margin adjustment. The latest 320 × 256 check kept all 28 controls
+fully visible and reachable in order. [Firefox focus trace](benchmarks/controls-gecko-focus-0fff5ab.json)
+
+The `0fff5ab` build repeated the 60-scan Chromium and WebKit matrix
 with zero automated violations and 42 contrast reviews. A separate
 320 × 256 audit of the bindings list, active capture and completed rebind
 made 18 scans across Chromium, WebKit and Firefox in both themes. Those
 scans returned zero automated violations, with contrast review requested
-in each. [Scan summary](benchmarks/controls-status-axe-61b7a5b.json)
+in each. [Scan summary](benchmarks/controls-status-axe-0fff5ab.json)
 
 ## Open verification
 
