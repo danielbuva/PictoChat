@@ -1,9 +1,9 @@
 # Deployment and rollback
 
 The tracked [Fly configuration](../fly.toml) is a candidate for serving the
-production client and the WebSocket relay on one origin. The hosting decision
-awaits the measured transport comparison, including internet latency and cost.
-Production deploys from `main` after the [v1.0 gates](V1_GOAL.md#release-gates)
+production client and the WebSocket relay on one origin. The local transport
+comparison retained the Node relay and uses Convex for persistent state. Hosting
+awaits operator access, internet latency and cost verification. Production deploys from `main` after the [v1.0 gates](V1_GOAL.md#release-gates)
 pass. Branch builds use a separate preview app and backend deployment.
 
 ## Fly cost and capacity

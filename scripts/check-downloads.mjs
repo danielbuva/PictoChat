@@ -123,8 +123,8 @@ const args = process.argv.slice(2);
 const measure = args[0] === "--measure";
 const dist = resolve(args[Number(measure)] ?? fileURLToPath(new URL("../client/dist/", import.meta.url)));
 try {
-  const forbidden = checkDist(dist);
-  if (forbidden.length) throw new Error(`Forbidden files in ${dist}:\n  ${forbidden.join("\n  ")}`);
+  const problems = checkDist(dist);
+  if (problems.length) throw new Error(`Distribution check failed in ${dist}:\n  ${problems.join("\n  ")}`);
   const actual = measureDownloads(dist);
   if (measure) {
     console.log(JSON.stringify(actual, null, 2));

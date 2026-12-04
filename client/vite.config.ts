@@ -201,21 +201,21 @@ function emuDevRoutes(): Plugin {
   };
 }
 
-/** Fail the build if client/dist would ship ROMs, saves, BIOS/firmware or dev-only emulator pages. */
-function forbidGameFiles(): Plugin {
+/** Verify the production payload after precompression. */
+function checkProductionDistribution(): Plugin {
   return {
-    name: "forbid-game-files",
+    name: "check-production-distribution",
     apply: "build",
     closeBundle() {
       const dist = resolve(here, "dist");
       const problems: string[] = checkDist(dist);
-      if (problems.length) throw new Error(`Forbidden files in client/dist:\n  ${problems.join("\n  ")}`);
+      if (problems.length) throw new Error(`Distribution check failed in client/dist:\n  ${problems.join("\n  ")}`);
     },
   };
 }
 
 export default defineConfig({
-  plugins: [react(), bakeConsoleGeometry(), precompress(), emuDevRoutes(), forbidGameFiles()],
+  plugins: [react(), bakeConsoleGeometry(), precompress(), emuDevRoutes(), checkProductionDistribution()],
   server: {
     port: 5173,
     proxy: { "/ws": { target: "ws://localhost:8787", ws: true }, "/health": "http://localhost:8787", "/api/feedback": "http://localhost:8787" },
