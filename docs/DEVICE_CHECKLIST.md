@@ -39,27 +39,27 @@ The checks below give additional device coverage. Record failures that affect th
 - [ ] Return at the same viewport and appearance after a powered-off loading frame. Check that the saved frame appears and aligns with the live console. Rotate the phone and change the shell or theme to check that an out-of-date image is skipped.
 - [ ] Repeat with Low Power Mode, a warm device, and private browsing. Note poster storage, visible pauses, and any browser memory reloads.
 - [ ] Switch from DS Lite to original DS for the first time over Wi-Fi and cellular. Record the wait for the first visible change and for final detail. Try the same switch again with both models already displayed in the tab.
-- [ ] While a switch is loading, draw or tap on the visible console. Select two other models quickly and check that the last selection stays on screen. In PictoChat, check that your room and drawing survive the lightweight-to-final swap.
+- [ ] While a switch is loading, draw or tap on the visible console. Select two other models quickly and check that the last selection stays on screen. In PictureChat, check that your room and drawing survive the lightweight-to-final swap.
 - [ ] Switch DSi → DS Lite → DSi while on the home menu and while viewing Settings or the boot notice. Check the displayed model, matching screen style and preserved selection or draft.
 - [ ] On an original DS, switch the display light off and on from the menu. Compare the unlit LCDs with the simulation under ordinary room light, then check the Flat View **Display light** checkbox.
 - [ ] On DSi and DSi XL in 3D, hold Select with one finger and tap each end of the volume rocker with another. Check all five brightness levels, the power and active wireless indicators, and that the draft and volume survive the chord. Release Select and check that the rocker adjusts volume. Verify the five-level slider in Flat View.
 - [ ] Return from background or rotate during startup. Check that the poster aligns or disappears, the final view becomes interactive, and the browser keeps its WebGL context.
-- [ ] iPhone (Safari): 3D console renders, close-up play camera readable, drawing in PictoChat feels immediate (no visible lag behind the finger)
+- [ ] iPhone (Safari): 3D console renders, close-up play camera readable, drawing in PictureChat feels immediate (no visible lag behind the finger)
 - [ ] Android (Chrome): same as above
 - [ ] Touch: drawing never rotates the camera; two-finger gestures don't zoom the page
 - [ ] Audio: UI sounds play after the first tap (autoplay unlock) and respect the console volume slider and the phone's mute switch. On each phone, try the 3D face buttons, power control, lid stop, stylus and DS card. Record sound timing, whether the browser exposes vibration, and whether the hardware feedback preference and the system's reduced-motion setting suppress vibration.
-- [ ] With PictoChat open, enable the device's reduced-motion setting, return without reloading and receive a new drawing. Check that the drawing appears without sliding. In Inspect, move the lid and orbit the console. Check that the lid and camera follow the gesture while the console stays on the table. Fit a charm and wrist strap and confirm they stay still and attached. Disable reduced motion and confirm that chat, the decorative table reaction and accessory movement resume.
+- [ ] With PictureChat open, enable the device's reduced-motion setting, return without reloading and receive a new drawing. Check that the drawing appears without sliding. In Inspect, move the lid and orbit the console. Check that the lid and camera follow the gesture while the console stays on the table. Fit a charm and wrist strap and confirm they stay still and attached. Disable reduced motion and confirm that chat, the decorative table reaction and accessory movement resume.
 - [ ] Rotation portrait ↔ landscape keeps the console framed and input aligned
 - [ ] With Safari or Chrome bars visible in landscape, open Games → Controls and scroll the bindings. Check that the heading, Back button and current rebind prompt or result stay visible. Cancel a rebind, tap Back and check that focus returns to Controls. In 3D, pull and return the stylus on all four models by touch and through Accessories.
-- [ ] Backgrounding the browser and returning reconnects PictoChat and resumes the console
-- [ ] iPhone Safari: on a slow connection, enter PictoChat and tap a room once before it finishes connecting. Verify that the room opens as soon as the connection is ready. Repeat and leave the room picker before it connects. Verify that the room stays closed.
-- [ ] iPhone Safari: switch from Wi-Fi to cellular while PictoChat is connecting. Check that the connection recovers and the most recent room choice opens. Repeat after returning from the background.
+- [ ] Backgrounding the browser and returning reconnects PictureChat and resumes the console
+- [ ] iPhone Safari: on a slow connection, enter PictureChat and tap a room once before it finishes connecting. Verify that the room opens as soon as the connection is ready. Repeat and leave the room picker before it connects. Verify that the room stays closed.
+- [ ] iPhone Safari: switch from Wi-Fi to cellular while PictureChat is connecting. Check that the connection recovers and the most recent room choice opens. Repeat after returning from the background.
 - [ ] iPhone Safari: draw a continuous stroke in both 3D and flat views, including a fast stroke that crosses the screen edge. Verify that the browser neither pans nor zooms, and that the next stroke starts at the intended point.
 - [ ] With People open in a test room in landscape, scroll the roster by touch and check that the first and last guest actions are reachable. Draw on an exposed part of the lower display and confirm the roster stays open.
-- [ ] Battery/thermal: 10 minutes in PictoChat (3D view) — note warmth and battery drop
+- [ ] Battery/thermal: 10 minutes in PictureChat (3D view) — note warmth and battery drop
 - [ ] Install from Safari's Add to Home Screen on iPhone and Chrome's install menu on Android. Record the original app icon, standalone launch, and safe-area layout.
 - [ ] On each installed app, open a 3D model and import one of the repository's lawful test ROMs while online. Launch it, turn on airplane mode, close the app completely, and reopen it. Check that the same model and cartridge are available, the fixture plays, and a new save is still there after another reopen.
-- [ ] Open two windows on one release while a preview deploy publishes another. Verify the update notice, then close every PictoChat tab and installed app window, reopen to the new release, and check that local personalization and saves survive.
+- [ ] Open two windows on one release while a preview deploy publishes another. Verify the update notice, then close every DualScreen Space tab and installed app window, reopen to the new release, and check that local personalization and saves survive.
 
 ## Game emulation (once integrated)
 - [ ] Sustained full speed on a mid-range phone with the lawful test ROMs (note fps / speed shown by the dev overlay)

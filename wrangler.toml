@@ -40,7 +40,7 @@ PICTOCHAT_PUBLIC_RELAY = "false"
 PICTOCHAT_FEEDBACK_SUBMISSION = "false"
 
 [env.preview]
-name = "pictochat-v1-preview"
+name = "dualscreen-space-preview"
 workers_dev = true
 preview_urls = false
 
@@ -63,11 +63,12 @@ namespace_id = "50111"
 simple = { limit = 30, period = 60 }
 
 [env.production]
-name = "pictochat-v1"
-workers_dev = true
+name = "dualscreen-space"
+workers_dev = false
 preview_urls = false
 
 [env.production.vars]
+RELAY_CANONICAL_ORIGIN = "https://dualscreen.space"
 PICTOCHAT_PUBLIC_RELAY = "false"
 PICTOCHAT_FEEDBACK_SUBMISSION = "false"
 

@@ -1,10 +1,10 @@
-# Private v1 launch
+# DualScreen Space v1 launch
 
 **Pending hosted preview verification and owner sign-off.** The branch, local relay rehearsals and CI fixtures provide release evidence. A hosted preview, real-phone approval, production deployment and `v1.0.0` tag still need their own receipts. Follow these steps in order. [Release status](STATUS.md#infrastructure-and-gates) · [Owner actions](OWNER_ACTIONS.md#needed-for-launch)
 
 ## 1. Owner setup and candidate
 
-1. Confirm the Cloudflare account, the `pictochat-v1-preview` and `pictochat-v1` Workers, and their intended HTTPS origins. The owner reports `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are set in GitHub Actions. Restrict deployment credentials to trusted jobs and record credential names, scopes and expiry only. Confirm the Convex project and its separate preview and production keys. [Owner access and token scope](OWNER_ACTIONS.md#needed-for-launch) · [Cloudflare GitHub Actions setup](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)
+1. Confirm the Cloudflare account, the `dualscreen-space-preview` Worker on `workers.dev` and the production `dualscreen-space` Worker at `https://dualscreen.space`. The owner reports `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are set in GitHub Actions. Restrict deployment credentials to trusted jobs and record credential names, scopes and expiry only. Confirm the Convex project and its separate preview and production keys. [Owner access and token scope](OWNER_ACTIONS.md#needed-for-launch) · [Cloudflare GitHub Actions setup](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)
 2. The legal pages list the approved operator and privacy/safety contact. Confirm who can approve deployment and rollback. Check that the hosted configuration matches the notice using the logging verification in step 2. [Privacy notice](../client/public/legal/privacy.html) · [Terms](../client/public/legal/terms.html)
 3. Select the exact PR #1 head on `revive/vertical-slice`. Record its SHA and green standard CI URL. Require passing typecheck, unit, build, Workers runtime, production Chromium/WebKit, distribution and Brotli/gzip gates. Check affected visuals and timing on the reference machine. Shared-runner paired timing is advisory. [Release gates](V1_GOAL.md#release-gates)
 
@@ -12,13 +12,13 @@ Use the tracked lockfile and `npm ci` in a clean checkout. Start the preview onl
 
 ## 2. Deploy and verify the private preview
 
-In the protected **preview** environment, load its `CONVEX_DEPLOY_KEY`, confirm the selected project, and deploy to the named preview. Keep Convex public rooms and moderation disabled. Leave public-room, social sync and GitHub-delivery credentials out of this launch.
+In the protected **preview** environment, load its `CONVEX_DEPLOY_KEY`, confirm the selected project, and deploy to the named preview. Keep Convex public rooms and moderation disabled. Configure the preview-only synthetic feedback credentials for the approved probe. Keep public-room and sync credentials out of this launch.
 
 ```sh
-npx --no-install convex deploy --preview-name pictochat-v1-preview
+npx --no-install convex deploy --preview-name dualscreen-space-preview
 ```
 
-For an existing `pictochat-v1-preview`, record its current Worker version, cache ID and matching private configuration before replacing it. After the owner authorizes the exact candidate, a trusted maintainer applies `cloudflare-preview` to PR #1 from the same repository’s `revive/vertical-slice` branch. **Deploy Workers** builds the private package and deploys that preview Worker. Keep the approved preview version stable for the phone checks. If the candidate changes, verify the new revision before requesting approval.
+For an existing `dualscreen-space-preview`, record its current Worker version, cache ID and matching private configuration before replacing it. After the owner authorizes the exact candidate, a trusted maintainer applies `cloudflare-preview` to PR #1 from the same repository’s `revive/vertical-slice` branch. **Deploy Workers** builds the private package and deploys that preview Worker. Keep the approved preview version stable for the phone checks. If the candidate changes, verify the new revision before requesting approval.
 
 If the label is missing, create it with `gh label create cloudflare-preview --description "Deploy the approved private preview"`. Remove it before reapplying it for an approved replacement candidate.
 
@@ -34,9 +34,29 @@ Set `PREVIEW_ORIGIN` to the deployed preview’s HTTPS origin. Use the origin wi
 node scripts/check-release.mjs --expect-private-only "$PREVIEW_ORIGIN"
 ```
 
-Verify health, HTTPS/HTTP/2, WSS, headers, CSP, compressed assets, matching service-worker/cache ID and private drawing acknowledgement. The smoke also checks rejection of an untrusted origin, closed public discovery/upgrades and unavailable hosted feedback. Record the origin, deployed SHA, Worker version, cache ID and results. If using an optional custom domain, repeat the smoke on that origin. [Release checker](../scripts/check-release.mjs) · [Hosting preflight](DEPLOYMENT.md#cloudflare-v1-preflight)
+Verify health, HTTPS/HTTP/2, WSS, headers, CSP, compressed assets, matching service-worker/cache ID and private drawing acknowledgement. The smoke also checks rejection of an untrusted origin, closed public discovery/upgrades and a local-only ordinary preview feedback panel. Record the origin, deployed SHA, Worker version, cache ID and results. If using an optional custom domain, repeat the smoke on that origin. [Release checker](../scripts/check-release.mjs) · [Hosting preflight](DEPLOYMENT.md#cloudflare-v1-preflight)
 
 Verify that the hosted Worker has invocation logs off and URL query redaction on as configured in `wrangler.toml`. With synthetic invitations and reports, confirm that the application writes only structured abuse reports to Workers Logs. Check the report fields and any Cloudflare-added metadata for raw invite query strings, credentials, drawing contents, game data and IP addresses. Confirm that collected reports are retained for at most seven days, the current Workers Logs limit under the Observability pricing effective December 1, 2026. Check active replay expiry separately from Cloudflare’s SQLite recovery window. Record the verified settings and retention before publication. [Workers Logs settings and limits](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) · [Observability pricing](https://developers.cloudflare.com/observability/pricing/) · [SQLite recovery](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/#pitr-point-in-time-recovery-api)
+
+### Preview feedback issue
+
+After the owner authorizes the exact preview, deploy its approved feedback functions to the specified production Convex project with the scoped production deploy key. This makes the time-limited synthetic receiver available to the preview Worker while the production site awaits approval. Confirm the destination with the owner and keep public rooms disabled. Store the fine-grained GitHub token only in production Convex. [Owner credentials](OWNER_ACTIONS.md#github-issue-submission) · [Feedback relay](FEEDBACK.md)
+
+Verify the repository has a `feedback-preview` label. Load `PICTOCHAT_FEEDBACK_PREVIEW_TRIGGER_SECRET` from the operator’s secret store into the command environment.
+
+```sh
+gh label list --search feedback-preview
+node scripts/check-feedback-preview.mjs "$PREVIEW_ORIGIN" --confirm-public-synthetic-issue
+```
+
+Create the test label if it is missing. The script publishes a fixed synthetic report and returns its verified label and issue URL. Record the issue number as `ISSUE_NUMBER`, then close that issue and confirm its state.
+
+```sh
+gh issue close "$ISSUE_NUMBER" --repo danielbuva/PictoChat
+gh issue view "$ISSUE_NUMBER" --repo danielbuva/PictoChat --json number,url,state,labels
+```
+
+On an ambiguous result, locate the synthetic issue before repeating the test. Close a confirmed test issue even if its label is missing. Verify the closure, then clear the temporary preview settings. [Preview procedure](FEEDBACK.md)
 
 ## 3. Cross-network test and phone approval
 
@@ -63,15 +83,15 @@ npm ci
 npx --no-install convex deploy
 ```
 
-Manually dispatch **Deploy Workers** from the approved `main` revision to deploy `pictochat-v1`. The workflow checks that `production_sha` matches the dispatch revision before checking out or deploying. Confirm the protected production target and check the workflow result against `PRODUCTION_SHA`. Set `PRODUCTION_ORIGIN` to the production HTTPS origin and repeat the smoke and logging verification in step 2.
+Manually dispatch **Deploy Workers** from the approved `main` revision to deploy `dualscreen-space`. The workflow checks that `production_sha` matches the dispatch revision before checking out or deploying. Confirm the protected production target and check the workflow result against `PRODUCTION_SHA`. The owner attaches `dualscreen.space` in the dashboard before production. Set `PRODUCTION_ORIGIN=https://dualscreen.space` and repeat the smoke and logging verification in step 2.
 
 ```sh
 gh workflow run deploy-workers.yml --ref main -f production_sha="$PRODUCTION_SHA"
 gh run list --workflow deploy-workers.yml --commit "$PRODUCTION_SHA"
-node scripts/check-release.mjs --expect-private-only "$PRODUCTION_ORIGIN"
+node scripts/check-release.mjs --expect-private-only --expect-hosted-feedback "$PRODUCTION_ORIGIN"
 ```
 
-Verify the deployed SHA, Worker version and cache ID. At the production origin repeat an independent private invitation and drawing exchange, local report export, first load and offline reopen with a cached lawful fixture. Record evidence and the rollback target. Keep publication on hold if verification fails.
+Verify the deployed SHA, Worker version and cache ID. At the production origin repeat an independent private invitation and drawing exchange, verify feedback availability and local report export, then verify first load and offline reopen with a cached lawful fixture. Record evidence and the rollback target. Keep publication on hold if verification fails.
 
 ## 5. Rollback and Convex restore
 
@@ -108,7 +128,7 @@ Check the expected synthetic rows and closed gates, retain the restore evidence,
 After production verification and both recovery rehearsals, confirm `PRODUCTION_SHA` is the deployed `main` revision, attach the smoke and recovery receipts, then create and publish its annotated tag. Use an unused tag name and stop if it already exists.
 
 ```sh
-git tag -a v1.0.0 "$PRODUCTION_SHA" -m "Private PictoChat v1.0.0"
+git tag -a v1.0.0 "$PRODUCTION_SHA" -m "DualScreen Space v1.0.0"
 git push origin refs/tags/v1.0.0
 ```
 

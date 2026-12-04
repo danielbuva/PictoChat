@@ -2,7 +2,7 @@
 
 ## This project
 - All console geometry, pixel glyphs, UI sprites, charms, stickers, cartridge models and sound effects are original and generated in code.
-- PictoChat is licensed under [GPL-3.0-or-later](../LICENSE). The [PictoChat repository](https://github.com/danielbuva/PictoChat) contains the application source and melonDS build recipe. The app links to its [licences and attribution page](../client/public/licenses/index.html).
+- DualScreen Space is licensed under [GPL-3.0-or-later](../LICENSE). The [DualScreen Space repository](https://github.com/danielbuva/PictoChat) contains the application source and melonDS build recipe. The app links to its [licences and attribution page](../client/public/licenses/index.html).
 
 ## Runtime dependencies
 | Package | Version | Licence |

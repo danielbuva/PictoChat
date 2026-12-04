@@ -1,10 +1,10 @@
 # Roadmap
 
-PictoChat is becoming a faithful, customizable **virtual handheld**: something you own, handle and personalise, that runs our internet-enabled PictoChat recreation and, with your own game files, Nintendo DS software through browser-based emulation.
+DualScreen Space is a customizable virtual handheld with private PictureChat and local playback of compatible game files.
 
 The distinguishing feature is **physical ownership**: you collect virtual cartridges, physically insert one into your console, power it on, pick it in the system menu and play on the console's own screens and buttons. It is not "another emulator website".
 
-**Phase 1 (done):** 3D consoles (DS, DS Lite, DSi, DSi XL), system software, PictoChat parity, real multiplayer, customization, flat view, CI. See [BACKLOG.md](BACKLOG.md) and [PARITY.md](PARITY.md).
+**Phase 1 (done):** 3D consoles (DualScreen, Lite, Camera and Camera XL), system software, PictureChat parity, real multiplayer, customization, flat view, CI. See [BACKLOG.md](BACKLOG.md) and [PARITY.md](PARITY.md).
 
 ## Phase 2 — Virtual console and native game emulation
 
@@ -13,7 +13,7 @@ Hard boundaries (apply to every milestone):
 - The app never distributes commercial ROMs, proprietary BIOS/firmware, commercial artwork, extracted Nintendo assets, or links to unauthorized downloads.
 - Game files, saves, artwork and metadata stay in the user's browser (IndexedDB / OPFS). Nothing is uploaded, scraped, logged, or sent over the multiplayer connection — enforced by an automated network-capture test.
 - BIOS/firmware, if a core needs them, are imported locally by the user and never bundled.
-- PictoChat keeps working with no game, BIOS or firmware present.
+- PictureChat keeps working with no game, BIOS or firmware present.
 - Emulator licences (GPL) are honoured: source offer, licence texts, attribution ([LICENSES.md](LICENSES.md)).
 - Test fixtures are our own or permissively licensed homebrew, and never part of the production library or served assets.
 
@@ -42,7 +42,7 @@ Hard boundaries (apply to every milestone):
 - [ ] Profile real bottlenecks; worker execution, SIMD/threads where hosting allows, efficient framebuffer→texture path, adaptive quality
 - [ ] Cross-origin isolation (if threads need it) without breaking multiplayer or deployment
 - [ ] Interruption tests: refresh, tab hide, crash, storage failure, model switch mid-game
-- [ ] PictoChat regression suite stays green
+- [ ] PictureChat regression suite stays green
 
 ### Milestone 5 — Flagship quality
 - [ ] Physical interaction polish, onboarding, error handling
@@ -60,4 +60,4 @@ Hard boundaries (apply to every milestone):
 - More console generations and accessories
 - Advanced accessibility controls
 - Multiplayer game emulation (local wireless over the internet), subject to feasibility
-- Integration between emulator-native wireless and our PictoChat network
+- Integration between emulator-native wireless and our PictureChat network

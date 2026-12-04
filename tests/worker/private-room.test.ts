@@ -1,6 +1,7 @@
 import { env, exports } from "cloudflare:workers";
 import { evictDurableObject, runInDurableObject } from "cloudflare:test";
 import { afterEach, expect, test } from "vitest";
+import { allowOrigin } from "../../worker/src/index";
 import {
   COMPOSE_LINE_H, COMPOSE_W, PROTOCOL_VERSION, RESUME_GRACE_MS, createBitmap, encodeBitmap,
   type ClientMsg, type ServerMsg,
@@ -75,6 +76,21 @@ test("private invitation admission rejects a foreign origin and a missing room",
   expect(foreign.status).toBe(403);
   const noInvitation = await request("/ws", { headers: { Origin: ORIGIN, Upgrade: "websocket" } });
   expect(noInvitation.status).toBe(400);
+});
+
+test("the production relay requires the apex while preview remains same-origin", () => {
+  const production = { RELAY_CANONICAL_ORIGIN: "https://dualscreen.space" };
+  const preview = "https://dualscreen-space-preview.example.workers.dev";
+  const check = (host: string, origin: string, settings: typeof production | Record<string, never>) => {
+    const url = new URL("/ws?room=BRANDTEST", host);
+    return allowOrigin(new Request(url, { headers: { Origin: origin } }), url, settings);
+  };
+  expect(check(production.RELAY_CANONICAL_ORIGIN, production.RELAY_CANONICAL_ORIGIN, production)).toBe(true);
+  expect(check(production.RELAY_CANONICAL_ORIGIN, preview, production)).toBe(false);
+  expect(check(preview, production.RELAY_CANONICAL_ORIGIN, production)).toBe(false);
+  expect(check(preview, preview, production)).toBe(false);
+  expect(check(preview, preview, {})).toBe(true);
+  expect(check(preview, production.RELAY_CANONICAL_ORIGIN, {})).toBe(false);
 });
 
 test("real sockets preserve same-invitation occupancy and drawing sequence across hibernation", async () => {

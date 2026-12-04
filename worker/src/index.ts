@@ -9,6 +9,7 @@ interface RelayEnvironment {
   PRIVATE_ROOMS: DurableObjectNamespace<PrivateRoom>;
   RELAY_IP_LIMIT: RateLimit;
   RELAY_DEVICE_LIMIT: RateLimit;
+  RELAY_CANONICAL_ORIGIN?: string;
   ALLOWED_ORIGINS?: string;
   RELAY_DIAGNOSTICS?: string;
   PICTOCHAT_PUBLIC_RELAY?: string;
@@ -29,10 +30,11 @@ function json(data: unknown, status = 200, allow?: string) {
   return Response.json(data, { status, headers });
 }
 
-function allowOrigin(request: Request, url: URL, setting?: string) {
+export function allowOrigin(request: Request, url: URL, env: Pick<RelayEnvironment, "RELAY_CANONICAL_ORIGIN" | "ALLOWED_ORIGINS">) {
   const origin = request.headers.get("Origin");
   if (!origin) return false;
-  return origin === url.origin || (setting?.split(",").some((entry) => entry.trim() === origin) ?? false);
+  if (env.RELAY_CANONICAL_ORIGIN) return origin === env.RELAY_CANONICAL_ORIGIN && url.origin === origin;
+  return origin === url.origin || (env.ALLOWED_ORIGINS?.split(",").some((entry) => entry.trim() === origin) ?? false);
 }
 
 async function privateRelay(request: Request, url: URL, env: RelayEnvironment) {
@@ -42,7 +44,7 @@ async function privateRelay(request: Request, url: URL, env: RelayEnvironment) {
   }
   if (request.method !== "GET") return json({ error: "method not allowed" }, 405, "GET");
   if (!diagnostic) {
-    if (!allowOrigin(request, url, env.ALLOWED_ORIGINS)) return json({ error: "forbidden origin" }, 403);
+    if (!allowOrigin(request, url, env)) return json({ error: "forbidden origin" }, 403);
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
       return json({ error: "websocket upgrade required" }, 426);
     }
@@ -86,7 +88,7 @@ export default {
       }
       if (url.pathname === "/api/public-rooms/delete") {
         if (request.method !== "POST") return json({ outcome: "unconfirmed" }, 405, "POST");
-        if (!allowOrigin(request, url, env.ALLOWED_ORIGINS)) return json({ outcome: "unconfirmed" }, 403);
+        if (!allowOrigin(request, url, env)) return json({ outcome: "unconfirmed" }, 403);
         const length = request.headers.get("Content-Length");
         if (request.headers.has("Transfer-Encoding") || (length !== null && length !== "0")) {
           return json({ outcome: "unconfirmed" }, 400);
@@ -97,7 +99,7 @@ export default {
     }
     if (url.pathname === "/api/feedback" || url.pathname === "/api/feedback/prepare") {
       if (request.method !== "POST") return json({ status: "invalid" }, 405, "POST");
-      if (!allowOrigin(request, url, env.ALLOWED_ORIGINS)) return json({ status: "invalid" }, 403);
+      if (!allowOrigin(request, url, env)) return json({ status: "invalid" }, 403);
       if (env.PICTOCHAT_FEEDBACK_SUBMISSION === "true" && env.GITHUB_FEEDBACK) return env.GITHUB_FEEDBACK.fetch(request);
       return json(url.pathname.endsWith("/prepare") ? { available: false } : { status: "unavailable" }, 503);
     }

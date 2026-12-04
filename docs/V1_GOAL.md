@@ -1,6 +1,6 @@
 # v1.0 goal brief
 
-Ship the full virtual handheld for private play and account-free PictoChat invitations. The four consoles, local DS games, graphics and customization, offline use, drawing scrapbook, local data controls and a copyable local feedback report form the binding v1 scope. The owner authorizes v1 only. Keep the existing vision as background and suspend further roadmap work. [Release status](STATUS.md) · [Full vision](VISION.md) · [Roadmap](ROADMAP.md)
+Ship DualScreen Space at `https://dualscreen.space` for private play and account-free PictureChat invitations. The four consoles, local games, graphics and customization, offline use, scrapbook, local data controls, feedback and the launch operations below form the binding v1 scope. Keep the existing vision as background and suspend further roadmap work. [Release status](STATUS.md) · [Full vision](VISION.md) · [Roadmap](ROADMAP.md)
 
 ## How to ship
 
@@ -18,8 +18,8 @@ Prioritize iOS Safari and Android Chrome alongside desktop Chromium, Safari, Fir
 
 ### Communication
 
-- Ship private PictoChat with link, QR and room-code invitations, explicit acceptance and account-free joining. Exercise presence, ordered delivery, deduplication, reconnection, private mute and block, and a drawing echoed between two browsers. Record measured latency and parity deviations. [Networking](NETWORKING.md) · [PictoChat parity](PARITY.md)
-- Ship the local drawing scrapbook with save, view and PNG export. Keep private sessions independent of public-room moderation and hosted sync.
+- Ship private PictureChat with link, QR and room-code invitations, explicit acceptance and account-free joining. Exercise presence, ordered delivery, deduplication, reconnection, private mute and block, and a drawing echoed between two browsers. Record measured latency and parity deviations. [Networking](NETWORKING.md) · [PictureChat parity](PARITY.md)
+- Ship the local drawing scrapbook with save, view, PNG download and file sharing. Give a solo guest a direct invitation action. Share generic link preview metadata with a single original product image. Keep private sessions independent of public-room moderation and hosted sync.
 
 ### Gaming
 
@@ -32,7 +32,8 @@ Prioritize iOS Safari and Android Chrome alongside desktop Chromium, Safari, Fir
 - Preserve the default High appearance. Offer persistent Auto, High, Medium and Low presets, advanced settings, lazy model detail, environments and original hardware photography. Compare deliberate visual changes with matched reference renders. [Performance and graphics](PERFORMANCE.md)
 - Ship the versioned offline PWA, update recovery, storage usage, a persistence request, versioned local migration and backup/restore, and confirmed device erasure. Verify a returning visitor can reopen the selected console and previously cached game offline.
 - Keep setup, private joining and normal controls usable on a short viewport with keyboard, pointer, touch and controller input. Verify reduced motion and WCAG 2.2 AA on the shipped web surfaces. Record representative complete journeys and the assistive technology exercised. Keep gaps and unverified criteria visible in the release status. [Accessibility](ACCESSIBILITY.md)
-- Provide a local feedback report that the user can preview, copy or download, with optional scrubbed diagnostics. Keep the text selectable for manual copying when clipboard access fails. Keep private messages, nicknames, game data, identifiers and screenshots out of the copied diagnostics. The user decides where to send the copy. [Feedback](FEEDBACK.md) · [Implementation status](STATUS.md#v10-checklist)
+- Offer local report copy and download, and explicit production feedback submission to the public GitHub tracker. Show the public issue notice and preview any optional scrubbed diagnostics before submission. Keep room data and game information out of diagnostics. Verify one labelled synthetic issue through the hosted preview and close it. [Feedback](FEEDBACK.md)
+- Use the DualScreen Space name, the four approved model names and PictureChat across the site and console. Keep existing storage keys and saved-data formats readable. In Safari on iOS, offer a one-time home-screen hint and remind users to back up when persistent storage is unavailable.
 - Publish privacy, terms, attribution, the source offer and a clear unofficial-project notice. Use original artwork, sound, typography and UI. Keep commercial games, proprietary BIOS/firmware, extracted assets and unauthorized download links out of the distribution. Ship COPYING, notices, source details and build instructions with the GPL core. [Licences](LICENSES.md)
 
 ### Release gates
@@ -41,13 +42,13 @@ Prioritize iOS Safari and Android Chrome alongside desktop Chromium, Safari, Fir
 - **Download budgets are hard gates.** Enforce the existing per-group first-view, model and feature caps for Brotli and gzip. Record and justify any deliberate size change. [Download checker](../scripts/check-downloads.mjs) · [Baselines and documented exceptions](benchmarks/download-baseline.json)
 - **Judge timing on the reference machine.** Compare affected startup, model switching, drawing, gameplay, memory and emulator workloads under matched browser, renderer, input and cache conditions on the documented reference machine. Investigate reproducible regressions and retain the measurements and limits. Hosted paired timing is advisory. Archive available samples and label incomplete or inconclusive results. Skip hosted reruns and proceed using standard CI and the reference-machine evidence. [Performance evidence](PERFORMANCE.md) · [Emulator evidence](EMULATORS.md)
 - Verify the trusted preview over HTTPS/WSS, a private invitation across independent networks, health checks, and legal contact and retention details before promoting production. Rehearse the Worker rollback and a disposable Convex restore before tagging. Use scoped hosting and Convex access. Record the deployed revision, health and recovery evidence. Real iPhone Safari and Android Chrome runs on the same hosted preview require owner sign-off before merging. Physical hinge and stylus measurements remain deferred. [Deployment](DEPLOYMENT.md) · [Owner actions](OWNER_ACTIONS.md)
+- Verify sampled, rate-limited client errors with 30-day retention and payloads limited to diagnostic fields. Check production-only cookieless analytics, scheduled page/asset/WebSocket health and operator failure mail. Confirm the apex redirect, HSTS, public security contact and mail authentication if the domain sends mail. [Deployment](DEPLOYMENT.md) · [Privacy](../client/public/legal/privacy.html)
 
 ## Deferred services
 
 | Feature | Launch default and prerequisites |
 | --- | --- |
 | Public rooms | Off. Keep the client and Worker flags off and the optional backend disconnected. Before enabling, approve the age and content policies, staff moderation and verify reporting, reversible decisions, erasure/recovery and isolated deployment credentials. [Public-room configuration](DEPLOYMENT.md#public-rooms-preview) |
-| GitHub feedback delivery | Off. Hosted delivery requires the explicit UI build flag `VITE_GITHUB_FEEDBACK=true` and relay runtime flag `PICTOCHAT_FEEDBACK_SUBMISSION=true`. Enable them after the owner provides scoped GitHub and relay/Convex credentials and the public-submission safeguards are verified. [Feedback delivery](FEEDBACK.md#relay-and-github) |
 | Hosted sync | Local-only. Local configurations and device archives ship. The candidate has no hosted sync endpoint or client. A future opt-in service needs access control, scoped storage, limits and remote deletion/recovery checks. [Local backups](LOCAL_BACKUPS.md) |
 | RetroAchievements | Deferred. No client ships. Direct browser integration requires supported origins, client identity and a credential flow. Hardcore mode also requires third-party approval. [Later owner steps](OWNER_ACTIONS.md#retroachievements) |
 

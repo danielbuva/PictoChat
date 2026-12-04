@@ -22,7 +22,7 @@ A **seat** is one member: server-assigned `id`, nickname, colour, a secret
 The invite panel shares a selected room by link, QR code or typed code. For a
 session `ABC234`, a Room B link ends in `?s=ABC234&r=B` and its typed code is
 `ABC234:B`. New codes contain 80 bits of randomness. The QR code is generated in the browser from that same link.
-Opening the link shows an explicit Join button before PictoChat connects.
+Opening the link shows an explicit Join button before PictureChat connects.
 A joining guest can cancel while the console waits for its connection, and a
 full room leaves the guest in the lobby with an explanation. A legacy link
 with only `?s=ABC234` still opens the handheld in that private session. A
@@ -45,7 +45,7 @@ typed bare session code opens its room picker. Neither path requires an account.
    session with no seats left is deleted.
 6. Console power-off sends `leave` when connected, closes the connection and
    clears its resume token. If disconnected, normal grace expiry frees the
-   seat. Reopening PictoChat starts a fresh connection.
+   seat. Reopening PictureChat starts a fresh connection.
 
 ### Client resilience (`ChatNet`)
 
@@ -112,7 +112,7 @@ The Worker uses Cloudflare's connection IP for the network limiter. The browser 
 ## Safety features
 
 - **Mute and block**: The browser creates a random credential for each invite
-  when PictoChat connects. The relay derives a separate alias for that invite
+  when PictureChat connects. The relay derives a separate alias for that invite
   and gives it to participants alongside the existing seat ID. A mute hides
   new drawings on the viewer's browser. A block prevents drawings in both
   directions, including reconnect replay. Both apply in rooms A–D and can be

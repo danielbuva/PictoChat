@@ -1,10 +1,9 @@
 # melonDS WebAssembly core — corresponding source
 
-These files are a WebAssembly build of **melonDS**, a Nintendo DS emulator,
+These files are a WebAssembly build of **melonDS**, an emulator for dual-screen handheld games,
 licensed under the **GNU General Public License v3.0 or later** (see `COPYING`;
 bundled third-party components are listed in `THIRD-PARTY-NOTICES.txt`).
-They are fetched by the browser only when a game is started; PictoChat itself
-never loads them.
+The browser fetches them only when you start an imported game.
 
 | File | What |
 | --- | --- |
@@ -17,7 +16,7 @@ never loads them.
   `ff972523f8a70e877dd054439876c3c8c6b79197` (2026-11-22), unmodified.
 - Our frontend (replaces melonDS's Qt/SDL frontend with a small C ABI for the
   browser; GPL-3.0-or-later): `scripts/cores/melonds/frontend/pictochat_melonds.cpp`
-  in the [PictoChat repository](https://github.com/danielbuva/PictoChat).
+  in the [DualScreen Space repository](https://github.com/danielbuva/PictoChat).
 - Build recipe: `scripts/cores/melonds/Dockerfile`, `build-inner.sh`, `build.sh`.
 - Toolchain: Docker image `emscripten/emsdk:4.0.10` (amd64,
   `sha256:90b757eb11fa9a0e3ce4d2d9f76d932a56018e4accc37b5a28b2783751e60eb7`)
@@ -43,7 +42,7 @@ dde7ff2a47ff9dea238f0c8d426fb7901bc71c498f206a6c090bf1dfa35225a6  melonds.mjs
 
 ## Written offer
 
-If you received these files from a deployment of PictoChat and cannot reach
+If you received these files from a deployment of DualScreen Space and cannot reach
 the repository above, the operator of that deployment must provide the
 complete corresponding source (the upstream commit plus the frontend and
 build scripts named here) on request, for at least three years, as required

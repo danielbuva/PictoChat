@@ -82,7 +82,7 @@ jobs:
           command: deploy --env ${{ env.WORKERS_ENV }} --message ${{ env.RELEASE_SHA }}
       - name: Verify hosted release
         env:
-          APP_ORIGIN: ${{ steps.cloudflare.outputs.deployment-url }}
+          APP_ORIGIN: ${{ env.WORKERS_ENV == 'production' && 'https://dualscreen.space' || steps.cloudflare.outputs.deployment-url }}
         run: node scripts/check-release.mjs --expect-private-only "$APP_ORIGIN"
 
   rollback:

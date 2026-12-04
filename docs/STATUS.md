@@ -1,6 +1,6 @@
 # Release and vision status
 
-v1 ships private PictoChat invitations, the four consoles, local DS games, graphics, offline play, scrapbook, device data and local feedback. PR #1 is the release candidate. The existing product vision is reference material, and work after v1 is suspended. [Launch scope](V1_GOAL.md) · [Launch steps](LAUNCH.md) · [PR #1](https://github.com/danielbuva/PictoChat/pull/1)
+DualScreen Space v1 ships private PictureChat invitations, the four consoles, local games, graphics, offline play, scrapbook, device data and feedback. PR #1 is the release candidate. Work after v1 is suspended. [Launch scope](V1_GOAL.md) · [Launch steps](LAUNCH.md) · [PR #1](https://github.com/danielbuva/PictoChat/pull/1)
 
 ## v1.0 checklist
 
@@ -8,31 +8,35 @@ v1 ships private PictoChat invitations, the four consoles, local DS games, graph
 | --- | --- | --- |
 | Four consoles and controls | Done locally | Published DSi/XL hinge stops. Original DS and Lite use approximate poses. [Hardware](HARDWARE.md#hinge-stops-and-travel) |
 | Graphics, customization, photography | Done locally | Presets, local configurations, shell editing and photos have browser coverage. [Graphics](PERFORMANCE.md#graphics-presets) |
-| Private PictoChat | Done on loopback | Link, code, QR, A–D, Copy, reconnect, mute and block. Hosted cross-network check pending. [Parity](PARITY.md) · [Workers relay](DEPLOYMENT.md#loopback-load-and-cost-estimate) |
+| Private PictureChat | Done on loopback | Link, code, QR, A–D, Copy, reconnect, mute and block. Hosted cross-network check pending. [Parity](PARITY.md) · [Workers relay](DEPLOYMENT.md#loopback-load-and-cost-estimate) |
 | DS games and saves | Done on desktop fixtures | Committed save generations survive reload, contention and controlled interruption. [Saves](../tests/e2e/game.spec.ts) · [Process loss](benchmarks/save-process-loss-ad412ee.json) |
 | Offline console and gameplay | Done on loopback | Cached shell, models and game core reopen offline. [Browser tests](../tests/e2e/offline.spec.ts) · [Save rollback](benchmarks/offline-save-rollback-68f094c.json) |
 | Scrapbook and device data | Done on desktop | Local PNG, storage persistence, backup, restore and erasure. [Local backups](LOCAL_BACKUPS.md) |
 | Startup | Done on reference desktop | Returning 3D median 244.95 ms across four runs. [Measurements](PERFORMANCE.md#returning-3d-preload-graph) |
 | Onboarding and WCAG 2.2 AA | Partial | Native setup and readable chat passed keyboard checks. Full WCAG review remains open. [Accessibility](ACCESSIBILITY.md#private-workers-candidate) |
 | Local feedback | Done locally | Copy or download a report with optional previewed diagnostics. [Feedback](FEEDBACK.md) |
+| GitHub issue feedback | In progress | Production Worker relay and a labelled preview issue require scoped credentials. [Feedback](FEEDBACK.md) |
+| Rebrand, link cards and sharing | In progress | DualScreen Space and PictureChat, privacy-safe cards and PNG sharing are v1 requirements. |
+| iOS install and backup guidance | Pending | One-time home-screen hint and a backup reminder for unconfirmed persistent storage. |
 | Legal pages and GPL | Done locally | Operator and contact published in the candidate. Check served metadata and retention on preview. [Privacy](../client/public/legal/privacy.html) · [Licences](LICENSES.md) |
 
 ### Infrastructure and gates
 
 | Gate | Status | Evidence or remaining check |
 | --- | --- | --- |
-| Unit, typecheck, build, Worker and browser tests | Hard gates | Locally, 545 unit, 4 Worker and 288 browser cases passed. Both isolated opt-ins passed. [PR checks](https://github.com/danielbuva/PictoChat/pull/1/checks) |
+| Unit, typecheck, build, Worker and browser tests | Hard gates | CI passed at `de9bcad` with 298 browser cases and both opt-ins. Run again on the branded release. [Exact CI](https://github.com/danielbuva/PictoChat/actions/runs/47317937186) |
 | Compressed bytes | Hard gates | Brotli and gzip passed for 111 private, 113 opt-in public and 111 opt-in feedback groups. [Caps](benchmarks/download-baseline.json) |
 | Runtime | Reference desktop measurement | Hosted pairs are manual and advisory. [Performance](PERFORMANCE.md#runtime-budgets) |
 | Security and recovery | Local security review passed | Hosted headers, report logs, Worker rollback and disposable Convex restore remain. [Deployment](DEPLOYMENT.md#local-verification) |
 | Preview and production | Pending owner inputs | Cloudflare secret names are configured. Confirm remaining access, retention and later approval on both real phones. [Owner actions](OWNER_ACTIONS.md#needed-for-v1-launch) |
+| Error reports, analytics and monitoring | Pending | Production telemetry, capped error retention, health checks and operator alerts are v1 gates. |
+| Domain and security policy | Pending | Attach the apex, verify the redirect, HSTS and security contact. [Owner actions](OWNER_ACTIONS.md#needed-for-v1-launch) |
 
 ### Outside the v1 launch
 
 | Feature | Launch state | Reason |
 | --- | --- | --- |
 | Public rooms | Deferred (post-v1) | Production flags are off pending staffed moderation and hosted safety checks. |
-| GitHub issue feedback | Deferred (post-v1) | Production flags are off pending scoped credentials and approval. |
 | Hosted sync | Deferred (post-v1) | Local configuration and backup ship. Remote access and erasure remain unimplemented. |
 | RetroAchievements | Deferred (post-v1) | No client ships while direct browser integration and third-party approval are unresolved. |
 | GBA/mGBA | Deferred (post-v1) | The DS core ships. GBA needs a separately evaluated core. |
@@ -78,7 +82,7 @@ This inventory follows the sections in [VISION.md](VISION.md). The launch checkl
 | Model-specific system features | Partial | DSi carousel and DS-specific menu behaviour exist. Distinct DSi applications and compatible GBA actions remain. [DSi routing coverage](../tests/unit/os/dsiRouting.test.ts), [DS menu](../client/src/os/apps/MenuApp.ts). |
 | Optional user-supplied authentic firmware experience | Deferred (post-v1) | Local BIOS/firmware loading and compatibility need a separate implementation and legal review. [Emulators](EMULATORS.md) |
 
-### 3. PictoChat
+### 3. PictureChat
 
 | Features | Status | Evidence or dependency |
 | --- | --- | --- |

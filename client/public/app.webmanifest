@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "PictoChat — unofficial fan recreation",
-  "short_name": "PictoChat",
+  "name": "DualScreen Space",
+  "short_name": "DualScreen",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

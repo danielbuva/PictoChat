@@ -1,7 +1,7 @@
 # Architecture
 
-PictoChat is a browser recreation of a handheld's picture-chat app with real-time
-multiplayer. Cloudflare serves the browser package and routes private sockets to
+DualScreen Space is a browser-based virtual handheld with private PictureChat rooms
+and local games. Cloudflare serves the browser package and routes private sockets to
 one SQLite-backed Durable Object per invitation. The same Hub sends drawings and
 preserves seats, ordering and brief reconnect replay within that invitation.
 Cloudflare can evict an idle object while its sockets stay connected. Convex
@@ -114,7 +114,7 @@ matching assets for the console details and emulator cores it finds fully cached
 by the previous release during installation. If an asset fails to load, the
 previous release stays active.
 The next release waits while tabs use the previous worker. The page shows an
-update notice with instructions to close each PictoChat tab or installed app
+update notice with instructions to close each DualScreen Space tab or installed app
 window and reopen it.
 Activation drops the previous release's Cache Storage. Include the full client
 build in every deploy and rollback. Keep previous hashed assets available during

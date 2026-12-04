@@ -143,7 +143,7 @@ offline shell fell to 137,535 B Brotli and 159,820 B gzip. The glyph tests
 compare pixels, metrics, fallback and drawing calls against the editable
 rows. [Package measurements](benchmarks/bundle-font-68f094c.json) · [Glyph parity](../tests/unit/screen-font.test.ts)
 
-Chromium and WebKit drove the physical-style firmware and PictoChat
+Chromium and WebKit drove the physical-style firmware and PictureChat
 controls at matched wall times. All 32 full LCD comparisons were pixel
 identical, including the clock, accented and Japanese text, missing-glyph
 fallback, opposite cursor phases and an echoed message. Each raw LCD
@@ -793,9 +793,9 @@ The build simplifies each model’s preview triangles with their normals, materi
 
 Introducing the smaller previews preserved all four High mesh file SHA-256 digests. At 1100 × 760, the four fixed-camera High front views also matched the previous release’s captures pixel for pixel on desktop Chromium with Metal. The comparison uses a frozen clock and the same camera for each pair. [Preview and High renders in table order](media/console-preview-comparison.webp).
 
-In a separate held-download check on desktop Chromium and WebKit, the original DS progressed directly from a rendered preview to a rendered final model. The PictoChat app, joined room, lid object and both live LCD textures persisted across the swap.
+In a separate held-download check on desktop Chromium and WebKit, the original DS progressed directly from a rendered preview to a rendered final model. The PictureChat app, joined room, lid object and both live LCD textures persisted across the swap.
 
-In the earlier 275–705 kB preview build, with one sample per cell of the desktop matrix, the original DS preview appeared before the full model in 8 of 18 switches. The first live startup frame was the final model in all 18 samples. At 6× CPU and 10 Mbps, the fresh original DS switch showed its first change in 1,897 ms versus 1,991 ms in the preceding build. The final DS Lite took 3,252 ms versus 2,945 ms in that cell. Both browser engines preserved the live PictoChat room and the same two LCD textures across a held one-frame geometry swap.
+In the earlier 275–705 kB preview build, with one sample per cell of the desktop matrix, the original DS preview appeared before the full model in 8 of 18 switches. The first live startup frame was the final model in all 18 samples. At 6× CPU and 10 Mbps, the fresh original DS switch showed its first change in 1,897 ms versus 1,991 ms in the preceding build. The final DS Lite took 3,252 ms versus 2,945 ms in that cell. Both browser engines preserved the live PictureChat room and the same two LCD textures across a held one-frame geometry swap.
 
 ### Lossless compression of the High models
 
@@ -959,7 +959,7 @@ console image. [Metal comparison](benchmarks/startup-metal-779adf0.json)
 
 ### Throttled desktop comparison, 2026-12-03
 
-Three cold, isolated Chromium contexts per preset ran on an Apple M2 Pro using ANGLE Metal. Each used a 1100 × 760 CSS viewport at device scale factor 2, 4× CPU slowdown, 20 Mbps down, 5 Mbps up and 30 ms latency. The order rotated each round. Service workers were disabled for these cold samples. Each context opened the DS Lite, entered PictoChat and drew for four seconds after a settling and idle period. Values are medians. The usable time is measured at the first poll after the selected persistent detail renders. RAF p95 measures browser animation callbacks. Draws/s measures actual WebGL scene draws. Heap is Chromium’s coarse post-drawing JS estimate.
+Three cold, isolated Chromium contexts per preset ran on an Apple M2 Pro using ANGLE Metal. Each used a 1100 × 760 CSS viewport at device scale factor 2, 4× CPU slowdown, 20 Mbps down, 5 Mbps up and 30 ms latency. The order rotated each round. Service workers were disabled for these cold samples. Each context opened the DS Lite, entered PictureChat and drew for four seconds after a settling and idle period. Values are medians. The usable time is measured at the first poll after the selected persistent detail renders. RAF p95 measures browser animation callbacks. Draws/s measures actual WebGL scene draws. Heap is Chromium’s coarse post-drawing JS estimate.
 
 | Preset | Usable, ms | Actual DPR | Idle draws/s | Drawing draws/s | Drawing RAF p95, ms | Triangles/draw | JS heap, MB |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

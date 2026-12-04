@@ -174,7 +174,7 @@ The 3D console synthesizes brief filtered-noise and sine transients through the 
 | Game card | The insertion animation seats the card. Restoring an inserted game on reload stays quiet. | 10 ms |
 | Original DS, DS Lite, DSi and DSi XL stylus | The moving stylus reaches its withdrawn or stored position | 5 ms |
 
-**Games → Controls → Hardware sounds and vibration** saves the choice on this browser. A reduced-motion preference suppresses vibration. Muting the volume silences the sound. Unsupported or denied vibration leaves the hardware controls usable. The existing PictoChat sound set and game audio path retain their own behavior.
+**Games → Controls → Hardware sounds and vibration** saves the choice on this browser. A reduced-motion preference suppresses vibration. Muting the volume silences the sound. Unsupported or denied vibration leaves the hardware controls usable. The existing PictureChat sound set and game audio path retain their own behavior.
 
 On the production Chromium and WebKit clients, a physical button press scheduled one noise transient and requested one vibration. Drag movement, cancellation and reload produced no extra requests. The tests observed the native Web Audio filter and **simulated the vibration API**. Actual pointer presses on the A meshes produced filter centres of 1,909 Hz on the original DS, 2,438 Hz on Lite, 2,300 Hz on DSi and 2,047 Hz on XL. On the DS Lite side controls, a tap activated the power switch after release (4 ms Chromium, 2 ms WebKit) and the stylus arrived in 480–496 ms across both browsers. These measurements describe browser event timing. Actuator strength, sound quality and perceived synchrony on a physical handset still require device review.
 

@@ -13,6 +13,29 @@ test("the local production package serves one safe, private-only release", async
   });
 });
 
+test("the site and private invitations share a branded public card with no room details", async ({ page, request }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("pictochat:v1", JSON.stringify({ version: 4, state: { view: "flat" } }));
+  });
+  const privateCode = "IMAGETEST42";
+  for (const path of ["/", `/?s=${privateCode}&r=B`]) {
+    await page.goto(path);
+    await expect(page).toHaveTitle("DualScreen Space");
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://dualscreen.space/");
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Join me on DualScreen");
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://dualscreen.space/social/dualscreen-space.jpg");
+    const metadata = await page.locator('meta[property^="og:"], meta[name^="twitter:"]').evaluateAll((tags) =>
+      tags.map((tag) => tag.getAttribute("content") ?? "").join(" "));
+    expect(metadata).not.toContain(privateCode);
+  }
+  const manifest = await (await request.get("/app.webmanifest")).json();
+  expect(manifest).toMatchObject({ name: "DualScreen Space", id: "./", start_url: "./" });
+  const image = await request.get("/social/dualscreen-space.jpg");
+  expect(image.status()).toBe(200);
+  expect(image.headers()["content-type"]).toMatch(/^image\/jpeg/);
+});
+
 for (const theme of ["light", "dark"] as const) {
   test(`legal pages reflow with enlarged text spacing in ${theme} mode`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme });

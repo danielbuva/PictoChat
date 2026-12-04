@@ -57,7 +57,7 @@ cross-origin isolation.
 | Inside the 3D console scene | 2.8 ms | 24.9 ms | 2.7 ms | 9.0 ms |
 
 Throughput is the same either way; the worker keeps ~12 ms/frame of
-emulation off the thread that runs the 3D scene, input and PictoChat's
+emulation off the thread that runs the 3D scene, input and PictureChat's
 WebSocket. **Worker mode is the default.**
 
 ### In the virtual console (Metal)
@@ -319,7 +319,7 @@ console's own screens through `GameHost`.
 | `client/public/cores/melonds/` | shipped core: `.mjs` + `.wasm` (+SIMD), `COPYING`, `THIRD-PARTY-NOTICES.txt`, `SOURCE.md` |
 
 Assets load lazily: nothing under `client/src/emu` is imported by the app
-outside the dev-only hook, so PictoChat users download no emulator code; the
+outside the dev-only hook, so DualScreen Space users download no emulator code; the
 core's `.mjs`/`.wasm` (1.3 MB; 414 KB gzip, 316 KB brotli — the build now precompresses them and the server sends `application/wasm`) are fetched only by
 `init()`. No cross-origin isolation headers were added: the build is
 single-threaded and does not need them.
@@ -327,7 +327,7 @@ single-threaded and does not need them.
 ## Licence obligations
 
 - melonDS is GPL-3.0-or-later; shipping `client/public/cores/melonds` makes
-  PictoChat's deployment a distributor of a GPL-3 binary. `COPYING`,
+  the DualScreen Space deployment a distributor of a GPL-3 binary. `COPYING`,
   `THIRD-PARTY-NOTICES.txt` and `SOURCE.md` (exact upstream commit, our frontend,
   Dockerfile, reproducible hashes, written offer) ship next to it. The
   [application source](https://github.com/danielbuva/PictoChat) is also licensed

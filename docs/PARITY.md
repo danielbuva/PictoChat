@@ -1,6 +1,6 @@
-# PictoChat feature parity
+# PictureChat feature parity
 
-PictoChat uses original artwork, glyphs and sounds. The comparison below covers the DS, DS Lite, DSi and DSi XL behavior described in Nintendo's manuals. Where manuals omit a detail, the implementation choice is recorded separately from the documented behavior.
+PictureChat uses original artwork, glyphs and sounds. The comparison below covers the DS, DS Lite, DSi and DSi XL behavior described in Nintendo's manuals. Where manuals omit a detail, the implementation choice is recorded separately from the documented behavior.
 
 ## Primary sources
 

@@ -54,9 +54,9 @@ Review the existing project and roadmap against this specification. Identify com
 * Authentic menus, animations, sounds, typography, and transitions
 * Optional authentic firmware experience using user-supplied files
 
-3. PictoChat
+3. PictureChat
 
-Achieve complete visual and behavioral feature parity with the original PictoChat, including model-specific differences.
+Achieve complete visual and behavioral feature parity with the original drawing chat app, including model-specific differences.
 
 * Chat rooms A, B, C, and D
 * Original room capacities
@@ -85,7 +85,7 @@ Achieve complete visual and behavioral feature parity with the original PictoCha
 * Blocking, muting, and reporting
 * Communication without requiring an account
 
-Keep the core PictoChat experience faithful. Expanded social functionality should exist separately where it would otherwise alter the original experience.
+Keep the core PictureChat experience faithful. Expanded social functionality should exist separately where it would otherwise alter the original experience.
 
 4. Game emulation
 
@@ -268,7 +268,7 @@ Do not allow sharing functionality to distribute commercial game files, propriet
 * Sending handwritten postcards
 * Sending drawings to offline friends
 * Personal scrapbooks
-* Saving memorable PictoChat messages
+* Saving memorable PictureChat messages
 * Exporting drawings and conversations
 * Digital time capsules
 * Sharing original creative work
@@ -276,7 +276,7 @@ Do not allow sharing functionality to distribute commercial game files, propriet
 * Authentic Download Play experiences where feasible
 * Clear privacy and visibility controls
 
-Expanded social functionality should complement the original PictoChat experience without turning it into a conventional social media platform.
+Expanded social functionality should complement the original drawing chat app experience without turning it into a conventional social media platform.
 
 12. Additional virtual applications
 

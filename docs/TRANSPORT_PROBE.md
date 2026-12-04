@@ -11,7 +11,7 @@ npx wrangler dev --local --env test --ip 127.0.0.1 --port 8787 --inspector-port 
 node scripts/benchmark-private-relay.mjs http://127.0.0.1:8787 --keepalive=fixed --verify-hibernation
 ```
 
-Both historical transports validate the same generated PictoChat drawing through the shared protocol parser. Each participant gets a separate client connection. The sender and peers receive the acknowledged sequence from the relay or the committed Convex query result.
+Both historical transports validate the same generated PictureChat drawing through the shared protocol parser. Each participant gets a separate client connection. The sender and peers receive the acknowledged sequence from the relay or the committed Convex query result.
 
 ## Reproduce the historical probe on macOS or Linux
 

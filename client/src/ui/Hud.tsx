@@ -180,9 +180,9 @@ export function Hud({
         setLidOpen(true);
       }} />
       <footer className="disclaimer">
-        <a href="/licenses/index.html" title="Licences and attribution" aria-label="Unofficial fan recreation, licences and attribution">
-          Unofficial fan recreation.
-        </a>{" "}Not affiliated with or endorsed by Nintendo.{" · "}<Feedback />
+        <a href="/licenses/index.html" title="Licences and attribution" aria-label="DualScreen Space licences and attribution">
+          DualScreen Space
+        </a>{" · "}Unofficial. Not affiliated with or endorsed by Nintendo.{" · "}<Feedback />
       </footer>
     </>
   );
