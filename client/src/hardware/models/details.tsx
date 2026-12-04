@@ -124,12 +124,13 @@ export function Lens({ position, rotation = [0, 0, 0], radius, outer = false, fl
   );
 }
 
-export function Indicators({ position, original, powered, asleep, wireless, surface, recessedSpacing, barrelRadius, barrelSurface, barrelSpacing = 0.30, barrelScale = 1, barrelWidthScale = 1, barrelLensInset = -0.004, barrelLensSegments = 28, diffusedLens = false }: {
+export function Indicators({ position, original, powered, asleep, wireless, brightness = 1, surface, recessedSpacing, barrelRadius, barrelSurface, barrelSpacing = 0.30, barrelScale = 1, barrelWidthScale = 1, barrelLensInset = -0.004, barrelLensSegments = 28, diffusedLens = false }: {
   position: Point;
   original: boolean;
   powered: boolean;
   asleep?: boolean;
   wireless?: boolean;
+  brightness?: number;
   surface?: FaceHeight;
   recessedSpacing?: number;
   barrelRadius?: number;
@@ -142,13 +143,14 @@ export function Indicators({ position, original, powered, asleep, wireless, surf
   diffusedLens?: boolean;
 }) {
   const led = useRef<THREE.MeshBasicMaterial>(null);
+  const wirelessLight = useMemo(() => new THREE.Color("#554b28").lerp(new THREE.Color("#eabc4f"), brightness), [brightness]);
   const powerLens = useRef<THREE.MeshStandardMaterial>(null);
   const live = useMemo(() => new THREE.Color(original ? "#75ef63" : "#5eabff"), [original]);
   const dark = useMemo(() => new THREE.Color(original ? "#344333" : "#23344b"), [original]);
   useModelFrame(({ clock }) => {
     const strength = powered ? (asleep ? 0.5 - 0.5 * Math.cos(clock.elapsedTime * Math.PI) : 1) : 0;
-    led.current?.color.copy(dark).lerp(live, strength);
-    if (powerLens.current) powerLens.current.emissiveIntensity = 0.86 * strength;
+    led.current?.color.copy(dark).lerp(live, strength * brightness);
+    if (powerLens.current) powerLens.current.emissiveIntensity = 0.86 * strength * brightness;
   });
 
   const indicators = recessedSpacing ? ["charge", "power"] : original ? ["power", "charge"] : ["wireless", "charge", "power"];
@@ -194,12 +196,12 @@ export function Indicators({ position, original, powered, asleep, wireless, surf
               <meshStandardMaterial ref={id === "power" ? powerLens : undefined}
                 color={id === "power" ? "#142137" : id === "charge" ? "#39241a" : "#37301e"}
                 emissive={id === "power" ? live : "#eabc4f"}
-                emissiveIntensity={id === "power" ? Number(powered) * 0.86 : Number(id === "wireless" && powered && wireless) * 0.86}
+                emissiveIntensity={Number(powered && (id === "power" || (id === "wireless" && wireless))) * 0.86 * brightness}
                 roughness={0.42} envMapIntensity={0.24} toneMapped={false} />
             ) : id === "power" ? (
               <meshBasicMaterial ref={led} toneMapped={false} color={recessedSpacing || barrelWindow ? (powered && !asleep ? live : dark) : undefined} />
             ) : (
-              <meshBasicMaterial color={id === "charge" ? "#64402d" : (powered && wireless ? "#eabc4f" : "#554b28")} toneMapped={false} />
+              <meshBasicMaterial color={id === "charge" ? "#64402d" : (powered && wireless ? wirelessLight : "#554b28")} toneMapped={false} />
             )}
           </mesh>
         </group>

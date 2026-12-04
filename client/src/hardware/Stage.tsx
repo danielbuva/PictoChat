@@ -7,7 +7,7 @@ import { flushSync, useFrame, useThree } from "@react-three/fiber";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import * as THREE from "three";
 import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
-import { system } from "../os/System";
+import { backlightIntensity, system } from "../os/System";
 import { getVolume, setVolume } from "../os/sound";
 import { hardwareFeedback, primeHardwareAudio } from "./feedback";
 import { attachTouchBridge } from "../input/touchBridge";
@@ -178,6 +178,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
   const quality = preview && detail === "final" ? "preview" : detail;
   setPersistentScope(hw.model);
   const orientation = useStore((s) => s.orientation);
+  const indicatorBrightness = useStore((s) => backlightIntensity(s.settings.brightness));
   const yaw = consoleYaw(orientation);
   const [initialYaw] = useState(yaw);
   const [motionPreference] = useState(() => matchMedia("(prefers-reduced-motion: reduce)"));
@@ -539,8 +540,10 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
               },
               onStylusRest: () => hardwareFeedback(hw.model, "stylus"),
               onLidToggle: () => { lidRest.current = { model: hw.model, open: !lidOpen }; onLidToggle(); },
-              onLidDrag, onGrab, requestMotion: frame.request, volume, wireless, onVolume,
-              onVolumeStep: (delta) => onVolume(getVolume() + delta), colors: shell,
+              onLidDrag, onGrab, requestMotion: frame.request, volume, wireless, indicatorBrightness, onVolume,
+              onVolumeStep: (delta) => {
+                if (!system.adjustBrightnessWithSelect(Math.sign(delta))) onVolume(getVolume() + delta);
+              }, colors: shell,
             }} />
           <ConsoleAccessories consoleRef={modelGroup} attachment={strapAttachment} hardware={hw} dims={dims} lid={lid} tableY={TABLE_Y} motionPreference={motionPreference} />
         </group>

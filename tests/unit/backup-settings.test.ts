@@ -47,6 +47,9 @@ it("projects only known local settings and rejects invalid bindings and graphics
     graphics: { ...settings.graphics, overrides: { ...settings.graphics.overrides, url: "/invite" } },
   };
   expect(parseSettings(supplied)).toEqual(settings);
+  const dim = { ...settings, settings: { ...settings.settings, brightness: -1 } };
+  expect(parseSettings(dim)).toEqual(dim);
+  expect(() => parseSettings({ ...dim, settings: { ...dim.settings, brightness: -2 } })).toThrow("screen brightness");
   expect(() => parseSettings({ ...settings, controls: { ...settings.controls,
     gamepad: { ...settings.controls.gamepad, A: settings.controls.gamepad.B },
   } })).toThrow("Invalid controller bindings");

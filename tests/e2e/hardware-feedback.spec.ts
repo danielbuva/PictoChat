@@ -139,3 +139,77 @@ test("physical cartridge seating emits once after travel and stays silent on res
   expect(await values(page, "vibrate")).toEqual([]);
   expect(await values(page, "sound")).toEqual([]);
 });
+
+for (const model of ["dsi", "dsixl"] as const) {
+  test(`${model} SELECT and the physical rocker adjust five backlight steps without changing volume`, async ({ page }) => {
+    test.skip(process.env.VITE_SCENE_HOOK !== "1", "Positions the Inspect camera at the real left-side buttons.");
+    test.setTimeout(90_000);
+    await page.addInitScript(model => {
+      if (localStorage.getItem("pictochat:v1")) return;
+      localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "low", overrides: {} }));
+      localStorage.setItem("pictochat:v1", JSON.stringify({ state: { hardware: { model } }, version: 5 }));
+    }, model);
+    await page.goto("/?s=ROCKER");
+    await page.waitForFunction(() => (window as any).__scene?.rendered);
+    await page.getByTestId("power-on").click();
+    await page.waitForFunction(() => (window as any).__pictochat.system.awake);
+    await page.getByRole("button", { name: "Inspect", exact: true }).click();
+    const rocker = await page.evaluate(() => {
+      const firmware = (window as any).__pictochat.app;
+      const receive = firmware.button.bind(firmware);
+      (window as any).selectEvents = [];
+      firmware.button = (key: string, down: boolean, cancelled = false) => {
+        if (key === "SELECT") (window as any).selectEvents.push([down, cancelled]);
+        receive(key, down, cancelled);
+      };
+      const { model, camera, controls, gl } = (window as any).__scene;
+      const caps = model.getObjectsByProperty("isMesh", true).filter((mesh: any) => /^volume-(up|down)$/.test(mesh.userData.control));
+      const centers = caps.map((mesh: any) => {
+        mesh.geometry.computeBoundingBox();
+        return mesh.localToWorld(mesh.geometry.boundingBox.getCenter(mesh.position.clone()));
+      });
+      controls.target.copy(centers[0]).lerp(centers[1], 0.5);
+      camera.position.copy(controls.target);
+      camera.position.x -= 22;
+      controls.update();
+      camera.updateMatrixWorld();
+      const rect = gl.domElement.getBoundingClientRect();
+      return Object.fromEntries(caps.map((mesh: any, i: number) => {
+        const p = centers[i].project(camera);
+        return [mesh.userData.control, { x: rect.left + (1 + p.x) * rect.width / 2, y: rect.top + (1 - p.y) * rect.height / 2 }];
+      }));
+    });
+    const press = (direction: "up" | "down") => {
+      const { x, y } = rocker[`volume-${direction}`];
+      return page.mouse.click(x, y);
+    };
+    const state = () => page.evaluate(() => {
+      const { system } = (window as any).__pictochat;
+      return [system.brightness + 1, system.backlight];
+    });
+    expect(await state()).toEqual([5, 1]);
+    await page.keyboard.down("ShiftRight");
+    for (const [level, light] of [[4, 0.8], [3, 0.6], [2, 0.42], [1, 0.25], [1, 0.25]]) {
+      await press("down");
+      expect(await state()).toEqual([level, light]);
+    }
+    await press("up");
+    expect(await state()).toEqual([2, 0.42]);
+    await page.keyboard.up("ShiftRight");
+    expect(await page.evaluate(() => (window as any).selectEvents)).toEqual([[true, false], [false, true]]);
+    await press("up");
+    expect(await state()).toEqual([2, 0.42]);
+
+    await page.getByTestId("toggle-view").click();
+    await page.getByRole("button", { name: "System controls", exact: true }).press("Enter");
+    const dialog = page.getByRole("dialog", { name: "System controls" });
+    await expect(dialog.getByRole("slider", { name: "Volume" })).toHaveValue("56");
+    const brightness = dialog.getByRole("slider", { name: "Screen brightness" });
+    await expect(brightness).toHaveAttribute("aria-valuetext", "Level 2 of 5");
+    await brightness.press("Home");
+    await expect(brightness).toHaveAttribute("aria-valuetext", "Level 1 of 5");
+    for (const lcd of ["flat-top", "flat-bottom"]) {
+      await expect(page.getByTestId(lcd)).toHaveCSS("filter", "brightness(0.25)");
+    }
+  });
+}

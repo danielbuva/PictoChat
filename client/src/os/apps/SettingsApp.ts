@@ -2,7 +2,7 @@ import { FAVORITE_COLORS, NICKNAME_MAX, PROFILE_MESSAGE_MAX, SCREEN_H, SCREEN_W,
 import { isDSiModel, type App, type AppContext, type Button, type TouchEvent } from "../types";
 import { drawText, measure } from "../../screens/font";
 import { useStore, type ConsoleModel } from "../../store/profile";
-import { BRIGHTNESS_LEVELS, system } from "../System";
+import { system } from "../System";
 import { DSI_BLUE, dsiHeader, dsiSilver } from "../ui/dsiDraw";
 import { daysInMonth, monthGrid, pad2, withDate, withTime, wrap } from "../time";
 import { inRect, spatialNext, type Dir, type Rect } from "../ui/nav";
@@ -193,7 +193,7 @@ export class SettingsApp implements App {
         this.dMinute = now.getMinutes();
         break;
       case "brightness":
-        this.dBrightness = s.brightness;
+        this.dBrightness = system.brightness;
         this.focus = this.dBrightness;
         break;
       case "alarm":
@@ -413,8 +413,8 @@ export class SettingsApp implements App {
     panel(t, 8, 80, 240, 104, 4, "#ffffff", "#b4b4b4");
     const summaryPage = this.page === "root" ? focusedRootPage : this.page;
     if (summaryPage === "brightness") {
-      const level = this.page === "brightness" ? this.dBrightness : useStore.getState().settings.brightness;
-      textCenter(t, `Brightness  ${level + 1} / ${BRIGHTNESS_LEVELS}`, 128, 117, INK);
+      const level = this.page === "brightness" ? this.dBrightness : system.brightness;
+      textCenter(t, `Brightness  ${level + 1} / ${system.brightnessLevels}`, 128, 117, INK);
     } else if (summaryPage && ["clock", "date", "time", "alarm"].includes(summaryPage)) {
       this.drawClockCard(t, accent);
     } else {
@@ -555,7 +555,7 @@ export class SettingsApp implements App {
           const icons = [
             ic(iconUser), textIcon("D"), ic(iconClock),
             (c: CanvasRenderingContext2D, x: number, y: number) => iconAlarm(c, x, y, accent, s.alarm.enabled),
-            (c: CanvasRenderingContext2D, x: number, y: number) => iconBrightness(c, x, y, accent, s.brightness),
+            (c: CanvasRenderingContext2D, x: number, y: number) => iconBrightness(c, x, y, accent, system.brightness),
           ];
           DSI_ROOT_PAGES.forEach((pg, i) => {
             const rect = { x: 15, y: 8 + i * 30, w: 226, h: 26 };
@@ -586,8 +586,8 @@ export class SettingsApp implements App {
         break;
       }
       case "brightness":
-        for (let level = 0; level < BRIGHTNESS_LEVELS; level++) {
-          const rect = { x: 24, y: 12 + level * 36, w: 208, h: 31 };
+        for (let level = 0; level < system.brightnessLevels; level++) {
+          const rect = { x: 24, y: 8 + level * 31, w: 208, h: 27 };
           out.push(this.tile(rect, `Level ${level + 1}`, (c, x, y) => iconBrightness(c, x, y, accent, level), () => {
             this.dBrightness = level;
             this.focus = level;

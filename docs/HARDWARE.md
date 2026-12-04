@@ -136,6 +136,12 @@ A desktop Chromium pointer check on the High DSi XL at 170094f dragged the upper
 
 For each available console, record the model code and hinge condition. Lay the base level, view the hinge end-on, and measure the included angle between straight edges parallel to the inner panels. Record every stable position reached on gentle opening and closing and the end of free travel separately. Repeat three times and record readings, tool resolution and spread. Stop at mechanical resistance. Record the numbers in the owner checklist. Reference photographs stay outside the repository. [Owner actions](OWNER_ACTIONS.md#physical-hardware).
 
+## DSi and DSi XL rocker
+
+With the console awake, hold SELECT and press the left-side volume rocker. Plus raises brightness and minus lowers it. Pressing the rocker on its own adjusts volume. The five brightness steps stop at either end. The Flat View **System controls** slider and firmware **Settings → Brightness** page expose the same steps. The power and active wireless indicators follow the display setting. [Nintendo Support](https://en-americas-support.nintendo.com/app/answers/detail/a_id/3816/p/50) · [DSi manual, printed p. 15](https://csassets.nintendo.com/noaext/image/private/t_KA_PDF/DSi_English#page=9) · [DSi XL manual, printed pp. 6 and 15](https://csassets.nintendo.com/noaext/image/private/t_KA_PDF/UTL_ops_eng#page=9)
+
+Existing settings and backups retain their light output on every model. The extra dim DSi step uses an app-rendered intensity of 0.25. The other four remain 0.42, 0.60, 0.80 and 1.00. Original DS and Lite retain their four existing app settings. Physical luminance and rocker repeat timing remain unmeasured. [Physical rocker regression](../tests/e2e/hardware-feedback.spec.ts) · [Flat keyboard controls](../tests/e2e/flat-accessibility.spec.ts)
+
 ## Mechanical sounds and vibration
 
 The 3D console synthesizes brief filtered-noise and sine transients through the existing volume control. The original DS and XL have a lower shell resonance than the Lite and DSi. These are original acoustic design choices. No recording or physical measurement was used to tune them.

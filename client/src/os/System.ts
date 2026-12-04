@@ -9,10 +9,12 @@ export type PowerState = "off" | "booting" | "on" | "sleep";
 
 type AppFactory = (model: ConsoleModel) => App;
 
-/** DS Lite backlight: four levels. */
-export const BRIGHTNESS_LEVELS = 4;
-/** Relative backlight intensity per level (0..1), for the hardware view. */
-const BACKLIGHT = [0.42, 0.6, 0.8, 1];
+/** App-rendered intensities, dimmest first. Stored steps 0–3 keep their original output. */
+const BACKLIGHT = [0.25, 0.42, 0.6, 0.8, 1];
+
+export function backlightIntensity(storedStep: number) {
+  return BACKLIGHT[storedStep + 1] ?? 1;
+}
 const CONSOLE_BUTTONS = Symbol("console buttons");
 
 interface Fade {
@@ -47,6 +49,7 @@ export class System {
     return () => this.soundListeners.delete(fn);
   }
   private held = new Set<Button>();
+  private selectUsedForBrightness = false;
   private buttonOwners = new Map<Button, Set<symbol>>();
   private touching = false;
   private frameTime = 0;
@@ -137,9 +140,17 @@ export class System {
 
   // ---- backlight ----------------------------------------------------------
 
-  /** Backlight level 0..BRIGHTNESS_LEVELS-1 (persisted). */
+  private get minimumBrightnessStep() {
+    return isDSiModel(this.displayedModel) ? -1 : 0;
+  }
+
+  get brightnessLevels() {
+    return 4 - this.minimumBrightnessStep;
+  }
+
+  /** Zero-based position in the displayed console's brightness control. */
   get brightness(): number {
-    return useStore.getState().settings.brightness;
+    return Math.max(0, useStore.getState().settings.brightness - this.minimumBrightnessStep);
   }
 
   set brightness(level: number) {
@@ -147,20 +158,32 @@ export class System {
   }
 
   setBrightness(level: number) {
-    const b = Math.max(0, Math.min(BRIGHTNESS_LEVELS - 1, Math.round(level)));
+    const b = Math.max(0, Math.min(this.brightnessLevels - 1, Math.round(level)));
     if (b === this.brightness) return;
-    useStore.getState().setSettings({ brightness: b });
+    useStore.getState().setSettings({ brightness: b + this.minimumBrightnessStep });
     this.emit();
+  }
+
+  /** The DSi rocker adjusts brightness while SELECT is held. End the app's
+   * SELECT gesture so the same chord cannot subsequently clear a drawing. */
+  adjustBrightnessWithSelect(direction: number) {
+    if (!this.awake || !isDSiModel(this.displayedModel) || !this.held.has("SELECT")) return false;
+    if (!this.selectUsedForBrightness) {
+      this.selectUsedForBrightness = true;
+      this.app?.button("SELECT", false, true);
+    }
+    this.setBrightness(this.brightness + direction);
+    return true;
   }
 
   /** Cycle to the next level, wrapping (the DS Lite menu's brightness button). */
   cycleBrightness() {
-    this.setBrightness((this.brightness + 1) % BRIGHTNESS_LEVELS);
+    this.setBrightness((this.brightness + 1) % this.brightnessLevels);
   }
 
-  /** Effective screen light 0..1: 0 when off/asleep, else the brightness level's intensity. */
   get backlight(): number {
-    return this.awake ? BACKLIGHT[this.brightness] ?? 1 : 0;
+    const step = Math.max(this.minimumBrightnessStep, useStore.getState().settings.brightness);
+    return this.awake ? backlightIntensity(step) : 0;
   }
 
   // ---- virtual clock ------------------------------------------------------
@@ -473,6 +496,11 @@ export class System {
     if (down) this.held.add(b);
     else this.held.delete(b);
     this.emit();
+    if (b === "SELECT") {
+      const consumed = this.selectUsedForBrightness;
+      this.selectUsedForBrightness = false;
+      if (!down && consumed) return;
+    }
     if (!this.app || this.shuttingDown) return;
     // Releases always reach the app (so nothing stays "held"); presses only when awake.
     if (down && this.inputBlocked) return;

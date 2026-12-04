@@ -81,6 +81,25 @@ test("named Flat buttons work with keyboard holds and focus loss", async ({ page
   ]);
 });
 
+test("the extra dim DSi setting persists while DS and Lite retain four backlight steps", async ({ page }) => {
+  await openFlat(page, "dsi");
+  await trigger(page).press("Enter");
+  const brightness = dialog(page).getByRole("slider", { name: "Screen brightness" });
+  await brightness.press("Home");
+  await expect(brightness).toHaveValue("1");
+  await page.reload();
+  await page.getByTestId("power-on").press("Space");
+  await startProbe(page);
+  for (const [model, levels] of [["dsi", 5], ["lite", 4], ["phat", 4], ["dsixl", 5]] as const) {
+    await page.getByLabel("Console model").selectOption(model);
+    await expect(page.getByTestId("flat-bottom")).toHaveCSS("filter", levels === 5 ? "brightness(0.25)" : "brightness(0.42)");
+    await trigger(page).press("Enter");
+    await expect(brightness).toHaveAttribute("aria-valuetext", `Level 1 of ${levels}`);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("pictochat:v1")!).state.settings.brightness)).toBe(-1);
+    await page.keyboard.press("Escape");
+  }
+});
+
 test("keyboard system controls adjust audio and both LCDs, sleep, reset and power off", async ({ page }) => {
   await openFlat(page, "dsi");
   await page.getByTestId("power-on").press("Space");
@@ -95,8 +114,8 @@ test("keyboard system controls adjust audio and both LCDs, sleep, reset and powe
   await expect(volume).toHaveAttribute("aria-valuetext", "51%");
   const brightness = panel.getByRole("slider", { name: "Screen brightness" });
   await brightness.press("ArrowLeft");
-  await expect(brightness).toHaveAttribute("aria-valuetext", "Level 3 of 4");
-  expect(await readConsole(page)).toMatchObject({ brightness: 2 });
+  await expect(brightness).toHaveAttribute("aria-valuetext", "Level 4 of 5");
+  expect(await readConsole(page)).toMatchObject({ brightness: 3 });
   for (const lcd of ["flat-top", "flat-bottom"]) {
     await expect(page.getByTestId(lcd)).toHaveCSS("filter", "brightness(0.8)");
   }

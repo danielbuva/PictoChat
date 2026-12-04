@@ -76,4 +76,5 @@ export interface ConsoleModelProps {
   colors: { shell: string; buttons: string; metalness?: number; inner?: string; lower?: string };
   /** Wireless radio status for models with a separate indicator. */
   wireless?: boolean;
+  indicatorBrightness?: number;
 }

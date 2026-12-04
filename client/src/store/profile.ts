@@ -20,7 +20,7 @@ export interface Profile {
 
 /** Console-wide system settings (not part of the user's public profile). */
 export interface SystemSettings {
-  /** Backlight level 0..3 (DS Lite has four levels). */
+  /** Shared backlight step 0..3; −1 selects the additional dim DSi/XL level. */
   brightness: number;
   /** Virtual clock = real time + this offset (ms). Set via Settings → Clock. */
   clockOffsetMs: number;

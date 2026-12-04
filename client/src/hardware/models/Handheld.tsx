@@ -627,7 +627,7 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
               diffusedLens={dsi} barrelSurface={dsi ? dsiLedSurface : undefined} barrelLensSegments={dsi ? 64 : undefined}
               barrelSpacing={xl ? xlLedSpacing : DSI_LED.spacing} barrelScale={xl ? XL_LED.scale : DSI_LED.scale} barrelWidthScale={xl ? XL_LED.widthScale : DSI_LED.widthScale}
               position={dsi ? [DSI_LED.firstX, 0, DSI_LED.z] : [xlFirstLedX, 0, XL_LED.z]}
-              original={false} powered={p.powered} asleep={p.asleep} wireless={p.wireless} />
+              original={false} powered={p.powered} asleep={p.asleep} wireless={p.wireless} brightness={p.indicatorBrightness} />
           </group>
         )}
 

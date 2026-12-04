@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
-import { BRIGHTNESS_LEVELS, system } from "../os/System";
+import { system } from "../os/System";
 import { getVolume, onVolume, setVolume } from "../os/sound";
 import { isDSiModel } from "../os/types";
-import { useStore, type ConsoleModel } from "../store/profile";
+import type { ConsoleModel } from "../store/profile";
 
 import "./flat-system-controls.css";
 
@@ -13,7 +13,8 @@ export function FlatSystemControls({ close, model }: { close(): void; model: Con
   const power = useSyncExternalStore(subscribeToConsole, () => system.power);
   const lidOpen = useSyncExternalStore(subscribeToConsole, () => system.lidOpen);
   const volume = Math.round(useSyncExternalStore(onVolume, getVolume) * 100);
-  const brightness = useStore((s) => s.settings.brightness) + 1;
+  const brightness = useSyncExternalStore(subscribeToConsole, () => system.brightness) + 1;
+  const levels = system.brightnessLevels;
 
   useLayoutEffect(() => {
     const node = dialog.current!;
@@ -42,9 +43,9 @@ export function FlatSystemControls({ close, model }: { close(): void; model: Con
       </label>
       <label>
         <span>Screen brightness</span>
-        <input type="range" min={1} max={BRIGHTNESS_LEVELS} value={brightness}
-          aria-valuetext={`Level ${brightness} of ${BRIGHTNESS_LEVELS}`} onChange={(e) => system.setBrightness(e.currentTarget.valueAsNumber - 1)} />
-        <span aria-hidden="true">{brightness} / {BRIGHTNESS_LEVELS}</span>
+        <input type="range" min={1} max={levels} value={brightness}
+          aria-valuetext={`Level ${brightness} of ${levels}`} onChange={(e) => system.setBrightness(e.currentTarget.valueAsNumber - 1)} />
+        <span aria-hidden="true">{brightness} / {levels}</span>
       </label>
       <div className="flat-system-actions">
         <button type="button" onClick={() => system.setLid(!lidOpen)}>{lidOpen ? "Close lid" : "Open lid"}</button>
