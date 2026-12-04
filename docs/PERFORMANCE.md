@@ -324,6 +324,8 @@ At 4× CPU the returning final-model time rose by 196 ms at 300 Mbps and 181 ms 
 
 To regenerate the stock assets, serve a `VITE_SCENE_HOOK=1` production build and run `node scripts/console-posters.mjs <local-url> --gpu` with Playwright Chromium and WebKit installed. The generator records the exact HUD insets with each artboard. The regular build packages these locally generated WebPs.
 
+On the hosted Linux runner, the wide private-session test found that neither engine selected a stock frame when native control or font metrics changed the HUD edges. At 1,400 px and wider the line boxes, select height and chip padding now keep the wide framing stable. Chromium and macOS WebKit decoded the same 1,440 × 900 stock frame with their default fonts and an Arial fallback. The WebKit High live model moved about 2 px at its upper edge after the inset adjustment. The lower edge stayed at 872.1 px, and the stock LCD masks overlapped the live masks by 99.96% on both screens. [Font and decode assertions](../tests/e2e/startup-preload.spec.ts)
+
 ### Compact landscape startup frames
 
 A cold 800 × 600 window previously waited for the 3D renderer because the stock asset selector required an exact viewport size. A returning window waited for the cartridge library, layout measurement and saved-frame lookup in sequence. The client now reads the last saved frame while loading the app, measures framing while the library loads and reveals an image only after the library confirms an empty shelf. The image request has high priority.
