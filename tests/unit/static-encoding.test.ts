@@ -107,14 +107,14 @@ it("uses the available gzip variant for a route falling back to the SPA document
   expect(gunzipSync(response.body)).toEqual(html);
 });
 
-it("sends the exact preload script hash and same-origin security policy", async () => {
+it("sends the exact preload script hash and origin-only referrer policy", async () => {
   const { headers } = await request("gzip", "/?s=ABC123");
   const hash = createHash("sha256").update(preload).digest("base64");
   expect(headers).toMatchObject({
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY",
     "cross-origin-resource-policy": "same-origin",
-    "referrer-policy": "same-origin",
+    "referrer-policy": "strict-origin",
   });
   const directives = String(headers["content-security-policy"]).split("; ");
   expect(directives).toContain(`script-src 'self' 'wasm-unsafe-eval' 'sha256-${hash}'`);
