@@ -1,4 +1,4 @@
-import { useRoom, type Room } from "../environments/preference";
+import { hasRoomLighting, useRoom, type Room } from "../environments/preference";
 import { registerPhotoSource } from "../photography/source";
 import { useGraphics } from "../graphics/store";
 import type { Graphics } from "../graphics/policy";
@@ -186,11 +186,12 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
   const [motionPreference] = useState(() => matchMedia("(prefers-reduced-motion: reduce)"));
   const palette = SCENE_PALETTES[useThemeMode()];
   const room = useRoom(s => s.room);
+  const hasFloor = room !== "none";
   const daylight = useRoom(s => s.daylight);
   const attempt = useRoom(s => s.attempt);
   const [loadedRoom, setLoadedRoom] = useState<{ room: Room; module: typeof import("../environments/Desk") }>();
   useEffect(() => {
-    if (room === "minimal") return;
+    if (!hasRoomLighting(room)) return;
     let active = true;
     const load = room === "desk" ? import("../environments/Desk") : import("../environments/Bedroom");
     void load.then(module => {
@@ -533,7 +534,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
       <directionalLight position={[-9, 7, 3]} intensity={light?.fillIntensity ?? 0.45} color={light?.fill ?? "#e8efff"} />
       <directionalLight position={[0, 6, -12]} intensity={light?.rim ?? 0.5} />
       <StudioEnvironment invalidate={frame.invalidate} resolution={graphics.reflections} intensity={light?.reflections} />
-      {RoomView ? <RoomView low={graphics.detail === "low"} anisotropy={graphics.anisotropy} floor={TABLE_Y - 0.002} /> : <Table palette={palette} />}
+      {RoomView ? <RoomView low={graphics.detail === "low"} anisotropy={graphics.anisotropy} floor={TABLE_Y - 0.002} /> : hasFloor && <Table palette={palette} />}
       <group ref={orientationGroup} rotation-y={initialYaw}>
         <group ref={modelGroup} position={[0, atTable, 0]}>
           <ModelBodies retain={detail === "final"} activeRoot={activeBody} id={hw.model} View={View} preview={preview}
@@ -559,7 +560,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
             }} />
           <ConsoleAccessories consoleRef={modelGroup} attachment={strapAttachment} hardware={hw} dims={dims} lid={lid} tableY={TABLE_Y} motionPreference={motionPreference} />
         </group>
-        {graphics.shadows !== "off" && <GroundShadows dims={dims} palette={palette} dynamic={graphics.shadows === "dynamic"} />}
+        {hasFloor && graphics.shadows !== "off" && <GroundShadows dims={dims} palette={palette} dynamic={graphics.shadows === "dynamic"} />}
       </group>
       {cartridgeShelf && (
         <CartridgeShelf {...cartridgeShelf} consoleRef={modelGroup} slot={cartridgeSlots.ds}
@@ -590,7 +591,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
         enableDamping
         dampingFactor={0.12}
         minDistance={12}
-        maxPolarAngle={Math.PI * 0.49}
+        maxPolarAngle={hasFloor ? Math.PI * 0.49 : Math.PI - 0.05}
         target={initialPose.target}
       />
     </>
