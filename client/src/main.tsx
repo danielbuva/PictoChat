@@ -14,6 +14,7 @@ import { useLibrary } from "./library/useLibrary";
 import { createGameApp } from "./apps/game";
 import { getLibrary } from "./library";
 import { openDeviceSession } from "./device/session";
+import { scheduleWebAnalytics } from "./analytics/webAnalytics";
 import "./styles.css";
 
 // Sample each production page once, without retaining the sample decision or a device ID.
@@ -46,6 +47,7 @@ openDeviceSession(() => {
   preloadSavedScene(initialWebGL);
   attachKeyboard(system);
   root.render(<StrictMode><App initialWebGL={initialWebGL} /></StrictMode>);
+  if (import.meta.env.PROD && import.meta.env.VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN) scheduleWebAnalytics();
 }, async (canClear) => {
   try {
     const { default: Recovery } = await import("./ui/DeviceResetRecovery");

@@ -8,6 +8,8 @@ import { PrivateRoom, PRIVATE_ROOM_HEADER } from "./PrivateRoom";
 import { serveMesh } from "./static";
 import { HealthAlert, runScheduledHealth, type HealthEnvironment } from "./scheduledHealth";
 import { receiveDiagnosticReport, type DiagnosticReportBindings } from "./diagnosticReports";
+import { webAnalyticsDocument } from "./webAnalytics";
+import { ANALYTICS_PATH } from "../../shared/src/webAnalytics";
 
 export { HealthAlert, PrivateRoom };
 
@@ -118,6 +120,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === DIAGNOSTIC_REPORT_PATH) return receiveDiagnosticReport(request, url, env);
+    if (url.pathname === ANALYTICS_PATH) return webAnalyticsDocument(request, env.ASSETS, env.RELAY_CANONICAL_ORIGIN);
     if (url.pathname === "/ws" || url.pathname === "/__relay/diagnostics") return privateRelay(request, url, env);
     if (url.pathname === "/health") return json({ ok: true, relay: "durable-object" });
     if (url.pathname.startsWith("/assets/console-")) return serveMesh(request, env.ASSETS);

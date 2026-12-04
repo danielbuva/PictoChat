@@ -2,17 +2,32 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Plugin } from "vite";
 import { staticSecurityHeaders } from "../../server/src/securityHeaders";
+import { ANALYTICS_ASSET } from "../../shared/src/webAnalytics";
+import { ANALYTICS_BOOTSTRAP } from "../../shared/src/webAnalyticsMarkup";
 
 export function cloudflareAssets(): Plugin {
   let socketUrl: string | undefined;
+  let analyticsToken: string | undefined;
   return {
     name: "cloudflare-static-assets",
     apply: "build",
-    configResolved(config) { socketUrl = config.env.VITE_WS_URL; },
+    configResolved(config) {
+      socketUrl = config.env.VITE_WS_URL;
+      if (config.isProduction && config.env.VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN) {
+        const token = config.env.VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN;
+        if (!/^[A-Za-z0-9_-]{16,128}$/.test(token)) throw new Error("Invalid Cloudflare Web Analytics site token.");
+        analyticsToken = token;
+      }
+    },
     writeBundle({ dir }) {
       if (!dir) return;
       // Read the final HTML, after the inline preload has acquired its model manifest.
-      const security = staticSecurityHeaders(dir, socketUrl)(undefined);
+      const security = staticSecurityHeaders(dir, socketUrl, Boolean(analyticsToken))(undefined);
+      if (analyticsToken) {
+        const document = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Site visit analytics</title>` +
+          `<body data-token="${analyticsToken}"><script>${ANALYTICS_BOOTSTRAP}</script></body></html>`;
+        writeFileSync(join(dir, ANALYTICS_ASSET), document);
+      }
       const headerRules = ["/*", ...Object.entries(security).map(([name, value]) => `  ${name}: ${value}`)];
       headerRules.push("https://dualscreen.space/*", "  Strict-Transport-Security: max-age=31536000");
       headerRules.push("/.well-known/security.txt", "  Content-Type: text/plain; charset=utf-8", "  Cache-Control: no-cache");

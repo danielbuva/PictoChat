@@ -2,8 +2,9 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isHttpHost } from "./origin";
+import { ANALYTICS_ORIGIN, ANALYTICS_PATH } from "../../shared/src/webAnalytics";
 
-export function staticSecurityHeaders(directory: string, socketUrl?: string) {
+export function staticSecurityHeaders(directory: string, socketUrl?: string, analytics = false) {
   const index = join(directory, "index.html");
   const preload = existsSync(index) && /<script data-console-preload>([\s\S]*?)<\/script>/
     .exec(readFileSync(index, "utf8").replace(/\r\n?/g, "\n"))?.[1];
@@ -26,6 +27,7 @@ export function staticSecurityHeaders(directory: string, socketUrl?: string) {
         `connect-src 'self'${sockets}${external}`,
         "worker-src 'self'",
         "manifest-src 'self'",
+        ...(analytics ? [`frame-src ${ANALYTICS_ORIGIN}${ANALYTICS_PATH}`] : []),
         "base-uri 'none'",
         "frame-ancestors 'none'",
         "form-action 'none'",
