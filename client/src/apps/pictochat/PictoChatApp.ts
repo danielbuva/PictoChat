@@ -102,10 +102,6 @@ type LogEntry =
 const SCROLL_SPEED = 0.24;
 const SELECT_HOLD_MS = 500;
 const FLIP_FRAME_MS = 150;
-/** Deterministic, instant rendering under automation (e2e pixel comparisons). */
-const NO_ANIM =
-  typeof navigator !== "undefined" &&
-  (navigator.webdriver || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches));
 
 function inside(x: number, y: number, r: Rect) {
   return x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h;
@@ -131,6 +127,8 @@ export class PictoChatApp implements App {
   private log: LogEntry[] = [];
   /** Entries hidden below the view (0 = pinned to newest). log[len-1-scroll] is the selected entry. */
   private scroll = 0;
+  /** The media query updates as the browser preference changes. */
+  private readonly motionPreference = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : undefined;
   /** Vertical animation offset of the log in px; eases to 0. */
   private animY = 0;
   private drawing = false;
@@ -246,7 +244,7 @@ export class PictoChatApp implements App {
     this.log.push(e);
     if (this.log.length > 200) this.log.splice(0, this.log.length - 200);
     if (this.scroll > 0) this.scroll = Math.min(this.scroll + 1, this.log.length - 1);
-    else if (!NO_ANIM) this.animY += entryHeight(e) + 2;
+    else if (!this.motionPreference?.matches) this.animY += entryHeight(e) + 2;
   }
 
   private onNet(e: NetEvent) {
@@ -528,7 +526,7 @@ export class PictoChatApp implements App {
     this.dirty |= ScreenChange.Bottom;
   }
 
-  private scrollBy(d: number, animate = !NO_ANIM) {
+  private scrollBy(d: number, animate = !this.motionPreference?.matches) {
     const max = Math.max(0, this.log.length - 1);
     const next = Math.max(0, Math.min(max, this.scroll + d));
     if (next === this.scroll) {
@@ -730,7 +728,8 @@ export class PictoChatApp implements App {
     }
     if (this.animY !== 0) {
       const step = Math.max(1, dt * SCROLL_SPEED);
-      this.animY = Math.abs(this.animY) <= step ? 0 : this.animY - Math.sign(this.animY) * step;
+      const settled = this.motionPreference?.matches || Math.abs(this.animY) <= step;
+      this.animY = settled ? 0 : this.animY - Math.sign(this.animY) * step;
       this.dirty |= ScreenChange.Top;
     }
     const dirty = this.dirty;

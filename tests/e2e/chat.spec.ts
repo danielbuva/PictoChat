@@ -1,11 +1,60 @@
 import { expect } from "@playwright/test";
 import { test } from "./peers";
-import { INK_AREA, MEMBER_CHIPS, PROFILE_CLOSE, SEND, roomRect } from "../../client/src/apps/pictochat/layout";
+import { INK_AREA, MEMBER_CHIPS, PROFILE_CLOSE, SEND, TOOLS, roomRect } from "../../client/src/apps/pictochat/layout";
 import { bootIntoPictoChat, center, collectMessages, messages, netState, stroke, tap } from "./helpers";
 
 const ROOM_A = center(roomRect(0));
 const SEND_POINT = center(SEND);
 const CLOSE_PROFILE = center(PROFILE_CLOSE);
+
+test("an open chat honors live reduced-motion changes on arrival and history navigation", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await bootIntoPictoChat(page, "MOTION" + Math.random().toString(36).slice(2, 8), "Artist");
+  await tap(page, ROOM_A.x, ROOM_A.y);
+  await expect.poll(() => netState(page, "net.room")).toBe(0);
+  await collectMessages(page);
+  const history = () => page.evaluate(() => {
+    const { animY, scroll } = (window as any).__pictochat.system.app;
+    return { offset: animY, scroll };
+  });
+  const scrollHistory = async (direction: "up" | "down") => {
+    const point = center(TOOLS.find(({ id }) => id === direction)!.r);
+    await tap(page, point.x, point.y);
+  };
+
+  await expect.poll(history).toEqual({ offset: 0, scroll: 0 });
+  await page.evaluate(() => {
+    const debug = (window as any).__pictochat;
+    const offsets: number[] = [];
+    debug.motionOffsets = offsets;
+    debug.system.screens.top.onPresent(() => offsets.push(debug.system.app.animY));
+  });
+  const presentedOffsets = (): Promise<number[]> => page.evaluate(() => (window as any).__pictochat.motionOffsets);
+  await stroke(page, [[INK_AREA.x + 120, INK_AREA.y + 3], [INK_AREA.x + 150, INK_AREA.y + 76]]);
+  await page.keyboard.press("Enter");
+  await expect.poll(async () => (await messages(page)).length).toBe(1);
+  // Wait for the LCD to show a slide before a preference change can interrupt it.
+  await expect.poll(async () => (await presentedOffsets()).at(-1) ?? 0).toBeGreaterThan(32);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  // A normal slide moves one pixel per frame. A larger jump to zero proves it was interrupted.
+  await expect.poll(async () => (await presentedOffsets()).some((offset, index, offsets) => offset === 0 && offsets[index - 1] > 4)).toBe(true);
+  expect(await history()).toEqual({ offset: 0, scroll: 0 });
+  await page.keyboard.type("Second drawing");
+  await page.keyboard.press("Enter");
+  await expect.poll(async () => (await messages(page)).length).toBe(2);
+  expect(await history()).toEqual({ offset: 0, scroll: 0 });
+  await scrollHistory("up");
+  expect(await history()).toEqual({ offset: 0, scroll: 1 });
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect.poll(() => page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(false);
+  await scrollHistory("down");
+  const resumed = await history();
+  expect(resumed.scroll).toBe(0);
+  expect(resumed.offset).toBeGreaterThan(0);
+  expect(await netState(page, "net.room")).toBe(0);
+});
 
 test("tapping a member displays their personal message on the top screen", async ({ page, newPeer }) => {
   const session = "PROFILE" + Math.random().toString(36).slice(2, 8).toUpperCase();
@@ -31,6 +80,8 @@ test("tapping a member displays their personal message on the top screen", async
 test("two independent browsers exchange a drawing in the same room", async ({ page: alice, newPeer }) => {
   const session = "E2E" + Math.random().toString(36).slice(2, 8).toUpperCase();
   const bob = await newPeer();
+  // The pixel comparison checks the settled LCD in both browser contexts.
+  await Promise.all([alice, bob].map((page) => page.emulateMedia({ reducedMotion: "reduce" })));
   await bootIntoPictoChat(alice, session, "Alice", 2);
   await bootIntoPictoChat(bob, session, "Bob", 11);
 

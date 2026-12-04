@@ -112,6 +112,8 @@ test("the live composer reserves the authoritative profile's name tag width", as
 });
 
 test("cursor repaints reuse the composer canvas and refresh it after ink changes", async ({ page }) => {
+  // Isolate cursor updates on the bottom screen from room-entry motion on top.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await openRoom(page);
   const updates = await page.evaluate(({ x, y }) => {
     const { system } = (window as any).__pictochat;

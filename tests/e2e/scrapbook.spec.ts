@@ -50,7 +50,7 @@ test("the local scrapbook saves drafts and selected messages, and exports the sa
   expect(outboundDrawings).toHaveLength(2);
 
   // Compare the pixel interior of the older, selected log card on the LCD with the stored PNG.
-  const matchesLcd = await panel.getByRole("img", { name: "Saved drawing 2", exact: true }).evaluate(async (img: HTMLImageElement) => {
+  const matchesLcd = () => panel.getByRole("img", { name: "Saved drawing 2", exact: true }).evaluate(async (img: HTMLImageElement) => {
     await img.decode();
     const width = img.naturalWidth;
     const height = img.naturalHeight;
@@ -64,7 +64,7 @@ test("the local scrapbook saves drafts and selected messages, and exports the sa
     const png = ctx.getImageData(1, 1, width - 2, height - 2).data;
     return png.every((value, index) => value === lcd[index]);
   });
-  expect(matchesLcd).toBe(true);
+  await expect.poll(matchesLcd).toBe(true);
 
   await page.reload(); // The console is off and no room or transcript is open.
   await scrapbook.click();
