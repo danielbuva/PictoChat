@@ -8,7 +8,8 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExt
 import * as THREE from "three";
 import { SCREEN_H, SCREEN_W } from "@pictochat/shared";
 import { system } from "../os/System";
-import { hardwareFeedback, primeHardwareAudio, getVolume, setVolume } from "../os/sound";
+import { getVolume, setVolume } from "../os/sound";
+import { hardwareFeedback, primeHardwareAudio } from "./feedback";
 import { attachTouchBridge } from "../input/touchBridge";
 import { getNet } from "../apps/pictochat/session";
 import { useStore, type Hardware } from "../store/profile";

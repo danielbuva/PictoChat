@@ -369,9 +369,9 @@
   },
   "exceptions": {
     "feature/offline-shell": {
-      "br": 136400,
-      "gzip": 157745,
-      "reason": "The app shell checks the device reset journal and coordinates open tabs before any console code can resume writing local data. With the check, the combined default shell measures 135,771 B Brotli and 157,303 B gzip. The opt-in public shell measures 136,140 B Brotli and 157,576 B gzip."
+      "br": 136500,
+      "gzip": 158600,
+      "reason": "Offline includes the game cards and console controls, plus the minimal startup lock and reset route required for consistent local erasure. The combined builds measured 135,948 B Brotli / 158,005 B gzip by default and 136,131 B / 158,247 B with public discovery. Hardware audio synthesis stays outside the Flat entry."
     },
     "first-view/flat": {
       "br": 121400,
@@ -402,6 +402,11 @@
       "br": 3235,
       "gzip": 3720,
       "reason": "The on-demand panel validates and exports v2 console files with custom shell colours and sticker position, rotation, scale and layer order. It also accepts v1 files. The combined build measured 3,211 B Brotli and 3,668 B gzip."
+    },
+    "lazy/src/ui/Controls.tsx": {
+      "br": 1480,
+      "gzip": 1745,
+      "reason": "The on-demand Controls panel lets users turn mechanical audio and vibration off. The combined builds measured at most 1,451 B Brotli and 1,713 B gzip."
     }
   }
 }

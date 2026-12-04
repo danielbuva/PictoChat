@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { BUTTON_LABELS, DS_BUTTONS, isBindableKey, useControls, type KeyboardSlot } from "../input/bindings";
-import { hardwareFeedbackEnabled, setHardwareFeedback } from "../os/sound";
+import { hardwareFeedbackEnabled, setHardwareFeedback } from "../hardware/feedback";
 import "./controls.css";
 
 // Index order follows the Gamepad API's standard layout.
