@@ -153,6 +153,20 @@ GitHub Actions passed all 15 runtime metrics for PR head `1d88f24` (CI merge `86
 
 The first hosted runtime job for `6636750` stopped on its pinned reference before opening a candidate tab. The reference produced 18 renders and 17 touch-screen uploads in 30 seconds. Active samples now have 40 seconds to collect the same 20 real renders. A deterministic test reproduces this cadence and reaches 20 renders at 33.4 seconds. The retry completed the reference, then the candidate reached the old measurement deadline before the first pair finished. Each revision now has up to 180 seconds to deliver a sample within the 35-minute comparison. Incomplete reports identify the pair, revision and last phase reached. The pinned reference, upload requirements and 5% runtime limits remain in force. [Hosted workload failure](https://github.com/danielbuva/PictoChat/actions/runs/47242143358/job/144735473176) · [Sampler regression](../tests/unit/runtime-workload.test.ts)
 
+### Local release-candidate measurements
+
+Six alternating desktop Chromium/Metal startup pairs compared `6636750` and
+`88add82` at 1440 × 900. Median time to first console was 336 ms cold and
+112 ms returning for both builds. The largest paired median regression among
+the six measured startup timings was 2.08% in returning FCP.
+
+A separate 800 × 600 run on the candidate measured 16.7 ms median frame
+intervals at idle, during drawing and during gameplay. Drawing produced 182
+renders and 181 touch-screen uploads. Gameplay produced 182 renders and 156
+uploads for each screen. The homebrew emulator workload ran at 88.14 fps
+unthrottled. These are desktop measurements. The paired Linux SwiftShader
+workflow supplies hosted release evidence. [Raw samples](benchmarks/runtime-metal-88add82.json)
+
 ### Device erasure startup lease
 
 The production preload acquires the shared device data lease while the entry module downloads. Both Flat View and 3D reuse it before mounting the console. An exclusive reset can finish before another console opens a private database.
