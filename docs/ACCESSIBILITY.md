@@ -207,6 +207,11 @@ At 320 × 256 the original DS Display light checkbox stayed visible and
 hittable in both states in Light, Dark and OLED. All 12 Chromium and
 WebKit scans returned zero automated violations. [Display light scans](benchmarks/original-display-light-axe-4d5aa8f.json)
 
+The combined `68f094c` build repeated all 90 scans across the main matrix,
+short Controls and original DS display light. No automated violations
+were reported. The main matrix and short Controls requested contrast
+review in 38 and 18 scans. [Combined scan summary](benchmarks/accessibility-axe-68f094c.json)
+
 ## Open verification
 
 The assessment remains partial. The LCD contents, the rest of the retro firmware, other app features and unsampled errors were outside this audit. Real iPhone and Android runs, VoiceOver, TalkBack, NVDA or JAWS, and switch access remain pending. Browser zoom and text-spacing overrides, bypass of repeated content, focus obscuration and focus order across all routes, nontext contrast, real touch target spacing, and live announcement behavior still need manual evaluation. [Physical device checklist](DEVICE_CHECKLIST.md) · [WCAG 2.2 conformance requirements](https://www.w3.org/TR/WCAG22/#conformance)

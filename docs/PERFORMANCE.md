@@ -143,6 +143,12 @@ offline shell fell to 137,535 B Brotli and 159,820 B gzip. The glyph tests
 compare pixels, metrics, fallback and drawing calls against the editable
 rows. [Package measurements](benchmarks/bundle-font-68f094c.json) · [Glyph parity](../tests/unit/screen-font.test.ts)
 
+Chromium and WebKit drove the physical-style firmware and PictoChat
+controls at matched wall times. All 32 full LCD comparisons were pixel
+identical, including the clock, accented and Japanese text, missing-glyph
+fallback, opposite cursor phases and an echoed message. Each raw LCD
+also matched its visible Flat canvas. [LCD pixel comparisons](benchmarks/screen-font-lcd-parity-68f094c.json)
+
 ## Retained console models
 
 `node scripts/retained-model-benchmark.mjs` compares a profile that permits one
@@ -502,6 +508,15 @@ at 330 ms cold and 114 ms returning in the candidate. Every returning visit
 showed its saved console ahead of live geometry. Paired warm FCP and first
 console changed +2 ms each. The largest increase was +2.08% for warm FCP.
 [Raw comparison](benchmarks/startup-metal-0fff5ab.json)
+
+Twelve local Chromium/Metal pairs compared `0fff5ab` with the combined
+`68f094c` build. The first six measured a +6 ms paired median change for
+returning FCP. The six confirmation pairs and the combined sample both
+measured zero paired median change. Standalone returning first console
+stayed at 112 ms and its paired median change was +2 ms. The candidate
+reached first console at 328 ms cold. Every returning observation in
+both builds showed its saved image before live geometry.
+[Both measurement batches](benchmarks/startup-metal-68f094c.json)
 
 ### Device erasure startup lease
 

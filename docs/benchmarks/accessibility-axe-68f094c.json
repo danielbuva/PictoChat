@@ -1,0 +1,57 @@
+{
+  "build": "68f094c9d98c423f999c27908a02ca864f402e93",
+  "scope": "Local desktop browser automation on the default production package",
+  "axe": "4.11.0",
+  "tags": [
+    "wcag2a",
+    "wcag2aa",
+    "wcag21a",
+    "wcag21aa",
+    "wcag22aa"
+  ],
+  "matrix": {
+    "scans": 60,
+    "violations": 0,
+    "engines": {
+      "chromium": 30,
+      "webkit": 30
+    },
+    "themes": [
+      "dark",
+      "light"
+    ],
+    "reviews": {
+      "color-contrast": 38
+    }
+  },
+  "shortControls": {
+    "scans": 18,
+    "violations": 0,
+    "engines": {
+      "chromium": 6,
+      "webkit": 6,
+      "firefox": 6
+    },
+    "themes": [
+      "dark",
+      "light"
+    ],
+    "reviews": {
+      "color-contrast": 18
+    }
+  },
+  "originalDisplayLight": {
+    "scans": 12,
+    "violations": 0,
+    "engines": {
+      "chromium": 6,
+      "webkit": 6
+    },
+    "themes": [
+      "dark",
+      "light",
+      "oled"
+    ],
+    "reviews": {}
+  }
+}
