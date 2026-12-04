@@ -43,6 +43,7 @@ for (const theme of ["light", "dark"] as const) {
     for (const [path, heading] of [
       ["/legal/privacy.html", "Privacy"],
       ["/legal/terms.html", "Terms and community rules"],
+      ["/legal/copyright.html", "Copyright notices and counter-notices"],
       ["/licenses/index.html", "Licences and attribution"],
     ]) {
       await page.goto(path);

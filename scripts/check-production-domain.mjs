@@ -3,7 +3,7 @@ import { pathToFileURL } from "node:url";
 
 const apex = "https://dualscreen.space";
 const disclosurePath = "/.well-known/security.txt";
-const contact = "mailto:daniel.valdecantos+pictochat@gmail.com";
+const contact = "mailto:privacy@dualscreen.space";
 
 export async function checkProductionDomain(origin, request = fetch, now = Date.now()) {
   assert.equal(new URL(origin).href, apex + "/", "Production verification requires the HTTPS apex");
