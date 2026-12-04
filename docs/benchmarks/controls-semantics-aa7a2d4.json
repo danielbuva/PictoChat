@@ -1,0 +1,523 @@
+{
+  "build": "aa7a2d4eed99aa24ca957d60ea16141d7d8d70e1",
+  "viewport": [
+    320,
+    256
+  ],
+  "scope": "Browser accessibility-tree and keyboard checks in desktop engines",
+  "checks": [
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "stage": "loading status",
+      "aria": "- status: Loading controls\u2026",
+      "geometry": {
+        "focused": false,
+        "centerHit": true,
+        "rect": [
+          25,
+          115,
+          262,
+          15
+        ],
+        "role": "status",
+        "ariaValueText": null
+      },
+      "native": {
+        "role": "status",
+        "name": "",
+        "ignored": false,
+        "properties": {
+          "live": "polite",
+          "atomic": true,
+          "relevant": "additions text"
+        }
+      },
+      "triggerFocused": true
+    },
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "stage": "loaded heading",
+      "aria": "- heading \"Controls\" [level=2]",
+      "geometry": {
+        "focused": true,
+        "centerHit": true,
+        "rect": [
+          25,
+          23,
+          51.65625,
+          15
+        ],
+        "role": null,
+        "ariaValueText": null
+      },
+      "native": {
+        "role": "heading",
+        "name": "Controls",
+        "ignored": false,
+        "properties": {
+          "focusable": true,
+          "focused": true,
+          "level": 2
+        }
+      }
+    },
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "stage": "capture button",
+      "aria": "- button \"Keyboard A, X\" [pressed]: Press a key\u2026",
+      "geometry": {
+        "focused": true,
+        "centerHit": true,
+        "rect": [
+          83.859375,
+          64.1875,
+          69.125,
+          38
+        ],
+        "role": null,
+        "ariaValueText": null,
+        "value": ""
+      },
+      "native": {
+        "role": "button",
+        "name": "Keyboard A, X",
+        "ignored": false,
+        "properties": {
+          "invalid": "false",
+          "focusable": true,
+          "focused": true,
+          "pressed": "true"
+        }
+      }
+    },
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "stage": "capture status",
+      "aria": "- status: Press a key for A, or Escape to cancel.",
+      "geometry": {
+        "focused": false,
+        "centerHit": false,
+        "rect": [
+          25,
+          -193,
+          262,
+          31.1875
+        ],
+        "role": "status",
+        "ariaValueText": null
+      },
+      "native": {
+        "role": "status",
+        "name": "",
+        "ignored": false,
+        "properties": {
+          "live": "polite",
+          "atomic": true,
+          "relevant": "additions text"
+        }
+      }
+    },
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "stage": "rebound button",
+      "aria": "- button \"Keyboard A, J\": J",
+      "geometry": {
+        "focused": true,
+        "centerHit": true,
+        "rect": [
+          85.375,
+          64.1875,
+          24.46875,
+          24
+        ],
+        "role": null,
+        "ariaValueText": null,
+        "value": ""
+      },
+      "native": {
+        "role": "button",
+        "name": "Keyboard A, J",
+        "ignored": false,
+        "properties": {
+          "invalid": "false",
+          "focusable": true,
+          "focused": true,
+          "pressed": "false"
+        }
+      }
+    },
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "stage": "rebound status",
+      "aria": "- status: A now uses J.",
+      "geometry": {
+        "focused": false,
+        "centerHit": false,
+        "rect": [
+          25,
+          -193,
+          262,
+          31.1875
+        ],
+        "role": "status",
+        "ariaValueText": null
+      },
+      "native": {
+        "role": "status",
+        "name": "",
+        "ignored": false,
+        "properties": {
+          "live": "polite",
+          "atomic": true,
+          "relevant": "additions text"
+        }
+      }
+    },
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "stage": "Escape cancel",
+      "aria": "- status: Key change canceled.",
+      "geometry": {
+        "focused": false,
+        "centerHit": false,
+        "rect": [
+          25,
+          -193,
+          262,
+          31.1875
+        ],
+        "role": "status",
+        "ariaValueText": null
+      },
+      "native": {
+        "role": "status",
+        "name": "",
+        "ignored": false,
+        "properties": {
+          "live": "polite",
+          "atomic": true,
+          "relevant": "additions text"
+        }
+      },
+      "bindingStillFocused": true
+    },
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "stage": "Tab cancel destination",
+      "aria": "- combobox \"Controller A\":\n  - option \"Bottom face button\"\n  - option \"Right face button\" [selected]\n  - option \"Left face button\"\n  - option \"Top face button\"\n  - option \"Left bumper\"\n  - option \"Right bumper\"\n  - option \"Left trigger\"\n  - option \"Right trigger\"\n  - option \"Center left\"\n  - option \"Center right\"\n  - option \"Left stick click\"\n  - option \"Right stick click\"\n  - option \"D-pad up\"\n  - option \"D-pad down\"\n  - option \"D-pad left\"\n  - option \"D-pad right\"\n  - option \"Center button\"",
+      "geometry": {
+        "focused": true,
+        "centerHit": true,
+        "rect": [
+          158.984375,
+          64.1875,
+          128.015625,
+          24
+        ],
+        "role": null,
+        "ariaValueText": null,
+        "value": "1"
+      },
+      "native": {
+        "role": "combobox",
+        "name": "Controller A",
+        "value": "Right face button",
+        "ignored": false,
+        "properties": {
+          "invalid": "false",
+          "focusable": true,
+          "focused": true,
+          "hasPopup": "menu",
+          "expanded": false
+        }
+      }
+    },
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "stage": "Volume",
+      "aria": "- slider \"Volume\": \"51\"",
+      "geometry": {
+        "focused": true,
+        "centerHit": true,
+        "rect": [
+          164,
+          93,
+          64,
+          32
+        ],
+        "role": null,
+        "ariaValueText": "51%",
+        "value": "51"
+      },
+      "native": {
+        "role": "slider",
+        "name": "Volume",
+        "value": 51,
+        "ignored": false,
+        "properties": {
+          "invalid": "false",
+          "focusable": true,
+          "focused": true,
+          "settable": true,
+          "orientation": "horizontal",
+          "valuemin": 0,
+          "valuemax": 100,
+          "valuetext": "51"
+        }
+      },
+      "min": 0,
+      "max": 100,
+      "visibleValue": "51%"
+    },
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "stage": "Screen brightness",
+      "aria": "- slider \"Screen brightness\": \"4\"",
+      "geometry": {
+        "focused": true,
+        "centerHit": true,
+        "rect": [
+          164,
+          149,
+          64,
+          32
+        ],
+        "role": null,
+        "ariaValueText": "Level 4 of 5",
+        "value": "4"
+      },
+      "native": {
+        "role": "slider",
+        "name": "Screen brightness",
+        "value": 4,
+        "ignored": false,
+        "properties": {
+          "invalid": "false",
+          "focusable": true,
+          "focused": true,
+          "settable": true,
+          "orientation": "horizontal",
+          "valuemin": 1,
+          "valuemax": 5,
+          "valuetext": "4"
+        }
+      },
+      "min": 1,
+      "max": 5,
+      "visibleValue": "4 / 5"
+    },
+    {
+      "engine": "chromium",
+      "stage": "completed",
+      "systemFocusRestored": true
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "stage": "loading status",
+      "aria": "- status: Loading controls\u2026",
+      "geometry": {
+        "focused": false,
+        "centerHit": true,
+        "rect": [
+          25,
+          122,
+          262,
+          15
+        ],
+        "role": "status",
+        "ariaValueText": null
+      },
+      "triggerFocused": true
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "stage": "loaded heading",
+      "aria": "- heading \"Controls\" [level=2]",
+      "geometry": {
+        "focused": true,
+        "centerHit": true,
+        "rect": [
+          25,
+          23,
+          51.03125,
+          15
+        ],
+        "role": null,
+        "ariaValueText": null
+      }
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "stage": "capture button",
+      "aria": "- button \"Keyboard A, X\" [pressed]: Press a key\u2026",
+      "geometry": {
+        "focused": true,
+        "centerHit": true,
+        "rect": [
+          80.578125,
+          64.1875,
+          62.4375,
+          38
+        ],
+        "role": null,
+        "ariaValueText": null,
+        "value": ""
+      }
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "stage": "capture status",
+      "aria": "- status: Press a key for A, or Escape to cancel.",
+      "geometry": {
+        "focused": false,
+        "centerHit": false,
+        "rect": [
+          25,
+          -193,
+          262,
+          31.1875
+        ],
+        "role": "status",
+        "ariaValueText": null
+      }
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "stage": "rebound button",
+      "aria": "- button \"Keyboard A, J\": J",
+      "geometry": {
+        "focused": true,
+        "centerHit": true,
+        "rect": [
+          81.765625,
+          64.1875,
+          24.484375,
+          24
+        ],
+        "role": null,
+        "ariaValueText": null,
+        "value": ""
+      }
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "stage": "rebound status",
+      "aria": "- status: A now uses J.",
+      "geometry": {
+        "focused": false,
+        "centerHit": false,
+        "rect": [
+          25,
+          -193,
+          262,
+          31.1875
+        ],
+        "role": "status",
+        "ariaValueText": null
+      }
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "stage": "Escape cancel",
+      "aria": "- status: Key change canceled.",
+      "geometry": {
+        "focused": false,
+        "centerHit": false,
+        "rect": [
+          25,
+          -193,
+          262,
+          31.1875
+        ],
+        "role": "status",
+        "ariaValueText": null
+      },
+      "bindingStillFocused": true
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "stage": "Tab cancel destination",
+      "aria": "- combobox \"Controller A\":\n  - option \"Bottom face button\"\n  - option \"Right face button\" [selected]\n  - option \"Left face button\"\n  - option \"Top face button\"\n  - option \"Left bumper\"\n  - option \"Right bumper\"\n  - option \"Left trigger\"\n  - option \"Right trigger\"\n  - option \"Center left\"\n  - option \"Center right\"\n  - option \"Left stick click\"\n  - option \"Right stick click\"\n  - option \"D-pad up\"\n  - option \"D-pad down\"\n  - option \"D-pad left\"\n  - option \"D-pad right\"\n  - option \"Center button\"",
+      "geometry": {
+        "focused": true,
+        "centerHit": true,
+        "rect": [
+          149.015625,
+          66.1875,
+          138,
+          20
+        ],
+        "role": null,
+        "ariaValueText": null,
+        "value": "1"
+      }
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "stage": "Volume",
+      "aria": "- slider \"Volume\": \"51\"",
+      "geometry": {
+        "focused": true,
+        "centerHit": true,
+        "rect": [
+          164,
+          93,
+          64,
+          32
+        ],
+        "role": null,
+        "ariaValueText": "51%",
+        "value": "51"
+      },
+      "min": 0,
+      "max": 100,
+      "visibleValue": "51%"
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "stage": "Screen brightness",
+      "aria": "- slider \"Screen brightness\": \"4\"",
+      "geometry": {
+        "focused": true,
+        "centerHit": true,
+        "rect": [
+          164,
+          149,
+          64,
+          32
+        ],
+        "role": null,
+        "ariaValueText": "Level 4 of 5",
+        "value": "4"
+      },
+      "min": 1,
+      "max": 5,
+      "visibleValue": "4 / 5"
+    },
+    {
+      "engine": "webkit",
+      "stage": "completed",
+      "systemFocusRestored": true
+    }
+  ]
+}

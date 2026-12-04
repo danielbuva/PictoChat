@@ -154,6 +154,16 @@ that Tab reaches an exposed Keep my library button, keyboard Export still
 runs and a pointer can reopen the menu and use its local save file picker.
 [Regression](../tests/e2e/library.spec.ts) · [Browser hit targets](benchmarks/games-menu-focus-0cb8ce4.json)
 
+A separate browser accessibility-tree check at 320 × 256 confirmed the
+Controls heading and loading status, keyboard capture and cancel focus,
+and focus return to the launcher. Both named Flat System sliders took
+keyboard focus and updated their value text on arrow input. During
+rebinding, the visible button changed to Press a key and then to the new
+binding. The separate status region was above the visual scroll viewport
+in both engines, while Chromium exposed it as a polite live region.
+Actual screen-reader output and the short-height visual status still need
+verification. [Browser semantics trace](benchmarks/controls-semantics-aa7a2d4.json)
+
 ## Open verification
 
 The assessment remains partial. The LCD contents, the rest of the retro firmware, other app features and unsampled errors were outside this audit. Real iPhone and Android runs, VoiceOver, TalkBack, NVDA or JAWS, and switch access remain pending. Browser zoom and text-spacing overrides, bypass of repeated content, focus obscuration and focus order across all routes, nontext contrast, real touch target spacing, and live announcement behavior still need manual evaluation. [Physical device checklist](DEVICE_CHECKLIST.md) · [WCAG 2.2 conformance requirements](https://www.w3.org/TR/WCAG22/#conformance)
