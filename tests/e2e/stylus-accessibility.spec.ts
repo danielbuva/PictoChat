@@ -42,7 +42,7 @@ test("the DS Lite stylus can be removed and returned from the keyboard", async (
   await expect(remove).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(replace).toBeFocused();
-  if (inspectScene) await expect.poll(travel, { timeout: 10_000 }).toBeGreaterThan(5.19);
+  if (inspectScene) await expect.poll(travel, { timeout: 10_000 }).toBeCloseTo(8.85, 2);
 
   await page.keyboard.press("Space");
   await expect(remove).toBeFocused();
@@ -52,7 +52,7 @@ test("the DS Lite stylus can be removed and returned from the keyboard", async (
   await expect(remove).toBeEnabled({ timeout: 15_000 });
 });
 
-for (const [model, label, distance] of [["phat", "Original DS", 7.60], ["dsi", "DSi", 9.28], ["dsixl", "DSi XL", 9.72]] as const) {
+for (const [model, label, distance] of [["lite", "DS Lite", 8.85], ["phat", "Original DS", 7.60], ["dsi", "DSi", 9.28], ["dsixl", "DSi XL", 9.72]] as const) {
   const name = label + " stylus";
   test(`the selected ${label} keeps its withdrawn stylus when detail changes`, async ({ page }) => {
     test.setTimeout(100_000);

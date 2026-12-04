@@ -39,10 +39,9 @@ import { approach, DPad, FaceButton, NO_RAYCAST, ScreenAssembly, solveParam, use
 import { liteInnerBottomHeight, liteInnerTopHeight, liteOuterTopHeight } from "./liteSurfaces";
 import { LITE_BASE_WIDTH, LITE_TOUCH_SEAT, liteBaseFrontSetback, liteDeckGeometry } from "./liteDeck";
 import { LITE_LCD_SEAT, LITE_LINER_WIDTH, LITE_LINER_FRONT, LITE_LINER_CORNER, liteLinerInset } from "./liteLidSurface";
-import { LiteUnderside, LITE_PAN_HEIGHT, LITE_STYLUS_Y, LITE_STYLUS_Z, liteStylusGrip } from "./liteUnderside";
+import { LiteUnderside, LITE_PAN_HEIGHT, LITE_STYLUS_Y, LITE_STYLUS_Z, LITE_STYLUS_TRAVEL, liteStylus } from "./liteUnderside";
 import { geometryPart, persistentCache, useGeometryPart } from "./persistentMemo";
 
-const STYLUS_TRAVEL = 5.2;
 const POWER_TRAVEL = 0.2;
 const VOL_TRAVEL = 0.62;
 // The Lite manual places volume on the front edge, to the left of Slot-2.
@@ -212,8 +211,7 @@ export const liteShellPart = geometryPart(shells, "lite", (preview = false) => {
       { height: 0.172, inset: 0.008, bevel: 0.009, taper: 0.010 })),
     small: buttonGeometry(SMALL_RADIUS, 0.227, 0.019, 0.024),
     print: faceDecal(1.59, (SMALLS[1][2] - SMALLS[0][2]) * 208 / 124, liteInnerBottomHeight, LABEL_X, LABEL_Z),
-    stylusGrip: liteStylusGrip(),
-    stylus: barrelGeometry(0.2, 8.75, 0.12, 0.2),
+    ...liteStylus(preview),
     powerTrack: new THREE.ShapeGeometry(roundedRectShape(0.56, 0.24, 0.035)),
     volumeTrack: new THREE.ShapeGeometry(roundedRectShape(VOL_TRAVEL + 0.32, 0.16, 0.025)),
     touchBezel: touchBezelGeometry(),
@@ -605,13 +603,9 @@ export function DSLite(p: ConsoleModelProps) {
         >
           <boxGeometry args={[0.036, 0.17, 0.3]} />
         </mesh>
-        {/* The shaft and its exposed underside grip slide together. */}
-        <mesh position={[0.004, LITE_STYLUS_Y - sideY, LITE_STYLUS_Z]} rotation={[0, Math.PI / 2, 0]} raycast={NO_RAYCAST}>
-          <circleGeometry args={[0.24, 24]} />
-          <meshBasicMaterial color="#070707" />
-        </mesh>
-        <SlidingStylus controls={p} travel={STYLUS_TRAVEL} position={[0, LITE_STYLUS_Y - sideY, LITE_STYLUS_Z]}
-          grip={geo.stylusGrip} shaft={geo.stylus} material={baseMat} shaftMaterial={trimMat} shaftX={-8.75 / 2 - 0.10} />
+        <SlidingStylus name="DS Lite stylus" controls={p} travel={LITE_STYLUS_TRAVEL} mouthX={0}
+          position={[0, LITE_STYLUS_Y - sideY, LITE_STYLUS_Z]} grip={geo.stylusGrip}
+          shaft={geo.stylus} material={baseMat} shaftMaterial={trimMat} />
       </group>
 
       <group position={[VOL_X, VOL_Y, VOL_Z]}>

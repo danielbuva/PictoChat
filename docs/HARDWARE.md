@@ -87,6 +87,16 @@ In Chromium with Metal and in desktop WebKit, 15 of 19 fixed High views matched 
 
 ![Original DS stylus fully withdrawn from the rear of the closed Platinum Silver console](media/original-stylus.webp)
 
+## DS Lite stylus
+
+Nintendo lists the USG-004 at approximately 87.5 mm long and 4.9 mm in diameter. The model’s cap sits flush with the right sidewall. The pen travels 88.5 mm to the player’s right and leaves a 1.0 mm gap between the tip and holder. Drag the grip in Inspect mode or use **Remove stylus** and **Return stylus** in Accessories. [Nintendo specifications](https://www.nintendo.co.jp/ds/spec/index.html), [DS Lite components and stylus](https://assets.nintendo.eu/image/upload/v1635390384/NAL/Support/DSLiteInstructionBooklet.pdf#page=4).
+
+The baked High and Low meshes both measure 87.50 mm from cap to tip. The diameters of the smallest coaxial cylinders enclosing their grips are 4.90 mm and 4.92 mm respectively. A full-length cylinder of that diameter clears the shell and sleeve by at least 0.16 mm radially in High and 0.14 mm in Low. These are model measurements. The cross-section, pocket depth, taper and release feel still need comparison with a physical USG-004. [Geometry checks](../tests/unit/hardware/liteStylus.test.ts).
+
+The previous stop left 36.5 mm of the High pen inside the case. The paired High renders show the seated and fully withdrawn positions at the same cameras before and after correction. Nine of twelve fixed seated views matched pixel for pixel in each of Chromium/Metal and desktop WebKit. Differences in the other three views fell within the right-side grip and holder. Both browsers covered keyboard removal, a detail change with the pen withdrawn, and pointer dragging to the midpoint, full removal and return. [Browser checks](../tests/e2e/stylus-accessibility.spec.ts).
+
+![DS Lite grip seated above and withdrawn below, before correction on the left and after correction on the right](media/lite-stylus.webp)
+
 ## DSi stylus
 
 Nintendo lists the TWL-004 stylus at approximately 92 mm and shows its holder on the player's right. The seated model uses the original pull tab, exposed shaft and shell finger recess. Dragging the tab along the right-hand axis or choosing **Remove stylus** in Accessories withdraws the same part. Returning it covers the shaft again. [Nintendo DSi specifications](https://www.nintendo.co.jp/ds/series/dsi/spec/index.html), [Nintendo DSi main unit diagram](https://en-americas-support.nintendo.com/app/answers/detail/a_id/6796/~/nintendo-dsi-main-unit-diagram).

@@ -101,12 +101,14 @@ function face(perimeter: Point[], h: number, holes: Point[][] = []) {
   return g;
 }
 
-function walls(rings: Ring[], inside = false, closed = true, heightAt?: (p: Point, h: number) => number) {
+function walls(rings: Ring[], inside = false, closed = true, heightAt?: (p: Point, h: number) => number,
+  omit?: (h: number, a: Point, b: Point) => boolean) {
   const g = new THREE.BufferGeometry();
   const n = rings[0].points.length;
   const indices: number[] = [];
   for (let row = 1; row < rings.length; row++) {
     for (let i = 0; i < (closed ? n : n - 1); i++) {
+      if (omit?.(rings[row - 1].h, rings[row].points[i], rings[row].points[(i + 1) % n])) continue;
       const a = (row - 1) * n + i;
       const b = (row - 1) * n + (i + 1) % n;
       indices.push(a, b, a + n, b, b + n, a + n);
@@ -352,30 +354,29 @@ function mergeParts(parts: THREE.BufferGeometry[], rigid = false, preview = fals
   return indexed;
 }
 
-export const LITE_STYLUS_Y = BASE_BOTTOM + 0.47;
+export const LITE_STYLUS_Y = BASE_BOTTOM + 0.35;
 export const LITE_STYLUS_Z = (gripRear + gripFront) / 2 - R;
+const stylusLength = 8.75;
+export const LITE_STYLUS_TRAVEL = stylusLength + 0.10;
 
-// The exposed grip is the end of the sliding stylus, seated in the pan's silo.
-export function liteStylusGrip() {
-  const grip: Profile = (edge, seam) => {
-    const left = edge + 0.006, right = gripEnd - seam;
-    const rear = gripRear + 0.025 + seam, front = gripFront - 0.025 - seam;
-    return outline([[left, rear, 0.035], [right, rear, 0.17 - seam],
-      [right, front, 0.17 - seam], [left, front, 0.035]]);
-  };
-  const gripRings = molding(grip, 0.015, 0.61, PAN_ROLL, PAN_ROLL_HEIGHT);
-  const back = face(gripRings[gripRings.length - 1].points, 0.61);
-  back.setIndex(Array.from(back.getIndex()!.array).reverse());
-  back.computeVertexNormals();
-  return mergeParts([face(gripRings[0].points, gripRings[0].h), back,
-    walls(gripRings, false, true, (p, h) => h > PAN_ROLL_HEIGHT + 0.016 ? h :
-      0.015 + (h - 0.015) * THREE.MathUtils.lerp(1, 0.25, THREE.MathUtils.smoothstep(p.x, PAN_ROLL, gripEnd * 0.82)))])
-    .translate(-LITE_BASE_WIDTH / 2, -LITE_STYLUS_Y, -LITE_STYLUS_Z);
+// USG-004 overall dimensions, in cm. Both parts share the sidewall as their datum.
+function stylusSurface(profile: number[][], segments: number, start = 0, arc = Math.PI * 2) {
+  return new THREE.LatheGeometry(profile.map(([x, r]) => new THREE.Vector2(r, x)), segments, start, arc)
+    .rotateZ(-Math.PI / 2);
 }
-  
+
+export function liteStylus(preview: boolean) {
+  const turn = (profile: number[][]) => stylusSurface(profile, preview ? 12 : 24);
+  const stylus = turn([[-stylusLength, 0], [-8.72, 0.055], [-8.53, 0.092],
+    [-8.46, 0.17], [-8.27, 0.206], [-1.12, 0.217]]);
+  const stylusGrip = turn([[-1.12, 0.217], [-1.04, 0.238], [-0.94, 0.245],
+    [-0.12, 0.245], [-0.04, 0.234], [0, 0.205], [0, 0]]);
+  return { stylusGrip, stylus };
+}
+
 function makeUnderside(preview = false) {
   let rigid = false;
-  const pieces: { rigid: boolean; geometry: THREE.BufferGeometry; finish: "shell" | "bore" | "panRoll" | "joint" | "shade" | "foot" | "steel" | "nickel" | "black" }[] = [];
+  const pieces: { rigid: boolean; geometry: THREE.BufferGeometry; finish: "shell" | "bore" | "panRoll" | "joint" | "sleeve" | "shade" | "foot" | "steel" | "nickel" | "black" }[] = [];
   type Finish = typeof pieces[number]["finish"];
   const add = (geometry: THREE.BufferGeometry, finish: Finish = "shell") => pieces.push({ geometry, finish, rigid });
   const mold = (rings: Ring[], holes: Point[][] = [], finish: Finish = "shell") => {
@@ -459,7 +460,8 @@ function makeUnderside(preview = false) {
     if (p.x > W * 0.15 || p.y < gripRear - 0.16 || p.y > gripFront + 0.16 || h > PAN_ROLL_HEIGHT) return cornerRoll(p, h);
     return h * THREE.MathUtils.lerp(1, (0.045 + (gripDepth - 0.045) * THREE.MathUtils.smoothstep(p.x, 0.87, 1.40)) / PAN_ROLL_HEIGHT,
       THREE.MathUtils.smoothstep(p.x, PAN_ROLL, gripEnd * 0.44));
-  });
+  }, (h, a, b) => h >= PAN_ROLL_HEIGHT - 1e-6 &&
+    [a, b].every(p => p.x > 0.70 && p.x < 1.25 && p.y >= gripRear && p.y <= gripFront));
   // Contact shading follows the molded lip through both ends of the arc.
   // The flat pan and the broad floor of the thumb recess retain the shell finish.
   const colors = new THREE.Float32BufferAttribute(new Float32Array(panWall.attributes.position.count * 3), 3);
@@ -525,23 +527,14 @@ function makeUnderside(preview = false) {
   mold(molding(fillerSeat, PAN_ROLL_HEIGHT + 0.012, LITE_PAN_HEIGHT - 0.012, PAN_ROLL, PAN_ROLL_HEIGHT), [], "shade");
   mold(molding(filler, 0.012, LITE_PAN_HEIGHT - 0.029, PAN_ROLL, PAN_ROLL_HEIGHT));
 
-  // Rounded finger access with the pale end of the seated stylus inside it.
-  // The exposed end of the stylus channel is a radiused bore. A molded
-  // shelf separates it from the shallow finger dish farther inboard.
-  const channel = (margin: number) => {
-    const span = gripFront - gripRear + 2 * margin;
-    return rect(0.013, gripRear - margin, gripEnd + 0.038, span, Math.min(0.105, span * 0.48));
-  };
-
-  const channelWall = [
-    { points: channel(0), h: gripDepth },
-    { points: channel(-0.015), h: 0.29 },
-    { points: channel(-0.038), h: 0.40 },
-    { points: channel(-0.105), h: 0.64 },
-    { points: channel(-0.255), h: 0.69 },
-  ];
-  add(walls(channelWall, true, true, (p, h) => h - (h === gripDepth ? 0.035 * (1 - THREE.MathUtils.smoothstep(p.x, 0.87, 1.40)) : 0)), "joint");
-  add(face(channelWall[4].points, channelWall[4].h), "shade");
+  // The underside of the first 12 mm opens into the thumb recess. Farther
+  // inboard a dark sleeve surrounds the shaft and closes just beyond its tip.
+  const sleeveRadius = 0.278;
+  const sleeve = (profile: number[][], arc: number) => stylusSurface(profile, preview ? 16 : 32, Math.PI, arc)
+    .translate(LITE_BASE_WIDTH / 2, LITE_STYLUS_Y, LITE_STYLUS_Z).deleteAttribute("uv");
+  rigid = true;
+  add(sleeve([[-0.018, sleeveRadius], [-1.18, sleeveRadius]], Math.PI), "sleeve");
+  add(sleeve([[-1.18, sleeveRadius], [-stylusLength - 0.12, sleeveRadius], [-stylusLength - 0.12, 0]], Math.PI * 2), "sleeve");
   const shoulders = [false, true].map(right => {
     const rings = molding(shoulder(right), 0.010, LITE_PAN_HEIGHT - 0.018, PAN_ROLL, PAN_ROLL_HEIGHT);
     // One indexed mesh per moving button, including its lower face and sidewall.
@@ -556,6 +549,8 @@ function makeUnderside(preview = false) {
         return group.length ? [mergeParts(group.map(p => p.geometry), fixed, preview)] : [];
       });
       const geometry = sections.length === 1 ? sections[0] : mergeRigidGeometry(sections);
+      // Keep the low-poly bore round along its full length in the preview bake.
+      if (preview && finish === "sleeve") geometry.userData.previewLockMaterial = 0;
       return { finish, geometry };
     }),
     shoulders,
@@ -644,7 +639,7 @@ export function LiteUnderside({ shell, joint, shade, foot, steel, black, dark, h
   const print = useMemo(() => markings(dark), [dark]);
   const decal = useGeometryPart(litePanDecalPart);
   useEffect(() => () => print.dispose(), [print]);
-  const finishes = { shell, bore, panRoll, joint, shade, foot: rubber, steel, nickel, black };
+  const finishes = { shell, bore, panRoll, joint, shade, sleeve: shade, foot: rubber, steel, nickel, black };
   return <group>
     {model.pieces.map(({ geometry, finish }) => <mesh key={finish} geometry={geometry} material={finishes[finish]} castShadow receiveShadow raycast={NO_RAYCAST} />)}
     {(["R", "L"] as const).map((id, i) => <ShoulderButton key={id} id={id} geometry={model.shoulders[i]} material={shell} position={[0, 0, 0]} held={held.has(id)} press={press} />)}
