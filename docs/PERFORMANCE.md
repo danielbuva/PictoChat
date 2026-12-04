@@ -135,6 +135,10 @@ VITE_SCENE_HOOK=1 npm run build
 node scripts/check-runtime.mjs "$reference" "$PWD" --out /tmp/pictochat-runtime.json
 ```
 
+### Hosted runtime pass for the previous candidate
+
+GitHub Actions passed all 15 runtime metrics for PR head `1d88f24` (CI merge `864b571`) against `e58d1f6`. The first six alternating pairs were within the 5% limits, so the workflow did not extend to ten. Median paired change was −11.20% cold and −4.42% returning for the first visible console. Drawing frame interval changed −1.93%, gameplay +0.44%, and core speed −0.49%. The renderer was headless Linux Chromium with SwiftShader. [GitHub run](https://github.com/danielbuva/PictoChat/actions/runs/47236329461) · [Full report](benchmarks/runtime-hosted-1d88f24.json)
+
 ### Device erasure startup lease
 
 The production preload acquires the shared device data lease while the entry module downloads. Both Flat View and 3D reuse it before mounting the console. An exclusive reset can finish before another console opens a private database.
@@ -344,6 +348,8 @@ Ten alternating local Chromium/SwiftShader pairs used the pinned release referen
 | Warm | 108 / 108 | 120 / 120 | 4,965.2 / 4,970.9 |
 
 Three separate alternating pairs used the Apple M2 Pro’s Metal GPU and the immediate unmodified `8978f90` source as the reference. Median cold first console went from 609.5 to 332 ms. Median warm first console went from 116 to 112 ms. Cold final model was 826.2 / 826.9 ms and warm final was 343.9 / 340.9 ms. These three desktop GPU samples describe the observed transition. Hosted release acceptance uses the independent full runtime workflow.
+
+The integrated `3a42cba` candidate repeated the startup check in five alternating Metal pairs against `30c77d8`. At 800 × 600, cold first console was 605 → 328 ms with a median paired change of −45.72%. Returning first console was 112 ms on both revisions. The cold and returning final-model changes were +0.21% and +0.53%. [Raw integrated pairs](benchmarks/startup-integrated-3a42cba.json)
 
 To reproduce the startup-only diagnostic, serve diagnostic production builds of the two revisions at separate local URLs. The release workflow continues to exercise the complete runtime workload. A physical iOS or Android owner still needs to measure startup and the transition into touch input on the device.
 

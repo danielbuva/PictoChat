@@ -1,0 +1,186 @@
+{
+  "referenceRevision": "30c77d8",
+  "candidateRevision": "3a42cba",
+  "settings": {
+    "viewport": {
+      "width": 800,
+      "height": 600
+    },
+    "deviceScaleFactor": 1,
+    "downloadMbps": 25,
+    "rttMs": 30
+  },
+  "browser": "159.0.8154.6",
+  "samples": [
+    {
+      "reference": {
+        "cold": {
+          "fcpMs": 272,
+          "firstConsoleMs": 605.1,
+          "finalModelMs": 805.1,
+          "source": "preview",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        },
+        "warm": {
+          "fcpMs": 96,
+          "firstConsoleMs": 112,
+          "finalModelMs": 341.6,
+          "source": "saved-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        }
+      },
+      "candidate": {
+        "cold": {
+          "fcpMs": 256,
+          "firstConsoleMs": 336,
+          "finalModelMs": 827.3,
+          "source": "stock-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        },
+        "warm": {
+          "fcpMs": 100,
+          "firstConsoleMs": 116,
+          "finalModelMs": 327.4,
+          "source": "saved-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        }
+      }
+    },
+    {
+      "candidate": {
+        "cold": {
+          "fcpMs": 252,
+          "firstConsoleMs": 328,
+          "finalModelMs": 820.9,
+          "source": "stock-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        },
+        "warm": {
+          "fcpMs": 100,
+          "firstConsoleMs": 116,
+          "finalModelMs": 344.4,
+          "source": "saved-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        }
+      },
+      "reference": {
+        "cold": {
+          "fcpMs": 272,
+          "firstConsoleMs": 605,
+          "finalModelMs": 821.8,
+          "source": "preview",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        },
+        "warm": {
+          "fcpMs": 100,
+          "firstConsoleMs": 112,
+          "finalModelMs": 342.6,
+          "source": "saved-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        }
+      }
+    },
+    {
+      "reference": {
+        "cold": {
+          "fcpMs": 248,
+          "firstConsoleMs": 571.5,
+          "finalModelMs": 754.8,
+          "source": "preview",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        },
+        "warm": {
+          "fcpMs": 100,
+          "firstConsoleMs": 116,
+          "finalModelMs": 326.7,
+          "source": "saved-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        }
+      },
+      "candidate": {
+        "cold": {
+          "fcpMs": 256,
+          "firstConsoleMs": 312,
+          "finalModelMs": 825.1,
+          "source": "stock-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        },
+        "warm": {
+          "fcpMs": 92,
+          "firstConsoleMs": 108,
+          "finalModelMs": 336,
+          "source": "saved-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        }
+      }
+    },
+    {
+      "candidate": {
+        "cold": {
+          "fcpMs": 256,
+          "firstConsoleMs": 328,
+          "finalModelMs": 822.7,
+          "source": "stock-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        },
+        "warm": {
+          "fcpMs": 100,
+          "firstConsoleMs": 112,
+          "finalModelMs": 344.3,
+          "source": "saved-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        }
+      },
+      "reference": {
+        "cold": {
+          "fcpMs": 252,
+          "firstConsoleMs": 604.3,
+          "finalModelMs": 821,
+          "source": "preview",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        },
+        "warm": {
+          "fcpMs": 100,
+          "firstConsoleMs": 116,
+          "finalModelMs": 342.9,
+          "source": "saved-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        }
+      }
+    },
+    {
+      "reference": {
+        "cold": {
+          "fcpMs": 272,
+          "firstConsoleMs": 610.1,
+          "finalModelMs": 843.4,
+          "source": "preview",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        },
+        "warm": {
+          "fcpMs": 100,
+          "firstConsoleMs": 112,
+          "finalModelMs": 327.1,
+          "source": "saved-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        }
+      },
+      "candidate": {
+        "cold": {
+          "fcpMs": 248,
+          "firstConsoleMs": 312,
+          "finalModelMs": 755.6,
+          "source": "stock-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        },
+        "warm": {
+          "fcpMs": 96,
+          "firstConsoleMs": 112,
+          "finalModelMs": 339.9,
+          "source": "saved-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        }
+      }
+    }
+  ]
+}
