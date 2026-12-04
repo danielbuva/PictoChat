@@ -549,6 +549,12 @@ Six alternating fresh-context pairs compared `b81dbc3` with `07420fb` at 800 × 
 
 [Raw pairs](benchmarks/device-erase-startup.json) · [Concurrent reset browser coverage](../tests/e2e/device-data.spec.ts)
 
+### Returning 3D preload graph
+
+Four `scripts/load-profile.mjs <url> --gpu --benchmark` runs per build on the M2 Pro measured a warm median of 244.95 ms, compared with 303.25 ms on `75832ed` and 244.30 ms on `963aff7`. One candidate run took 260.5 ms. Cold medians were 381.10 ms for the candidate and 373.85 ms for `75832ed`. Model switch medians stayed within a display frame of the current build. Drawing stayed at 60 fps and 241 renders, with 83 draw calls and 318,830 triangles per frame. [Raw measurements](benchmarks/warm-scene-graph-metal.json)
+
+A separate trace placed the warm React Three Fiber request at 11.4 ms versus 65.7 ms on the current build. The HTML derives the preload roots from the scene loader's imports, and the build checks that each import emitted a preloadable chunk. The device lease still controls storage and mounting. In the trace the saved frame appeared at 64 ms and the live console at 216.4 ms.
+
 ### High drawing workload
 
 The drawing probe switched DS Lite to the original DS, entered private Room A and used the runtime gate’s touch/flush sequence at 800 × 600 and DPR 1. It waited 4.5 seconds after the switch and 1.5 seconds after joining. Chromium 159 on an Apple M2 Pro compared `e58d1f6` with `1e2f36e` on the same origin, with the service worker disabled.

@@ -159,13 +159,14 @@ function GroundShadows({ dims, palette, dynamic }: { dims?: ClamshellDimensions;
 }
 
 /** The 3D scene: console, lighting, camera rig and the screen-input bridge. */
-export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTexture, cartridgeShelf, viewKey = 0, hardware: hw, model, preview, detail }: {
+export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTexture, cartridgeShelf, viewKey = 0, hardware: hw, model, preview, detail, presentWarmFrame }: {
   mode: CameraMode;
   /** Bumped by the Play button: drop any manual camera move and glide back to the framed view. */
   viewKey?: number;
   lidOpen: boolean;
   onLidToggle(): void;
   onFirstDraw(canvas: HTMLCanvasElement, hardware: Hardware, quality: "preview" | Graphics["detail"]): void;
+  presentWarmFrame: boolean;
   topTexture: THREE.CanvasTexture;
   bottomTexture: THREE.CanvasTexture;
   cartridgeShelf?: CartridgeShelfOptions;
@@ -242,7 +243,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
     onFirstDraw(canvas, hw, quality);
     clearTimeout(codePrefetch.current);
     if (quality === "final") codePrefetch.current = setTimeout(() => prefetchModelCode(useStore.getState().hardware.model), 3000);
-  }, (detail) => prepareOfflineConsole(hw.model, detail));
+  }, (detail) => prepareOfflineConsole(hw.model, detail), presentWarmFrame);
   useEffect(() => () => clearTimeout(codePrefetch.current), []);
   useEffect(() => () => disposeBodyPreview(preview), [preview]);
   // Once the console is up, read the other models' stored shapes for instant switching.

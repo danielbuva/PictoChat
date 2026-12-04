@@ -1,6 +1,7 @@
 import { useRoom } from "./environments/preference";
 import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import type { CameraMode } from "./hardware/Stage";
+import { loadSceneModules } from "./hardware/sceneImports";
 import { noteFeedbackError } from "./feedback/recentErrors";
 import { system } from "./os/System";
 import { useStore } from "./store/profile";
@@ -22,16 +23,14 @@ import type { Hardware } from "./store/profile";
 import { hasOfflineUpdate, prepareOfflineConsole, subscribeOfflineUpdate } from "./offline";
 
 let startupSpeculation: AbortController | undefined;
+let returningStartup = false;
 
 async function prepareScene(speculative: boolean) {
   const hardware = useStore.getState().hardware;
-  const imports = Promise.all([
-    import("@react-three/fiber"),
-    import("./hardware/Stage"),
-    import("three"),
-  ]);
-  const { loadModel, loadedModel } = await import("./hardware/loadModel");
+  const { renderer: imports, geometry } = loadSceneModules();
+  const { loadModel, loadedModel } = await geometry;
   const { prefs, effective } = useGraphics.getState();
+  const returning = returningStartup && effective.detail === "final";
   const cancellable = speculative && effective.detail === "final" && prefs.preset === "auto" && prefs.overrides.detail !== "final";
   if (cancellable) startupSpeculation = new AbortController();
   const initial = loadModel(hardware.model, effective.detail, imports, startupSpeculation?.signal);
@@ -39,9 +38,13 @@ async function prepareScene(speculative: boolean) {
     const finished = () => { startupSpeculation = undefined; };
     void initial.final.then(finished, finished);
   }
-  const [[{ Canvas }, { FOV, Stage }, three]] = await Promise.all([imports, initial.first]);
+  // A returning Canvas can prepare its context while the cached shapes arrive.
+  // TexturedStage subscribes to the same task, including any load failure.
+  if (returning) void initial.first.catch(() => {});
+  const [[{ Canvas }, { FOV, Stage }, three]] = await Promise.all([imports, returning ? undefined : initial.first]);
   type Textures = Pick<ComponentProps<typeof Stage>, "topTexture" | "bottomTexture">;
-  type SceneProps = Omit<ComponentProps<typeof Stage>, keyof Textures | "model" | "hardware" | "preview" | "detail">;
+  type SceneProps = Omit<ComponentProps<typeof Stage>, keyof Textures | "model" | "hardware" | "preview" | "detail" | "presentWarmFrame">;
+  let presentWarmFrame = returning;
 
   function TexturedStage(props: SceneProps) {
     const requested = useStore((s) => s.hardware);
@@ -55,7 +58,8 @@ async function prepareScene(speculative: boolean) {
     useEffect(() => {
       if (next && (detail === "low" || !next.preview)) return;
       let cancelled = false;
-      const task = loadModel(requested.model, detail);
+      const task = returning && requested.model === hardware.model && detail === effective.detail
+        ? initial : loadModel(requested.model, detail);
       const refresh = () => { if (!cancelled) update((value) => value + 1); };
       void task.first.then(refresh, () => {});
       void task.final.then(refresh, (error: unknown) => {
@@ -76,7 +80,13 @@ async function prepareScene(speculative: boolean) {
       };
     }, []);
     if (failure && failure.model === requested.model) throw failure.error;
-    return textures && displayed ? <Stage {...props} {...textures} hardware={displayed.hardware} model={displayed.definition} preview={displayed.preview} detail={displayed.detail} /> : null;
+    return textures && displayed ? <Stage {...props} {...textures}
+      hardware={displayed.hardware} model={displayed.definition} preview={displayed.preview} detail={displayed.detail}
+      presentWarmFrame={presentWarmFrame && displayed.hardware.model === hardware.model && !displayed.preview}
+      onFirstDraw={(canvas, shown, quality) => {
+        presentWarmFrame = false;
+        props.onFirstDraw(canvas, shown, quality);
+      }} /> : null;
   }
 
   return function ConsoleScene(props: SceneProps) {
@@ -201,15 +211,33 @@ function StartupScene({ canRender, ...props }: Omit<ComponentProps<PreparedScene
   );
 }
 
-export function preloadSavedScene() {
-  // Zustand's local-storage settings have hydrated before React or WebGL mounts.
+function hasStoredModelHint(model: Hardware["model"]) {
+  const asset = bakedGeometry(model);
+  return !!asset && storedDigests().has(asset.digest);
+}
+
+export function prepareReturningScene() {
   const { view, hardware } = useStore.getState();
-  if (view !== "3d") return;
-  const asset = bakedGeometry(hardware.model);
-  // The HTML already warms the module graph. Let the app paint its controls
-  // before evaluating a returning visitor's cached 3D chunks.
-  if (!asset || !storedDigests().has(asset.digest)) void loadScene(true).catch(() => {});
-  else if (useRoom.getState().room === "minimal") preloadStartupPoster();
+  if (view !== "3d" || !hasStoredModelHint(hardware.model)) return;
+  // Imports and the detached probe do no device storage work. Reads wait for the lease.
+  loadSceneModules();
+  if (useGraphics.getState().effective.detail === "final") return hasWebGL();
+}
+
+export function preloadSavedScene(webgl: boolean | undefined) {
+  const { view, hardware } = useStore.getState();
+  if (view !== "3d" || webgl === false) return;
+  if (!hasStoredModelHint(hardware.model)) {
+    void loadScene(true).catch(() => {});
+    return;
+  }
+  if (useRoom.getState().room === "minimal") preloadStartupPoster();
+  if (webgl !== true || useGraphics.getState().effective.detail !== "final") return;
+
+  // The detached probe has confirmed final detail. Start the model's normal
+  // cache read alongside the returning Canvas.
+  returningStartup = true;
+  void loadScene().catch(() => {});
 }
 
 class SceneBoundary extends Component<{ children: ReactNode; onError(): void }> {
@@ -254,18 +282,19 @@ function hasWebGL() {
   }
 }
 
-export default function App() {
+export default function App({ initialWebGL }: { initialWebGL?: boolean }) {
   const view = useStore((s) => s.view);
   useThemeDocument(useThemeMode());
   const setView = useStore((s) => s.setView);
   const [mode, setMode] = useState<CameraMode>("play");
   const [viewKey, setViewKey] = useState(0);
   const [lidOpen, setLidOpen] = useState(true);
-  const [webgl, setWebGL] = useState<boolean>();
+  const [webgl, setWebGL] = useState(initialWebGL);
   const flat = view === "flat" || webgl === false;
   const waitingUpdate = useSyncExternalStore(subscribeOfflineUpdate, hasOfflineUpdate);
-  // Give the browser a paint before synchronously creating a GL context.
+  // Give the browser a paint before creating a cold GL context.
   useEffect(() => {
+    if (initialWebGL !== undefined) return;
     const check = () => setWebGL(hasWebGL());
     let probe = 0;
     const first = requestAnimationFrame(() => {

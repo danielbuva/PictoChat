@@ -1,6 +1,6 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
-import { Group, type Material, type Mesh, type Object3D } from "three";
+import { Group, type Camera, type Material, type Mesh, type Object3D, type Scene } from "three";
 import { useGraphics } from "../graphics/store";
 import { system } from "../os/System";
 import type { ConsoleModel } from "../store/profile";
@@ -32,6 +32,7 @@ export function useSceneRenderer(
   frame: ConsoleFrameLoop,
   onFirstDraw: (canvas: HTMLCanvasElement) => void,
   onSelectedDraw: (detail: "low" | "final") => void,
+  presentWarmFrame: boolean,
 ) {
   const drawnModel = useRef<ConsoleModel | undefined>(undefined);
   const drawnPreview = useRef(false);
@@ -41,6 +42,7 @@ export function useSceneRenderer(
   const warmed = useRef(new Set<ConsoleModel>());
   const drawnFinalBodies = useRef(new WeakSet<Object3D>());
   const compiling = useRef<{ root: Object3D; ready: boolean; dispose(): void }>(null);
+  const drawCommittedFrame = useRef(drawFrame);
   const changes = useMemo(trackSceneChanges, []);
   const discardWarmup = () => {
     // In-flight compilation keeps its clones alive until its own promise settles.
@@ -62,7 +64,7 @@ export function useSceneRenderer(
     };
   }, [gl]);
 
-  useFrame(({ camera, scene }) => {
+  function drawFrame(camera: Camera, scene: Scene) {
     const root = group.current;
     if (!root || gl.getContext().isContextLost()) return;
     if (compiling.current && compiling.current.root !== root) discardWarmup();
@@ -72,8 +74,17 @@ export function useSceneRenderer(
       compiling.current = pending;
       const finish = () => {
         pending.ready = true;
-        if (compiling.current === pending) frame.invalidate();
-        else pending.dispose();
+        if (compiling.current !== pending) {
+          pending.dispose();
+          return;
+        }
+        frame.invalidate();
+        // The warm console can present its first real frame as soon as its shaders
+        // are ready. Keep the steady-state frame loop and subsequent swaps unchanged.
+        if (presentWarmFrame && quality === "final" && !drawnModel.current) queueMicrotask(() => {
+          if (!document.hidden && drawCommittedFrame.current === drawFrame &&
+              compiling.current === pending && group.current === root) drawFrame(camera, scene);
+        });
       };
       // The scene supplies the real lights and reflection environment to the detached model.
       try {
@@ -106,7 +117,9 @@ export function useSceneRenderer(
       warmed.current.add(model);
       discardWarmup();
     }
-  }, 1);
+  }
+  useLayoutEffect(() => { drawCommittedFrame.current = drawFrame; });
+  useFrame(({ camera, scene }) => drawFrame(camera, scene), 1);
 
   return { drawnModel, drawnPreview, drawnFinalBodies, ready: () => warmed.current.has(model) ||
     (!!group.current && compiling.current?.root === group.current && compiling.current.ready) };

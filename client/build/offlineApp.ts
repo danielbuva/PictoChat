@@ -39,7 +39,7 @@ export function buildOfflineWorker(root: string, bundle: OutputBundle, stage: st
   const shell = ["index.html", ...chunks([entry.fileName, chunk("ui/FlatSystemControls.tsx"), chunk("ui/GameCards.tsx")]), ...manifest];
   const geometryWorker = Object.keys(bundle).find((name) => /^assets\/geometry\.worker-[\w-]+\.js$/.test(name));
   if (!geometryWorker) throw new Error("Missing the console geometry worker");
-  const scene = [...stage, geometryWorker, chunk("react-three-fiber.esm.js")];
+  const scene = [...stage, geometryWorker];
   const scenes = Object.fromEntries(Object.entries(models).map(([id, model]) => [
     id, { shared: chunks([...scene, ...model.imports, chunk("ui/GraphicsSettings.tsx")]), final: model.geometry, low: model.low },
   ]));

@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import App, { preloadSavedScene } from "./App";
+import App, { preloadSavedScene, prepareReturningScene } from "./App";
 import { system } from "./os/System";
 import { BootApp } from "./os/apps/BootApp";
 import { createSystemMenu } from "./os/apps/MenuApp";
@@ -15,6 +15,8 @@ import { createGameApp } from "./apps/game";
 import { getLibrary } from "./library";
 import { openDeviceSession } from "./device/session";
 import "./styles.css";
+
+const initialWebGL = prepareReturningScene();
 
 system.register("boot", (model) => new BootApp(model));
 system.register("menu", createSystemMenu);
@@ -37,9 +39,9 @@ if (import.meta.env.DEV) void import("./emu/dev").then((m) => m.installEmuDev(sy
 
 const root = createRoot(document.getElementById("root")!);
 openDeviceSession(() => {
-  preloadSavedScene();
+  preloadSavedScene(initialWebGL);
   attachKeyboard(system);
-  root.render(<StrictMode><App /></StrictMode>);
+  root.render(<StrictMode><App initialWebGL={initialWebGL} /></StrictMode>);
 }, async (canClear) => {
   try {
     const { default: Recovery } = await import("./ui/DeviceResetRecovery");

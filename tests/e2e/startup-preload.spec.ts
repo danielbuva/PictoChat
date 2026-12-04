@@ -1,4 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function storedLiteDigest(page: Page) {
+  const document = await page.request.get("/");
+  const digest = (await document.text()).match(/console-lite-([a-f0-9]{64})\.meshbin/)?.[1];
+  if (!digest) throw new Error("The production index is missing the DS Lite mesh digest");
+  return digest;
+}
 
 for (const { name, model, chunk } of [
   { name: "first visit", model: "lite", chunk: "DSLite" },
@@ -19,14 +26,46 @@ for (const { name, model, chunk } of [
     const early = page.locator('link[rel="modulepreload"][data-console-chunk]');
     await expect(early.and(page.locator('link[href*="/Stage-"]'))).toHaveCount(1);
     await expect(early.and(page.locator(`link[href*="/${chunk}-"]`))).toHaveCount(1);
+    await expect(early.and(page.locator('link[href*="/react-three-fiber.esm-"]'))).toHaveCount(0);
     expect(await geometry).toBeTruthy();
   });
 }
 
+test("the index preloads the returning renderer while the device lease is pending", async ({ context, page }) => {
+  const digest = await storedLiteDigest(page);
+  await page.addInitScript((value) => {
+    localStorage.setItem("pictochat:stored-shapes", value);
+    const open = indexedDB.open;
+    indexedDB.open = function (...args) {
+      document.documentElement.dataset.deviceDatabaseOpened = "";
+      return open.apply(this, args);
+    };
+  }, digest);
+
+  const lockOwner = await context.newPage();
+  await lockOwner.route("**/startup-lock-fixture", (route) => route.fulfill({ contentType: "text/html", body: "Device lease fixture" }));
+  await lockOwner.goto("/startup-lock-fixture");
+  await lockOwner.evaluate(() => new Promise<void>((acquired) => {
+    void navigator.locks.request("pictochat-device-session", () => new Promise<void>(() => acquired()));
+  }));
+  try {
+    const renderer = page.waitForRequest((request) => /\/react-three-fiber\.esm-[^/]+\.js$/.test(request.url()));
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await renderer;
+    await expect(page.locator('link[data-console-chunk][href*="/react-three-fiber.esm-"]')).toHaveCount(1);
+    await expect(page.locator(".app")).toHaveCount(0);
+    await expect(page.locator("html")).not.toHaveAttribute("data-device-database-opened");
+    expect(await page.evaluate(() => Object.hasOwn(window, "__pictochatGeometryPreload"))).toBe(false);
+  } finally {
+    await lockOwner.close();
+  }
+});
+
 test("the index does not preload any 3D assets for saved flat view", async ({ page }) => {
-  await page.addInitScript(() => {
+  await page.addInitScript((digest) => {
     localStorage.setItem("pictochat:v1", JSON.stringify({ state: { view: "flat" }, version: 4 }));
-  });
+    localStorage.setItem("pictochat:stored-shapes", digest);
+  }, await storedLiteDigest(page));
 
   const geometry: string[] = [];
   page.on("request", (request) => {
@@ -38,14 +77,20 @@ test("the index does not preload any 3D assets for saved flat view", async ({ pa
   expect(geometry).toEqual([]);
 });
 
-test("a failed 3D scene download leaves the flat console and controls available", async ({ page }) => {
-  await page.route("**/assets/Stage-*.js", (route) => route.abort());
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+for (const returning of [false, true]) {
+  test(`a failed ${returning ? "returning" : "first-visit"} 3D scene download leaves the flat console and controls available`, async ({ page }) => {
+    if (returning) await page.addInitScript((digest) => {
+      localStorage.setItem("pictochat:stored-shapes", digest);
+      localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "high" }));
+    }, await storedLiteDigest(page));
+    await page.route("**/assets/Stage-*.js", (route) => route.abort());
+    await page.goto("/", { waitUntil: "domcontentloaded" });
 
-  await expect(page.locator(".flat canvas.touch")).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByLabel("Console model")).toBeVisible();
-  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("pictochat:v1") ?? "{}").state?.view)).toBe("flat");
-});
+    await expect(page.locator(".flat canvas.touch")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByLabel("Console model")).toBeVisible();
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("pictochat:v1") ?? "{}").state?.view)).toBe("flat");
+  });
+}
 
 test("an explicit low detail override suppresses the final mesh preload", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "high", overrides: { detail: "low" } })));
@@ -125,6 +170,38 @@ test("software Auto cancels adopted High work without building final geometry", 
   await expect(canvas).toBeAttached({ timeout: 40_000 });
   expect(await canvas.evaluate((element: HTMLCanvasElement) => element.getContext("webgl2")?.getContextAttributes()?.antialias)).toBe(false);
   expect(await root.getAttribute("data-procedural-startup")).toBeNull();
+});
+
+test("software Auto reuses the returning preload graph and draws Low with a saved High mesh", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "The Chromium project selects SwiftShader.");
+  test.setTimeout(90_000);
+  await page.addInitScript(() => {
+    const work: string[] = [];
+    Object.assign(window, { work });
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (message) {
+      work.push(message.kind === "baked" ? new URL(message.url).pathname : message.kind);
+      return Reflect.apply(post, this, arguments);
+    };
+    if (sessionStorage.getItem("seeded-high")) return;
+    sessionStorage.setItem("seeded-high", "1");
+    localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "high" }));
+  });
+
+  await page.goto("/?s=WARMSOFT");
+  const canvas = page.locator(".startup-scene.live .stage canvas");
+  await expect(canvas).toBeAttached({ timeout: 40_000 });
+  expect(await canvas.evaluate((element: HTMLCanvasElement) => element.getContext("webgl2")?.getContextAttributes()?.antialias)).toBe(true);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("pictochat:stored-shapes")), { timeout: 20_000 })
+    .toMatch(/^[a-f0-9]{64}(?:\||$)/);
+
+  await page.evaluate(() => localStorage.removeItem("pictochat:graphics"));
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.locator('link[data-console-chunk][href*="react-three-fiber.esm-"]')).toHaveCount(1);
+  await expect(canvas).toBeAttached({ timeout: 40_000 });
+  expect(await canvas.evaluate((element: HTMLCanvasElement) => element.getContext("webgl2")?.getContextAttributes()?.antialias)).toBe(false);
+  expect(await page.evaluate(() => (window as Window & { work: string[] }).work))
+    .toEqual([expect.stringMatching(/\/console-preview-lite-[a-f0-9]+\.meshbin$/)]);
 });
 
 for (const font of ["system", "Arial", "wider Arial"]) {

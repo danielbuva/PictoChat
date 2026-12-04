@@ -4,13 +4,14 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join, normalize, resolve } from "node:path";
 import { promisify } from "node:util";
 import { brotliCompress, constants as zlib, gzip } from "node:zlib";
-import { defineConfig, runnerImport, type Plugin } from "vite";
+import { defineConfig, normalizePath, runnerImport, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 import { REVISION } from "three";
 import { GEOMETRY_SERIALIZER_VERSION } from "./src/hardware/models/geometryAsset.ts";
 import { buildOfflineWorker } from "./build/offlineApp.ts";
 import { packScreenFont } from "./build/fontPacking.ts";
+import { sceneRuntimeChunks, validateSceneImportBoundary } from "./build/scenePreloads.ts";
 // Plain ESM helper shared with CI (scripts/check-dist.mjs).
 import { checkDist } from "../scripts/check-dist.mjs";
 
@@ -105,7 +106,8 @@ function bakeConsoleGeometry(): Plugin {
           const visit = (fileName: string) => {
             if (imports.has(fileName)) return;
             const chunk = bundle[fileName];
-            if (!chunk || chunk.type !== "chunk" || chunk.isEntry) return;
+            if (!chunk || chunk.type !== "chunk") throw new Error(`Missing console dependency ${fileName}`);
+            if (chunk.isEntry) return;
             imports.add(fileName);
             for (const dependency of chunk.imports) visit(dependency);
           };
@@ -113,6 +115,13 @@ function bakeConsoleGeometry(): Plugin {
           return imports;
         };
         const common = collect(stage.fileName);
+        const appId = normalizePath(join(here, "src/App.tsx"));
+        const loaderId = normalizePath(join(here, "src/hardware/sceneImports.ts"));
+        const loader = this.getModuleInfo(loaderId);
+        if (!loader?.importers.includes(appId)) throw new Error("Missing the App scene import module.");
+        validateSceneImportBoundary(readFileSync(appId, "utf8"), readFileSync(loaderId, "utf8"), loader.dynamicallyImportedIds);
+        const scene = sceneRuntimeChunks(bundle, loaderId, loader.dynamicallyImportedIds);
+        const warm = [...new Set(scene.flatMap((file) => [...collect(file)]))].filter((file) => !common.has(file));
         const modelFiles = { lite: "DSLite.tsx", phat: "OriginalDS.ts", dsi: "DSi.ts", dsixl: "DSiXL.ts" };
         const manifests = Object.fromEntries(assets.filter((asset) => !asset.preview).map(({ model, digest }) => {
           const entry = Object.values(bundle).find((output) => output.type === "chunk" &&
@@ -122,18 +131,18 @@ function bakeConsoleGeometry(): Plugin {
           const preview = assets.find((asset) => asset.preview && asset.model === model)!;
           return [model, { imports, digest, low: `assets/console-preview-${model}-${preview.digest}.meshbin`, geometry: `assets/console-${model}-${digest}.meshbin` }];
         }));
-        const script = savedConsolePreloads(base, [...common], manifests);
+        const script = savedConsolePreloads(base, [...common], warm, manifests);
         html.source = html.source.replace(/<script\b[^>]*type="module"/, (entry) => `${script}\n    ${entry}`);
-        this.emitFile({ type: "asset", fileName: "service-worker.js", source: buildOfflineWorker(here, bundle, [...common], manifests) });
+        this.emitFile({ type: "asset", fileName: "service-worker.js", source: buildOfflineWorker(here, bundle, [...common, ...warm], manifests) });
       },
     },
   };
 }
 
 /** The local settings can be read before the entry bundle is downloaded. */
-function savedConsolePreloads(base: string, stage: string[], models: Record<string, { imports: string[]; digest: string; geometry: string }>) {
+function savedConsolePreloads(base: string, stage: string[], warm: string[], models: Record<string, { imports: string[]; digest: string; geometry: string }>) {
   const preloadModels = Object.fromEntries(Object.entries(models).map(([id, { imports, digest, geometry }]) => [id, { imports, digest, geometry }]));
-  const data = JSON.stringify({ base, stage, models: preloadModels }).replaceAll("<", "\\u003c");
+  const data = JSON.stringify({ base, stage, warm, models: preloadModels }).replaceAll("<", "\\u003c");
   return `<script data-console-preload>(()=>{try{
     if(navigator.locks){
       const opening=new Promise((resolve,reject)=>{
@@ -147,10 +156,12 @@ function savedConsolePreloads(base: string, stage: string[], models: Record<stri
     let state;
     try{state=JSON.parse(read("pictochat:v1"))?.state}catch{}
     if(state?.view==="flat")return;
-    const {base,stage,models}=${data};
+    const {base,stage,warm,models}=${data};
     const id=state?.hardware?.model;
     const model=Object.hasOwn(models,id)?models[id]:models.lite;
-    for(const file of [...stage,...model.imports]){
+    const stored=(read("pictochat:stored-shapes")||"").split("|").includes(model.digest);
+    const files=stored?new Set([...warm,...stage,...model.imports]):[...stage,...model.imports];
+    for(const file of files){
       const link=document.createElement("link");
       link.rel="modulepreload";link.href=base+file;link.crossOrigin="anonymous";link.dataset.consoleChunk="";document.head.append(link);
     }
@@ -159,7 +170,7 @@ function savedConsolePreloads(base: string, stage: string[], models: Record<stri
     const detail=graphics?.overrides?.detail,preset=graphics?.preset;
     const auto=!["high","medium","low"].includes(preset);
     if(detail==="low"||(detail!=="final"&&(preset==="low"||(auto&&(navigator.connection?.saveData||navigator.deviceMemory<=2)))))return;
-    if((read("pictochat:stored-shapes")||"").split("|").includes(model.digest))return;
+    if(stored)return;
     const url=new URL(base+model.geometry,document.baseURI).href;
     const controller=new AbortController();
     const response=fetch(url,{credentials:"same-origin",priority:"low",signal:controller.signal}).catch(()=>undefined);
