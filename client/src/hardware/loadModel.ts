@@ -1,7 +1,7 @@
 import { useGraphics } from "../graphics/store";
 import type { Graphics } from "../graphics/policy";
 import { prepareGeometry, downloadGeometryInWorker } from "./models/geometryWorkerClient";
-import type { ConsoleModel } from "../store/profile";
+import { useStore, type ConsoleModel } from "../store/profile";
 import type { ConsoleModelDefinition } from "./types";
 import { bakedGeometry, HAS_STORAGE, readCachedGeometry, readStartupGeometry, readSwitchGeometry, storedDigests, type DownloadGeometry } from "./models/geometryStorage";
 
@@ -170,7 +170,14 @@ export function loadModel(model: ConsoleModel, detail: Graphics["detail"], stage
         if (!result) return;
         const [definition, { decodeBodyPreview }] = await Promise.all([importsReady, memo]);
         if (controller.signal.aborted) return;
-        available.set(model, { definition, preview: decodeBodyPreview(result.shapes) });
+        const preview = { definition, preview: decodeBodyPreview(result.shapes) };
+        available.set(model, preview);
+        // Auto can select Low while the initial High model is still preparing.
+        if (stageImports && !lowLoading.has(model) && useStore.getState().hardware.model === model &&
+            useGraphics.getState().effective.detail === "low") {
+          lowAvailable.set(model, preview);
+          lowLoading.set(model, Promise.resolve());
+        }
         resolve();
       } catch {
         // A preview is optional. The original loading path keeps preparing the model.
