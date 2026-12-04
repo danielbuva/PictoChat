@@ -141,10 +141,10 @@ test("START sends, R and L review messages, and SELECT copies or clears by hold 
   expect(await messages(page)).toHaveLength(3);
 });
 
-test("moving focus or cancelling a Select pointer preserves the draft", async ({ page }) => {
+test("moving focus, cancelling a Select pointer or using the DSi rocker preserves the draft", async ({ page }) => {
   const time = new Date(2026, 5, 1, 12);
   await page.clock.install({ time });
-  await bootIntoPictoChat(page, code(), "A");
+  await bootIntoPictoChat(page, code(), "A", 3, "", "dsi");
   await joinRoom(page);
   await collectMessages(page);
   await page.keyboard.type("earlier drawing");
@@ -180,6 +180,16 @@ test("moving focus or cancelling a Select pointer preserves the draft", async ({
     target.dispatchEvent(new PointerEvent("pointercancel", { bubbles: true, pointerId }));
   });
   await page.mouse.up();
+  await expect.poll(held).toBe(false);
+  expect(await draft(page)).toEqual(composed);
+
+  await select.focus();
+  await page.keyboard.down("Space");
+  await expect.poll(held).toBe(true);
+  expect(await page.evaluate(() => (window as any).__pictochat.system.adjustBrightnessWithSelect(-1))).toBe(true);
+  await page.clock.runFor(650);
+  expect(await draft(page)).toEqual(composed);
+  await page.keyboard.up("Space");
   await expect.poll(held).toBe(false);
   expect(await draft(page)).toEqual(composed);
 

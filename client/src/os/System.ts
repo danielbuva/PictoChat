@@ -49,7 +49,6 @@ export class System {
     return () => this.soundListeners.delete(fn);
   }
   private held = new Set<Button>();
-  private selectUsedForBrightness = false;
   private buttonOwners = new Map<Button, Set<symbol>>();
   private touching = false;
   private frameTime = 0;
@@ -159,19 +158,17 @@ export class System {
 
   setBrightness(level: number) {
     const b = Math.max(0, Math.min(this.brightnessLevels - 1, Math.round(level)));
+    this.app?.brightnessChanged?.(b);
     if (b === this.brightness) return;
     useStore.getState().setSettings({ brightness: b + this.minimumBrightnessStep });
     this.emit();
   }
 
-  /** The DSi rocker adjusts brightness while SELECT is held. End the app's
+  /** The DSi rocker adjusts brightness while SELECT is held. Cancel PictoChat's
    * SELECT gesture so the same chord cannot subsequently clear a drawing. */
   adjustBrightnessWithSelect(direction: number) {
     if (!this.awake || !isDSiModel(this.displayedModel) || !this.held.has("SELECT")) return false;
-    if (!this.selectUsedForBrightness) {
-      this.selectUsedForBrightness = true;
-      this.app?.button("SELECT", false, true);
-    }
+    if (this.appId === "pictochat") this.app?.button("SELECT", false, true);
     this.setBrightness(this.brightness + direction);
     return true;
   }
@@ -496,11 +493,6 @@ export class System {
     if (down) this.held.add(b);
     else this.held.delete(b);
     this.emit();
-    if (b === "SELECT") {
-      const consumed = this.selectUsedForBrightness;
-      this.selectUsedForBrightness = false;
-      if (!down && consumed) return;
-    }
     if (!this.app || this.shuttingDown) return;
     // Releases always reach the app (so nothing stays "held"); presses only when awake.
     if (down && this.inputBlocked) return;

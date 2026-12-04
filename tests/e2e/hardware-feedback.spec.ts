@@ -195,8 +195,9 @@ for (const model of ["dsi", "dsixl"] as const) {
     }
     await press("up");
     expect(await state()).toEqual([2, 0.42]);
+    expect(await page.evaluate(() => (window as any).selectEvents)).toEqual([[true, false]]);
     await page.keyboard.up("ShiftRight");
-    expect(await page.evaluate(() => (window as any).selectEvents)).toEqual([[true, false], [false, true]]);
+    expect(await page.evaluate(() => (window as any).selectEvents)).toEqual([[true, false], [false, false]]);
     await press("up");
     expect(await state()).toEqual([2, 0.42]);
 

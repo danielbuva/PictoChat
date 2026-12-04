@@ -50,3 +50,33 @@ describe("DS card slot", () => {
     expect(errors).toBe(0);
   });
 });
+
+it("holds cartridge SELECT through DSi brightness changes until the last input owner releases it", () => {
+  const s = new System();
+  const game = { id: "game", start() {}, stop() {}, frame: () => false, touch() {}, button: vi.fn() };
+  const chat = { ...game, id: "pictochat", button: vi.fn() };
+  s.register("game", () => game);
+  s.register("pictochat", () => chat);
+  s.setDisplayedModel("dsi");
+  s.powerOn("game");
+  const keyboard = Symbol("keyboard");
+  const controller = Symbol("controller");
+  s.button("SELECT", true, keyboard);
+  s.button("SELECT", true, controller);
+  expect(s.adjustBrightnessWithSelect(1)).toBe(true);
+  s.button("SELECT", false, keyboard);
+  expect(s.heldButtons.has("SELECT")).toBe(true);
+  expect(game.button.mock.calls).toEqual([["SELECT", true, undefined]]);
+  s.button("SELECT", false, controller);
+  expect(game.button.mock.calls.at(-1)).toEqual(["SELECT", false, undefined]);
+
+  s.launch("pictochat");
+  s.button("SELECT", true, controller);
+  expect(s.adjustBrightnessWithSelect(1)).toBe(true);
+  expect(chat.button.mock.calls.at(-1)).toEqual(["SELECT", false, true]);
+  s.launch("game");
+  s.button("SELECT", false, controller);
+  expect(game.button.mock.calls).toEqual([
+    ["SELECT", true, undefined], ["SELECT", false, undefined], ["SELECT", false, undefined],
+  ]);
+});

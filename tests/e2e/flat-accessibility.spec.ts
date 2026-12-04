@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { tap } from "./helpers";
 import type { System } from "../../client/src/os/System";
 import type { Button, TouchEvent } from "../../client/src/os/types";
 import type { ConsoleModel } from "../../client/src/store/profile";
@@ -268,4 +269,23 @@ test("system controls can be opened for the first time during offline use", asyn
   await page.reload();
   await trigger(page).press("Enter");
   await expect(dialog(page).getByRole("slider", { name: "Volume" })).toBeVisible();
+});
+
+test("the firmware brightness editor follows the rocker and exits on a DS Lite swap", async ({ page }) => {
+  await openFlat(page, "dsi");
+  await page.evaluate(() => (window as any).__pictochat.system.powerOn("settings"));
+  await tap(page, 110, 140); // Brightness
+  await tap(page, 105, 20); // Stage the lowest level without saving.
+  await page.keyboard.down("ShiftRight");
+  expect(await page.evaluate(() => (window as any).__pictochat.system.adjustBrightnessWithSelect(-1))).toBe(true);
+  await page.keyboard.up("ShiftRight");
+  await tap(page, 215, 176); // OK keeps the newer rocker level.
+  expect(await readConsole(page)).toMatchObject({ brightness: 3 });
+
+  await tap(page, 110, 140);
+  await tap(page, 105, 145); // Stage the DSi-only fifth level.
+  await page.getByLabel("Console model").selectOption("lite");
+  await tap(page, 65, 75); // User on the DS Lite settings root
+  expect(await page.evaluate(() => (window as any).__pictochat.app.page)).toBe("user");
+  expect(await readConsole(page)).toMatchObject({ brightness: 2 });
 });

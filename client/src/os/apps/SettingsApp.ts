@@ -137,7 +137,6 @@ export class SettingsApp implements App {
   private dHour = 0;
   private dMinute = 0;
   private dAlarmOn = false;
-  private dBrightness = 3;
 
   constructor(private mode: SettingsMode = "settings", model = useStore.getState().hardware.model) {
     this.setModel(model);
@@ -147,6 +146,11 @@ export class SettingsApp implements App {
 
   setModel(model: ConsoleModel) {
     this.dsi = isDSiModel(model);
+    if (!this.dsi && this.page === "brightness") this.enter("root");
+  }
+
+  brightnessChanged(level: number) {
+    if (this.page === "brightness") this.focus = level;
   }
 
   start(ctx: AppContext) {
@@ -193,8 +197,7 @@ export class SettingsApp implements App {
         this.dMinute = now.getMinutes();
         break;
       case "brightness":
-        this.dBrightness = system.brightness;
-        this.focus = this.dBrightness;
+        this.focus = system.brightness;
         break;
       case "alarm":
         this.dHour = s.alarm.hour;
@@ -273,7 +276,7 @@ export class SettingsApp implements App {
         system.setClock(withTime(system.now(), this.dHour, this.dMinute));
         break;
       case "brightness":
-        system.setBrightness(this.dBrightness);
+        system.setBrightness(this.focus);
         break;
       case "alarm":
         store.setSettings({ alarm: { enabled: this.dAlarmOn, hour: this.dHour, minute: this.dMinute } });
@@ -413,7 +416,7 @@ export class SettingsApp implements App {
     panel(t, 8, 80, 240, 104, 4, "#ffffff", "#b4b4b4");
     const summaryPage = this.page === "root" ? focusedRootPage : this.page;
     if (summaryPage === "brightness") {
-      const level = this.page === "brightness" ? this.dBrightness : system.brightness;
+      const level = this.page === "brightness" ? this.focus : system.brightness;
       textCenter(t, `Brightness  ${level + 1} / ${system.brightnessLevels}`, 128, 117, INK);
     } else if (summaryPage && ["clock", "date", "time", "alarm"].includes(summaryPage)) {
       this.drawClockCard(t, accent);
@@ -589,7 +592,6 @@ export class SettingsApp implements App {
         for (let level = 0; level < system.brightnessLevels; level++) {
           const rect = { x: 24, y: 8 + level * 31, w: 208, h: 27 };
           out.push(this.tile(rect, `Level ${level + 1}`, (c, x, y) => iconBrightness(c, x, y, accent, level), () => {
-            this.dBrightness = level;
             this.focus = level;
           }, accent));
         }
@@ -780,7 +782,7 @@ export class SettingsApp implements App {
       if (i < 0) return;
       const btn = this.buttons[i];
       this.pressed = btn;
-      if (btn.nav !== false) this.focus = i;
+      if (btn.nav !== false && this.page !== "brightness") this.focus = i;
       // Spinners / swatches / days act on touch-down, like the firmware.
       if (this.page === "color" || btn.nav === false) {
         if (btn.rect === LEFT_BTN || btn.rect === RIGHT_BTN) return;
@@ -847,7 +849,6 @@ export class SettingsApp implements App {
     if (next !== this.focus && this.buttons[next]?.nav !== false) {
       this.focus = next;
       if (this.page === "color") this.dColor = next;
-      if (this.page === "brightness") this.dBrightness = next;
       this.ctx.sound("tap");
     }
   }

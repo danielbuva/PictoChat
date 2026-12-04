@@ -54,6 +54,8 @@ export interface App {
   start(ctx: AppContext): void;
   /** System screens that keep their state while changing hardware style. */
   setModel?(model: ConsoleModel): void;
+  /** Keep an open firmware brightness editor in sync with the physical controls. */
+  brightnessChanged?(level: number): void;
   /** Routes with an equivalent icon on both home menus. */
   menuSelection?(): string | undefined;
   restoreMenuSelection?(id: string | undefined): void;
