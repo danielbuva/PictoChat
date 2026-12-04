@@ -453,9 +453,9 @@
       "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. The integrated opt-in build at 2173be6 measures 20,317 B Brotli. The ceiling increases by 20 B (0.099%). The new assembled High mesh is smaller than the preceding one."
     },
     "feature/offline-shell": {
-      "br": 137232,
-      "gzip": 159684,
-      "reason": "The offline shell includes console input, device data and both install icons. Lossless icon compression and the compressed install manifest allow lower ceilings. The opt-in a00738d build measures 137,232 B Brotli and 159,684 B gzip and is larger than the default variant."
+      "br": 137259,
+      "gzip": 159676,
+      "reason": "The offline shell includes console input, device data and both install icons. Lossless icon compression and the compressed install manifest allow lower ceilings. The larger opt-in 12daf7a build measures 137,259 B Brotli and 159,676 B gzip."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1680,
@@ -463,9 +463,13 @@
       "reason": "The on-demand Accessories panel uses the DS Lite stylus animation for keyboard removal and return. The integrated opt-in panel measures 1,656 B Brotli and 1,908 B gzip."
     },
     "first-view/flat": {
-      "br": 121768,
-      "gzip": 143002,
-      "reason": "Flat View keeps its short viewport controls, native landmark and readable power prompt. The losslessly compressed 192px icon and precompressed manifest reduce the download. The opt-in a00738d build measures 121,768 B Brotli and 143,002 B gzip and is larger than the default variant."
+      "br": 121808,
+      "gzip": 142993,
+      "reason": "Flat View keeps its short viewport controls, native landmark and readable power prompt. The losslessly compressed 192px icon and precompressed manifest reduce the download. The larger opt-in 12daf7a build measures 121,808 B Brotli and 142,993 B gzip."
+    },
+    "lazy/src/environments/EnvironmentControls.tsx": {
+      "br": 377,
+      "reason": "Startup preview reuse changes generated module references in the opt-in build. The on-demand Environment Controls bundle measures 377 B Brotli in 12daf7a, 3 B above the prior ceiling."
     },
     "lazy/src/ui/DeviceData.tsx": {
       "br": 7250,
