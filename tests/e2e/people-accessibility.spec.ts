@@ -34,18 +34,21 @@ const hitAt = (locator: Locator, fraction = 0.5) => locator.evaluate((element, f
 }, fraction);
 
 for (const { width, height } of [{ width: 320, height: 256 }, { width: 320, height: 568 }, { width: 568, height: 280 }]) {
-  test(`People reveals keyboard-focused Flat pads at ${width}×${height}`, async ({ page, baseURL, browserName }) => {
+  test(`People reveals keyboard-focused Flat pads at ${width}×${height}`, async ({ page, baseURL, browserName }, testInfo) => {
     await page.setViewportSize({ width, height });
     await joinedRoom(page, baseURL!, 1, async () => {
       const chip = page.getByTestId("people-chip");
       const panel = panelFor(page);
       const tab = fullTab(browserName);
-      const hiddenPad = padFor(page, width === 568 ? "Left" : "B");
+      const name = width === 568 ? "Left" : "B";
+      const hiddenPad = padFor(page, name);
+      const hits = [];
       for (const direction of ["forward", "reverse"]) {
         const key = direction === "forward" ? tab : `Shift+${tab}`;
         await chip.press("Enter");
         await expect(panel).toBeVisible();
-        expect(await hitAt(hiddenPad, width === 568 ? 0.5 : 0.75)).toBe("people");
+        const whileOpen = await hitAt(hiddenPad, width === 568 ? 0.5 : 0.75);
+        expect(whileOpen).toBe("people");
         if (direction === "forward") {
           await page.keyboard.press(key);
           await expect(panel.getByRole("button", { name: "Mute", exact: true })).toBeFocused();
@@ -56,8 +59,13 @@ for (const { width, height } of [{ width: 320, height: 256 }, { width: 320, heig
         }
         await expect(hiddenPad).toBeFocused();
         await expect(panel).toHaveCount(0);
-        expect(await hitAt(hiddenPad)).toBe("target");
+        const whenFocused = await hitAt(hiddenPad);
+        expect(whenFocused).toBe("target");
+        hits.push({ direction, whileOpen, whenFocused });
       }
+      await testInfo.attach("people-pad-focus", {
+        body: JSON.stringify({ viewport: { width, height }, pad: name, hits }), contentType: "application/json",
+      });
     });
   });
 }
@@ -81,7 +89,7 @@ test("a real LCD stroke leaves People open", async ({ page, baseURL }) => {
   });
 });
 
-test("a full People roster exposes every action to Tab and wheel scrolling", async ({ page, baseURL, browserName }) => {
+test("a full People roster exposes every action to Tab and wheel scrolling", async ({ page, baseURL, browserName }, testInfo) => {
   await page.setViewportSize({ width: 568, height: 280 });
   await joinedRoom(page, baseURL!, 15, async () => {
     const chip = page.getByTestId("people-chip");
@@ -95,14 +103,31 @@ test("a full People roster exposes every action to Tab and wheel scrolling", asy
     expect(box.y).toBeGreaterThanOrEqual(8);
     expect(box.y + box.height).toBeLessThanOrEqual(280);
     const tab = fullTab(browserName);
-    for (let i = 0; i < 45; i++) {
+    const scrollTop = () => panel.evaluate((element) => element.scrollTop);
+    await page.keyboard.press(tab);
+    const viewportFocused = await panel.evaluate((element) => element === document.activeElement);
+    let pageDownScroll: number | undefined;
+    if (viewportFocused) {
+      // Firefox puts the native scroll viewport in the tab order before its buttons.
+      expect(await panel.evaluate((element) => {
+        const outline = getComputedStyle(element);
+        return element.matches(":focus-visible") && outline.outlineStyle !== "none" && parseFloat(outline.outlineWidth) > 0;
+      })).toBe(true);
+      await page.keyboard.press("PageDown");
+      await expect.poll(scrollTop).toBeGreaterThan(0);
+      pageDownScroll = await scrollTop();
+      await page.keyboard.press("PageUp");
+      await expect.poll(scrollTop).toBe(0);
+      await expect(panel).toBeFocused();
       await page.keyboard.press(tab);
+    }
+    for (let i = 0; i < 45; i++) {
       const action = actions.nth(i);
       await expect(action).toBeEnabled();
       await expect(action).toBeFocused();
       expect(await hitAt(action)).toBe("target");
+      if (i < 44) await page.keyboard.press(tab);
     }
-    const scrollTop = () => panel.evaluate((element) => element.scrollTop);
     expect(await scrollTop()).toBeGreaterThan(0);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.wheel(0, -900);
@@ -129,5 +154,9 @@ test("a full People roster exposes every action to Tab and wheel scrolling", asy
     page.once("dialog", (dialog) => { void dialog.dismiss(); });
     await page.mouse.click(reportBox.x + reportBox.width / 2, reportBox.y + reportBox.height / 2);
     expect((await prompt).message()).toContain("Report Guest 15");
+    await testInfo.attach("people-roster-focus", {
+      body: JSON.stringify({ viewportFocused, pageDownScroll, focusedActions: 45, panelTop: box.y, panelHeight: box.height }),
+      contentType: "application/json",
+    });
   });
 });
