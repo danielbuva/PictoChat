@@ -40,6 +40,7 @@ export default function GameCards({ physical, open }: { physical: React.RefObjec
   const dataTrigger = useRef<HTMLButtonElement>(null);
   const controlsTrigger = useRef<HTMLButtonElement>(null);
   const controlsDialog = useRef<HTMLDialogElement>(null);
+  const controlsHeading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     if (!open) {
@@ -49,7 +50,10 @@ export default function GameCards({ physical, open }: { physical: React.RefObjec
   }, [open]);
 
   useLayoutEffect(() => {
-    if (showControls && ControlsPanel) controlsDialog.current?.showModal();
+    if (showControls && ControlsPanel) {
+      controlsDialog.current?.showModal();
+      controlsHeading.current?.focus();
+    }
   }, [showControls, ControlsPanel]);
 
   const openControls = () => {
@@ -141,7 +145,7 @@ export default function GameCards({ physical, open }: { physical: React.RefObjec
           onKeyDown={e => { if (e.key === "Escape") e.stopPropagation(); }}
           onCancel={e => { e.preventDefault(); returnToCards(); }}>
           <div className="games-head">
-            <h2 id="controls-title" tabIndex={-1} autoFocus>Controls</h2>
+            <h2 id="controls-title" ref={controlsHeading} tabIndex={-1}>Controls</h2>
             <button type="button" onClick={returnToCards}>Back to game cards</button>
           </div>
           <ControlsPanel />
