@@ -75,6 +75,16 @@ Directions below assume the open system faces the player. Nintendo’s component
 | DSi | D-pad and power left of the touch panel, ABXY and START/SELECT to the right. Left-side volume/brightness control, right-side SD flap and stylus. Three hinge indicators on the left, camera and mic at the hinge, outer camera on the lid. Rear shoulders, DS card and charging port, front audio connector. | [DSi component drawings](https://assets.nintendo.eu/image/upload/v1635390257/NAL/Support/DSiOperationsManual.pdf#page=5), [body](../client/src/hardware/models/Handheld.tsx), [lower shell](../client/src/hardware/models/dsiUnderside.tsx) |
 | DSi XL | The same control, SD, camera and indicator arrangement as DSi, with larger screens and wider button spacing. Rear DS slot and charging port, front audio and no front GBA slot. | [XL component drawings](https://assets.nintendo.eu/image/upload/v1631838757/NAL/Support/DSiXLOperationsManual.pdf#page=6), [XL deck](../client/src/hardware/models/dsiXLDeck.ts), [body](../client/src/hardware/models/Handheld.tsx) |
 
+## DSi stylus
+
+Nintendo lists the TWL-004 stylus at approximately 92 mm and shows its holder on the player's right. The seated model uses the original pull tab, exposed shaft and shell finger recess. Dragging the tab along the right-hand axis or choosing **Remove stylus** in Accessories withdraws the same part. Returning it covers the shaft again. [Nintendo DSi specifications](https://www.nintendo.co.jp/ds/series/dsi/spec/index.html), [Nintendo DSi main unit diagram](https://en-americas-support.nintendo.com/app/answers/detail/a_id/6796/~/nintendo-dsi-main-unit-diagram).
+
+The generated Preview and High meshes each measure 92.0 mm from cap to tip. The app moves the stylus 92.8 mm, leaving the tip 1.2 mm clear of the outer sidewall. The shaft profile, tip taper, clearance and release feel need comparison with a physical TWL-004. [Mesh measurements](../tests/unit/hardware/dsiStylus.test.ts), [pointer and keyboard checks](../tests/e2e/stylus-accessibility.spec.ts).
+
+The seated DSi matched the earlier High render pixel for pixel in front, rear, right and underside views on Chromium with Metal and desktop WebKit. The images below show the same white console from below before and after keyboard removal.
+
+![White Nintendo DSi underside with the stylus seated above and fully withdrawn below](media/dsi-stylus.webp)
+
 ## Hinge stops and travel
 
 Angles are the included angle between the two inner screen planes, with closed defined as 0°. Nintendo’s hardware designer Yoneyama gives one normal stop around 155° for DSi and explains that XL adds another around 120° for tabletop use. The interview supplies neither an upper travel limit nor an angle for the original DS or Lite. [Nintendo’s hardware-team interview](https://www.nintendo.com/en-gb/Iwata-Asks/Iwata-Asks-Nintendo-DSi-XL/Iwata-Asks-Nintendo-DSi-XL/4-Leaving-the-console-on-the-table-top/4-Leaving-the-console-on-the-table-top-211942.html).
@@ -104,7 +114,7 @@ The 3D console synthesizes brief filtered-noise and sine transients through the 
 | Power switch or face power/reset button | The accepted power or reset action | 9 ms |
 | Hinge | The spring reaches its stop after a direct lid drag or a tap on the closed shell | 12 ms |
 | Game card | The insertion animation seats the card. Restoring an inserted game on reload stays quiet. | 10 ms |
-| DS Lite stylus | The moving stylus reaches its withdrawn or stored position | 5 ms |
+| DS Lite and DSi stylus | The moving stylus reaches its withdrawn or stored position | 5 ms |
 
 **Games → Controls → Hardware sounds and vibration** saves the choice on this browser. A reduced-motion preference suppresses vibration. Muting the volume silences the sound. Unsupported or denied vibration leaves the hardware controls usable. The existing PictoChat sound set and game audio path retain their own behavior.
 

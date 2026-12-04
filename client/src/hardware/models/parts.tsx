@@ -2,6 +2,8 @@ import { ModelActive, useModelFrame } from "./modelActivity";
 import { useThree, type ThreeEvent } from "@react-three/fiber";
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { registerStylus } from "../stylus";
+import type { ConsoleModelProps } from "../types";
 import type { Button } from "../../os/types";
 import { SCREEN_W, SCREEN_H } from "../dims";
 import { crossGeometry, roundedRectShape } from "../geometry";
@@ -103,6 +105,120 @@ export function solveParam(
     }
   }
   return best;
+}
+
+const X_AXIS = new THREE.Vector3(1, 0, 0);
+
+/** Animate a right-side stylus locally and expose the same target to the Accessories panel. */
+export function SlidingStylus({ controls, travel, mouthX, grip, shaft, material, shaftMaterial = material, position, shaftX = 0, name }: {
+  controls: ConsoleModelProps;
+  travel: number;
+  mouthX?: number;
+  grip: THREE.BufferGeometry;
+  shaft: THREE.BufferGeometry;
+  material: THREE.Material;
+  shaftMaterial?: THREE.Material;
+  position?: [number, number, number];
+  shaftX?: number;
+  name?: string;
+}) {
+  const tools = usePointerTools();
+  const followPointer = usePointerTracking();
+  const stylus = useRef<THREE.Group>(null);
+  const enclosed = mouthX !== undefined;
+  const hiddenShaft = useRef<THREE.Mesh>(null);
+  const latest = useRef(controls);
+  latest.current = controls;
+  const stylusOut = useRef(false);
+  const stylusPos = useRef(0);
+  const stylusHeld = useRef(false);
+  const stylusRestPending = useRef(false);
+  const stylusControl = useRef<ReturnType<typeof registerStylus> | null>(null);
+  const active = useContext(ModelActive);
+
+  function setStylusOut(out: boolean, feedback = false) {
+    const changed = out !== stylusOut.current;
+    stylusRestPending.current = changed && feedback;
+    if (changed) {
+      stylusOut.current = out;
+      stylusControl.current?.changed();
+    }
+    latest.current.requestMotion?.();
+  }
+
+  useLayoutEffect(() => {
+    if (!active) {
+      stylusRestPending.current = false;
+      return;
+    }
+    const control = registerStylus({
+      removed: () => stylusOut.current,
+      toggle: () => { if (!stylusHeld.current) setStylusOut(!stylusOut.current); },
+    });
+    stylusControl.current = control;
+    return () => {
+      stylusControl.current = null;
+      control.dispose();
+    };
+  }, [active]);
+
+  const onStylusDown = (e: ThreeEvent<PointerEvent>, grip = false) => {
+    const slot = stylus.current?.parent;
+    if (e.button > 0 || stylusHeld.current || !slot || !e.object.visible) return;
+    // Only the part sticking past the slot can be grabbed.
+    const hit = slot.worldToLocal(e.point.clone());
+    if (hit.x < (mouthX ?? 0) && !grip) return;
+    if (enclosed && slot.parent && tools.raycaster(tools.ndc(e)).intersectObject(slot.parent, true).some(other =>
+      other.object.visible && other.object.parent !== stylus.current && other.distance < e.distance - 0.001)) return;
+    e.stopPropagation();
+    stylusHeld.current = true;
+    stylusRestPending.current = false;
+    latest.current.onGrab?.(true);
+
+    const world = slot.matrixWorld.clone();
+    const start = stylusPos.current;
+    const scratch = new THREE.Vector3();
+    const pointAt = (value: number) => scratch.copy(hit).addScaledVector(X_AXIS, (value - start) * travel).applyMatrix4(world);
+    let dragged = false;
+    const move = (event: PointerEvent) => {
+      if (!dragged && Math.hypot(event.clientX - e.clientX, event.clientY - e.clientY) < 5) return;
+      dragged = true;
+      stylusPos.current = solveParam(tools, tools.ndc(event), pointAt, 0, 1);
+    };
+    followPointer(e.pointerId, move, (event) => {
+      if (event) {
+        move(event);
+        setStylusOut(dragged ? stylusPos.current >= 0.5 : !stylusOut.current, true);
+      }
+      stylusHeld.current = false;
+      latest.current.onGrab?.(false);
+    });
+  };
+
+  useModelFrame((_, rawDt) => {
+    const dt = Math.min(rawDt, enclosed ? 0.25 : 0.05);
+    if (!stylusHeld.current) {
+      const target = stylusOut.current ? 1 : 0;
+      stylusPos.current = approach(stylusPos.current, target, 9, dt);
+      if (stylusRestPending.current && Math.abs(target - stylusPos.current) < 0.012) {
+        stylusRestPending.current = false;
+        latest.current.onStylusRest?.();
+      }
+    }
+    if (hiddenShaft.current) {
+      const target = Number(stylusOut.current);
+      if (!stylusHeld.current && Math.abs(stylusPos.current - target) < 0.0001) stylusPos.current = target;
+      if (stylusPos.current !== target) latest.current.requestMotion?.();
+      hiddenShaft.current.visible = stylusPos.current !== 0;
+    }
+    if (stylus.current) stylus.current.position.x = stylusPos.current * travel;
+  });
+  return <group ref={stylus} name={name} position={position}>
+    <mesh ref={enclosed ? hiddenShaft : undefined} visible={!enclosed} geometry={shaft} material={shaftMaterial} position-x={shaftX}
+      castShadow receiveShadow={enclosed} userData={{ control: "stylus" }} onPointerDown={onStylusDown} />
+    <mesh geometry={grip} material={material} castShadow receiveShadow={enclosed}
+      userData={{ control: "stylus" }} onPointerDown={e => onStylusDown(e, true)} />
+  </group>;
 }
 
 // Screens -------------------------------------------------------------------

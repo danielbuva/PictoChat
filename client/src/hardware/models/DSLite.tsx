@@ -1,9 +1,8 @@
-import { ModelActive, useModelFrame } from "./modelActivity";
+import { useModelFrame } from "./modelActivity";
 import { useThree, type ThreeEvent } from "@react-three/fiber";
-import { useContext, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { TessellateModifier } from "three/addons/modifiers/TessellateModifier.js";
-import { registerStylus } from "../stylus";
 import type { CartridgeSlots, ConsoleModelProps, StrapAttachment } from "../types";
 import {
   BASE_TOP,
@@ -36,7 +35,7 @@ import {
 } from "../geometry";
 import { useModelMaterials } from "./modelMaterials";
 import { staticTransform } from "../sceneMotion";
-import { approach, DPad, FaceButton, NO_RAYCAST, ScreenAssembly, solveParam, usePointerTools, usePointerTracking, type Press } from "./parts";
+import { approach, DPad, FaceButton, NO_RAYCAST, ScreenAssembly, solveParam, usePointerTools, usePointerTracking, SlidingStylus, type Press } from "./parts";
 import { liteInnerBottomHeight, liteInnerTopHeight, liteOuterTopHeight } from "./liteSurfaces";
 import { LITE_BASE_WIDTH, LITE_TOUCH_SEAT, liteBaseFrontSetback, liteDeckGeometry } from "./liteDeck";
 import { LITE_LCD_SEAT, LITE_LINER_WIDTH, LITE_LINER_FRONT, LITE_LINER_CORNER, liteLinerInset } from "./liteLidSurface";
@@ -470,71 +469,6 @@ export function DSLite(p: ConsoleModelProps) {
   const volKnob = useRef<THREE.Mesh>(null);
   const volShown = useRef(p.volume ?? 0.5);
 
-  const stylus = useRef<THREE.Group>(null);
-  const stylusOut = useRef(false);
-  const stylusPos = useRef(0);
-  const stylusHeld = useRef(false);
-  const stylusRestPending = useRef(false);
-  const stylusControl = useRef<ReturnType<typeof registerStylus> | null>(null);
-  const active = useContext(ModelActive);
-
-  function setStylusOut(out: boolean, feedback = false) {
-    const changed = out !== stylusOut.current;
-    stylusRestPending.current = changed && feedback;
-    if (changed) {
-      stylusOut.current = out;
-      stylusControl.current?.changed();
-    }
-    latest.current.requestMotion?.();
-  }
-
-  useLayoutEffect(() => {
-    if (!active) {
-      stylusRestPending.current = false;
-      return;
-    }
-    const control = registerStylus({
-      removed: () => stylusOut.current,
-      toggle: () => { if (!stylusHeld.current) setStylusOut(!stylusOut.current); },
-    });
-    stylusControl.current = control;
-    return () => {
-      stylusControl.current = null;
-      control.dispose();
-    };
-  }, [active]);
-
-  const onStylusDown = (e: ThreeEvent<PointerEvent>, grip = false) => {
-    const slot = stylus.current?.parent;
-    if (e.button > 0 || stylusHeld.current || !slot) return;
-    // Only the part sticking past the slot can be grabbed.
-    const hit = slot.worldToLocal(e.point.clone());
-    if (hit.x < 0 && !grip) return;
-    e.stopPropagation();
-    stylusHeld.current = true;
-    stylusRestPending.current = false;
-    latest.current.onGrab?.(true);
-
-    const world = slot.matrixWorld.clone();
-    const start = stylusPos.current;
-    const scratch = new THREE.Vector3();
-    const pointAt = (value: number) => scratch.copy(hit).addScaledVector(X_AXIS, (value - start) * STYLUS_TRAVEL).applyMatrix4(world);
-    let dragged = false;
-    const move = (event: PointerEvent) => {
-      if (!dragged && Math.hypot(event.clientX - e.clientX, event.clientY - e.clientY) < 5) return;
-      dragged = true;
-      stylusPos.current = solveParam(tools, tools.ndc(event), pointAt, 0, 1);
-    };
-    followPointer(e.pointerId, move, (event) => {
-      if (event) {
-        move(event);
-        setStylusOut(dragged ? stylusPos.current >= 0.5 : !stylusOut.current, true);
-      }
-      stylusHeld.current = false;
-      latest.current.onGrab?.(false);
-    });
-  };
-
   useModelFrame((state, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
     const t = state.clock.elapsedTime;
@@ -574,16 +508,7 @@ export function DSLite(p: ConsoleModelProps) {
     volShown.current = approach(volShown.current, lp.volume ?? 0.5, 25, dt);
     if (volKnob.current) volKnob.current.position.x = (volShown.current - 0.5) * VOL_TRAVEL;
 
-    // Stylus slides out of / back into its silo.
-    if (!stylusHeld.current) {
-      const target = stylusOut.current ? 1 : 0;
-      stylusPos.current = approach(stylusPos.current, target, 9, dt);
-      if (stylusRestPending.current && Math.abs(target - stylusPos.current) < 0.012) {
-        stylusRestPending.current = false;
-        latest.current.onStylusRest?.();
-      }
-    }
-    if (stylus.current) stylus.current.position.x = stylusPos.current * STYLUS_TRAVEL;
+
   });
 
   const onPowerDown = (e: ThreeEvent<PointerEvent>) => {
@@ -685,18 +610,8 @@ export function DSLite(p: ConsoleModelProps) {
           <circleGeometry args={[0.24, 24]} />
           <meshBasicMaterial color="#070707" />
         </mesh>
-        <group ref={stylus} position={[0, LITE_STYLUS_Y - sideY, LITE_STYLUS_Z]}>
-          <mesh
-            geometry={geo.stylus}
-            material={trimMat}
-            position={[-8.75 / 2 - 0.10, 0, 0]}
-            castShadow
-            userData={{ control: "stylus" }}
-            onPointerDown={onStylusDown}
-          />
-          <mesh geometry={geo.stylusGrip} material={baseMat} castShadow userData={{ control: "stylus" }}
-            onPointerDown={event => onStylusDown(event, true)} />
-        </group>
+        <SlidingStylus controls={p} travel={STYLUS_TRAVEL} position={[0, LITE_STYLUS_Y - sideY, LITE_STYLUS_Z]}
+          grip={geo.stylusGrip} shaft={geo.stylus} material={baseMat} shaftMaterial={trimMat} shaftX={-8.75 / 2 - 0.10} />
       </group>
 
       <group position={[VOL_X, VOL_Y, VOL_Z]}>

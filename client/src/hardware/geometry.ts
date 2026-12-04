@@ -3,6 +3,16 @@ import { mergeGeometries, mergeVertices as threeMergeVertices } from "three/exam
 
 /** All geometry here is procedural (original), built from simple profiles. */
 
+export function indexedMesh(positions: number[], indices: number[], uv?: number[], normals?: number[]) {
+  const mesh = new THREE.BufferGeometry();
+  mesh.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  if (uv) mesh.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  mesh.setIndex(indices);
+  if (normals) mesh.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+  else mesh.computeVertexNormals();
+  return mesh;
+}
+
 /** Consolidate the opaque material ranges of one rigid, indexed part. */
 export function batchMaterialGroups(geometry: THREE.BufferGeometry) {
   const index = geometry.getIndex();

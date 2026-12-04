@@ -1,7 +1,9 @@
 import { useEffect, useMemo } from "react";
+import type { ConsoleModelProps } from "../types";
+import { SlidingStylus } from "./parts";
 import { geometryPart, persistentCache, useGeometryPart } from "./persistentMemo";
 import * as THREE from "three";
-import { canvasTexture, roundedRectShape } from "../geometry";
+import { canvasTexture, indexedMesh, roundedRectShape } from "../geometry";
 import { DSI_DIMENSIONS } from "./dimensions";
 import { dsiOuterBottomHeight } from "./dsiSurfaces";
 
@@ -46,17 +48,21 @@ function card(edge: number, inset: number) {
   path.lineTo(r, edge);
   return path.getPoints(12);
 }
-function sideOpening(edge: number, inset: number, top: number, bottom: number, end: number, radius: number) {
+function sideOpening(edge: number, inset: number, top: number, bottom: number, end: number, radius: number, edgeRadius = 0) {
   const t = top * D + inset, b = bottom * D - inset, x = end * W - inset;
   const rad = radius - inset;
   const path = new THREE.Path();
-  path.moveTo(edge, b);
+  path.moveTo(edge + edgeRadius, b);
   path.lineTo(x - rad, b);
   path.quadraticCurveTo(x, b, x, b - rad);
   path.lineTo(x, t + rad);
   path.quadraticCurveTo(x, t, x - rad, t);
-  path.lineTo(edge, t);
-  return path.getPoints(8);
+  path.lineTo(edge + edgeRadius, t);
+  if (edgeRadius === 0) return path.getPoints(8);
+  path.quadraticCurveTo(edge, t, edge, t + edgeRadius);
+  path.lineTo(edge, b - edgeRadius);
+  path.quadraticCurveTo(edge, b, edge + edgeRadius, b);
+  return path.getPoints(8).slice(0, -1);
 }
 const flap = (edge: number, i: number) => sideOpening(edge, i, flapTop, flapBottom, 0.023, 0.091);
 function grip(edge: number, i: number) {
@@ -73,21 +79,7 @@ function grip(edge: number, i: number) {
   return path.getPoints(8);
 }
 const socket = (edge: number, i: number) => sideOpening(edge, i, 0.576, 0.647, 0.082, 0.091);
-function cap(edge: number, inset: number) {
-  const end = W * 0.054 - inset, top = D * 0.579 + inset, bottom = D * 0.644 - inset;
-  const r = 0.064 - inset;
-  const path = new THREE.Path();
-  path.moveTo(edge + r, bottom);
-  path.lineTo(end - r, bottom);
-  path.quadraticCurveTo(end, bottom, end, bottom - r);
-  path.lineTo(end, top + r);
-  path.quadraticCurveTo(end, top, end - r, top);
-  path.lineTo(edge + r, top);
-  path.quadraticCurveTo(edge, top, edge, top + r);
-  path.lineTo(edge, bottom - r);
-  path.quadraticCurveTo(edge, bottom, edge + r, bottom);
-  return path.getPoints(8).slice(0, -1);
-}
+const cap = (edge: number, i: number) => sideOpening(edge, i, 0.579, 0.644, 0.054, 0.064, 0.064 - i);
 
 function shellRim(edge: number, joint: number) {
   const corner = (x: number, z: number, r: number, quadrant: number) => Array.from({ length: 11 }, (_, i) => {
@@ -137,6 +129,15 @@ function door(i: number) {
   return path.getPoints(10).slice(0, -1).filter((p, j, points) => j === 0 || p.distanceToSquared(points[j - 1]) > 1e-14);
 }
 
+const penZ = D * (0.571 + 0.652) / 2;
+const shaftY = 0.219;
+const shaftWidth = 0.196;
+const shaftHeight = 0.128;
+const capEdge = -0.040;
+// Nintendo TWL-004 is approximately 92 mm from its outer cap to its tip.
+const DSI_STYLUS_LENGTH = 9.2;
+export const DSI_STYLUS_TRAVEL = DSI_STYLUS_LENGTH + 0.08;
+
 function panGeometry(preview = false) {
   const pos: number[] = [], uv: number[] = [];
   const batches = Array.from({ length: Finish.Ink + 1 }, () => [] as number[]);
@@ -150,10 +151,10 @@ function panGeometry(preview = false) {
     }
     return start;
   }
-  function face(loop: Loop, h: number, finish: Finish, holes: Loop[] = []) {
+  function face(loop: Loop, h: number, finish: Finish, holes: Loop[] = [], upper = false) {
     const start = vertices(loop, h);
     for (const hole of holes) vertices(hole, h);
-    for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(loop, holes)) batches[finish].push(start + a, start + c, start + b);
+    for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(loop, holes)) batches[finish].push(start + a, start + (upper ? b : c), start + (upper ? c : b));
   }
   function loft(sections: Section[], finish: Finish, inside = false, closed = true) {
     const starts = sections.map(([loop, h]) => vertices(loop, h));
@@ -234,13 +235,28 @@ function panGeometry(preview = false) {
     loft([...side, [side[side.length - 1][0], DSI_PAN_HEIGHT]], Finish.Shell, end !== 0, false);
   }
   // The narrower round shaft is visible between the pull tab and the socket wall.
-  const shaft: Section[] = [0.048, 0.079].map(u => {
-    const centre = D * (0.571 + 0.652) / 2;
-    const angles = Array.from({ length: 21 }, (_, i) => (i / 20 - 0.5) * Math.PI);
-    return [angles.map(a => point(W * u, centre + 0.196 * Math.sin(a))), i => 0.219 - 0.128 * Math.cos(angles[i])];
-  });
-  loft(shaft, Finish.Door, false, false);
-  insert(cap, 0.004, 0.012, Finish.Door, [], -0.040);
+  function shaftSection(x: number, radius: number, first: number, steps: number): Section {
+    const angles = Array.from({ length: steps + 1 }, (_, i) => (first + i / 20) * Math.PI);
+    return [angles.map(a => point(x, penZ + radius * shaftWidth * Math.sin(a))),
+      i => shaftY - radius * shaftHeight * Math.cos(angles[i])];
+  }
+  const gripStart = pos.length / 3;
+  const firstIndex = batches[Finish.Door].length;
+  function takePenGeometry() {
+    return indexedMesh(pos.splice(gripStart * 3), batches[Finish.Door].splice(firstIndex).map(index => index - gripStart), uv.splice(gripStart * 2));
+  }
+  const outer = W * 0.048, inner = W * 0.079;
+  loft([shaftSection(outer, 1, -0.5, 20), shaftSection(inner, 1, -0.5, 20)], Finish.Door, false, false);
+  insert(cap, 0.004, 0.012, Finish.Door, [], capEdge);
+  const pullTab = takePenGeometry();
+
+  // Only show the concealed surfaces once the stylus begins leaving its socket.
+  loft([shaftSection(outer, 1, 0.5, 20), shaftSection(inner, 1, 0.5, 20)], Finish.Door, false, false);
+  const tip = DSI_STYLUS_LENGTH + capEdge;
+  loft([shaftSection(inner, 1, -0.5, 40), shaftSection(tip - 0.48, 0.95, -0.5, 40),
+    shaftSection(tip - 0.035, 0.17, -0.5, 40), shaftSection(tip, 0, -0.5, 40)], Finish.Door, false, false);
+  face(cap(capEdge, 0.004), DSI_PAN_HEIGHT, Finish.Door, [], true);
+  const shaft = takePenGeometry();
 
   function screw(x: number, z: number, radius: number, h: number, depth: number, angle: number, metal = Finish.BlackSteel, recessed = false) {
     const ring = (s: number) => circle(x, z, radius * s);
@@ -292,20 +308,19 @@ function panGeometry(preview = false) {
   loft([[labelRect(0), 0], [labelRect(0.015), 0.008], [labelRect(0.023), 0.021]], Finish.Shell, true);
   face(labelRect(0.023), 0.021, Finish.Groove);
   face(labelRect(0.034), 0.015, Finish.Paper);
-  face(rect(W * 0.423, D * 0.076, W * 0.577, D * 0.204, 0.01), -0.001, Finish.Ink);
-  face(rect(W * 0.697, D * 0.028, W * 0.779, D * 0.072, 0.01), -0.001, Finish.Ink);
-  face(rect(W * 0.290, D * 0.403, W * 0.710, D * 0.436, 0.01), -0.001, Finish.Ink);
+  const legends = [[0.423, 0.076, 0.577, 0.204], [0.697, 0.028, 0.779, 0.072], [0.290, 0.403, 0.710, 0.436]];
+  for (const [left, top, right, bottom] of legends) {
+    face(rect(W * left, D * top, W * right, D * bottom, 0.01), -0.001, Finish.Ink);
+  }
 
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(batches.flat());
+  const g = indexedMesh(pos, batches.flat(), uv);
   let start = 0;
   batches.forEach((indices, material) => { g.addGroup(start, indices.length, material); start += indices.length; });
-  g.computeVertexNormals();
-  return g;
+  return { pan: g, pullTab, shaft };
 }
 
+const built = persistentCache("dsiUnderside");
+export const dsiPanPart = geometryPart(built, "pan", panGeometry);
 function legends(light: boolean) {
   // The artwork uses the same photo-coordinate UVs as its molded seats.
   const w = 2048, h = Math.round(w * D / W);
@@ -322,21 +337,25 @@ function legends(light: boolean) {
     g.fillRect(x - 18, y + 25, 36, 11);
     g.save();
     g.globalCompositeOperation = "destination-out";
-    g.beginPath(); g.moveTo(x - 6, y + 27); g.lineTo(x + 6, y + 27); g.lineTo(x, y + 33); g.fill();
+    const arrow = (halfWidth: number, top: number, bottom: number) => {
+      g.beginPath();
+      g.moveTo(x - halfWidth, y + top);
+      g.lineTo(x + halfWidth, y + top);
+      g.lineTo(x, y + bottom);
+      g.fill();
+    };
+    arrow(6, 27, 33);
     g.restore();
     g.fillRect(x - 10, y + 42, 20, 4);
-    g.beginPath(); g.moveTo(x - 11, y + 51); g.lineTo(x + 11, y + 51); g.lineTo(x, y + 64); g.fill();
+    arrow(11, 51, 64);
     g.textAlign = "left";
     g.font = "500 29px Arial";
     const dcX = w * 0.702, dcY = h * 0.060;
-    function printDCVoltage(prefix: string, x: number, baseline: number, scale: number) {
-      g.fillText(prefix, x, baseline);
-      const symbol = x + g.measureText(prefix).width + 7 * scale;
-      g.fillRect(symbol, baseline - 17 * scale, 24 * scale, 2.4 * scale);
-      for (let i = 0; i < 3; i++) g.fillRect(symbol + i * 9 * scale, baseline - 10 * scale, 6 * scale, 2.4 * scale);
-      return symbol + 31 * scale;
-    }
-    g.fillText("IN", printDCVoltage("4.6V", dcX, dcY, 1), dcY);
+    g.fillText("4.6V", dcX, dcY);
+    const symbol = dcX + g.measureText("4.6V").width + 7;
+    g.fillRect(symbol, dcY - 17, 24, 2.4);
+    for (let i = 0; i < 3; i++) g.fillRect(symbol + i * 9, dcY - 10, 6, 2.4);
+    g.fillText("IN", symbol + 31, dcY);
     g.font = "500 24px Arial";
     g.fillText("· FOR CONSUMER SERVICE CALL 1-800-255-3700", w * 0.293, h * 0.430);
   });
@@ -346,15 +365,14 @@ function serialPaper() {
     g.fillStyle = "#f0eee6"; g.fillRect(0, 0, 800, 138);
     g.fillStyle = "#231f20";
     const serial = "TW481632709";
-    // Code 39 narrow/wide runs for the serial and its start/stop character.
-    const patterns: Record<string, number> = { "*": 0x094, T: 0x016, W: 0x1c0, "0": 0x034,
-      "1": 0x121, "2": 0x061, "3": 0x160, "4": 0x031, "6": 0x070, "7": 0x025, "8": 0x124, "9": 0x064 };
+    // Code 39 bar widths, in the printed order *TW481632709*.
+    const patterns = [0x094, 0x016, 0x1c0, 0x031, 0x124, 0x121, 0x070, 0x160, 0x061, 0x025, 0x034, 0x064, 0x094];
     const barWidth = 628;
-    const unit = barWidth / ((serial.length + 2) * 14.5 - 1);
+    const unit = barWidth / (patterns.length * 14.5 - 1);
     let x = (800 - barWidth) / 2;
-    for (const ch of "*" + serial + "*") {
+    for (const pattern of patterns) {
       for (let i = 0; i < 9; i++) {
-        const width = unit * (patterns[ch] & (1 << (8 - i)) ? 2.5 : 1);
+        const width = unit * (pattern & (1 << (8 - i)) ? 2.5 : 1);
         if (i % 2 === 0) g.fillRect(x, 17, width, 43);
         x += width;
       }
@@ -373,11 +391,8 @@ function serialPaper() {
   return texture;
 }
 
-
-const built = persistentCache("dsiUnderside");
-export const dsiPanPart = geometryPart(built, "pan", panGeometry);
-export function DsiUnderside({ base, y }: { base: THREE.MeshStandardMaterial; y: number }) {
-  const geometry = useGeometryPart(dsiPanPart);
+export function DsiUnderside({ base, y, controls }: { base: THREE.MeshStandardMaterial; y: number; controls: ConsoleModelProps }) {
+  const { pan, pullTab, shaft } = useGeometryPart(dsiPanPart);
   const materials = useMemo(() => {
     const grain = canvasTexture(192, 192, g => {
       const pixels = g.createImageData(192, 192);
@@ -399,19 +414,22 @@ export function DsiUnderside({ base, y }: { base: THREE.MeshStandardMaterial; y:
       m.roughness = roughness;
       return m;
     };
-    return [plastic(1, 0.72), plastic(1.08, 0.66), new THREE.MeshStandardMaterial({ color: "#121114", roughness: 0.87 }),
-      plastic(0.42, 0.79), new THREE.MeshStandardMaterial({ color: "#756e66", metalness: 0.25, roughness: 0.53 }),
-      new THREE.MeshStandardMaterial({ color: "#484448", metalness: 0.35, roughness: 0.55 }),
+    const solid = (color: string, roughness: number, metalness = 0) =>
+      new THREE.MeshStandardMaterial({ color, roughness, metalness });
+    return [plastic(1, 0.72), plastic(1.08, 0.66), solid("#121114", 0.87),
+      plastic(0.42, 0.79), solid("#756e66", 0.53, 0.25), solid("#484448", 0.55, 0.35),
       plastic(1.19, 0.56), plastic(0.70, 0.60),
       new THREE.MeshStandardMaterial({ map: serialPaper(), roughness: 0.82, emissive: "#30302e" }),
       new THREE.MeshStandardMaterial({ map: legends(base.color.getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace).l > 0.56),
         transparent: true, depthWrite: false, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -1 })];
   }, [base]);
   useEffect(() => () => {
-    materials[Finish.Paper].map?.dispose();
-    materials[Finish.Ink].map?.dispose();
-    materials[Finish.Shell].map?.dispose();
+    for (const finish of [Finish.Paper, Finish.Ink, Finish.Shell]) materials[finish].map?.dispose();
     materials.forEach(m => m.dispose());
   }, [materials]);
-  return <mesh name="DSi underside" geometry={geometry} material={materials} position-y={y} castShadow receiveShadow />;
+  return <group position-y={y}>
+    <mesh name="DSi underside" geometry={pan} material={materials} castShadow receiveShadow />
+    <SlidingStylus name="DSi stylus" controls={controls} travel={DSI_STYLUS_TRAVEL}
+      mouthX={W / 2} grip={pullTab} shaft={shaft} material={materials[Finish.Door]} />
+  </group>;
 }

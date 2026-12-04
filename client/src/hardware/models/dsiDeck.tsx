@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
-import { barrelGeometry, canvasTexture, conformToFace, luminance, profiledSlab, roundedCrossShape, roundedRectContour, type FaceHeight, type FaceRecess, type ProfiledSlabOptions } from "../geometry";
+import { indexedMesh, barrelGeometry, canvasTexture, conformToFace, luminance, profiledSlab, roundedCrossShape, roundedRectContour, type FaceHeight, type FaceRecess, type ProfiledSlabOptions } from "../geometry";
 import { DSI_DIMENSIONS } from "./dimensions";
 import { NO_RAYCAST } from "./parts";
 
@@ -124,11 +124,7 @@ export function dsiLedFlange(surface: FaceHeight) {
       indices.push(i, i + contour.length, j, j, i + contour.length, j + contour.length);
     }
   }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  return geometry;
+  return indexedMesh(positions, indices);
 }
 export const DSI_SKIRT_TRAVEL = 0.022;
 export const DSI_SKIRT_ANGLE = Math.PI / 6;
@@ -274,12 +270,7 @@ export function dsiPadGeometry(size: number) {
   normals.push(0, 1, 0);
   uv.push(0.5, 0.5);
   for (let i = 0; i < count; i++) indices.push(centre - count + i, centre, centre - count + (i + 1) % count);
-  const cap = new THREE.BufferGeometry();
-  cap.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  cap.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-  cap.setIndex(indices);
-  cap.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
-  return cap;
+  return indexedMesh(positions, indices, uv, normals);
 }
 
 export function dsiDeckGeometry(options: ProfiledSlabOptions) {
@@ -528,11 +519,7 @@ export function DsiHingeCamera({ radius, material, compact = false, xl = false, 
         }
       }
     }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-    geo.setIndex(indices);
-    geo.computeVertexNormals();
-    return geo;
+    return indexedMesh(positions, indices);
   }, [radius, compact, xl]);
   const glass = useMemo(() => canvasTexture(128, 128, ctx => {
     ctx.fillStyle = "#0e0e12";

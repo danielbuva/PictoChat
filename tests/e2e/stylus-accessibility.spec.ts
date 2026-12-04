@@ -47,3 +47,88 @@ test("the DS Lite stylus can be removed and returned from the keyboard", async (
   await page.getByLabel("Console model").selectOption("phat");
   await expect(remove).toBeHidden({ timeout: 15_000 });
 });
+
+test("the selected DSi keeps its withdrawn stylus when detail changes", async ({ page }) => {
+  test.setTimeout(100_000);
+  await page.addInitScript(() => {
+    localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "low", overrides: {} }));
+    localStorage.setItem("pictochat:v1", JSON.stringify({ state: { hardware: { model: "dsi", shell: "matte-black" } }, version: 4 }));
+  });
+  await page.goto("/?s=TWL004");
+  await expect(page.locator(".startup-scene.live")).toBeAttached({ timeout: 40_000 });
+  const accessories = page.getByRole("button", { name: "Accessories", exact: true });
+  await accessories.click();
+  const panel = page.getByRole("region", { name: "Console accessories" });
+  const remove = panel.getByRole("button", { name: "Remove stylus" });
+  const replace = panel.getByRole("button", { name: "Return stylus" });
+  await remove.press("Enter");
+  await expect(replace).toBeFocused();
+  const instrumented = await page.evaluate(() => !!(window as any).__scene);
+  const offset = () => page.evaluate(() => (window as any).__scene.model.getObjectByName("DSi stylus")?.position.x);
+  if (instrumented) await expect.poll(offset).toBeCloseTo(9.28, 2);
+  await accessories.click();
+  await page.getByRole("button", { name: "Graphics", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Graphics" });
+  const preset = dialog.getByRole("combobox", { name: "Preset", exact: true });
+  await expect(preset).toHaveValue("low");
+  await preset.selectOption("high");
+  if (instrumented) await expect.poll(() => page.evaluate(() => (window as any).__scene.quality),
+    { timeout: 45_000 }).toBe("final");
+  await dialog.getByRole("button", { name: "Close graphics settings" }).click();
+  await expect(page.getByLabel("Console model")).toHaveValue("dsi");
+  await accessories.click();
+  await expect(replace).toBeVisible();
+  if (instrumented) await expect.poll(offset).toBeCloseTo(9.28, 2);
+  await replace.press("Space");
+  await expect(remove).toBeFocused();
+  if (instrumented) await expect.poll(offset, { timeout: 15_000 }).toBe(0);
+  await page.getByLabel("Console model").selectOption("dsixl");
+  await expect(remove).toBeHidden({ timeout: 25_000 });
+});
+
+test("the DSi pull tab follows real pointer travel and returns to its socket", async ({ page }) => {
+  test.skip(process.env.VITE_SCENE_HOOK !== "1", "The fixed inspection camera requires the instrumented production build.");
+  test.setTimeout(65_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() => {
+    localStorage.setItem("pictochat:graphics", JSON.stringify({ preset: "low", overrides: {} }));
+    localStorage.setItem("pictochat:v1", JSON.stringify({ state: { hardware: { model: "dsi", shell: "matte-black" } }, version: 4 }));
+  });
+  await page.goto("/?s=TWLDRAG");
+  await expect(page.locator(".startup-scene.live")).toBeAttached({ timeout: 40_000 });
+  await page.getByRole("button", { name: "Inspect", exact: true }).click();
+  const [seated, midpoint, withdrawn] = await page.evaluate(() => {
+    const { model, camera, controls, gl } = (window as any).__scene;
+    const stylus = model.getObjectByName("DSi stylus");
+    const grip = stylus.children.find((mesh: any) => mesh.visible);
+    grip.geometry.computeBoundingBox();
+    const bounds = grip.geometry.boundingBox;
+    const point = bounds.getCenter(grip.position.clone());
+    point.y = bounds.min.y;
+    // Frame the underside and the complete pull within the canvas.
+    const points = [0, 4.64, 9.28].map(x => stylus.localToWorld(point.clone().add(point.clone().set(x, 0, 0))));
+    controls.maxPolarAngle = Math.PI;
+    controls.target.copy(points[1]);
+    camera.position.copy(controls.target).add(point.clone().set(12, -17, 24));
+    controls.update();
+    camera.updateMatrixWorld();
+    const rect = gl.domElement.getBoundingClientRect();
+    return points.map(p => {
+      p.project(camera);
+      return { x: rect.left + (p.x + 1) * rect.width / 2, y: rect.top + (1 - p.y) * rect.height / 2 };
+    });
+  });
+  const travel = () => page.evaluate(() => (window as any).__scene.model.getObjectByName("DSi stylus").position.x);
+  await page.mouse.move(seated.x, seated.y);
+  await page.mouse.down();
+  await page.mouse.move(midpoint.x, midpoint.y, { steps: 5 });
+  await expect.poll(travel).toBeCloseTo(4.64, 1);
+  await page.mouse.move(withdrawn.x, withdrawn.y, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(travel).toBeCloseTo(9.28, 2);
+  await page.mouse.down();
+  await page.mouse.move(seated.x, seated.y, { steps: 10 });
+  await page.mouse.up();
+  await expect.poll(travel, { timeout: 10_000 }).toBe(0);
+  await expect(page.getByLabel("Console model")).toHaveValue("dsi");
+});
