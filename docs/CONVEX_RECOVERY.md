@@ -18,9 +18,10 @@ destination. The temporary directories and ZIP are removed when the test
 finishes. [Convex anonymous deployments](https://docs.convex.dev/cli/agent-mode) · [Export reference](https://docs.convex.dev/cli/reference/export) · [Import reference](https://docs.convex.dev/cli/reference/import)
 
 On December 3, 2026, the rehearsal restored synthetic guest, room,
-preference, drawing, report and moderation state across all eight application
-tables. It verified the original document IDs, timestamps and table
-references, and compared the populated rate-limiter component counters. It
+preference, drawing, report and moderation state across all ten public-chat
+tables, including suspension records and drawing removals. It verified the
+original document IDs, timestamps and table references, and compared the
+populated rate-limiter component counters. It
 replaced a destination-only config row and confirmed that each deployment kept
 its own relay credential. The storage export option was included. The fixture
 contained no files in Convex storage.

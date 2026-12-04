@@ -26,7 +26,7 @@ const exec = promisify(execFile);
 const processes = [];
 const secret = () => randomBytes(32).toString("hex");
 const api = makeFunctionReference;
-const tables = ["publicConfig", "guests", "members", "preferences", "drawingRings", "drawings", "moderationCases", "reports"];
+const tables = ["publicConfig", "guests", "members", "preferences", "drawingRings", "drawings", "drawingRemovals", "moderationCases", "moderationSuspensions", "reports"];
 async function stopDeployments() {
   await Promise.all(processes.map(async (child) => {
     if (child.exitCode !== null || child.signalCode !== null) return;
@@ -183,6 +183,7 @@ try {
   const sketch = await admitted(source, "Sketch", "public:sketch");
   const erasedDrawing = await draw(source, erased);
   const keptDrawing = await draw(source, witnesses[0]);
+  const removedDrawing = await draw(source, witnesses[0]);
   await draw(source, sketch);
   for (const { guest } of witnesses) {
     await source.client.mutation(api("publicRooms:report"), {
@@ -191,6 +192,19 @@ try {
   }
   await source.client.mutation(api("publicRooms:report"), {
     ...erased.guest, targetGuestId: witnesses[0].guestId, drawingId: keptDrawing, reason: "spam",
+  });
+  await source.client.mutation(api("publicRooms:report"), {
+    ...witnesses[1].guest, targetGuestId: witnesses[0].guestId, drawingId: removedDrawing, reason: "spam",
+  });
+  await source.client.mutation(api("publicRooms:report"), {
+    ...witnesses[0].guest, targetGuestId: witnesses[2].guestId, reason: "harassment",
+  });
+  const cases = source.rows().moderationCases;
+  source.run("moderation:removeDrawing", {
+    caseId: cases.find(({ targetGuestId }) => targetGuestId === witnesses[0].guestId)._id, drawingId: removedDrawing,
+  });
+  source.run("moderation:review", {
+    caseId: cases.find(({ targetGuestId }) => targetGuestId === witnesses[2].guestId)._id, decision: "suspend",
   });
   for (const [owner, other] of [[erased, witnesses[0]], [witnesses[1], erased], [witnesses[0], witnesses[2]]]) {
     await source.client.mutation(api("publicRooms:setPreference"), {

@@ -394,7 +394,7 @@ export class PublicRelay {
     peer.busy = true;
     void this.queues[room].run(() => this.drawing(peer, room, id, { w, h, data })).catch((error) => {
       const code = toError(error);
-      if (["held", "rate_limited", "conflict", "expired", "bad_drawing"].includes(code)) {
+      if (["held", "rate_limited", "conflict", "drawing_removed", "expired", "bad_drawing"].includes(code)) {
         send(peer, { t: "error", code, id });
       } else if (code === "unavailable") {
         this.failRoom(room, code);

@@ -32,7 +32,8 @@ export const reason = v.union(
   v.literal("spam"),
   v.literal("other"),
 );
-export const caseStatus = v.union(v.literal("open"), v.literal("restored"), v.literal("suspended"));
+export const caseStatus = v.union(v.literal("open"), v.literal("restored"), v.literal("suspended"), v.literal("reversed"));
+export const reversalReason = v.union(v.literal("appeal_accepted"), v.literal("review_corrected"), v.literal("other"));
 
 export function fail(code: string): never {
   throw new ConvexError({ code });

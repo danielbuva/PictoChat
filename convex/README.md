@@ -107,15 +107,41 @@ Three different guests from three different relay cohorts reporting an author
 in the same room within 15 minutes put the author’s drawings on hold there.
 A case accepts one report per guest and up to 16 reports. The internal
 `moderation:queue` provides bounded pages by status, and
-`moderation:evidence` returns the reports and any reported drawing. Review
-with `moderation:review`. Restore releases the hold. Suspend revokes the
-current lease and stops that guest credential from joining or sending for at
-least 24 hours. Backend operations are internal and intended to be called
-through an authorized operator connection.
+`moderation:evidence` returns the reports and any reported drawing. Backend
+operations are internal and intended for authorized operators.
+
+### Operator actions
+
+1. Read `moderation:queue` with `status: "open"` and bounded `paginationOpts`,
+   then inspect a selected case with `moderation:evidence` and its `caseId`.
+2. Use `moderation:review` with the `caseId` and `decision: "restore"` to
+   release an open hold. `decision: "suspend"` revokes the guest's active
+   public lease and prevents public admission and sending for 24 hours.
+   Each case retains its own deadline. Connected guests receive the change
+   during relay visibility reconciliation.
+3. To reverse a suspension, call `moderation:reverseSuspension` with the
+   `caseId` and `reason: "appeal_accepted"`, `"review_corrected"`, or `"other"`.
+   The case records the original decision time and deadline and the reversal
+   time and reason. Repeating the reversal preserves the first action.
+   Other active suspensions still apply. The guest needs a fresh lease after
+   a reversal. Erased credentials stay revoked. To locate an active sanction
+   after its case evidence expires, query `moderation:activeSuspensions` with
+   `after` set to the current epoch milliseconds and bounded `paginationOpts`.
+4. To remove one drawing, use `moderation:removeDrawing` with the `caseId`
+   and the `drawingId` from that case's evidence. This removes the drawing
+   from delivery and replay during visibility reconciliation. The evidence
+   records when it was removed and keeps its existing case expiry. The same
+   event cannot be resent while its short removal record is retained.
+
+Select the intended deployment explicitly for each operator command. Record
+who acted with the case ID in the operator's private audit log. The app
+records the actions and timestamps. Per-operator attribution through the
+hosted operator account is still a release check.
 
 Unreported drawings expire after five minutes or when evicted from the room
 buffer. The relay must handle expired drawing IDs in its reporting UI. Cases
-and evidence expire 30 days after a case opens. Guest credentials and their
+and evidence expire 30 days after a case opens. A minimal suspension record
+can outlive the evidence until its original deadline. Guest credentials and their
 outgoing preferences expire after 90 days without a join. The retention job
 runs every five minutes and processes capped batches. Backup retention needs
 its own operator policy.
@@ -203,6 +229,8 @@ From a disposable checkout, run `CONVEX_AGENT_MODE=anonymous npx convex dev --lo
 In another terminal, run `npm run build -w server` followed by
 `node scripts/smoke-public-relay.mjs`. The smoke test opens a local relay on
 port 9008 by default. Set `PUBLIC_RELAY_SMOKE_PORT` if that port is occupied.
+For alternate Convex loopback ports, set `PUBLIC_RELAY_SMOKE_CONVEX_PORT`
+and `PUBLIC_RELAY_SMOKE_SITE_PORT` to match the disposable deployment.
 It uses generated credentials and fake ink, and clears the temporary
 local Convex settings after verifying delivery and moderation.
 

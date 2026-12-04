@@ -35,7 +35,7 @@ async function guest(t: ReturnType<typeof setup>, n: number, room: typeof lobby 
   return { guestId, member, cohort };
 }
 
-async function caseQueue(t: ReturnType<typeof setup>, status: "open" | "restored" | "suspended" = "open") {
+async function caseQueue(t: ReturnType<typeof setup>, status: "open" | "restored" | "suspended" | "reversed" = "open") {
   return (await t.query(internal.moderation.queue, { status, paginationOpts: { numItems: 10, cursor: null } })).page;
 }
 
@@ -48,6 +48,93 @@ describe("public moderation", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.useRealTimers();
+  });
+
+  it("reverses exactly one overlapping suspension and retains the original decision and reversal", async () => {
+    const t = await start();
+    const target = await guest(t, 1);
+    const reporter = await guest(t, 2);
+    const otherRoomReporter = await guest(t, 3, sketch);
+    await t.mutation(api.publicRooms.report, { ...reporter.member, targetGuestId: target.guestId, reason: "harassment" });
+    const entry = { ...target.member, lease: uuid(11), room: sketch, cohort: target.cohort, rulesVersion: 1, nickname: "Guest 1", color: 1 };
+    await t.mutation(internal.relay.join, entry);
+    await t.mutation(api.publicRooms.report, { ...otherRoomReporter.member, targetGuestId: target.guestId, reason: "spam" });
+    const cases = await caseQueue(t);
+    const first = cases.find((record) => record.room === lobby)!;
+    const second = cases.find((record) => record.room === sketch)!;
+    await t.mutation(internal.moderation.review, { caseId: first.caseId, decision: "suspend" });
+    vi.advanceTimersByTime(MINUTE);
+    await t.mutation(internal.moderation.review, { caseId: second.caseId, decision: "suspend" });
+    const suspended = await caseQueue(t, "suspended");
+    const earlier = suspended.find(({ caseId }) => caseId === first.caseId)!;
+    const later = suspended.find(({ caseId }) => caseId === second.caseId)!;
+    expect(later.suspendedUntil!).toBeGreaterThan(earlier.suspendedUntil!);
+
+    await t.mutation(internal.moderation.reverseSuspension, { caseId: second.caseId, reason: "appeal_accepted" });
+    const [reversed] = await caseQueue(t, "reversed");
+    expect(reversed).toMatchObject({ caseId: second.caseId, reviewedAt: later.reviewedAt,
+      suspendedUntil: later.suspendedUntil, reversedAt: expect.any(Number), reversalReason: "appeal_accepted" });
+    expect(await t.run((ctx) => ctx.db.get("guests", target.guestId))).toMatchObject({ suspendedUntil: earlier.suspendedUntil });
+    await expect(t.mutation(internal.relay.join, entry)).rejects.toThrow("suspended");
+    vi.advanceTimersByTime(MINUTE);
+    await t.mutation(internal.moderation.reverseSuspension, { caseId: second.caseId, reason: "other" });
+    expect(await caseQueue(t, "reversed")).toEqual([reversed]);
+
+    await t.mutation(internal.moderation.reverseSuspension, { caseId: first.caseId, reason: "review_corrected" });
+    await expect(t.mutation(internal.relay.recordDrawing, { ...target.member, eventId: uuid(21), drawing })).rejects.toThrow("not_in_room");
+    await expect(t.mutation(internal.relay.join, { ...entry, lease: uuid(12) })).resolves.toMatchObject({ guestId: target.guestId });
+  });
+
+  it("retains the active suspension after evidence expires and reversal never restores erased credentials", async () => {
+    const t = await start();
+    const target = await guest(t, 1);
+    const reporter = await guest(t, 2);
+    await t.mutation(api.publicRooms.report, { ...reporter.member, targetGuestId: target.guestId, reason: "spam" });
+    const [record] = await caseQueue(t);
+    await t.mutation(internal.moderation.review, { caseId: record.caseId, decision: "suspend" });
+    await t.mutation(internal.publicGuestData.erase, { credential: target.member.credential });
+    await t.run(async (ctx) => {
+      const sanction = await ctx.db.query("moderationSuspensions").withIndex("by_caseId", (q) => q.eq("caseId", record.caseId)).unique();
+      // Earlier versions stored the deadline on the case and guest only.
+      await ctx.db.delete("moderationSuspensions", sanction!._id);
+      await ctx.db.patch("moderationCases", record.caseId, { expiresAt: Date.now() - 1 });
+    });
+    await t.mutation(internal.retention.expire, {});
+    expect(await t.query(internal.moderation.evidence, { caseId: record.caseId })).toEqual([]);
+    const active = await t.query(internal.moderation.activeSuspensions, { after: Date.now(), paginationOpts: { numItems: 10, cursor: null } });
+    expect(active.page).toMatchObject([{ caseId: record.caseId, guestId: target.guestId }]);
+
+    await t.mutation(internal.moderation.reverseSuspension, { caseId: record.caseId, reason: "review_corrected" });
+    expect(await t.run((ctx) => ctx.db.get("guests", target.guestId))).toBeNull();
+    await expect(t.mutation(internal.relay.join, {
+      ...target.member, room: lobby, cohort: target.cohort, nickname: "Guest 1", color: 1, rulesVersion: 1,
+    })).rejects.toThrow("invalid_credential");
+    const [audit] = await t.run((ctx) => ctx.db.query("moderationSuspensions")
+      .withIndex("by_caseId", (q) => q.eq("caseId", record.caseId)).take(1));
+    expect(audit).toMatchObject({ expiresAt: active.page[0].expiresAt, reversedAt: expect.any(Number), reversalReason: "review_corrected" });
+  });
+
+  it("removes only a reported drawing and blocks a retry of the removed event", async () => {
+    const t = await start();
+    const target = await guest(t, 1);
+    const reporter = await guest(t, 2);
+    const input = { ...target.member, eventId: uuid(21), drawing };
+    const removed = await t.mutation(internal.relay.recordDrawing, input);
+    const kept = await t.mutation(internal.relay.recordDrawing, { ...input, eventId: uuid(22) });
+    await t.mutation(api.publicRooms.report, {
+      ...reporter.member, targetGuestId: target.guestId, drawingId: removed.drawingId, reason: "unsafe_content",
+    });
+    const [record] = await caseQueue(t);
+    await expect(t.mutation(internal.moderation.removeDrawing, { caseId: record.caseId, drawingId: kept.drawingId })).rejects.toThrow("unreported_drawing");
+    const remove = { caseId: record.caseId, drawingId: removed.drawingId };
+    await t.mutation(internal.moderation.removeDrawing, remove);
+    await t.mutation(internal.moderation.removeDrawing, remove);
+    await expect(t.mutation(internal.relay.recordDrawing, input)).rejects.toThrow("drawing_removed");
+    const replay = await t.query(internal.relay.replay, { ...reporter.member, now: Date.now() });
+    expect(replay.map(({ drawingId }) => drawingId)).toEqual([kept.drawingId]);
+    expect(await t.query(internal.moderation.evidence, { caseId: record.caseId }))
+      .toMatchObject([{ drawingId: removed.drawingId, drawing, drawingRemovedAt: expect.any(Number) }]);
+    expect(await t.run((ctx) => ctx.db.get("drawings", removed.drawingId))).toBeNull();
   });
 
   it("requires both deployment gates and a separate relay bearer", async () => {

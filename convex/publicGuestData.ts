@@ -90,12 +90,14 @@ export const scrubReferences = internalMutation({
   args: { guestId: v.id("guests"), cursor: v.union(v.string(), v.null()), casesDone: v.boolean() },
   returns: v.null(),
   handler: async (ctx, { guestId, cursor, casesDone }) => {
-    const [preferences, reports] = await Promise.all([
+    const [preferences, reports, removals] = await Promise.all([
       ctx.db.query("preferences").withIndex("by_targetGuestId", (q) => q.eq("targetGuestId", guestId)).take(REFERENCE_BATCH),
       ctx.db.query("reports").withIndex("by_reporterId", (q) => q.eq("reporterId", guestId)).take(REFERENCE_BATCH),
+      ctx.db.query("drawingRemovals").withIndex("by_authorId", (q) => q.eq("authorId", guestId)).take(REFERENCE_BATCH),
     ]);
     for (const row of preferences) await ctx.db.delete("preferences", row._id);
     for (const row of reports) await ctx.db.patch("reports", row._id, { reporterId: undefined });
+    for (const row of removals) await ctx.db.delete("drawingRemovals", row._id);
 
     const cases = casesDone ? null : await ctx.db.query("moderationCases")
       .withIndex("by_targetGuestId", (q) => q.eq("targetGuestId", guestId))
@@ -110,7 +112,7 @@ export const scrubReferences = internalMutation({
       }
     }
     const remainingCases = cases !== null && !cases.isDone;
-    if (remainingCases || preferences.length === REFERENCE_BATCH || reports.length === REFERENCE_BATCH) {
+    if (remainingCases || [preferences, reports, removals].some((batch) => batch.length === REFERENCE_BATCH)) {
       await ctx.scheduler.runAfter(0, internal.publicGuestData.scrubReferences, {
         guestId, cursor: cases?.continueCursor ?? cursor, casesDone: !remainingCases,
       });

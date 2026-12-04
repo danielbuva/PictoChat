@@ -67,6 +67,7 @@ const statuses: Readonly<Record<string, number>> = {
   not_in_room: 409,
   rules_required: 409,
   conflict: 409,
+  drawing_removed: 409,
   expired: 409,
   full: 409,
   case_full: 409,

@@ -15,6 +15,7 @@ import type * as http from "../http.js";
 import type * as model_guests from "../model/guests.js";
 import type * as model_limits from "../model/limits.js";
 import type * as model_policy from "../model/policy.js";
+import type * as model_suspensions from "../model/suspensions.js";
 import type * as model_visibility from "../model/visibility.js";
 import type * as moderation from "../moderation.js";
 import type * as publicGuestData from "../publicGuestData.js";
@@ -36,6 +37,7 @@ declare const fullApi: ApiFromModules<{
   "model/guests": typeof model_guests;
   "model/limits": typeof model_limits;
   "model/policy": typeof model_policy;
+  "model/suspensions": typeof model_suspensions;
   "model/visibility": typeof model_visibility;
   moderation: typeof moderation;
   publicGuestData: typeof publicGuestData;

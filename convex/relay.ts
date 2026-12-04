@@ -170,6 +170,11 @@ export const recordDrawing = internalMutation({
         expiresAt: prior.expiresAt,
       };
     }
+    const removed = await ctx.db.query("drawingRemovals")
+      .withIndex("by_room_and_authorId_and_eventId", (q) =>
+        q.eq("room", sender.room).eq("authorId", sender.guestId).eq("eventId", args.eventId))
+      .unique();
+    if (removed) fail("drawing_removed");
 
     await limits.limit(ctx, "send", { key: sender.guestId, throws: true });
     const occupants = await ctx.db.query("members")

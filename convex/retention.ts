@@ -3,6 +3,7 @@ import { internalMutation } from "./_generated/server";
 import { findMember } from "./model/guests";
 import { limits } from "./model/limits";
 import { PREFERENCE_LIMIT, REPORTS_PER_CASE } from "./model/policy";
+import { retainLegacySuspension } from "./model/suspensions";
 import { v } from "convex/values";
 
 const BATCH_SIZE = 8;
@@ -12,15 +13,19 @@ export const expire = internalMutation({
   returns: v.null(),
   handler: async (ctx) => {
     const now = Date.now();
-    const [guests, members, drawings, cases] = await Promise.all([
+    const [guests, members, drawings, cases, suspensions, removals] = await Promise.all([
       ctx.db.query("guests").withIndex("by_expiresAt", (q) => q.lte("expiresAt", now)).take(BATCH_SIZE),
       ctx.db.query("members").withIndex("by_expiresAt", (q) => q.lte("expiresAt", now)).take(BATCH_SIZE),
       ctx.db.query("drawings").withIndex("by_expiresAt", (q) => q.lte("expiresAt", now)).take(BATCH_SIZE),
       ctx.db.query("moderationCases").withIndex("by_expiresAt", (q) => q.lte("expiresAt", now)).take(BATCH_SIZE),
+      ctx.db.query("moderationSuspensions").withIndex("by_expiresAt", (q) => q.lte("expiresAt", now)).take(BATCH_SIZE),
+      ctx.db.query("drawingRemovals").withIndex("by_expiresAt", (q) => q.lte("expiresAt", now)).take(BATCH_SIZE),
     ]);
 
     for (const member of members) await ctx.db.delete("members", member._id);
     for (const drawing of drawings) await ctx.db.delete("drawings", drawing._id);
+    for (const suspension of suspensions) await ctx.db.delete("moderationSuspensions", suspension._id);
+    for (const removal of removals) await ctx.db.delete("drawingRemovals", removal._id);
     for (const guest of guests) {
       const preferences = await ctx.db.query("preferences")
         .withIndex("by_guestId_and_targetGuestId", (q) => q.eq("guestId", guest._id))
@@ -35,13 +40,14 @@ export const expire = internalMutation({
       await ctx.db.delete("guests", guest._id);
     }
     for (const record of cases) {
+      await retainLegacySuspension(ctx, record, now);
       const reports = await ctx.db.query("reports")
         .withIndex("by_caseId", (q) => q.eq("caseId", record._id))
         .take(REPORTS_PER_CASE);
       for (const report of reports) await ctx.db.delete("reports", report._id);
       await ctx.db.delete("moderationCases", record._id);
     }
-    if ([guests, members, drawings, cases].some((rows) => rows.length === BATCH_SIZE)) {
+    if ([guests, members, drawings, cases, suspensions, removals].some((rows) => rows.length === BATCH_SIZE)) {
       await ctx.scheduler.runAfter(0, internal.retention.expire, {});
     }
     return null;

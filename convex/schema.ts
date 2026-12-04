@@ -1,6 +1,6 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
-import { caseStatus, drawing, reason, room } from "./model/policy";
+import { caseStatus, drawing, reason, reversalReason, room } from "./model/policy";
 
 export default defineSchema({
   feedbackReceipts: defineTable({
@@ -17,6 +17,7 @@ export default defineSchema({
     credentialHash: v.string(),
     expiresAt: v.number(),
     suspendedUntil: v.optional(v.number()),
+    legacySuspendedUntil: v.optional(v.number()),
     deleted: v.optional(v.boolean()),
   })
     .index("by_credentialHash", ["credentialHash"])
@@ -56,6 +57,15 @@ export default defineSchema({
   })
     .index("by_room_and_authorId_and_eventId", ["room", "authorId", "eventId"])
     .index("by_expiresAt", ["expiresAt"]),
+  drawingRemovals: defineTable({
+    room,
+    authorId: v.id("guests"),
+    eventId: v.string(),
+    expiresAt: v.number(),
+  })
+    .index("by_room_and_authorId_and_eventId", ["room", "authorId", "eventId"])
+    .index("by_authorId", ["authorId"])
+    .index("by_expiresAt", ["expiresAt"]),
   moderationCases: defineTable({
     room,
     targetGuestId: v.id("guests"),
@@ -66,10 +76,25 @@ export default defineSchema({
     expiresAt: v.number(),
     reviewedAt: v.optional(v.number()),
     suspendedUntil: v.optional(v.number()),
+    reversedAt: v.optional(v.number()),
+    reversalReason: v.optional(reversalReason),
   })
     .index("by_room_and_targetGuestId_and_status", ["room", "targetGuestId", "status"])
     .index("by_targetGuestId", ["targetGuestId"])
+    .index("by_targetGuestId_and_status_and_suspendedUntil", ["targetGuestId", "status", "suspendedUntil"])
     .index("by_status_and_updatedAt", ["status", "updatedAt"])
+    .index("by_expiresAt", ["expiresAt"]),
+  moderationSuspensions: defineTable({
+    caseId: v.id("moderationCases"),
+    guestId: v.id("guests"),
+    issuedAt: v.number(),
+    expiresAt: v.number(),
+    reversedAt: v.optional(v.number()),
+    reversalReason: v.optional(reversalReason),
+  })
+    .index("by_caseId", ["caseId"])
+    .index("by_guestId_and_reversedAt_and_expiresAt", ["guestId", "reversedAt", "expiresAt"])
+    .index("by_reversedAt_and_expiresAt", ["reversedAt", "expiresAt"])
     .index("by_expiresAt", ["expiresAt"]),
   reports: defineTable({
     caseId: v.id("moderationCases"),
@@ -80,6 +105,7 @@ export default defineSchema({
     color: v.optional(v.number()),
     drawing: v.optional(drawing),
     drawingId: v.optional(v.id("drawings")),
+    drawingRemovedAt: v.optional(v.number()),
   })
     .index("by_caseId", ["caseId"])
     .index("by_reporterId", ["reporterId"])

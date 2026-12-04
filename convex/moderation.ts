@@ -2,7 +2,8 @@ import { paginationResultValidator } from "convex/server";
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
 import { findMember } from "./model/guests";
-import { DAY, REPORTS_PER_CASE, caseStatus, drawing, fail, invalidateVisibility, publicConfig, reason, restoreMode, room } from "./model/policy";
+import { DAY, REPORTS_PER_CASE, caseStatus, drawing, fail, invalidateVisibility, publicConfig, reason, restoreMode, reversalReason, room } from "./model/policy";
+import { latestActiveSuspension, legacySuspension, suspensionForCase } from "./model/suspensions";
 
 const caseRecord = v.object({
   caseId: v.id("moderationCases"),
@@ -14,7 +15,15 @@ const caseRecord = v.object({
   updatedAt: v.number(),
   reviewedAt: v.optional(v.number()),
   suspendedUntil: v.optional(v.number()),
+  reversedAt: v.optional(v.number()),
+  reversalReason: v.optional(reversalReason),
 });
+
+const pagination = v.object({ numItems: v.number(), cursor: v.union(v.string(), v.null()) });
+
+function validatePageSize(numItems: number) {
+  if (!Number.isSafeInteger(numItems) || numItems < 1 || numItems > 50) fail("bad_request");
+}
 
 export const setEnabled = internalMutation({
   args: { enabled: v.boolean() },
@@ -29,20 +38,18 @@ export const setEnabled = internalMutation({
 });
 
 export const queue = internalQuery({
-  args: { status: caseStatus, paginationOpts: v.object({ numItems: v.number(), cursor: v.union(v.string(), v.null()) }) },
+  args: { status: caseStatus, paginationOpts: pagination },
   returns: paginationResultValidator(caseRecord),
   handler: async (ctx, { status, paginationOpts }) => {
-    if (!Number.isSafeInteger(paginationOpts.numItems) || paginationOpts.numItems < 1 || paginationOpts.numItems > 50) {
-      fail("bad_request");
-    }
+    validatePageSize(paginationOpts.numItems);
     const result = await ctx.db.query("moderationCases")
       .withIndex("by_status_and_updatedAt", (q) => q.eq("status", status))
       .order("desc")
       .paginate(paginationOpts);
     return {
       ...result,
-      page: result.page.map(({ _id, room, targetGuestId, status, held, reportCount, updatedAt, reviewedAt, suspendedUntil }) =>
-        ({ caseId: _id, room, targetGuestId, status, held, reportCount, updatedAt, reviewedAt, suspendedUntil })),
+      page: result.page.map(({ _id, room, targetGuestId, status, held, reportCount, updatedAt, reviewedAt, suspendedUntil, reversedAt, reversalReason }) =>
+        ({ caseId: _id, room, targetGuestId, status, held, reportCount, updatedAt, reviewedAt, suspendedUntil, reversedAt, reversalReason })),
     };
   },
 });
@@ -55,6 +62,8 @@ export const evidence = internalQuery({
     nickname: v.optional(v.string()),
     color: v.optional(v.number()),
     drawing: v.optional(drawing),
+    drawingId: v.optional(v.id("drawings")),
+    drawingRemovedAt: v.optional(v.number()),
   })),
   handler: async (ctx, { caseId }) => {
     const record = await ctx.db.get("moderationCases", caseId);
@@ -64,9 +73,36 @@ export const evidence = internalQuery({
     const reports = await ctx.db.query("reports")
       .withIndex("by_caseId", (q) => q.eq("caseId", caseId))
       .take(REPORTS_PER_CASE);
-    return reports.map(({ _creationTime, reason, nickname, color, drawing }) => ({
-      reportedAt: _creationTime, reason, ...(!redact && { nickname, color, drawing }),
+    return reports.map(({ _creationTime, reason, nickname, color, drawing, drawingId, drawingRemovedAt }) => ({
+      reportedAt: _creationTime, reason, drawingRemovedAt, ...(!redact && { nickname, color, drawing, drawingId }),
     }));
+  },
+});
+
+export const removeDrawing = internalMutation({
+  args: { caseId: v.id("moderationCases"), drawingId: v.id("drawings") },
+  returns: v.null(),
+  handler: async (ctx, { caseId, drawingId }) => {
+    const record = await ctx.db.get("moderationCases", caseId);
+    if (!record) fail("missing_case");
+    const reports = await ctx.db.query("reports").withIndex("by_caseId", (q) => q.eq("caseId", caseId)).take(REPORTS_PER_CASE);
+    const matching = reports.filter((report) => report.drawingId === drawingId);
+    if (!matching.length) fail("unreported_drawing");
+    if (matching.some((report) => report.drawingRemovedAt !== undefined)) return null;
+    const entry = await ctx.db.get("drawings", drawingId);
+    const now = Date.now();
+    if (!entry || entry.expiresAt <= now) fail("drawing_unavailable");
+    if (entry.room !== record.room || entry.authorId !== record.targetGuestId) fail("unreported_drawing");
+
+    const ring = await ctx.db.query("drawingRings").withIndex("by_room", (q) => q.eq("room", record.room)).unique();
+    if (ring) await ctx.db.patch("drawingRings", ring._id, { drawingIds: ring.drawingIds.filter((id) => id !== drawingId) });
+    await ctx.db.insert("drawingRemovals", {
+      room: entry.room, authorId: entry.authorId, eventId: entry.eventId, expiresAt: entry.expiresAt,
+    });
+    await ctx.db.delete("drawings", drawingId);
+    for (const report of matching) await ctx.db.patch("reports", report._id, { drawingRemovedAt: now });
+    await invalidateVisibility(ctx);
+    return null;
   },
 });
 
@@ -84,12 +120,17 @@ export const review = internalMutation({
     let suspendedUntil: number | undefined;
     if (decision === "suspend") {
       const target = await ctx.db.get("guests", record.targetGuestId);
-      suspendedUntil = Math.max(target?.suspendedUntil ?? 0, now + DAY);
-      if (target && !target.deleted) {
-        await ctx.db.patch("guests", target._id, { suspendedUntil });
-        const member = await findMember(ctx, target._id);
-        if (member) await ctx.db.delete("members", member._id);
-      }
+      if (!target || target.deleted) fail("invalid_target");
+      const legacySuspendedUntil = await legacySuspension(ctx, target, now);
+      suspendedUntil = now + DAY;
+      await ctx.db.insert("moderationSuspensions", {
+        caseId, guestId: target._id, issuedAt: now, expiresAt: suspendedUntil,
+      });
+      await ctx.db.patch("guests", target._id, {
+        suspendedUntil: Math.max(target.suspendedUntil ?? 0, suspendedUntil), legacySuspendedUntil,
+      });
+      const member = await findMember(ctx, target._id);
+      if (member) await ctx.db.delete("members", member._id);
     }
     await ctx.db.patch("moderationCases", caseId, {
       held: false,
@@ -98,6 +139,54 @@ export const review = internalMutation({
       updatedAt: now,
       suspendedUntil,
     });
+    await invalidateVisibility(ctx);
+    return null;
+  },
+});
+
+export const activeSuspensions = internalQuery({
+  args: { after: v.number(), paginationOpts: pagination },
+  returns: paginationResultValidator(v.object({
+    caseId: v.id("moderationCases"), guestId: v.id("guests"), issuedAt: v.number(), expiresAt: v.number(),
+  })),
+  handler: async (ctx, { after, paginationOpts }) => {
+    validatePageSize(paginationOpts.numItems);
+    if (!Number.isSafeInteger(after) || after < 0) fail("bad_request");
+    const result = await ctx.db.query("moderationSuspensions")
+      .withIndex("by_reversedAt_and_expiresAt", (q) => q.eq("reversedAt", undefined).gt("expiresAt", after))
+      .paginate(paginationOpts);
+    return { ...result, page: result.page.map(({ caseId, guestId, issuedAt, expiresAt }) => ({ caseId, guestId, issuedAt, expiresAt })) };
+  },
+});
+
+export const reverseSuspension = internalMutation({
+  args: { caseId: v.id("moderationCases"), reason: reversalReason },
+  returns: v.null(),
+  handler: async (ctx, { caseId, reason }) => {
+    const [record, suspension] = await Promise.all([
+      ctx.db.get("moderationCases", caseId), suspensionForCase(ctx, caseId),
+    ]);
+    if (record?.reversedAt !== undefined || suspension?.reversedAt !== undefined) return null;
+    if (!suspension && record?.status !== "suspended") fail("missing_suspension");
+
+    const now = Date.now();
+    const guestId = suspension?.guestId ?? record!.targetGuestId;
+    const guest = await ctx.db.get("guests", guestId);
+    const legacySuspendedUntil = guest ? await legacySuspension(ctx, guest, now) : undefined;
+    if (record) await ctx.db.patch("moderationCases", caseId, {
+      status: "reversed", updatedAt: now, reversedAt: now, reversalReason: reason,
+    });
+    if (suspension) await ctx.db.patch("moderationSuspensions", suspension._id, { reversedAt: now, reversalReason: reason });
+    if (guest) {
+      const suspendedUntil = Math.max(await latestActiveSuspension(ctx, guestId, now), legacySuspendedUntil ?? 0) || undefined;
+      if (guest.deleted && suspendedUntil === undefined) {
+        await ctx.db.delete("guests", guestId);
+      } else {
+        await ctx.db.patch("guests", guestId, {
+          suspendedUntil, legacySuspendedUntil, ...(guest.deleted && { expiresAt: suspendedUntil }),
+        });
+      }
+    }
     await invalidateVisibility(ctx);
     return null;
   },

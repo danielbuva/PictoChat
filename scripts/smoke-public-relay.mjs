@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { once } from "node:events";
 import { existsSync, readFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 import { ConvexHttpClient } from "convex/browser";
 import { makeFunctionReference } from "convex/server";
@@ -14,8 +16,10 @@ for (const file of [".env.local", ".env"]) {
   assert(!existsSync(file) || !deploymentOverrides.test(readFileSync(file, "utf8")), "Remove non-anonymous deployment overrides from the disposable checkout");
 }
 assert.equal(settings.CONVEX_DEPLOYMENT, "anonymous:anonymous-agent", "Run against a disposable anonymous Convex deployment");
-assert.equal(new URL(settings.CONVEX_URL).origin, "http://127.0.0.1:3220");
-assert.equal(new URL(settings.CONVEX_SITE_URL).origin, "http://127.0.0.1:3221");
+const cloudPort = Number(process.env.PUBLIC_RELAY_SMOKE_CONVEX_PORT ?? 3220);
+const sitePort = Number(process.env.PUBLIC_RELAY_SMOKE_SITE_PORT ?? 3221);
+assert.equal(new URL(settings.CONVEX_URL).origin, `http://127.0.0.1:${cloudPort}`);
+assert.equal(new URL(settings.CONVEX_SITE_URL).origin, `http://127.0.0.1:${sitePort}`);
 
 const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("CONVEX_")));
 const admin = (...args) => execFileSync("npm", ["exec", "convex", ...args], {
@@ -26,6 +30,11 @@ const gate = (enabled) => operator("moderation:setEnabled", { enabled });
 const secret = randomBytes(32).toString("hex");
 const port = Number(process.env.PUBLIC_RELAY_SMOKE_PORT ?? 9008);
 assert(Number.isInteger(port) && port > 1024 && port <= 65535, "Choose an unprivileged local port");
+const portCheck = createServer();
+await new Promise((resolve, reject) => {
+  portCheck.once("error", reject);
+  portCheck.listen(port, "127.0.0.1", () => portCheck.close(resolve));
+});
 const origin = `http://127.0.0.1:${port}`;
 const client = new ConvexHttpClient(settings.CONVEX_URL);
 const api = makeFunctionReference;
@@ -144,11 +153,47 @@ try {
   assert.notEqual(rejoined.welcome.lease, first.welcome.lease);
   assert.deepEqual(rejoined.snapshot.drawings.map(({ drawingId }) => drawingId), [secondAck.drawingId]);
 
+  author.send({ t: "send", id: "kept-ink", ...drawing });
+  const keptAck = await author.wait("ack");
+  await third.wait("drawing", ({ drawingId }) => drawingId === keptAck.drawingId);
+  operator("moderation:removeDrawing", { caseId: record.caseId, drawingId: firstAck.drawingId });
+  await third.wait("snapshot", (frame) => hidden(frame) && frame.drawings.some(({ drawingId }) => drawingId === keptAck.drawingId));
+  author.send({ t: "send", id: "first-ink", ...drawing });
+  await author.wait("error", (frame) => frame.code === "drawing_removed");
+
+  await client.mutation(api("publicRooms:report"), {
+    credential: second.welcome.credential, lease: second.welcome.lease,
+    targetGuestId: author.welcome.member.guestId, reason: "spam",
+  });
+  const laterCases = operator("moderation:queue", { status: "open", paginationOpts: { cursor: null, numItems: 50 } });
+  const suspension = laterCases.page.find(({ targetGuestId }) => targetGuestId === author.welcome.member.guestId);
+  const kicked = once(author.socket, "close", { signal: AbortSignal.timeout(14_000) });
+  operator("moderation:review", { caseId: suspension.caseId, decision: "suspend" });
+  const [, [closeCode]] = await Promise.all([author.wait("error", (frame) => frame.code === "suspended"), kicked]);
+  assert.equal(closeCode, 1008);
+  await third.wait("snapshot", ({ drawings }) => drawings.every(({ drawingId }) => drawingId !== keptAck.drawingId));
+  await third.wait("presence", ({ members }) => members.every(({ guestId }) => guestId !== author.welcome.member.guestId));
+  const denied = peer(1);
+  await denied.ready;
+  denied.send({ t: "hello", v: 1, room, nickname: "Peer 1", color: 1, rulesVersion: 1, credential: author.welcome.credential });
+  await denied.wait("error", (frame) => frame.code === "suspended");
+  privatePeer.send({ t: "ping", n: 41 });
+  assert.equal((await privatePeer.wait("pong")).n, 41);
+
+  operator("moderation:reverseSuspension", { caseId: suspension.caseId, reason: "review_corrected" });
+  const returned = await join(1, author.welcome.credential);
+  assert.equal(returned.welcome.member.guestId, author.welcome.member.guestId);
+  assert.notEqual(returned.welcome.lease, author.welcome.lease);
+  assert(hidden(returned.snapshot));
+  returned.send({ t: "send", id: "returned-ink", ...drawing });
+  const returnAck = await returned.wait("ack");
+  await third.wait("drawing", ({ drawingId }) => drawingId === returnAck.drawingId);
+
   gate(false);
   await rejoined.wait("error", (frame) => frame.code === "disabled");
   privatePeer.send({ t: "ping", n: 42 });
   assert.equal((await privatePeer.wait("pong")).n, 42);
-  console.log("Public relay smoke passed: gates and origin, private isolation, guest leases, ordering, dedupe, hold and restore, block and reconnect.");
+  console.log("Public relay smoke passed: gates, private isolation, guest leases, hold and restore, block, drawing removal, suspension and reversal.");
 } finally {
   for (const socket of sockets) socket.terminate();
   if (server) server.kill("SIGTERM");

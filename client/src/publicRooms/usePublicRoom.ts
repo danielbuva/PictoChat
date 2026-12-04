@@ -50,6 +50,7 @@ const errors: Record<string, string> = {
   rules_required: "The rules changed. Close this panel and open Public rooms again.",
   not_in_room: "Your public room connection expired. Join again.",
   held: "Your drawings are on hold for review.",
+  drawing_removed: "A moderator removed this drawing.",
   suspended: "This guest is temporarily suspended from public rooms.",
   replaced: "This guest joined from another tab.",
   busy: "The public relay is busy. Try again.",
