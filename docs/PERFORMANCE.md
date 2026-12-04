@@ -170,6 +170,13 @@ of 128 and 148 ms. The comparison can now run up to 50 minutes within a
 Each variant has up to 180 seconds, and the sample still requires 20 real
 renders and the LCD uploads in both active workloads. [Hosted job](https://github.com/danielbuva/PictoChat/actions/runs/47255463373/job/144782142752) · [Partial report](benchmarks/runtime-hosted-d5e2aa5-incomplete.json)
 
+The setup now uses native Enter on the same Games and Insert actions. It
+waits for physical seating, a closed panel and at least 30 core frames before
+timing gameplay. In a local SwiftShader A/B, game setup took 10.75 to 8.24
+seconds on the pinned reference and 10.30 to 8.50 seconds on the candidate.
+Physical seating still accounted for about seven seconds in the candidate.
+[Setup code](../scripts/runtime-profile.mjs)
+
 Future reports include the source of the first visible console and its live
 frame timing. The active workload traces distinguish animation callbacks,
 scene-render calls and individual LCD uploads. Gameplay includes draw and
