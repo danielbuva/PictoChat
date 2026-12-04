@@ -26,7 +26,7 @@ import { useConsoleSway } from "./accessories/useConsoleSway";
 import { computePlayPose } from "./playPose";
 import { CartridgeShelf, type CartridgeShelfOptions } from "./cartridge/CartridgeShelf";
 import { SCENE_PALETTES, useThemeMode, type ScenePalette } from "../ui/theme";
-import { cacheShadows, MOTION_EPSILON, staticTransform } from "./sceneMotion";
+import { advanceLidSpring, cacheShadows, MOTION_EPSILON, staticTransform } from "./sceneMotion";
 import { ModelBodies } from "./ModelBodies";
 import { useSceneRenderer } from "./useSceneRenderer";
 import { prepareOfflineConsole } from "../offline";
@@ -406,31 +406,26 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
     }
 
     // ---- lid: direct drag, else a slightly under-damped spring (tiny physical overshoot) ----
+    const target = latest.current.lidOpen ? (flatterLid ? 1 : normalOpening) : 0;
     if (drag.current.active) {
       const v = drag.current.value;
       lidVel.current = THREE.MathUtils.lerp(lidVel.current, (v - lid.current) / Math.max(dt, 1e-3), 0.5);
       lid.current = v;
     } else {
-      const k = 70;
-      const c = 2 * Math.sqrt(k) * 0.82;
-      const target = latest.current.lidOpen ? (flatterLid ? 1 : normalOpening) : 0;
-      const limit = dims ? 1 : 1.015;
-      if (reducedMotion || (Math.abs(target - lid.current) < MOTION_EPSILON && Math.abs(lidVel.current) < MOTION_EPSILON)) {
+      if (reducedMotion) {
         lid.current = target;
         lidVel.current = 0;
       } else {
-        lidVel.current += (k * (target - lid.current) - c * lidVel.current) * dt;
-        lid.current = THREE.MathUtils.clamp(lid.current + lidVel.current * dt, 0, limit);
+        advanceLidSpring(lid, lidVel, target, dims ? 1 : 1.015, rawDt);
       }
-      if ((lid.current === 0 && lidVel.current < 0) || (lid.current >= limit && lidVel.current > 0)) lidVel.current = 0;
     }
     const rest = lidRest.current;
     if (rest) {
       if (rest.model !== hw.model || rest.open !== latest.current.lidOpen) lidRest.current = null;
-      else if (!drag.current.active && lidVel.current === 0) {
+      else if (!drag.current.active && lid.current === target && lidVel.current === 0) {
         lidRest.current = null;
         hardwareFeedback(hw.model, "hinge");
-      }
+      } else frame.request();
     }
     system.setLid(lid.current > 0.35);
     if (modelGroup.current) {

@@ -3,6 +3,24 @@ import { Matrix4, type DirectionalLight, type Object3D, type Mesh, type Scene, t
 // Console units are centimetres. Stop integrating tails far below a rendered pixel.
 export const MOTION_EPSILON = 1e-9;
 
+/** Integrate elapsed time even when software rendering presents frames far apart. */
+export function advanceLidSpring(lid: { current: number }, velocity: { current: number },
+  target: number, limit: number, elapsed: number) {
+  const stiffness = 70, damping = 2 * Math.sqrt(stiffness) * 0.82;
+  while (elapsed > 0) {
+    if (Math.abs(target - lid.current) < MOTION_EPSILON && Math.abs(velocity.current) < MOTION_EPSILON) {
+      lid.current = target;
+      velocity.current = 0;
+      return;
+    }
+    const step = Math.min(elapsed, 0.05);
+    velocity.current += (stiffness * (target - lid.current) - damping * velocity.current) * step;
+    lid.current = Math.max(0, Math.min(limit, lid.current + velocity.current * step));
+    if ((lid.current === 0 && velocity.current < 0) || (lid.current === limit && velocity.current > 0)) velocity.current = 0;
+    elapsed -= step;
+  }
+}
+
 export const staticTransform = {
   matrixAutoUpdate: false,
   onUpdate: (object: Object3D) => object.updateMatrix(),

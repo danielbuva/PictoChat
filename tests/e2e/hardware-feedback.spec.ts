@@ -80,15 +80,22 @@ test("rolling a held D-pad to a new direction stays quiet", async ({ page }) => 
 test("the lid clicks at its rest only after a completed physical gesture", async ({ page }) => {
   test.setTimeout(100_000);
   await observe(page);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.getByRole("button", { name: "Close lid" }).click();
-  await expect.poll(() => page.evaluate(() => (window as any).__pictochat.system.lidOpen)).toBe(false);
-  await page.emulateMedia({ reducedMotion: "no-preference" });
   const center = () => page.evaluate(() => (window as any).__pictochat.projectScreens().touchPoint);
-  const p = await center();
-  await page.mouse.move(p.x, p.y);
-  await page.mouse.down();
-  await page.mouse.move(p.x + 9, p.y - 7, { steps: 5 });
+  const closeLid = async () => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.getByRole("button", { name: "Close lid" }).click();
+    await expect.poll(() => page.evaluate(() => (window as any).__pictochat.system.lidOpen)).toBe(false);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+  };
+  const dragClosedLid = async () => {
+    const p = await center();
+    await page.mouse.move(p.x, p.y);
+    await page.mouse.down();
+    await page.mouse.move(p.x + 9, p.y - 7, { steps: 5 });
+  };
+
+  await closeLid();
+  await dragClosedLid();
   await page.evaluate(() => window.dispatchEvent(new Event("blur")));
   await page.mouse.up();
   expect(await values(page, "vibrate")).toEqual([]);
@@ -100,6 +107,15 @@ test("the lid clicks at its rest only after a completed physical gesture", async
   await page.mouse.up();
   await expect.poll(() => values(page, "vibrate"), { timeout: 12_000 }).toEqual([12]);
   expect(await values(page, "sound")).toEqual([890]);
+
+  // Release the same short drag that the blur cancelled above. There is no second
+  // click while the pointer is held, and the selected stop gets exactly one cue.
+  await closeLid();
+  await dragClosedLid();
+  expect(await values(page, "vibrate")).toEqual([12]);
+  await page.mouse.up();
+  await expect.poll(() => values(page, "vibrate"), { timeout: 12_000 }).toEqual([12, 12]);
+  expect(await values(page, "sound")).toEqual([890, 890]);
 });
 
 test("physical cartridge seating emits once after travel and stays silent on restore", async ({ page }) => {
