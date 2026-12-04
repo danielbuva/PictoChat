@@ -52,6 +52,14 @@ a live change also stopped decorative table sway and seated a changing model. Li
 gestures continued to follow the pointer. Native settings on real devices still
 need verification. [Chat test](../tests/e2e/chat.spec.ts) · [3D scene tests](../tests/e2e/console-motion.spec.ts)
 
+At 320 × 256 CSS pixels, the earlier Flat layout collapsed both screen canvases.
+The narrow layout now keeps its display and control sizes in a vertical scroll
+container. Chromium and WebKit verified logical touch coordinates, access to the
+System control and keyboard focus restoration. Both engines fitted the controls
+with a simulated 17 px scrollbar. A Chromium emulated swipe starting on the
+passive top display scrolled the shell. These are desktop reflow simulations.
+[Flat reflow test](../tests/e2e/flat-accessibility.spec.ts)
+
 ## Open verification
 
 The assessment remains partial. The LCD contents, the rest of the retro firmware, other app features and unsampled errors were outside this audit. Real iPhone and Android runs, VoiceOver, TalkBack, NVDA or JAWS, and switch access remain pending. Browser zoom and text-spacing overrides, bypass of repeated content, focus obscuration and focus order across all routes, nontext contrast, real touch target spacing, and live announcement behavior still need manual evaluation. [Physical device checklist](DEVICE_CHECKLIST.md) · [WCAG 2.2 conformance requirements](https://www.w3.org/TR/WCAG22/#conformance)
