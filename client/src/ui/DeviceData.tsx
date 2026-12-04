@@ -111,9 +111,11 @@ export default function DeviceData({ close }: { close(): void }) {
       </header>
       {complete ? (
         <>
-          <p role="status">Backup restored. {keptSaves > 0 && `Kept existing saves for ${keptSaves} game${keptSaves === 1 ? "" : "s"}. `}
+          <p id="device-data-restored" role="status">Backup restored. {keptSaves > 0 && `Kept existing saves for ${keptSaves} game${keptSaves === 1 ? "" : "s"}. `}
             Reload to use the restored settings.</p>
-          <button type="button" onClick={() => location.reload()}>Reload PictoChat</button>
+          <button type="button" autoFocus aria-describedby="device-data-restored" onClick={() => location.reload()}>
+            Reload PictoChat
+          </button>
         </>
       ) : (
         <>

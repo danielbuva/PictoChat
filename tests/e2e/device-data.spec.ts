@@ -163,10 +163,10 @@ test("prepares a local backup lazily and restores it without replacing an existi
     await select(bytes);
     await expect(panel.getByText("1 games · 1 cards · 1 with saves")).toBeVisible();
     expect(await destination.evaluate(() => (window as any).__pictochat.getLibrary().list())).toEqual([]);
-    await restore.click();
-    await expect(reload).toBeVisible();
+    await restore.press("Enter");
+    await expect(reload).toBeFocused();
     await recipient.setOffline(false);
-    await Promise.all([destination.waitForEvent("load"), reload.click()]);
+    await Promise.all([destination.waitForEvent("load"), destination.keyboard.press("Enter")]);
     await expect(panel).toBeHidden();
     expect(await restoredCollections(destination)).toMatchObject({
       nickname: PROFILE, graphics: { preset: "low", overrides: { fps: 60 } }, guest: null,
