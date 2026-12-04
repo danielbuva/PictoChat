@@ -96,6 +96,28 @@ in desktop Chromium and WebKit. All 60 scans returned zero automated
 violations and zero bypass review flags. Axe identified 46 scans for further
 manual color-contrast review. [Audit runner](../scripts/audit-accessibility.mjs)
 
+The narrow keyboard follow-up fixed three issues found during manual review.
+
+- At 320 × 256, reverse tabbing previously focused Feedback's Category field
+  entirely behind the sticky header. The form now scrolls below a separate
+  header. Both desktop engines kept Category visible in Light and Dark,
+  closed the dialog by keyboard and returned focus to Feedback. Firefox also
+  passed, including the native tab stop on the scrollable form. [Feedback tests](../tests/e2e/feedback.spec.ts)
+- Games → Controls now opens a native modal while Games retains its return
+  target. Chromium, WebKit and Firefox focused the heading and kept the
+  covered Flat controls inert during reverse tabbing. Escape returned focus
+  to Controls in Games, and a second Escape returned it to Games. Short landscape touch dismissal and
+  remapping via an emulated gamepad also passed. [Games tests](../tests/e2e/game.spec.ts) · [Touch test](../tests/e2e/ui-accessibility.spec.ts)
+- At 320 × 568, the invite-code example measured 6.73:1 in Light, 4.51:1
+  in Dark and 5.13:1 in OLED in both desktop engines. The example previously
+  measured 2.85:1 in Chromium Dark and 2.35:1 in WebKit Light. The narrow
+  contrast check also passed in desktop Firefox. [Invitation tests](../tests/e2e/invitations.spec.ts)
+
+The integrated build repeated all 60 scoped Chromium and WebKit scans with
+zero automated violations. Axe requested further color-contrast review in
+42 scans. Four focused desktop Firefox cases passed for the dialog and
+invite changes.
+
 ## Open verification
 
 The assessment remains partial. The LCD contents, the rest of the retro firmware, other app features and unsampled errors were outside this audit. Real iPhone and Android runs, VoiceOver, TalkBack, NVDA or JAWS, and switch access remain pending. Browser zoom and text-spacing overrides, bypass of repeated content, focus obscuration and focus order across all routes, nontext contrast, real touch target spacing, and live announcement behavior still need manual evaluation. [Physical device checklist](DEVICE_CHECKLIST.md) · [WCAG 2.2 conformance requirements](https://www.w3.org/TR/WCAG22/#conformance)

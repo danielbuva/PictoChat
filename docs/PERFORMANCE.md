@@ -57,6 +57,16 @@ offline shell. This adds 173 B and 183 B Brotli to the two groups and saves
 about 1.54 MB of cold mesh transfer in the measured software-renderer case
 below.
 
+The opt-in `43cd558` focus fixes measure 121,924 B Brotli and 143,053 B gzip
+for Flat, and 137,436 B Brotli and 159,774 B gzip for the offline shell. The
+modal styles load with the existing Controls chunk. [Download limits](benchmarks/download-baseline.json)
+
+Six local Chromium Metal pairs measured 332 ms cold and 114 ms returning
+for the first visible console on both revisions. The largest paired timing
+increase was 2.07%, for cold final geometry. A separate exact workload
+probe completed 182 drawing and 182 gameplay renders with 16.7 ms median
+animation callbacks in both workloads. [Startup pairs](benchmarks/startup-metal-43cd558.json) · [Workload sample](benchmarks/runtime-metal-43cd558.json)
+
 ## Retained console models
 
 `node scripts/retained-model-benchmark.mjs` compares a profile that permits one
