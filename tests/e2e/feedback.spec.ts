@@ -35,6 +35,58 @@ test("feedback is lazy, private by default and gated when the relay is unavailab
   await expect(trigger).toBeFocused();
 });
 
+test("the empty Feedback description boundary is visible across themes", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.route("**/api/feedback/prepare", (route) => route.fulfill({ json: { available: true, challenge: "fixture-challenge" } }));
+  await page.goto("/?s=SECRETROOM");
+  const trigger = page.getByRole("button", { name: "Feedback", exact: true });
+  const dialog = page.getByRole("dialog", { name: "Feedback" });
+  const field = dialog.getByRole("textbox", { name: "Description" });
+  const samples = [];
+
+  for (const theme of ["light", "dark", "oled"]) {
+    await page.getByTestId(`appearance-${theme}`).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    await trigger.press("Enter");
+    await field.scrollIntoViewIfNeeded();
+    await expect(field).toBeInViewport({ ratio: 1 });
+    await expect(field).toBeEnabled();
+    await expect(field).toHaveValue("");
+    await expect(field).not.toBeFocused();
+
+    const sample = await field.evaluate((textarea) => {
+      const style = getComputedStyle(textarea);
+      const dialogColor = getComputedStyle(textarea.closest("dialog")!).backgroundColor;
+      const formColor = getComputedStyle(textarea.parentElement!).backgroundColor;
+      const swatch = document.createElement("canvas");
+      swatch.width = swatch.height = 1;
+      const context = swatch.getContext("2d")!;
+      const paint = (color: string) => { context.fillStyle = color; context.fillRect(0, 0, 1, 1); };
+      const luminance = () => Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3))
+        .map((value) => value / 255)
+        .map((channel) => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)
+        .reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0);
+      paint(dialogColor);
+      paint(formColor);
+      const backdrop = luminance();
+      // A translucent border is painted over the field fill when it extends to the border box.
+      if (style.backgroundClip === "border-box") paint(style.backgroundColor);
+      paint(style.borderTopColor);
+      const border = luminance();
+      return {
+        borderColor: style.borderTopColor, borderWidth: parseFloat(style.borderTopWidth), dialogColor,
+        ratio: (Math.max(backdrop, border) + 0.05) / (Math.min(backdrop, border) + 0.05),
+      };
+    });
+    expect(sample.borderWidth).toBeGreaterThan(0);
+    expect.soft(sample.ratio, `${theme} description boundary contrast`).toBeGreaterThanOrEqual(3);
+    samples.push({ theme, ...sample });
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+  }
+  await testInfo.attach("feedback-description-boundary-contrast", { body: JSON.stringify(samples), contentType: "application/json" });
+});
+
 for (const colorScheme of ["light", "dark"] as const) {
   test(`short Feedback keeps the focused Category below its header in ${colorScheme}`, async ({ page, browserName }) => {
     await page.setViewportSize({ width: 320, height: 256 });

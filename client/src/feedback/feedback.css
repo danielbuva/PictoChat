@@ -35,7 +35,7 @@
   background: var(--panel-button);
   font: inherit;
 }
-.feedback-dialog textarea { min-height: 110px; resize: vertical; }
+.feedback-dialog textarea { min-height: 110px; border-color: var(--muted); resize: vertical; }
 .feedback-dialog button { cursor: pointer; }
 .feedback-dialog button[type="submit"]:enabled { background: var(--chip-on); color: var(--chip-on-ink); }
 .feedback-dialog button:disabled { cursor: default; opacity: 0.6; }
