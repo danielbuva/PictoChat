@@ -1,0 +1,227 @@
+{
+  "kind": "Headless Chromium SwiftShader worker trace at 800 \u00d7 600",
+  "referenceRevision": "a00738d",
+  "candidateRevision": "12daf7a",
+  "reference": [
+    {
+      "mode": "auto",
+      "requests": [
+        {
+          "file": "console-preview-lite-253e1e815c36dcaa9def2557a71f66c1498087e13407a8edf50e7aa854047d86.meshbin",
+          "encodedBodyBytes": 62392,
+          "result": "finished"
+        },
+        {
+          "file": "console-preview-lite-253e1e815c36dcaa9def2557a71f66c1498087e13407a8edf50e7aa854047d86.meshbin",
+          "encodedBodyBytes": null,
+          "result": "finished"
+        }
+      ],
+      "completed": 2,
+      "quality": "low",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "antialias": false,
+      "events": [
+        {
+          "event": "request",
+          "id": 1,
+          "kind": "preloaded-stream",
+          "size": 5669584
+        },
+        {
+          "event": "request",
+          "id": 2,
+          "kind": "baked",
+          "size": 0,
+          "asset": "console-preview-lite-253e1e815c36dcaa9def2557a71f66c1498087e13407a8edf50e7aa854047d86.meshbin"
+        },
+        {
+          "event": "reply",
+          "id": 2,
+          "kind": "ready",
+          "partCount": 3
+        },
+        {
+          "event": "terminate",
+          "id": 2
+        },
+        {
+          "event": "reply",
+          "id": 1,
+          "kind": "ready",
+          "partCount": 3
+        },
+        {
+          "event": "terminate",
+          "id": 1
+        },
+        {
+          "event": "request",
+          "id": 3,
+          "kind": "baked",
+          "size": 0,
+          "asset": "console-preview-lite-253e1e815c36dcaa9def2557a71f66c1498087e13407a8edf50e7aa854047d86.meshbin"
+        },
+        {
+          "event": "reply",
+          "id": 3,
+          "kind": "ready",
+          "partCount": 3
+        },
+        {
+          "event": "terminate",
+          "id": 3
+        }
+      ]
+    },
+    {
+      "mode": "high",
+      "requests": [
+        {
+          "file": "console-preview-lite-253e1e815c36dcaa9def2557a71f66c1498087e13407a8edf50e7aa854047d86.meshbin",
+          "encodedBodyBytes": 62392,
+          "result": "finished"
+        }
+      ],
+      "completed": 1,
+      "quality": "final",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "antialias": true,
+      "events": [
+        {
+          "event": "request",
+          "id": 1,
+          "kind": "preloaded-stream",
+          "size": 5669584
+        },
+        {
+          "event": "request",
+          "id": 2,
+          "kind": "baked",
+          "size": 0,
+          "asset": "console-preview-lite-253e1e815c36dcaa9def2557a71f66c1498087e13407a8edf50e7aa854047d86.meshbin"
+        },
+        {
+          "event": "reply",
+          "id": 2,
+          "kind": "ready",
+          "partCount": 3
+        },
+        {
+          "event": "terminate",
+          "id": 2
+        },
+        {
+          "event": "reply",
+          "id": 1,
+          "kind": "ready",
+          "partCount": 3
+        },
+        {
+          "event": "terminate",
+          "id": 1
+        }
+      ]
+    }
+  ],
+  "candidate": [
+    {
+      "mode": "auto",
+      "requests": [
+        {
+          "file": "console-preview-lite-253e1e815c36dcaa9def2557a71f66c1498087e13407a8edf50e7aa854047d86.meshbin",
+          "encodedBodyBytes": 62392,
+          "result": "finished"
+        }
+      ],
+      "completed": 1,
+      "quality": "low",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "antialias": false,
+      "events": [
+        {
+          "event": "request",
+          "id": 1,
+          "kind": "preloaded-stream",
+          "size": 5669584
+        },
+        {
+          "event": "request",
+          "id": 2,
+          "kind": "baked",
+          "size": 0,
+          "asset": "console-preview-lite-253e1e815c36dcaa9def2557a71f66c1498087e13407a8edf50e7aa854047d86.meshbin"
+        },
+        {
+          "event": "reply",
+          "id": 2,
+          "kind": "ready",
+          "partCount": 3
+        },
+        {
+          "event": "terminate",
+          "id": 2
+        },
+        {
+          "event": "reply",
+          "id": 1,
+          "kind": "ready",
+          "partCount": 3
+        },
+        {
+          "event": "terminate",
+          "id": 1
+        }
+      ]
+    },
+    {
+      "mode": "high",
+      "requests": [
+        {
+          "file": "console-preview-lite-253e1e815c36dcaa9def2557a71f66c1498087e13407a8edf50e7aa854047d86.meshbin",
+          "encodedBodyBytes": 62392,
+          "result": "finished"
+        }
+      ],
+      "completed": 1,
+      "quality": "final",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "antialias": true,
+      "events": [
+        {
+          "event": "request",
+          "id": 1,
+          "kind": "preloaded-stream",
+          "size": 5669584
+        },
+        {
+          "event": "request",
+          "id": 2,
+          "kind": "baked",
+          "size": 0,
+          "asset": "console-preview-lite-253e1e815c36dcaa9def2557a71f66c1498087e13407a8edf50e7aa854047d86.meshbin"
+        },
+        {
+          "event": "reply",
+          "id": 2,
+          "kind": "ready",
+          "partCount": 3
+        },
+        {
+          "event": "terminate",
+          "id": 2
+        },
+        {
+          "event": "reply",
+          "id": 1,
+          "kind": "ready",
+          "partCount": 3
+        },
+        {
+          "event": "terminate",
+          "id": 1
+        }
+      ]
+    }
+  ]
+}

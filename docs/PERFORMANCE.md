@@ -47,8 +47,8 @@ The v1 install assets now use lossless PNG re-encoding and a compressed
 manifest. The 192 px icon went from 2,297 to 2,241 B and the 512 px icon from
 6,763 to 6,389 B, with identical decoded RGBA pixels. The production Node
 22.23.5 relay served the same 396 B manifest as 206 B Brotli and 233 B gzip.
-The larger opt-in `a00738d` package measures 121,768 B Brotli and 143,002 B
-gzip for Flat, and 137,232 B Brotli and 159,684 B gzip for the offline shell.
+The larger opt-in `12daf7a` package measures 121,808 B Brotli and 142,993 B
+gzip for Flat, and 137,259 B Brotli and 159,676 B gzip for the offline shell.
 Both build configurations use these measured limits. [Download budgets](benchmarks/download-baseline.json)
 
 ## Retained console models
@@ -247,6 +247,12 @@ runtime sampler starts in Auto Low and still primes explicit High for the
 returning and active samples. It completed 20 actual drawing renders and
 20 gameplay renders, with 20 bottom LCD uploads during drawing and 19
 uploads per LCD during gameplay. This was one unpaired desktop observation.
+
+The integrated preview-reuse build `12daf7a` completed the same runtime
+probe. It used a stock poster and Low on the cold visit, a saved poster and
+explicit High on the returning visit, and 20 actual renders in each active
+workload. It recorded 20 bottom LCD uploads while drawing and 20 uploads
+per LCD during gameplay. [Unpaired SwiftShader sample](benchmarks/runtime-swiftshader-12daf7a.json)
 
 Six local headless SwiftShader startup pairs compared the pinned reference
 `e58d1f6` with `d5e2aa5` at 800 × 600 and the hosted network settings. Every
@@ -641,6 +647,15 @@ The Graphics button opens the local preset and Advanced controls. High uses the 
 Auto initially chooses Low for data saver or at most 2 GiB of reported device memory and Medium for at most 4 GiB. On 3D startup, the post-poster WebGL capability check also selects Low for an identified SwiftShader, llvmpipe, softpipe, lavapipe or Microsoft software renderer. For other adapters it looks up the GPU locally using the matching bundled detect-gpu vendor table. A recognized tier can lower the ceiling. Masked or unknown devices retain the initial ceiling. Six consecutive slow seconds of active frames can drop one level. Twenty consecutive fast seconds can raise one level within the ceiling. Changes are spaced at least 30 seconds apart. Advanced overrides survive adaptive changes. Selecting another preset resets its overrides. Antialiasing is a WebGL context attribute and takes effect on the next entry into 3D view.
 
 Two fresh 1280 × 720 Chromium sessions per build on an Apple M2 Pro used ANGLE SwiftShader, empty storage and a local relay. On `65d8125`, the first drawing echo took 43.55–43.92 s with final detail. With software recognition it took 12.89–13.24 s with Low detail. The stock poster appeared at 1.09–1.13 s across all four runs. The first boot-notice touch moved from 25.65–25.66 s after navigation to 8.00–8.08 s. One accelerated Metal comparison retained final detail on both builds and measured 5.07 s and 5.01 s to the echo. Five frozen explicit-High views matched pixel for pixel. The index still requests the default final mesh before the capability check, and a separate cold SwiftShader trace saw two requests for the preview URL. Once settled, Low rendered zero frames over a 1.2 s idle interval. These timings cover desktop Chromium. [Raw comparison](benchmarks/onboarding-auto-20c54fc.json) · [Software renderer policy tests](../tests/unit/graphics-policy.test.ts) · [Chromium Auto controls test](../tests/e2e/graphics.spec.ts)
+
+A cold SwiftShader trace found that the High startup worker could finish
+decoding the same Lite preview the Low path was about to request. The
+startup loader now shares that completed result with Low while the same
+model is selected. The matched local trace recorded one completed preview
+decode in place of two. Explicit High still reached final on SwiftShader
+and Metal. A forced preview failure and a workerless Low profile both
+loaded through the normal fallback. Bytes transferred by the earlier second
+request remain unverified. [Worker trace](benchmarks/software-preview-reuse-12daf7a.json)
 
 ### Throttled desktop comparison, 2026-12-03
 
