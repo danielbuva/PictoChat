@@ -97,6 +97,22 @@ for (let sample = 0; sample < 10; sample++) {
 }
 ```
 
+### Save recovery after desktop browser termination
+
+The normal `ad412ee` build ran the repository’s dual-screen input and EEPROM
+homebrew in disposable Chromium and WebKit profiles on macOS. The first two
+autosaves committed. The harness held the third strict IndexedDB transaction
+open with native reads after its payload, head update and oldest backup delete
+requests succeeded. It sent `SIGKILL` to the owned browser process group
+before the transaction could commit. In WebKit this covered the test launcher
+and browser UI process.
+
+Reopening the same profiles recovered both 8,192 B saves with matching
+pre-termination checksums. The game loaded counter 2, resumed ordinary saves,
+and committed a new generation 3 with generation 2 as its backup. The test
+observed loopback resource requests and no socket connections or network
+writes. Device and system-wide power loss remain unverified. [Desktop trace](benchmarks/save-process-loss-ad412ee.json) · [Homebrew fixture](../tests/fixtures/roms/README.md)
+
 ### CPU throttled 4× (CDP; core on the main thread — CDP does not slow workers)
 
 | Workload | melonDS | melonDS SIMD | melonDS 0.9.3 | DeSmuME 2015 | DeSmuME |
