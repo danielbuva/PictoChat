@@ -77,6 +77,12 @@ node scripts/bench/run.mjs
 
 The script builds production, serves a private copy of the client bundle from the built Node server on loopback port 8920, and shuts down the server at the end. It prints JSON followed by a Markdown table. Allow about two to three minutes. The script raises the server's per-IP connection limit because all 200 clients share loopback.
 
+The server phase was repeated independently on the Node 22 relay with private
+block, replay and drawing-report visibility. All 600 synthetic messages reached
+their expected peers with 2,328 deliveries across 52 rooms and 13 sessions.
+Complete fanout measured 1.03 ms at p95, with 1.11% mean CPU on one core during
+the 30-second load. This was loopback on the development Mac. [Load profile](../scripts/bench/run.mjs)
+
 ## Runtime budgets
 
 The report keeps drawing render counts, per-screen uploads, draw calls and triangles per render alongside the frame intervals. These counters come from the same stroke used for the timing.
