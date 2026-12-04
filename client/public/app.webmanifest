@@ -1,7 +1,7 @@
 {
   "id": "./",
   "name": "DualScreen Space",
-  "short_name": "DualScreen",
+  "short_name": "DualScreen Space",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

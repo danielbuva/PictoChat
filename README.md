@@ -4,7 +4,7 @@ Open a virtual 3D handheld, play your own games, and draw with friends in privat
 
 ![A white DualScreen Space handheld open to show both screens](client/public/social/dualscreen-space.jpg)
 
-> **Unofficial. Not affiliated with or endorsed by Nintendo.** The project uses original models, glyphs and sound effects.
+> **DualScreen Space is independently developed and unaffiliated with Nintendo.** The project uses original models, glyphs and sound effects.
 
 ## What it is
 

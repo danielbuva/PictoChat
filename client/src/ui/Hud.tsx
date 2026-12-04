@@ -183,7 +183,7 @@ export function Hud({
       <footer className="disclaimer">
         <a href="/licenses/index.html" title="Licences and attribution" aria-label={`${PRODUCT_NAME} licences and attribution`}>
           {PRODUCT_NAME}
-        </a>{" · "}Unofficial. Not affiliated with or endorsed by Nintendo.{" · "}<Feedback />
+        </a>{" · "}DualScreen Space is independently developed and unaffiliated with Nintendo.{" · "}<Feedback />
       </footer>
     </>
   );

@@ -117,7 +117,7 @@ self.addEventListener("fetch", (event) => {
   if (!navigation && (url.search || !Object.hasOwn(RELEASE.files, path))) return;
   const pending = serve(navigation ? "index.html" : path);
   event.respondWith(pending.then(({ response }) => response, () => navigation
-    ? new Response("This release is unavailable offline. Reconnect to load PictoChat.", {
+    ? new Response("This release is unavailable offline. Reconnect to load DualScreen Space.", {
       status: 503, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
     }) : Response.error()));
   event.waitUntil(pending.then(({ stored }) => stored, () => {}));

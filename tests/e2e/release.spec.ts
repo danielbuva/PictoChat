@@ -22,7 +22,7 @@ test("the site and private invitations share a branded public card with no room 
     await page.goto(path);
     await expect(page).toHaveTitle("DualScreen Space");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://dualscreen.space/");
-    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Join me on DualScreen");
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Join me on DualScreen Space");
     await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://dualscreen.space/social/dualscreen-space.jpg");
     const metadata = await page.locator('meta[property^="og:"], meta[name^="twitter:"]').evaluateAll((tags) =>
