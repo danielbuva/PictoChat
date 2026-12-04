@@ -16,10 +16,7 @@ export function InviteControls({ openLid }: { openLid(): void }) {
   const [failed, setFailed] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const net = useSyncExternalStore(subscribeToConsole, currentNet);
-  const subscribeToRoom = useCallback((listener: () => void) => {
-    const unsubscribe = net?.on(listener);
-    return () => { unsubscribe?.(); };
-  }, [net]);
+  const subscribeToRoom = useCallback((listener: () => void) => net?.on(listener) ?? (() => {}), [net]);
   const soloRoom = useSyncExternalStore(subscribeToRoom, () =>
     net?.status === "online" && net.room !== null && net.members.length === 1 && net.members[0].id === net.me?.id
       ? ROOM_NAMES[net.room] : null);

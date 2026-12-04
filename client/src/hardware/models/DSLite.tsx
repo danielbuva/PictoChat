@@ -257,7 +257,8 @@ function createLiteMaterials(colors: ConsoleModelProps["colors"]) {
   knuckleMat.roughness = 0.4;
   knuckleMat.clearcoat = 0.5;
   knuckleMat.clearcoatRoughness = 0.22;
-  const dark = luminance(colors.inner ?? colors.shell) < 0.12;
+  const innerColor = colors.inner ?? colors.shell;
+  const dark = luminance(innerColor) < 0.12;
   const lidPadMat = new THREE.MeshStandardMaterial({
     color: baseMat.color.clone().multiplyScalar(dark ? 1.4 : 0.89), roughness: 0.83,
   });
@@ -293,7 +294,7 @@ function createLiteMaterials(colors: ConsoleModelProps["colors"]) {
     });
   }
   const smallBtnMat = new THREE.MeshPhysicalMaterial({ color: dark ? "#3a3a3d" : "#c9c9c6", roughness: 0.3, metalness: 0.15, clearcoat: 0.6 });
-  const recessMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(colors.inner ?? colors.shell).multiplyScalar(0.27), roughness: 0.86 });
+  const recessMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(innerColor).multiplyScalar(0.27), roughness: 0.86 });
   const frameMat = new THREE.MeshBasicMaterial({ color: "#0a0a0b" });
   const holeMat = new THREE.MeshBasicMaterial({ color: "#060606" });
   const glassMat = new THREE.MeshStandardMaterial({

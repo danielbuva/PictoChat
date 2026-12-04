@@ -19,6 +19,7 @@ export default function ChatControlsPanel({ app, net, close }: {
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   const [text, setText] = useState("");
   const [kind, setKind] = useState<"text" | "drawing">("text");
+  const isText = kind === "text";
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const room = app.activeRoom;
@@ -64,8 +65,8 @@ export default function ChatControlsPanel({ app, net, close }: {
     setStatus("");
     const clean = sanitizeDrawingDescription(text);
     if (clean === null) return setError(`Enter up to ${DRAWING_DESCRIPTION_MAX} characters.`);
-    if (kind === "text" && !clean) return setError("Enter a message to send.");
-    const result = kind === "text" ? app.sendTextMessage(clean) :
+    if (isText && !clean) return setError("Enter a message to send.");
+    const result = isText ? app.sendTextMessage(clean) :
       app.sendDescribedDrawing(clean);
     if (result === "full") return setError("The message does not fit on the drawing pad. Shorten it and try again.");
     if (result === "empty") return setError("Add ink to the drawing pad before sending.");
@@ -104,13 +105,13 @@ export default function ChatControlsPanel({ app, net, close }: {
           <option value="text">Text message</option>
           <option value="drawing">Current drawing</option>
         </select></label>
-        <label>{kind === "text" ? "Message" : "Drawing description (optional)"}
+        <label>{isText ? "Message" : "Drawing description (optional)"}
           <textarea value={text} rows={2} aria-invalid={error ? true : undefined} aria-describedby="chat-text-hint"
             onChange={(event) => { setText(event.target.value); setError(""); }} />
         </label>
-        <p id="chat-text-hint">Up to {DRAWING_DESCRIPTION_MAX} characters. {kind === "text" ? "Text also appears on the console." : "Describe the drawing for people who cannot see it."}</p>
+        <p id="chat-text-hint">Up to {DRAWING_DESCRIPTION_MAX} characters. {isText ? "Text also appears on the console." : "Describe the drawing for people who cannot see it."}</p>
         <p role="alert">{error}</p>
-        <button ref={sendButton} type="submit">Send {kind === "text" ? "message" : "drawing"}</button>
+        <button ref={sendButton} type="submit">Send {isText ? "message" : "drawing"}</button>
       </form>
       <div className="chat-controls-actions" aria-label="Drawing tools" role="group">
         {TOOLS.map(([action, label]) => <button type="button" key={action}

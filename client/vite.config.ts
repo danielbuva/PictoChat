@@ -17,7 +17,15 @@ import { sceneRuntimeChunks, validateSceneImportBoundary } from "./build/scenePr
 import { checkDist } from "../scripts/check-dist.mjs";
 
 const brotli = promisify(brotliCompress);
-const compressGzip = promisify(gzip);
+const gzipAsync = promisify(gzip);
+
+async function compressGzip(source: Buffer) {
+  const normal = await gzipAsync(source, { level: 9 });
+  // The main scripts can compress better when zlib starts blocks more often.
+  if (source.length < 64 * 1024) return normal;
+  const smallerBlocks = await gzipAsync(source, { level: 9, memLevel: 6 });
+  return smallerBlocks.length < normal.length ? smallerBlocks : normal;
+}
 
 function precompress(): Plugin {
   return {
@@ -37,7 +45,7 @@ function precompress(): Plugin {
         const meshQuality = name.includes("console-preview-") ? 6 : 10;
         const [br, gz] = await Promise.all([
           binary ? brotli(source, { params: { [zlib.BROTLI_PARAM_QUALITY]: meshQuality } }) : brotli(source),
-          compressGzip(source, { level: 9 }),
+          compressGzip(source),
         ]);
         await Promise.all([writeFile(`${file}.br`, br), writeFile(`${file}.gz`, gz)]);
       }));
@@ -49,7 +57,7 @@ function precompress(): Plugin {
       const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
       await Promise.all(walk(cores).filter((f) => /\.(?:wasm|m?js)$/.test(f)).map(async (file) => {
         const source = await readFile(file);
-        const [br, gz] = await Promise.all([brotli(source), compressGzip(source, { level: 9 })]);
+        const [br, gz] = await Promise.all([brotli(source), gzipAsync(source, { level: 9 })]);
         await Promise.all([writeFile(`${file}.br`, br), writeFile(`${file}.gz`, gz)]);
       }));
     },

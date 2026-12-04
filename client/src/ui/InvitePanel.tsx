@@ -169,9 +169,9 @@ export default function InvitePanel({ code, incoming, onSession, onClose, openLi
           <label>Room code<input readOnly value={roomCode} onFocus={selectVisibleText} /></label>
           <label>Invitation link<input ref={linkField} readOnly value={url} onFocus={selectVisibleText} /></label>
           <div className="invite-actions">
-            <button type="button" onClick={() => void copy()}>Copy link</button>
-            {typeof navigator.share === "function" && <button type="button" onClick={() => void share()}>Share link</button>}
-            <button type="button" aria-expanded={showQr} onClick={() => void toggleQr()}>{showQr ? "Hide QR code" : "Show QR code"}</button>
+            <button type="button" onClick={copy}>Copy link</button>
+            {typeof navigator.share === "function" && <button type="button" onClick={share}>Share link</button>}
+            <button type="button" aria-expanded={showQr} onClick={toggleQr}>{showQr ? "Hide QR code" : "Show QR code"}</button>
             <button type="button" onClick={() => join({ code, room })}>Join Room {ROOM_NAMES[room]} on this console</button>
           </div>
           {sharing && <p role="status">{sharing}</p>}
