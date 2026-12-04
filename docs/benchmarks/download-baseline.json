@@ -454,8 +454,8 @@
     },
     "feature/offline-shell": {
       "br": 137675,
-      "gzip": 159950,
-      "reason": "The offline shell includes game cards, console controls and the lease required for consistent local device data erasure. It also carries the compact startup frame selector. The exact integrated Node 22 build measured 137,473 B Brotli / 159,548 B gzip by default and 137,553 B / 159,806 B with public discovery. The worker also retains complete controller navigation assets across offline upgrades. The erasure operation, mechanical audio synthesis and stock images load on demand."
+      "gzip": 159975,
+      "reason": "The offline shell contains console controls and the device lease. The measured opt-in build at 24c0638 uses 137,596 B Brotli and 159,974 B gzip after compacting the wide HUD. The layout reserves the invitation's natural width and keeps the wide startup frame aligned across fonts. The gzip ceiling increases by 25 B (0.016%) and the Brotli ceiling stays fixed."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1680,
@@ -464,8 +464,8 @@
     },
     "first-view/flat": {
       "br": 121850,
-      "gzip": 142900,
-      "reason": "Keep Flat View keyboard, pointer, focus and screen controls available on the first view. The exact integrated Node 22 build measured 121,628 B Brotli / 142,548 B gzip by default and 121,726 B / 142,766 B with public discovery. The first view holds the small remapped controller entry and cancellation route. The controller interface loads on connection. The dedicated reset chunk saves 234 B Brotli / 247 B gzip from the default Flat entry before the wide layout fix."
+      "gzip": 142920,
+      "reason": "Flat View keeps keyboard, pointer, focus and screen controls available on first view. The measured opt-in build at 24c0638 uses 121,780 B Brotli and 142,918 B gzip after compacting the wide HUD. The layout reserves the invitation's natural width and keeps wide controls reachable across fonts. The gzip ceiling increases by 20 B (0.014%) and the Brotli ceiling stays fixed."
     },
     "lazy/src/ui/DeviceData.tsx": {
       "br": 7250,
