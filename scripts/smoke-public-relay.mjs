@@ -2,8 +2,11 @@ import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join as joinPath } from "node:path";
+import { fileURLToPath } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
 import { ConvexHttpClient } from "convex/browser";
 import { makeFunctionReference } from "convex/server";
@@ -22,10 +25,11 @@ assert.equal(new URL(settings.CONVEX_URL).origin, `http://127.0.0.1:${cloudPort}
 assert.equal(new URL(settings.CONVEX_SITE_URL).origin, `http://127.0.0.1:${sitePort}`);
 
 const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("CONVEX_")));
-const admin = (...args) => execFileSync("npm", ["exec", "convex", ...args], {
+const convex = fileURLToPath(new URL("../node_modules/convex/bin/main.js", import.meta.url));
+const admin = (...args) => execFileSync(process.execPath, [convex, ...args], {
   env: { ...cleanEnv, CONVEX_AGENT_MODE: "anonymous" }, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
 }).trim();
-const operator = (name, args) => JSON.parse(admin("run", "--", name, JSON.stringify(args)) || "null");
+const operator = (name, args) => JSON.parse(admin("run", name, JSON.stringify(args)) || "null");
 const gate = (enabled) => operator("moderation:setEnabled", { enabled });
 const secret = randomBytes(32).toString("hex");
 const port = Number(process.env.PUBLIC_RELAY_SMOKE_PORT ?? 9008);
@@ -76,8 +80,15 @@ async function join(n, credential) {
 
 let server;
 try {
-  admin("env", "set", "--", "PICTOCHAT_PUBLIC_ROOMS", "true");
-  admin("env", "set", "--", "PICTOCHAT_RELAY_SECRET", secret);
+  admin("env", "set", "PICTOCHAT_PUBLIC_ROOMS", "true");
+  const directory = mkdtempSync(joinPath(tmpdir(), "pictochat-relay-smoke-"));
+  try {
+    const secretFile = joinPath(directory, "relay-secret");
+    writeFileSync(secretFile, secret, { mode: 0o600 });
+    admin("env", "set", "PICTOCHAT_RELAY_SECRET", "--from-file", secretFile);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
   gate(false);
 
   server = spawn(process.execPath, ["server/dist/main.js"], {
@@ -198,6 +209,6 @@ try {
   for (const socket of sockets) socket.terminate();
   if (server) server.kill("SIGTERM");
   gate(false);
-  admin("env", "remove", "--", "PICTOCHAT_RELAY_SECRET");
-  admin("env", "remove", "--", "PICTOCHAT_PUBLIC_ROOMS");
+  admin("env", "remove", "PICTOCHAT_RELAY_SECRET");
+  admin("env", "remove", "PICTOCHAT_PUBLIC_ROOMS");
 }
