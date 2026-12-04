@@ -31,6 +31,10 @@ test("the DS Lite stylus can be removed and returned from the keyboard", async (
   if (inspectScene) await expect.poll(travel).toBe(0);
 
   await page.keyboard.press("Tab");
+  // A browser may stop on the native scrollable region before its first button.
+  if (await panel.evaluate((region) => region === document.activeElement)) {
+    await page.keyboard.press("Tab");
+  }
   // Safari also supports Option-Tab when regular Tab skips buttons.
   if (browserName === "webkit" && !await remove.evaluate((button) => button === document.activeElement)) {
     await accessories.press("Alt+Tab");
