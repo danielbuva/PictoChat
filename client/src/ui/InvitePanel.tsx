@@ -63,7 +63,7 @@ export default function InvitePanel({ code, incoming, onSession, onClose, openLi
     else if (system.activeAppId !== "pictochat" || currentNet() !== previous) system.launch("pictochat");
     const net = currentNet();
     if (!net) {
-      setProblem("PictoChat could not start. Try again.");
+      setProblem("PictureChat could not start. Try again.");
       return;
     }
     const target = invitation.room;
@@ -128,7 +128,7 @@ export default function InvitePanel({ code, incoming, onSession, onClose, openLi
   }
 
   async function share() {
-    try { await navigator.share({ title: "Join my PictoChat room", url }); }
+    try { await navigator.share({ title: "Join my PictureChat room", url }); }
     catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
       setSharing("Sharing is unavailable. Copy the link instead.");
@@ -151,7 +151,7 @@ export default function InvitePanel({ code, incoming, onSession, onClose, openLi
       onKeyDown={(event) => event.stopPropagation()}
       onCancel={(event) => { event.preventDefault(); dismiss(); }}>
       <header>
-        <h2 id="invite-heading">{incoming ? "PictoChat invitation" : "Private room invitations"}</h2>
+        <h2 id="invite-heading">{incoming ? "PictureChat invitation" : "Private room invitations"}</h2>
         <button type="button" autoFocus onClick={dismiss}>{waiting || incoming ? "Cancel" : "Close"}</button>
       </header>
       {waiting ? <p role="status">{waiting}</p> : incoming ? (

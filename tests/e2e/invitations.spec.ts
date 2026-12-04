@@ -125,7 +125,7 @@ test("shares a private room by link, QR, and code, and a fresh guest joins it di
 
     await useFlatConsole(guest);
     await guest.goto(link);
-    const invitation = guest.getByRole("dialog", { name: "PictoChat invitation" });
+    const invitation = guest.getByRole("dialog", { name: "PictureChat invitation" });
     await expect(invitation.getByRole("button", { name: "Join Room C" })).toBeVisible();
     expect(await connection(guest)).toBeNull();
     await invitation.getByRole("button", { name: "Join Room C" }).click();
@@ -133,6 +133,67 @@ test("shares a private room by link, QR, and code, and a fresh guest joins it di
     await expect(invitation).toHaveCount(0);
     await expect(guest.getByTestId("people-chip")).toHaveText("Room C · 2/16");
     await expect(guest).toHaveURL(new URL(`/?s=${session}`, baseURL).href);
+  } finally {
+    await context.close();
+  }
+});
+
+test("the solo invite action surfaces the active room and returns to the ordinary launcher when a friend joins", async ({ browser, page, baseURL }) => {
+  const context = await browser.newContext({ baseURL });
+  const guest = await context.newPage();
+  const session = (newSession() + "23456789").slice(0, 16);
+  try {
+    await page.setViewportSize({ width: 320, height: 256 });
+    await useFlatConsole(page);
+    await page.addInitScript(() => {
+      const clipboard = { value: "", blocked: false };
+      (window as any).inviteClipboard = clipboard;
+      Object.defineProperty(navigator, "clipboard", { value: {
+        writeText: async (link: string) => {
+          if (clipboard.blocked) throw new DOMException("Clipboard blocked by the fixture", "NotAllowedError");
+          clipboard.value = link;
+        },
+      } });
+    });
+    await page.goto(`/?s=${session}&r=C`);
+    const invitation = page.getByRole("dialog", { name: "PictureChat invitation" });
+    await invitation.getByRole("button", { name: "Join Room C" }).press("Enter");
+    await expect(page.getByTestId("people-chip")).toHaveText("Room C · 1/16");
+    const solo = page.getByRole("button", { name: "Invite to Room C", exact: true });
+    await expect(solo).toBeInViewport({ ratio: 1 });
+    expect(await solo.evaluate((button) => {
+      const box = button.getBoundingClientRect();
+      return button === document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+    })).toBe(true);
+    await solo.press("Enter");
+    const panel = page.getByRole("dialog", { name: "Private room invitations" });
+    await expect(panel.getByRole("combobox", { name: "Room to share" })).toHaveValue("2");
+    const url = new URL(`/?s=${session}&r=C`, baseURL).href;
+    const copy = panel.getByRole("button", { name: "Copy link", exact: true });
+    await copy.press("Enter");
+    await expect(panel.getByRole("status")).toHaveText("Link copied.");
+    expect(await page.evaluate(() => (window as any).inviteClipboard.value)).toBe(url);
+    await expect.poll(() => connection(page)).toMatchObject({ session, room: 2 });
+    await expect(page).toHaveURL(new URL(`/?s=${session}`, baseURL).href);
+
+    await page.evaluate(() => { (window as any).inviteClipboard.blocked = true; });
+    await copy.press("Enter");
+    await expect(panel.getByRole("status")).toHaveText("Copy the selected link.");
+    const link = panel.getByRole("textbox", { name: "Invitation link", exact: true });
+    await expect(link).toBeFocused();
+    await expect(link).toBeInViewport({ ratio: 1 });
+    expect(await link.evaluate((input: HTMLInputElement) =>
+      input.value.slice(input.selectionStart!, input.selectionEnd!))).toBe(url);
+    await page.keyboard.press("Escape");
+    await expect(solo).toBeFocused();
+
+    await useFlatConsole(guest);
+    await guest.goto(url);
+    await expect.poll(() => connection(guest)).toBeNull();
+    await guest.getByRole("dialog", { name: "PictureChat invitation" }).getByRole("button", { name: "Join Room C" }).press("Enter");
+    await expect(page.getByTestId("people-chip")).toHaveText("Room C · 2/16");
+    await expect(solo).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Invite a friend", exact: true })).toBeFocused();
   } finally {
     await context.close();
   }
@@ -163,7 +224,7 @@ test("dismissing an invitation does not open chat", async ({ page }) => {
   const session = newSession();
   await useFlatConsole(page);
   await page.goto(`/?s=${session}&r=B`);
-  const panel = page.getByRole("dialog", { name: "PictoChat invitation" });
+  const panel = page.getByRole("dialog", { name: "PictureChat invitation" });
   await panel.getByRole("button", { name: "Cancel" }).click();
   await expect(panel).toHaveCount(0);
   expect(await connection(page)).toBeNull();
@@ -200,7 +261,7 @@ test("cancels a room join queued behind the handshake", async ({ page }) => {
   const session = newSession();
   await useFlatConsole(page);
   await page.goto(`/?s=${session}&r=D`);
-  const panel = page.getByRole("dialog", { name: "PictoChat invitation" });
+  const panel = page.getByRole("dialog", { name: "PictureChat invitation" });
   await panel.getByRole("button", { name: "Join Room D" }).click();
   await expect(panel.getByRole("status")).toHaveText("Joining Room D…");
   await expect.poll(() => Boolean(releaseWelcome)).toBe(true);
@@ -220,7 +281,7 @@ test("keeps the intended room when the relay reconnects", async ({ page }) => {
   const session = newSession();
   await useFlatConsole(page);
   await page.goto(`/?s=${session}&r=B`);
-  const panel = page.getByRole("dialog", { name: "PictoChat invitation" });
+  const panel = page.getByRole("dialog", { name: "PictureChat invitation" });
   await panel.getByRole("button", { name: "Join Room B" }).click();
   await expect(panel.getByRole("status")).toHaveText("Offline. Waiting to join Room B…");
   available = true;
@@ -235,7 +296,7 @@ test("shows a full-room message and can retry when a seat opens", async ({ page,
     for (const member of members) expect((await member.join(1)).t).toBe("joined");
     await useFlatConsole(page);
     await page.goto(`/?s=${session}&r=B`);
-    const panel = page.getByRole("dialog", { name: "PictoChat invitation" });
+    const panel = page.getByRole("dialog", { name: "PictureChat invitation" });
     const join = panel.getByRole("button", { name: "Join Room B" });
     await join.click();
     await expect(panel.getByRole("alert")).toHaveText("Room B is full.");

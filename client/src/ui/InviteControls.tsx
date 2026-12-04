@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { currentSessionCode, readRoomInvitation, setSessionCode } from "../apps/pictochat/session";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ROOM_NAMES } from "@pictochat/shared";
+import { currentNet, currentSessionCode, readRoomInvitation, setSessionCode } from "../apps/pictochat/session";
+import { system } from "../os/System";
 
 type InvitePanel = typeof import("./InvitePanel").default;
+const subscribeToConsole = (listener: () => void) => system.subscribe(listener);
 
 export function InviteControls({ openLid }: { openLid(): void }) {
   // Read a complete invitation before assigning a new private session to a bare URL.
@@ -12,6 +15,14 @@ export function InviteControls({ openLid }: { openLid(): void }) {
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  const net = useSyncExternalStore(subscribeToConsole, currentNet);
+  const subscribeToRoom = useCallback((listener: () => void) => {
+    const unsubscribe = net?.on(listener);
+    return () => { unsubscribe?.(); };
+  }, [net]);
+  const soloRoom = useSyncExternalStore(subscribeToRoom, () =>
+    net?.status === "online" && net.room !== null && net.members.length === 1 && net.members[0].id === net.me?.id
+      ? ROOM_NAMES[net.room] : null);
 
   const loadPanel = useCallback(async () => {
     setLoading(true);
@@ -37,14 +48,15 @@ export function InviteControls({ openLid }: { openLid(): void }) {
 
   return (
     <>
-      <div className="session" data-constrained={import.meta.env.VITE_PUBLIC_ROOMS === "true" || code.length > 8 || undefined}>
-        <span title="Private session — only people with the link or code can join">
+      <div className="session" data-solo={soloRoom !== null || undefined}
+        data-constrained={import.meta.env.VITE_PUBLIC_ROOMS === "true" || code.length > 8 || undefined}>
+        <span className="session-code" title="Private session — only people with the link or code can join">
           🔒 <span className="session-label">Private session </span><b data-testid="session-code">{code}</b>
         </span>
         <button ref={trigger} type="button" aria-haspopup="dialog" disabled={loading} onClick={() => {
           setOpen(true);
           if (!Panel) void loadPanel();
-        }}>{loading ? "Opening…" : "Invite a friend"}</button>
+        }}>{loading ? "Opening…" : soloRoom ? `Invite to Room ${soloRoom}` : "Invite a friend"}</button>
         {failed && <span role="alert">Invitations unavailable. Try again.</span>}
       </div>
       {open && Panel && <Panel code={code} incoming={incoming} onSession={setCode} onClose={close} openLid={openLid} />}

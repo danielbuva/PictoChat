@@ -163,7 +163,7 @@ export default function GameCards({ physical, open }: { physical: React.RefObjec
             <input ref={saveRef} type="file" accept=".sav,.dsv,application/octet-stream" hidden data-testid="games-save-file"
               onChange={(e) => { void importSave(e.target.files?.[0]); e.target.value = ""; }} />
           </div>
-          <p className="games-note">Games you import stay on this device. Nothing is uploaded.</p>
+          <p className="games-note">Import only game files (.nds) you have permission to use. Games and saves stay in this browser.</p>
           <button type="button" ref={controlsTrigger} onClick={openControls} aria-haspopup="dialog">Controls</button>{" "}
           <button type="button" ref={dataTrigger} onClick={openData} aria-haspopup="dialog" disabled={dataOpen && !DataPanel}>Device data</button>
           {showControls && !ControlsPanel && <p role="status">Loading controls…</p>}
@@ -178,7 +178,7 @@ export default function GameCards({ physical, open }: { physical: React.RefObjec
           )}
           {notice && <p className="games-notice" role="status">{notice}</p>}
           {lib.cartridges.length === 0 && lib.loaded && (
-            <p className="games-empty">No cards yet. Import a Nintendo DS game file (.nds) you own to make a card.</p>
+            <p className="games-empty">No cards yet.</p>
           )}
           <ul>
             {lib.cartridges.map((c) => {

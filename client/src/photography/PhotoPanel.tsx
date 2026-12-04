@@ -1,13 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { FILE_PREFIX } from "../brand";
+import { canShareFile, shareFile } from "../ui/fileShare";
 import { readPhotoSource } from "./source";
 import { createStudio, LIGHTS, SIZES, type Lighting } from "./studio";
 import "./photo.css";
-
-function shareAvailable(file: File) {
-  try { return typeof navigator.share === "function" && navigator.canShare?.({ files: [file] }) === true; }
-  catch { return false; }
-}
 
 export function PhotoPanel({ close }: { close(): void }) {
   const panel = useRef<HTMLDialogElement>(null);
@@ -67,8 +63,9 @@ export function PhotoPanel({ close }: { close(): void }) {
     finally { a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
   }
   async function share(photo: File) {
-    try { await navigator.share({ files: [photo], title: "My console" }); setMessage("Photo shared."); }
-    catch (error) { if (!(error instanceof DOMException && error.name === "AbortError")) setError("Sharing is unavailable. Save the PNG to keep your photo."); }
+    const result = await shareFile(photo, "My console");
+    if (result === "shared") setMessage("Photo shared.");
+    if (result === "unavailable") setError("Sharing is unavailable. Save the PNG to keep your photo.");
   }
   function tools(visible: boolean) {
     setHidden(!visible);
@@ -108,7 +105,7 @@ export function PhotoPanel({ close }: { close(): void }) {
       <div className="photo-actions">
         <button type="button" disabled={!ready || busy} onClick={() => void capture()}>{busy ? "Capturing…" : "Take photo"}</button>
         {file && <button type="button" onClick={() => save(file)}>Save PNG</button>}
-        {file && shareAvailable(file) && <button type="button" onClick={() => void share(file)}>Share photo</button>}
+        {file && canShareFile(file) && <button type="button" onClick={() => void share(file)}>Share photo</button>}
         {message && <span role="status">{message}</span>}
       </div>
       {error && <p role="alert">{error}</p>}

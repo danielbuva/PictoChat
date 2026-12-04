@@ -23,9 +23,12 @@ test("importing a game creates a card locally and never sends it over the networ
   await bootToMenu(page);
 
   await page.getByTestId("games-chip").click();
+  const ownership = page.getByText("Import only game files (.nds) you have permission to use. Games and saves stay in this browser.");
+  await expect(ownership).toBeVisible();
   await page.getByTestId("games-file").setInputFiles({ name: "my-private-file.nds", mimeType: "application/octet-stream", buffer: syntheticNds(SECRET_TITLE) });
   await expect(page.getByTestId("games-card")).toHaveCount(1);
   await expect(page.getByTestId("games-card")).toContainText(SECRET_TITLE);
+  await expect(ownership).toBeVisible();
 
   // Insert via the accessible path; the DS menu now shows the card.
   await page.getByTestId("games-insert").click();

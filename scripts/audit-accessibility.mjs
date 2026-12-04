@@ -89,7 +89,7 @@ for (const [name, engine] of [["chromium", chromium], ["webkit", webkit]]) {
         await scan("Local feedback with diagnostic preview");
         await close(page, "Feedback");
         await page.goto(`${url}/?s=${session}&r=B`);
-        await page.getByRole("dialog", { name: "PictoChat invitation", exact: true }).waitFor();
+        await page.getByRole("dialog", { name: "PictureChat invitation", exact: true }).waitFor();
         await scan("Incoming private invitation");
       } finally {
         await context.close();

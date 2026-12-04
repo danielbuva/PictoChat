@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { DrawingCard, ScrapbookSelection } from "../apps/pictochat/PictoChatApp";
 import { drawMessage } from "../apps/pictochat/ui";
 import { SCRAPBOOK_LIMIT, ScrapbookFullError, addDrawing, listDrawings, removeDrawing, type SavedDrawing } from "../scrapbook/storage";
+import { canShareFile, shareFile } from "./fileShare";
 import "./scrapbook-panel.css";
 
 async function renderPng({ from, bmp }: DrawingCard) {
@@ -19,18 +20,33 @@ async function renderPng({ from, bmp }: DrawingCard) {
 
 function Drawing({ drawing, busy, onDelete }: { drawing: SavedDrawing; busy: boolean; onDelete(): void }) {
   const [url, setUrl] = useState("");
+  const [sharing, setSharing] = useState<"sharing" | "shared" | "unavailable">();
+  const file = useMemo(() => new File([drawing.bytes], `picturechat-drawing-${drawing.id}.png`, { type: "image/png" }),
+    [drawing.bytes, drawing.id]);
   useEffect(() => {
-    const url = URL.createObjectURL(new Blob([drawing.bytes], { type: "image/png" }));
+    const url = URL.createObjectURL(file);
     setUrl(url);
     return () => URL.revokeObjectURL(url);
-  }, [drawing.bytes]);
+  }, [file]);
+
+  async function share() {
+    if (busy || sharing === "sharing") return;
+    setSharing("sharing");
+    const result = await shareFile(file, "PictureChat drawing");
+    setSharing(result === "canceled" ? undefined : result);
+  }
+
   return (
     <li>
       {url && <img src={url} alt={`Saved drawing ${drawing.id}`} loading="lazy" />}
       <div className="scrapbook-actions">
-        {url && <a href={url} download={`pictochat-drawing-${drawing.id}.png`} aria-label={`Download drawing ${drawing.id} as PNG`}>Download PNG</a>}
+        {url && <a href={url} download={file.name} aria-label={`Download PNG for drawing ${drawing.id}`}>Download PNG</a>}
+        {canShareFile(file) && <button type="button" aria-disabled={busy || sharing === "sharing"}
+          aria-label={`Share PNG for drawing ${drawing.id}`} onClick={() => void share()}>Share PNG</button>}
         <button type="button" disabled={busy} onClick={onDelete} aria-label={`Delete drawing ${drawing.id}`}>Delete</button>
       </div>
+      {sharing === "shared" && <p className="scrapbook-note" role="status">Drawing shared.</p>}
+      {sharing === "unavailable" && <p className="scrapbook-note" role="alert">Sharing is unavailable. Download the PNG to keep your drawing.</p>}
     </li>
   );
 }
@@ -108,7 +124,7 @@ export function ScrapbookPanel({ selection, onClose }: { selection: ScrapbookSel
       )}
       {message && <p className="scrapbook-note" role={message.error ? "alert" : "status"}>{message.text}</p>}
       {!drawings && !message && <p className="scrapbook-note" role="status">Loading drawings…</p>}
-      {drawings?.length === 0 && <p className="scrapbook-note">No saved drawings yet.{!draft && !selected && " Draw a draft or select a message in PictoChat to save it here."}</p>}
+      {drawings?.length === 0 && <p className="scrapbook-note">No saved drawings yet.{!draft && !selected && " Draw a draft or select a message in PictureChat to save it here."}</p>}
       {!!drawings?.length && (
         <ul className="scrapbook-drawings" aria-label="Saved drawings">
           {drawings.map((drawing) => <Drawing key={drawing.id} drawing={drawing} busy={busy} onDelete={() => void remove(drawing.id)} />)}

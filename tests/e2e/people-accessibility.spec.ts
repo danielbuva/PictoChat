@@ -15,7 +15,7 @@ async function joinedRoom(page: Page, baseURL: string, count: number, work: () =
       localStorage.setItem("pictochat:v1", JSON.stringify({ version: 4, state: { view: "flat" } }));
     });
     await page.goto(`/?s=${session}&r=A`);
-    await page.getByRole("dialog", { name: "PictoChat invitation" }).getByRole("button", { name: "Join Room A" }).click();
+    await page.getByRole("dialog", { name: "PictureChat invitation" }).getByRole("button", { name: "Join Room A" }).click();
     await expect(page.getByTestId("people-chip")).toHaveText(`Room A · ${count + 1}/16`);
     await work();
   } finally {
