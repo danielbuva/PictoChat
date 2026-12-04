@@ -40,6 +40,7 @@ Record results inline: date, device, OS, browser, pass/fail, notes.
 - [ ] iPhone Safari: on a slow connection, enter PictoChat and tap a room once before it finishes connecting. Verify that the room opens as soon as the connection is ready. Repeat and leave the room picker before it connects. Verify that the room stays closed.
 - [ ] iPhone Safari: switch from Wi-Fi to cellular while PictoChat is connecting. Check that the connection recovers and the most recent room choice opens. Repeat after returning from the background.
 - [ ] iPhone Safari: draw a continuous stroke in both 3D and flat views, including a fast stroke that crosses the screen edge. Verify that the browser neither pans nor zooms, and that the next stroke starts at the intended point.
+- [ ] With People open in a test room in landscape, scroll the roster by touch and check that the first and last guest actions are reachable. Draw on an exposed part of the lower display and confirm the roster stays open.
 - [ ] Battery/thermal: 10 minutes in PictoChat (3D view) — note warmth and battery drop
 - [ ] Install from Safari's Add to Home Screen on iPhone and Chrome's install menu on Android. Record the original app icon, standalone launch, and safe-area layout.
 - [ ] On each installed app, open a 3D model and import one of the repository's lawful test ROMs while online. Launch it, turn on airplane mode, close the app completely, and reopen it. Check that the same model and cartridge are available, the fixture plays, and a new save is still there after another reopen.
