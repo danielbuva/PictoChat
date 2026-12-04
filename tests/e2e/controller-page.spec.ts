@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { fileURLToPath } from "node:url";
+import { INK_AREA, roomRect } from "../../client/src/apps/pictochat/layout";
+import { center, collectMessages, messages, netState, stroke, tap } from "./helpers";
 
 const rom = fileURLToPath(new URL("../fixtures/roms/dist/dual-screen-input.nds", import.meta.url));
 
@@ -98,6 +100,40 @@ test("controller powers on, adjusts a native dialog, restores focus and preserve
   await context.setOffline(true);
   await page.reload();
   await powerOn(page);
+});
+
+test("opening page controls cancels a held PictoChat Select without clearing the draft", async ({ page }) => {
+  await setup(page);
+  await powerOn(page);
+  await page.evaluate(() => (window as any).__pictochat.system.launch("pictochat"));
+  const { x: roomX, y: roomY } = center(roomRect(0));
+  await tap(page, roomX, roomY);
+  await expect.poll(() => netState(page, "net.room")).toBe(0);
+
+  const inkCount = () => page.evaluate(() => {
+    const { px } = (window as any).__pictochat.system.app.composer.bitmap;
+    return px.reduce((count: number, ink: number) => count + Number(ink !== 0), 0);
+  });
+  await collectMessages(page);
+  await stroke(page, [[INK_AREA.x + 60, INK_AREA.y + 30], [INK_AREA.x + 75, INK_AREA.y + 35]]);
+  const sent = await inkCount();
+  expect(sent).toBeGreaterThan(0);
+  await press(page, 9);
+  await expect.poll(async () => (await messages(page)).length).toBe(1);
+
+  await stroke(page, [[INK_AREA.x + 60, INK_AREA.y + 30], [INK_AREA.x + 100, INK_AREA.y + 39]]);
+  const before = await inkCount();
+  expect(before).toBeGreaterThan(sent);
+
+  await setPressed(page, 8, true);
+  await expect.poll(() => held(page)).toContain("SELECT");
+  await press(page, 10);
+  await expect.poll(() => held(page)).not.toContain("SELECT");
+  expect(await inkCount()).toBe(before);
+  await page.waitForTimeout(550);
+  await setPressed(page, 8, false);
+  await expect(page.locator("html")).toHaveAttribute("data-controller-navigation", "");
+  expect(await inkCount()).toBe(before);
 });
 
 test("page controls isolate a running homebrew game and preserve independently held keys", async ({ page }) => {
