@@ -294,6 +294,21 @@ The paired FCP-to-poster interval had zero median change. These timings
 locate the difference between resource delivery and page paint on the
 headless SwiftShader runner. [Hosted job](https://github.com/danielbuva/PictoChat/actions/runs/47273034476/job/144842095890) · [Raw report](benchmarks/runtime-hosted-ad412ee.json)
 
+A local Chromium trace comparing `8f21e05` with the pinned reference
+reproduced the frame delay at 4× CPU throttling. The candidate’s initial
+HUD inset read forced roughly 35 ms of layout. Its resize observer then
+read the same bounds after layout. Commit `164036c` uses that observer’s
+first delivery for the initial measurement.
+
+In eight local 4× pairs against `8f21e05`, the initial forced read fell from
+35.7 ms to near zero. Paired FCP changed −4 ms, and the saved poster’s median
+went from 304 to 240 ms. In eight separate native Metal pairs, returning FCP
+was 4 ms later and the saved image 2 ms later. Both paired increases stayed
+within 5%, and all candidate images painted ahead of live 3D. Chromium and
+WebKit checked saved and stock framing at changing viewport sizes. A separate
+Chromium run froze and resumed the document with a viewport change. Phone
+lifecycle and timing remain pending. [Local traces](benchmarks/startup-layout-164036c.json)
+
 ### Painting the saved console before the WebGL probe
 
 A returning 3D visit schedules the synchronous WebGL probe one frame later
