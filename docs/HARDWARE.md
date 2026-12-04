@@ -142,6 +142,12 @@ The lower-left sun icon in the original DS (NTR-001) home menu toggles **Display
 
 Nintendo specifies transflective LCDs for the original DS. In the simulation, the awake console uses full intensity with its lamp on and 0.42 with the lamp off to keep the content visible under ambient light. The unlit appearance awaits physical comparison. Older profiles and backups start with the original lamp on. Toggling it saves an independent choice and preserves the selected Lite or DSi brightness. [Nintendo display specifications](https://www.nintendo.co.jp/ds/spec/index.html)
 
+Chromium and desktop WebKit exercised the menu icon by tapping the 3D
+LCD and pressing the virtual A control with the keyboard. Both rendered
+LCD materials followed the setting while the console stayed awake.
+Separate Flat tests covered the checkbox, reload and switching models.
+[3D browser measurements](benchmarks/original-display-light-124ae0a.json) · [Flat regression](../tests/e2e/flat-accessibility.spec.ts)
+
 ## DSi and DSi XL rocker
 
 With the console awake, hold SELECT and press the left-side volume rocker. Plus raises brightness and minus lowers it. Pressing the rocker on its own adjusts volume. The five brightness steps stop at either end. The Flat View **System controls** slider and firmware **Settings → Brightness** page expose the same steps. The power and active wireless indicators follow the display setting. [Nintendo Support](https://en-americas-support.nintendo.com/app/answers/detail/a_id/3816/p/50) · [DSi manual, printed p. 15](https://csassets.nintendo.com/noaext/image/private/t_KA_PDF/DSi_English#page=9) · [DSi XL manual, printed pp. 6 and 15](https://csassets.nintendo.com/noaext/image/private/t_KA_PDF/UTL_ops_eng#page=9)
