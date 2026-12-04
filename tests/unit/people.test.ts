@@ -1,40 +1,78 @@
-import type { ReactElement } from "react";
+import { isValidElement, type ComponentProps, type ReactElement } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { NetEvent } from "../../client/src/apps/pictochat/net";
 import { attachKeyboard } from "../../client/src/input/keyboard";
 import type { System } from "../../client/src/os/System";
 import { People } from "../../client/src/ui/People";
+import type PeoplePanel from "../../client/src/ui/PeoplePanel";
 
 const me = { id: "alice001", nickname: "Alice", color: 1 };
 const other = { id: "bob00001", nickname: "Bob", color: 2 };
-const net = { me, members: [me, other], room: 0, report: vi.fn(), isMuted: () => false, on: vi.fn() };
+const listeners = new Set<(event: NetEvent) => void>();
+const net = {
+  me, members: [me, other], room: 0, report: vi.fn(), isMuted: () => false,
+  on(listener: (event: NetEvent) => void) {
+    listeners.add(listener);
+    return () => { listeners.delete(listener); };
+  },
+};
 vi.mock("../../client/src/apps/pictochat/session", () => ({ currentNet: () => net }));
 vi.mock("../../client/src/os/System", () => ({ system: { subscribe: () => () => {} } }));
 
-// Call the component and its handlers with state retained across renders, without a DOM.
+// Keep separate hook state for the launcher and the lazy panel, without a DOM.
+let launcherStates: unknown[];
+let panelStates: unknown[];
 let states: unknown[];
-let effects: (() => void)[];
+let effects: (() => void | (() => void))[];
+let cleanups: (() => void)[];
 let index: number;
 vi.mock("react", async (original) => ({
   ...await original<typeof import("react")>(),
   useReducer: () => [0, () => {}],
-  useEffect: (effect: () => void) => effects.push(effect),
+  useEffect: (effect: () => void | (() => void)) => { effects.push(effect); },
   useSyncExternalStore: (_subscribe: unknown, getSnapshot: () => unknown) => getSnapshot(),
   useState: (initial: unknown) => {
+    const componentStates = states;
     const i = index++;
-    if (!(i in states)) states[i] = typeof initial === "function" ? initial() : initial;
-    return [states[i], (next: unknown) => { states[i] = typeof next === "function" ? next(states[i]) : next; }];
+    if (!(i in componentStates)) componentStates[i] = typeof initial === "function" ? initial() : initial;
+    return [componentStates[i], (next: unknown) => {
+      componentStates[i] = typeof next === "function" ? next(componentStates[i]) : next;
+    }];
   },
 }));
 
 type Element = ReactElement<{ children?: unknown; onClick?: () => void; onKeyDown?: (e: Event) => void; disabled?: boolean }>;
-function render() {
+type PanelElement = ReactElement<ComponentProps<typeof PeoplePanel>, typeof PeoplePanel>;
+
+function render(component: () => ReactElement | null, componentStates: unknown[]) {
+  states = componentStates;
   index = 0;
   effects = [];
-  return People() as Element;
+  return component() as Element;
 }
 
-function button(label: string, node: unknown = render()): Element | undefined {
+function renderLauncher() {
+  return render(People, launcherStates);
+}
+
+function panelElement(launcher: Element) {
+  return (launcher.props.children as unknown[]).find((child): child is PanelElement =>
+    isValidElement(child) && typeof child.type === "function");
+}
+
+function renderPanel(launcher = renderLauncher()) {
+  const panel = panelElement(launcher)!;
+  return render(() => panel.type(panel.props), panelStates);
+}
+
+function mountEffects() {
+  for (const effect of effects) {
+    const cleanup = effect();
+    if (cleanup) cleanups.push(cleanup);
+  }
+}
+
+function button(label: string, node: unknown = renderPanel()): Element | undefined {
   if (Array.isArray(node)) {
     for (const child of node) {
       const found = button(label, child ?? null);
@@ -47,19 +85,26 @@ function button(label: string, node: unknown = render()): Element | undefined {
   }
 }
 
-beforeEach(() => {
-  states = [];
+beforeEach(async () => {
+  launcherStates = [];
+  panelStates = [];
+  cleanups = [];
   vi.stubGlobal("confirm", () => true);
   net.report.mockReset();
-  net.on.mockReset();
-  const closed = render();
-  effects.forEach((effect) => effect());
+  const closed = renderLauncher();
+  mountEffects();
   (closed.props.children as Element[])[0].props.onClick!();
+  await vi.waitFor(() => expect(panelElement(renderLauncher())).toBeDefined());
+  renderPanel();
+  mountEffects();
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  cleanups.reverse().forEach((cleanup) => cleanup());
+  vi.unstubAllGlobals();
+});
 
 it("confirms People reports only on acknowledgement and allows retry after failure", () => {
-  const deliver = (event: NetEvent) => net.on.mock.calls[0][0](event);
+  const deliver = (event: NetEvent) => listeners.forEach((listener) => listener(event));
   net.report.mockReturnValueOnce(false).mockReturnValue(true);
   button("Report")!.props.onClick!();
   expect(button("Report")?.props.disabled).toBe(false);
@@ -81,8 +126,8 @@ it("confirms People reports only on acknowledgement and allows retry after failu
 });
 
 it.each(["Mute", "Report"])("keeps Enter on the People %s button out of console keyboard routing", (label) => {
-  const tree = render();
-  expect(button(label, tree)).toBeDefined();
+  const tree = renderLauncher();
+  expect(button(label, renderPanel(tree))).toBeDefined();
   const window = new EventTarget();
   vi.stubGlobal("HTMLElement", class {});
   vi.stubGlobal("addEventListener", window.addEventListener.bind(window));
