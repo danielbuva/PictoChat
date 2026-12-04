@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { BUTTON_LABELS, DS_BUTTONS, isBindableKey, useControls, type KeyboardSlot } from "../input/bindings";
 import { hardwareFeedbackEnabled, setHardwareFeedback } from "../hardware/feedback";
 import "./controls.css";
@@ -12,13 +12,10 @@ function keyName(code: string) {
   return code.replace(/^(Key|Digit)(?=[A-Z0-9]$)/, "").replace(/([a-z])([A-Z])/g, "$1 $2");
 }
 
-export default function Controls({ back }: { back: () => void }) {
+export default function Controls() {
   const { keyboard, gamepad, setKeyboard, setGamepad, reset } = useControls();
   const [capture, setCapture] = useState<KeyboardSlot | null>(null);
   const [notice, setNotice] = useState("");
-  const heading = useRef<HTMLHeadingElement>(null);
-
-  useLayoutEffect(() => heading.current?.focus(), []);
 
   const captureKey = (slot: KeyboardSlot, label: string, e: KeyboardEvent<HTMLButtonElement>) => {
     if (capture !== slot || e.key === "Tab") return;
@@ -57,11 +54,7 @@ export default function Controls({ back }: { back: () => void }) {
   );
 
   return (
-    <div className="games-panel controls-panel" role="dialog" aria-labelledby="controls-title">
-      <div className="games-head">
-        <h2 id="controls-title" ref={heading} tabIndex={-1}>Controls</h2>
-        <button type="button" data-controller-back onClick={back}>Back to game cards</button>
-      </div>
+    <>
       <label className="games-note"><input type="checkbox" defaultChecked={hardwareFeedbackEnabled()}
         onChange={e => setHardwareFeedback(e.currentTarget.checked)} /> Hardware sounds and vibration</label>
       <p className="games-note">Choose a binding to change it. If it is already in use, the two controls swap bindings.</p>
@@ -95,6 +88,6 @@ export default function Controls({ back }: { back: () => void }) {
         reset();
         setNotice("Default controls restored.");
       }}>Reset to defaults</button>
-    </div>
+    </>
   );
 }

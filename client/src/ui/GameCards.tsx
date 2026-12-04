@@ -39,7 +39,7 @@ export default function GameCards({ physical, open }: { physical: React.RefObjec
   const saveTarget = useRef<string | null>(null);
   const dataTrigger = useRef<HTMLButtonElement>(null);
   const controlsTrigger = useRef<HTMLButtonElement>(null);
-  const returningFromControls = useRef(false);
+  const controlsDialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     if (!open) {
@@ -49,11 +49,8 @@ export default function GameCards({ physical, open }: { physical: React.RefObjec
   }, [open]);
 
   useLayoutEffect(() => {
-    if (!showControls && returningFromControls.current) {
-      returningFromControls.current = false;
-      controlsTrigger.current?.focus();
-    }
-  }, [showControls]);
+    if (showControls && ControlsPanel) controlsDialog.current?.showModal();
+  }, [showControls, ControlsPanel]);
 
   const openControls = () => {
     setShowControls(true);
@@ -61,7 +58,7 @@ export default function GameCards({ physical, open }: { physical: React.RefObjec
     setControlsError(false);
     void import("./Controls").then(
       ({ default: Panel }) => setControlsPanel(() => Panel),
-      () => setControlsError(true),
+      () => { setShowControls(false); setControlsError(true); },
     );
   };
 
@@ -75,8 +72,9 @@ export default function GameCards({ physical, open }: { physical: React.RefObjec
   };
 
   const returnToCards = () => {
-    returningFromControls.current = true;
+    controlsDialog.current?.close();
     setShowControls(false);
+    controlsTrigger.current?.focus();
   };
 
   const importFiles = async (files: FileList | null) => {
@@ -137,19 +135,19 @@ export default function GameCards({ physical, open }: { physical: React.RefObjec
   };
 
   return (
-    <div onKeyDown={(e) => {
-      if (showControls && e.key === "Escape" && !e.defaultPrevented) {
-        e.preventDefault();
-        returnToCards();
-      }
-    }}>
-      {open && showControls && (ControlsPanel ? <ControlsPanel back={returnToCards} /> : (
-        <div className="games-panel" role="dialog" aria-label="Controls">
-          <button type="button" data-controller-back onClick={returnToCards}>Back to game cards</button>
-          {controlsError ? <p role="alert">Couldn’t load controls. Reconnect and reload to try again.</p> : <p role="status">Loading controls…</p>}
-        </div>
-      ))}
-      {open && !showControls && (
+    <>
+      {open && showControls && ControlsPanel && (
+        <dialog ref={controlsDialog} className="games-panel controls-panel" aria-labelledby="controls-title"
+          onKeyDown={e => { if (e.key === "Escape") e.stopPropagation(); }}
+          onCancel={e => { e.preventDefault(); returnToCards(); }}>
+          <div className="games-head">
+            <h2 id="controls-title" tabIndex={-1} autoFocus>Controls</h2>
+            <button type="button" onClick={returnToCards}>Back to game cards</button>
+          </div>
+          <ControlsPanel />
+        </dialog>
+      )}
+      {open && (
         <div className="games-panel" role="dialog" aria-label="Your game cards">
           <div className="games-head">
             <strong>Your game cards</strong>
@@ -162,8 +160,10 @@ export default function GameCards({ physical, open }: { physical: React.RefObjec
               onChange={(e) => { void importSave(e.target.files?.[0]); e.target.value = ""; }} />
           </div>
           <p className="games-note">Games you import stay on this device. Nothing is uploaded.</p>
-          <button type="button" ref={controlsTrigger} onClick={openControls}>Controls</button>{" "}
+          <button type="button" ref={controlsTrigger} onClick={openControls} aria-haspopup="dialog">Controls</button>{" "}
           <button type="button" ref={dataTrigger} onClick={openData} aria-haspopup="dialog" disabled={dataOpen && !DataPanel}>Device data</button>
+          {showControls && !ControlsPanel && <p role="status">Loading controls…</p>}
+          {controlsError && <p role="alert">Couldn’t load controls. Reconnect and reload to try again.</p>}
           {dataOpen && !DataPanel && <p className="games-notice" role="status">Loading device data…</p>}
           {dataOpen && DataPanel && <DataPanel close={() => { setDataOpen(false); dataTrigger.current?.focus(); }} />}
           {lib.error && <p className="games-error">{lib.error}</p>}
@@ -216,6 +216,6 @@ export default function GameCards({ physical, open }: { physical: React.RefObjec
           )}
         </div>
       )}
-    </div>
+    </>
   );
 }

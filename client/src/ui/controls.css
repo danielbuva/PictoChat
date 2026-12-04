@@ -1,4 +1,10 @@
-.controls-panel { box-sizing: border-box; }
+.games-panel.controls-panel {
+  position: fixed; margin: 0; box-sizing: border-box; color: var(--ink);
+  inset: auto 16px calc(40px + var(--games-bottom, max(28px, env(safe-area-inset-bottom) + 20px))) auto;
+}
+@media (max-width: 640px) {
+  .games-panel.controls-panel { left: 12px; right: auto; }
+}
 .controls-panel h2 { margin: 0; font-size: 1em; }
 .controls-panel table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
 .controls-panel th { text-align: left; }

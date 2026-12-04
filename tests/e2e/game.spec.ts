@@ -179,6 +179,28 @@ async function corruptCurrentSave(page: Page, gameId: string) {
 test.describe("native games", () => {
   test.skip(({ baseURL }) => !baseURL, "needs the app server");
 
+  test("Controls keeps keyboard focus above the Flat buttons and returns to Games", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await boot(page);
+    const games = page.getByTestId("games-chip");
+    await games.press("Enter");
+    const trigger = page.getByRole("button", { name: "Controls", exact: true });
+    await trigger.press("Enter");
+    const controls = page.getByRole("dialog", { name: "Controls", exact: true });
+    await expect(controls.getByRole("heading")).toBeFocused();
+    await expect(controls.getByRole("button", { name: "Reset to defaults" })).toBeAttached();
+    for (let i = 0; i < 5; i++) {
+      await page.keyboard.press("Shift+Tab");
+      // A browser may visit its own chrome between the two ends of a native dialog.
+      expect(await controls.evaluate(dialog => document.activeElement === document.body || dialog.contains(document.activeElement))).toBe(true);
+    }
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(games).toBeFocused();
+    await expect(games).toHaveAttribute("aria-expanded", "false");
+  });
+
   test("keyboard remapping reaches the game, preserves a held input, and survives reload", async ({ page }) => {
     const controlsDownloads: string[] = [];
     page.on("request", (request) => {
@@ -247,6 +269,7 @@ test.describe("native games", () => {
     await controls.getByRole("button", { name: "Reset to defaults" }).click();
     await expect(keyA("X")).toBeVisible();
     await expect(controls.getByLabel("Controller A", { exact: true })).toHaveValue("1");
+    await controls.getByRole("button", { name: "Back to game cards" }).click();
     await chip.click();
     await page.keyboard.down("x");
     await expect.poll(heldA).toBe(true);
