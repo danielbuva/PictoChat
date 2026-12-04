@@ -26,7 +26,7 @@ export function FlatView() {
   const book = orientation !== "normal";
   const width = book ? SCREEN_H : SCREEN_W;
   const height = book ? SCREEN_W : SCREEN_H;
-  const flatRef = useRef<HTMLDivElement>(null);
+  const flatRef = useRef<HTMLElement>(null);
   const topRef = useRef<HTMLCanvasElement>(null);
   const botRef = useRef<HTMLCanvasElement>(null);
   const systemTrigger = useRef<HTMLButtonElement>(null);
@@ -209,7 +209,7 @@ export function FlatView() {
   );
 
   return (
-    <div ref={flatRef} className={book ? `flat flat-book flat-${orientation}` : "flat"} role="region" aria-label="Flat console">
+    <main ref={flatRef} className={book ? `flat flat-book flat-${orientation}` : "flat"} aria-label="Flat console">
       <div className="flat-screen-area">
         <div className="flat-screens" role="group" aria-label="Console screens"
           style={backlight === 1 ? undefined : { "--flat-screen-filter": `brightness(${backlight})` } as CSSProperties}>
@@ -248,6 +248,6 @@ export function FlatView() {
         setSystemControls(undefined);
         systemTrigger.current?.focus();
       }} />}
-    </div>
+    </main>
   );
 }

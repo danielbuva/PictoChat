@@ -12,7 +12,7 @@ async function openFlat(page: Page, model: ConsoleModel = "lite") {
     }, version: 4 }));
   }, model);
   await page.goto("/?s=FLATTEST");
-  await expect(page.getByRole("region", { name: "Flat console" })).toBeVisible();
+  await expect(page.getByRole("main", { name: "Flat console" })).toBeVisible();
 }
 
 async function startProbe(page: Page) {

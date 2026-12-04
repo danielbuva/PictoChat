@@ -13,6 +13,26 @@ const { width, height } = stock;
 
 test.use({ viewport: { width, height }, deviceScaleFactor: 1, colorScheme: "light", serviceWorkers: "block" });
 
+test("the named console landmark follows a 3D renderer fallback", async ({ page }) => {
+  let failStage!: () => void;
+  const blocked = new Promise<void>((resolve) => { failStage = resolve; });
+  await page.route("**/assets/Stage-*.js", async (route) => {
+    await blocked;
+    await route.abort();
+  });
+  const main = page.getByRole("main");
+  try {
+    await page.goto("/?s=FLATMAIN", { waitUntil: "domcontentloaded" });
+    await expect(main).toHaveCount(1);
+    await expect(main).toHaveAccessibleName("3D console");
+  } finally {
+    failStage();
+  }
+  await expect(main).toHaveCount(1);
+  await expect(main).toHaveAccessibleName("Flat console");
+  await expect(main.getByTestId("flat-bottom")).toBeVisible();
+});
+
 test("reuses a saved JPEG for the same layout without encoding it again", async ({ page }) => {
   // Two cold WebGL contexts can take tens of seconds in the SwiftShader project.
   test.setTimeout(120_000);

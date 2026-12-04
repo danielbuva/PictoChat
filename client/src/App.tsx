@@ -182,13 +182,13 @@ function StartupScene({ canRender, ...props }: Omit<ComponentProps<PreparedScene
   if (prepared && "error" in prepared) throw prepared.error;
   const Scene = prepared?.scene;
   return (
-    <div className={`startup-scene${live ? " live" : ""}`}>
+    <main className={`startup-scene${live ? " live" : ""}`} aria-label="3D console">
       {canShowPoster && keepPoster && poster && poster.key === spec?.key && (
         <img className="scene-poster" ref={(img) => img?.setAttribute("elementtiming", "console-poster")}
           src={poster.url} alt="" aria-hidden="true" decoding="async" fetchPriority="high" />
       )}
       {canRender && Scene && <Scene {...props} onFirstDraw={onFirstDraw} />}
-    </div>
+    </main>
   );
 }
 
