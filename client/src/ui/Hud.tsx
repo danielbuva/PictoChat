@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import type { CameraMode } from "../hardware/Stage";
 import { Feedback } from "../feedback/Feedback";
 import { noteFeedbackError } from "../feedback/recentErrors";
@@ -17,6 +17,19 @@ const ORIENTATIONS = [
   { id: "book-right", text: "Book R", label: "Book orientation, touch screen on the right" },
   { id: "book-left", text: "Book L", label: "Book orientation, touch screen on the left" },
 ] as const satisfies readonly { id: Orientation; text: string; label: string }[];
+const APPEARANCES = ["system", "light", "dark"] as const satisfies readonly Appearance[];
+
+function moveRadio(event: KeyboardEvent<HTMLSpanElement>, index: number, count: number) {
+  if (event.key === "Enter" || event.key === " ") event.stopPropagation();
+  const forward = event.key === "ArrowRight" || event.key === "ArrowDown";
+  const backward = event.key === "ArrowLeft" || event.key === "ArrowUp";
+  if (!forward && !backward) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const next = (index + (forward ? 1 : -1) + count) % count;
+  event.currentTarget.querySelectorAll("button")[next]?.focus();
+  return next;
+}
 
 /**
  * Minimal out-of-console controls: camera mode, lid, view, invite.
@@ -118,16 +131,8 @@ export function Hud({
         {view === "3d" && webgl && <AccessoryPicker />}
         <span className="orientation" role="radiogroup" aria-label="Console orientation" data-testid="orientation"
           onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") e.stopPropagation();
-            const index = ORIENTATIONS.findIndex(({ id }) => id === orientation);
-            const count = ORIENTATIONS.length;
-            const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-            if (step === undefined) return;
-            e.preventDefault();
-            e.stopPropagation();
-            const next = (index + step + count) % count;
-            setOrientation(ORIENTATIONS[next].id);
-            e.currentTarget.querySelectorAll("button")[next]?.focus();
+            const next = moveRadio(e, ORIENTATIONS.findIndex(({ id }) => id === orientation), ORIENTATIONS.length);
+            if (next !== undefined) setOrientation(ORIENTATIONS[next].id);
           }}>
           {ORIENTATIONS.map(({ id, text, label }) => (
             <button key={id} type="button" role="radio" aria-label={label} title={label}
@@ -140,9 +145,12 @@ export function Hud({
             </button>
           ))}
         </span>
-        <span className="appearance" role="radiogroup" aria-label="Appearance">
-          {(["system", "light", "dark"] as Appearance[]).map((a) => (
-            <button key={a} role="radio" aria-checked={appearance === a} className={appearance === a ? "on" : ""}
+        <span className="appearance" role="radiogroup" aria-label="Appearance" onKeyDown={(e) => {
+          const next = moveRadio(e, APPEARANCES.indexOf(appearance), APPEARANCES.length);
+          if (next !== undefined) setAppearance(APPEARANCES[next]);
+        }}>
+          {APPEARANCES.map((a) => (
+            <button key={a} type="button" role="radio" aria-checked={appearance === a} tabIndex={appearance === a ? 0 : -1} className={appearance === a ? "on" : ""}
               onClick={() => setAppearance(a)} data-testid={`appearance-${a}`}
               title={a === "system" ? "Follow your device's light or dark setting" : `Always ${a}`}>
               {a === "system" ? "System" : a === "light" ? "Light" : "Dark"}

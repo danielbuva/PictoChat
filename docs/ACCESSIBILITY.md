@@ -1,0 +1,46 @@
+# Flat View accessibility verification
+
+On 2026-12-03, the production build was checked with axe-core 4.11.0 in Playwright Chromium and WebKit on macOS. The Flat View matrix used light and dark themes at 1280 × 800 and 320 × 568 CSS pixels with reduced motion enabled. The narrow viewport used simulated touch. The checks covered the surrounding web interface, including the named LCD elements and native controls.
+
+## Automated results
+
+Each engine ran seven Flat View states in every theme and viewport combination. They included the powered-off shell, System controls, Games with one lawful homebrew card and its More menu open, keyboard and controller mappings, private invitations with a QR code, the incoming invitation dialog, and Feedback with its diagnostic preview open. Feedback preparation used a local fixture and submitted nothing. Two additional desktop dark scans per engine covered the expanded Graphics dialog and the photography controls on the product’s Low preset. This yielded 60 scans. [Audit runner](../scripts/audit-accessibility.mjs)
+
+| Finding | Before | After |
+| --- | --- | --- |
+| Light secondary text in the session strip, footer and Feedback launcher | 3.71:1 against the page background, flagged in 12 scans | 4.64:1 with a slightly darker light-theme text colour |
+| Feedback diagnostic preview | The scrollable region was outside the keyboard tab order, flagged in 8 scans | A named region receives focus, shows an outline, and scrolls with Page Down in both engines |
+
+The final 60 scans returned zero automated violations for the selected WCAG A and AA tags. Axe requested further review for `bypass` in 16 scans and `color-contrast` in 46 scans. The scripts only report on rendered states where the selected axe rules apply. [Axe rule tags](https://github.com/dequelabs/axe-core/blob/v4.11.0/doc/API.md#axe-core-tags) · [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
+
+## Keyboard checks
+
+- Eight keyboard walks sampled Tab and Shift+Tab in the Flat shell and in the System, invitation and Feedback dialogs across both engines, themes and viewport sizes. They checked actual focus targets and visibility, using the browser’s native modal keyboard behavior.
+- Appearance now selects and focuses its next radio with an arrow key, without sending that arrow to the virtual D-pad. Moving focus outside the group leaves the normal D-pad binding available. Orientation’s existing keyboard behavior still passes its regression tests.
+- Escape from the private invitation dialog restores focus to the Invite a friend control, including when the dialog module loads for the first time. Feedback similarly returns focus to its launcher after scrolling the diagnostic preview. [Keyboard regressions](../tests/e2e/ui-accessibility.spec.ts) · [Flat controls](../tests/e2e/flat-accessibility.spec.ts) · [Orientation](../tests/e2e/orientation.spec.ts)
+
+All 54 selected browser regressions, typecheck and the 78 download budgets passed.
+
+## Reproduce locally
+
+Build and serve the production app with the Playwright browsers installed. The pinned axe package can be extracted to a temporary directory independently of repository dependencies.
+
+```sh
+npm run build -w client -- --manifest
+npm run build -w server
+PORT=9018 npm start
+```
+
+Run the checks from another terminal in the repository.
+
+```sh
+audit_dir=$(mktemp -d)
+npm pack axe-core@4.11.0 --pack-destination "$audit_dir"
+tar -xzf "$audit_dir/axe-core-4.11.0.tgz" -C "$audit_dir"
+AXE_SOURCE="$audit_dir/package/axe.min.js" E2E_PORT=9018 node scripts/audit-accessibility.mjs
+E2E_PORT=9018 E2E_PREBUILT=1 npx playwright test --workers=1 tests/e2e/ui-accessibility.spec.ts
+```
+
+## Open verification
+
+The assessment remains partial. The LCD contents, the rest of the retro firmware, other app features and unsampled errors were outside this audit. Real iPhone and Android runs, VoiceOver, TalkBack, NVDA or JAWS, and switch access remain pending. Browser zoom and text-spacing overrides, bypass of repeated content, focus obscuration and focus order across all routes, nontext contrast, real touch target spacing, and live announcement behavior still need manual evaluation. [Physical device checklist](DEVICE_CHECKLIST.md) · [WCAG 2.2 conformance requirements](https://www.w3.org/TR/WCAG22/#conformance)

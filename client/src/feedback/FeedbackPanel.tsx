@@ -133,9 +133,10 @@ export default function FeedbackPanel({ close }: { close(): void }) {
               setDiagnosticsUnavailable(event.target.checked && !snapshot);
             }} /> Include diagnostics</label>
           {diagnosticsUnavailable && <p role="status">Diagnostics are unavailable for this configuration.</p>}
-          {diagnostics && <section aria-labelledby="feedback-preview-title">
+          {diagnostics && <section>
             <h3 id="feedback-preview-title">Diagnostic preview</h3>
-            <pre data-testid="feedback-preview">{JSON.stringify(diagnostics, null, 2)}</pre>
+            <pre role="region" aria-labelledby="feedback-preview-title" tabIndex={0}
+              data-testid="feedback-preview">{JSON.stringify(diagnostics, null, 2)}</pre>
           </section>}
           <label className="feedback-check"><input type="checkbox" checked={acknowledged} required disabled={sending}
             onChange={(event) => setAcknowledged(event.target.checked)} /> I understand this report will be public.</label>

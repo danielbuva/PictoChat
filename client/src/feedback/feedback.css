@@ -38,7 +38,7 @@
 .feedback-dialog button { cursor: pointer; }
 .feedback-dialog button[type="submit"]:enabled { background: var(--chip-on); color: var(--chip-on-ink); }
 .feedback-dialog button:disabled { cursor: default; opacity: 0.6; }
-.feedback-dialog button:focus-visible, .feedback-dialog :is(input, select, textarea):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.feedback-dialog :is(button, input, select, textarea, pre):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .feedback-dialog .feedback-check { min-height: 44px; display: flex; gap: 8px; align-items: center; }
 .feedback-dialog input[type="checkbox"] { accent-color: var(--ink); }
 .feedback-dialog .feedback-website { position: absolute; left: -10000px; }

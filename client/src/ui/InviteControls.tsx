@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { currentSessionCode, readRoomInvitation, setSessionCode } from "../apps/pictochat/session";
 
 type InvitePanel = typeof import("./InvitePanel").default;
@@ -11,6 +11,7 @@ export function InviteControls({ openLid }: { openLid(): void }) {
   const [open, setOpen] = useState(incoming !== null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
 
   const loadPanel = useCallback(async () => {
     setLoading(true);
@@ -31,6 +32,7 @@ export function InviteControls({ openLid }: { openLid(): void }) {
     if (incoming) setSessionCode(code);
     setIncoming(null);
     setOpen(false);
+    requestAnimationFrame(() => trigger.current?.focus());
   }
 
   return (
@@ -39,7 +41,7 @@ export function InviteControls({ openLid }: { openLid(): void }) {
         <span title="Private session — only people with the link or code can join">
           🔒 <span className="session-label">Private session </span><b data-testid="session-code">{code}</b>
         </span>
-        <button type="button" aria-haspopup="dialog" disabled={loading} onClick={() => {
+        <button ref={trigger} type="button" aria-haspopup="dialog" disabled={loading} onClick={() => {
           setOpen(true);
           if (!Panel) void loadPanel();
         }}>{loading ? "Opening…" : "Invite a friend"}</button>

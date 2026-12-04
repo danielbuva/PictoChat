@@ -1,7 +1,7 @@
 :root {
   --paper: #d9d6cf;
   --ink: #2f2f2f;
-  --muted: #6e6a62;
+  --muted: #605b53;
   --chip: rgba(255, 255, 255, 0.72);
   --chip-border: rgba(0, 0, 0, 0.12);
   --chip-on: #2f2f2f;
@@ -215,7 +215,7 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
 .appearance, .orientation { display: inline-flex; border: 1px solid var(--chip-border); border-radius: 999px; background: var(--chip); overflow: hidden; }
 .hud :is(.appearance, .orientation) button { border: none; border-radius: 0; background: none; padding: 6px 10px; white-space: nowrap; }
 .hud :is(.appearance, .orientation) button.on { background: var(--chip-on); color: var(--chip-on-ink); }
-.hud .orientation button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+.hud :is(.appearance, .orientation) button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
 .hud button.oled:disabled { opacity: 0.45; cursor: default; }
 @media (max-width: 640px) { .hud :is(.appearance, .orientation) button { padding: 5px 8px; } }
 
