@@ -1,0 +1,187 @@
+{
+  "indexSha256": "13c1c2b7a7a637c7302f07afd2fa0af481dca5aea52713d193f227a3eb312388",
+  "workerVersion": "6c5d763765f154094ff5c790",
+  "buildSceneHook": false,
+  "browser": "159.0.8154.6",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "lowFilesLength": 23,
+  "highFile": "/assets/console-lite-a3de7c4fdaca2a641abb383cb121bcb7408708e96cf1fbba298b7392c670805f.meshbin",
+  "coldAdapter": {
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+    "antialias": false
+  },
+  "coldCache": {
+    "groups": 1,
+    "entries": 31,
+    "mesh": [
+      "/assets/console-preview-lite-253e1e815c36dcaa9def2557a71f66c1498087e13407a8edf50e7aa854047d86.meshbin"
+    ],
+    "completeSelectedLow": true,
+    "containsHigh": false,
+    "origins": [
+      "http://127.0.0.1:9126"
+    ],
+    "queryCount": 0
+  },
+  "controllerWhileCold": false,
+  "offline": {
+    "offlineNormal": {
+      "adapter": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "antialias": false
+      },
+      "cache": {
+        "groups": 1,
+        "entries": 31,
+        "mesh": [
+          "/assets/console-preview-lite-253e1e815c36dcaa9def2557a71f66c1498087e13407a8edf50e7aa854047d86.meshbin"
+        ],
+        "completeSelectedLow": true,
+        "containsHigh": false,
+        "origins": [
+          "http://127.0.0.1:9126"
+        ],
+        "queryCount": 0
+      },
+      "navigatorOnline": true,
+      "servedByWorker": true,
+      "originUnreachable": true
+    },
+    "offlineClearedHttp": {
+      "adapter": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "antialias": false
+      },
+      "cache": {
+        "groups": 1,
+        "entries": 31,
+        "mesh": [
+          "/assets/console-preview-lite-253e1e815c36dcaa9def2557a71f66c1498087e13407a8edf50e7aa854047d86.meshbin"
+        ],
+        "completeSelectedLow": true,
+        "containsHigh": false,
+        "origins": [
+          "http://127.0.0.1:9126"
+        ],
+        "queryCount": 0
+      },
+      "navigatorOnline": true,
+      "servedByWorker": true,
+      "originUnreachable": true
+    }
+  },
+  "finalCache": {
+    "groups": 1,
+    "entries": 31,
+    "mesh": [
+      "/assets/console-preview-lite-253e1e815c36dcaa9def2557a71f66c1498087e13407a8edf50e7aa854047d86.meshbin"
+    ],
+    "completeSelectedLow": true,
+    "containsHigh": false,
+    "origins": [
+      "http://127.0.0.1:9126"
+    ],
+    "queryCount": 0
+  },
+  "offlineInput": "trusted Power and bottom LCD pointers reached setup",
+  "networks": [
+    "http://127.0.0.1:9126"
+  ],
+  "external": [],
+  "sockets": [],
+  "requests": [
+    {
+      "phase": "cold",
+      "path": "/assets/console-lite-a3de7c4fdaca2a641abb383cb121bcb7408708e96cf1fbba298b7392c670805f.meshbin",
+      "origin": "http://127.0.0.1:9126",
+      "type": "fetch",
+      "worker": false
+    },
+    {
+      "phase": "cold",
+      "path": "/assets/console-preview-lite-253e1e815c36dcaa9def2557a71f66c1498087e13407a8edf50e7aa854047d86.meshbin",
+      "origin": "http://127.0.0.1:9126",
+      "type": "fetch",
+      "worker": false
+    },
+    {
+      "phase": "cold",
+      "path": "/assets/console-preview-lite-253e1e815c36dcaa9def2557a71f66c1498087e13407a8edf50e7aa854047d86.meshbin",
+      "origin": "http://127.0.0.1:9126",
+      "type": "fetch",
+      "worker": true
+    },
+    {
+      "phase": "offlineNormal",
+      "path": "/assets/console-preview-lite-253e1e815c36dcaa9def2557a71f66c1498087e13407a8edf50e7aa854047d86.meshbin",
+      "origin": "http://127.0.0.1:9126",
+      "type": "fetch",
+      "worker": false
+    },
+    {
+      "phase": "offlineClearedHttp",
+      "path": "/assets/console-preview-lite-253e1e815c36dcaa9def2557a71f66c1498087e13407a8edf50e7aa854047d86.meshbin",
+      "origin": "http://127.0.0.1:9126",
+      "type": "fetch",
+      "worker": false
+    }
+  ],
+  "returned": [
+    {
+      "phase": "cold",
+      "path": "/assets/console-lite-a3de7c4fdaca2a641abb383cb121bcb7408708e96cf1fbba298b7392c670805f.meshbin",
+      "status": 200,
+      "viaServiceWorker": false
+    },
+    {
+      "phase": "cold",
+      "path": "/assets/console-preview-lite-253e1e815c36dcaa9def2557a71f66c1498087e13407a8edf50e7aa854047d86.meshbin",
+      "status": 200,
+      "viaServiceWorker": false
+    },
+    {
+      "phase": "cold",
+      "path": "/assets/console-preview-lite-253e1e815c36dcaa9def2557a71f66c1498087e13407a8edf50e7aa854047d86.meshbin",
+      "status": 200,
+      "viaServiceWorker": false
+    },
+    {
+      "phase": "offlineNormal",
+      "path": "/assets/console-preview-lite-253e1e815c36dcaa9def2557a71f66c1498087e13407a8edf50e7aa854047d86.meshbin",
+      "status": 200,
+      "viaServiceWorker": true
+    },
+    {
+      "phase": "offlineClearedHttp",
+      "path": "/assets/console-preview-lite-253e1e815c36dcaa9def2557a71f66c1498087e13407a8edf50e7aa854047d86.meshbin",
+      "status": 200,
+      "viaServiceWorker": true
+    }
+  ],
+  "cdps": [
+    {
+      "phase": "cold",
+      "path": "/assets/console-lite-a3de7c4fdaca2a641abb383cb121bcb7408708e96cf1fbba298b7392c670805f.meshbin",
+      "status": 200,
+      "disk": false,
+      "prefetch": false,
+      "worker": false
+    }
+  ],
+  "failedMeshRequests": [],
+  "serverMeshRequests": [
+    {
+      "path": "/assets/console-preview-lite-253e1e815c36dcaa9def2557a71f66c1498087e13407a8edf50e7aa854047d86.meshbin",
+      "status": 200,
+      "destination": "empty"
+    },
+    {
+      "path": "/assets/console-lite-a3de7c4fdaca2a641abb383cb121bcb7408708e96cf1fbba298b7392c670805f.meshbin",
+      "status": 200,
+      "destination": "empty"
+    }
+  ]
+}

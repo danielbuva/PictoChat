@@ -657,6 +657,15 @@ and Metal. A forced preview failure and a workerless Low profile both
 loaded through the normal fallback. Bytes transferred by the earlier second
 request remain unverified. [Worker trace](benchmarks/software-preview-reuse-12daf7a.json)
 
+The normal `d906680` build also completed an unseeded offline run in
+desktop Chromium with SwiftShader. The service worker cached all 23 selected
+Low resources and the DS Lite preview was its sole mesh. The cold High
+request came from the document and was served by the origin. After the relay
+stopped, two offline reloads restored the Low shell and preview from the
+worker, including one after clearing the browser HTTP cache. Real Power and
+LCD pointers reached setup. The trace observed only loopback requests and
+zero WebSocket connections. [Offline Auto trace](benchmarks/offline-auto-low-d906680.json)
+
 ### Throttled desktop comparison, 2026-12-03
 
 Three cold, isolated Chromium contexts per preset ran on an Apple M2 Pro using ANGLE Metal. Each used a 1100 × 760 CSS viewport at device scale factor 2, 4× CPU slowdown, 20 Mbps down, 5 Mbps up and 30 ms latency. The order rotated each round. Service workers were disabled for these cold samples. Each context opened the DS Lite, entered PictoChat and drew for four seconds after a settling and idle period. Values are medians. The usable time is measured at the first poll after the selected persistent detail renders. RAF p95 measures browser animation callbacks. Draws/s measures actual WebGL scene draws. Heap is Chromium’s coarse post-drawing JS estimate.
