@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { BACKUP_EXTENSION, BackupError } from "../backup/binary";
 import { createBackup, inspectBackup } from "../backup";
-import { canEraseDeviceData, DeviceResetError, scheduleDeviceReset } from "../device/session";
+import { DeviceResetError, scheduleDeviceReset } from "../device/reset";
+import { canEraseDeviceData } from "../device/session";
 import { useLibrary } from "../library/useLibrary";
 import { system } from "../os/System";
 import "./device-data.css";

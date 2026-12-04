@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { eraseDeviceData } from "../device/erase";
-import { completeDeviceReset } from "../device/session";
+import { completeDeviceReset } from "../device/reset";
 import "./device-data.css";
 
 export default function DeviceResetRecovery({ complete, canClear }: { complete(): void; canClear: boolean }) {
