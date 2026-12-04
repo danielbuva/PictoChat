@@ -87,6 +87,8 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
   .hud, .session { position: relative; line-height: 18px; column-gap: 4px; }
   .hud { --hud-inline-padding: 6px; column-gap: 3px; min-width: 0; max-width: none; }
   .session { flex-shrink: 0; margin-left: auto; }
+  /* The lock and invite button provide the visual context. Give the long model names room. */
+  .session-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .hud button, .hud select { padding-inline: var(--hud-inline-padding); }
   .session button { padding-inline: 10px; }
   .hud select { height: 32px; }

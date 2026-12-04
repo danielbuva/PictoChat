@@ -13,6 +13,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,11 +38,10 @@ jobs:
           node scripts/check-downloads.mjs
       - name: Workers runtime tests
         run: npm run test:worker
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium webkit
-      - name: End-to-end tests (Chromium + WebKit, local Workers runtime)
-        # Software-rendered Chromium scenes share CPU with the other test worker.
-        run: npm run test:e2e -- --workers=1
+      - name: Install the Playwright browser
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: End-to-end tests on the local Workers runtime
+        run: npm run test:e2e -- --project=${{ matrix.browser }} --workers=1
         env:
           CI: "1"
           E2E_PORT: "8991"
@@ -57,13 +60,13 @@ jobs:
         run: |
           npm run build -w client -- --manifest
           node scripts/check-downloads.mjs
-          npm run test:e2e -- tests/e2e/feedback.spec.ts --grep 'GitHub feedback opt-in' --workers=1
-          npm run test:e2e -- tests/e2e/web-analytics.spec.ts --workers=1
+          npm run test:e2e -- tests/e2e/feedback.spec.ts --grep 'GitHub feedback opt-in' --project=${{ matrix.browser }} --workers=1
+          npm run test:e2e -- tests/e2e/web-analytics.spec.ts --project=${{ matrix.browser }} --workers=1
       - name: Upload Playwright report on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-results
+          name: playwright-results-${{ matrix.browser }}
           path: test-results/
           retention-days: 7
 

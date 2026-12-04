@@ -767,7 +767,7 @@ On the hosted Linux runner, the wide private-session test found that neither eng
 
 ### Compact landscape startup frames
 
-The branded model names made the wide HUD wrap from 44 px to 82 px when Arial was rendered with 1 px letter spacing. At widths from 1400 px, reduced horizontal padding and gaps preserve the full labels and the stock poster's 44 px inset. All six system and fallback font cases passed in Chromium and WebKit at 1440 × 900. [Poster tests](../tests/e2e/startup-preload.spec.ts)
+The longer model names made the wide HUD wrap from 44 px to 82 px with some Linux system and fallback fonts. At widths from 1400 px, the invite strip shows its lock, code and button, and exposes the private-session label to assistive technology. This leaves more room for the console labels and preserves the authored 44 px inset. All six system and fallback font cases, the short 3D viewport and the long-code layout passed locally in Chromium and WebKit. The hosted workflow checks each engine in its own required job. [Hosted reproduction](https://github.com/danielbuva/PictoChat/actions/runs/47327893531) · [Poster tests](../tests/e2e/startup-preload.spec.ts)
 
 A cold 800 × 600 window previously waited for the 3D renderer because the stock asset selector required an exact viewport size. A returning window waited for the cartridge library, layout measurement and saved-frame lookup in sequence. The client now reads the last saved frame while loading the app, measures framing while the library loads and reveals an image only after the library confirms an empty shelf. The image request has high priority.
 
