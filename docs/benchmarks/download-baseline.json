@@ -368,6 +368,11 @@
     }
   },
   "exceptions": {
+    "feature/offline-shell": {
+      "br": 136400,
+      "gzip": 157745,
+      "reason": "The app shell checks the device reset journal and coordinates open tabs before any console code can resume writing local data. With the check, the combined default shell measures 135,771 B Brotli and 157,303 B gzip. The opt-in public shell measures 136,140 B Brotli and 157,576 B gzip."
+    },
     "first-view/flat": {
       "br": 121400,
       "gzip": 142200,
