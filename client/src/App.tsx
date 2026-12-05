@@ -8,6 +8,7 @@ import { system } from "./os/System";
 import { useStore } from "./store/profile";
 import { FlatView } from "./ui/FlatView";
 import { Hud } from "./ui/Hud";
+import { SoundUnlock } from "./ui/SoundUnlock";
 import { useThemeDocument, useThemeMode } from "./ui/theme";
 import { People } from "./ui/People";
 import { Scrapbook } from "./ui/Scrapbook";
@@ -361,6 +362,7 @@ export default function App({ initialWebGL }: { initialWebGL?: boolean }) {
         <Scrapbook />
         <Games physical={{ get current() { return flat ? null : shelfControls.current; } } as React.RefObject<InsertRequest | null>} />
       </Hud>
+      <SoundUnlock />
       {waitingUpdate && !preview && <p className="offline-update" role="status">Update ready. Close each {PRODUCT_NAME} tab or app window, then reopen.</p>}
     </div>
   );

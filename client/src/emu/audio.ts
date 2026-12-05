@@ -9,6 +9,7 @@ import workletUrl from "./audio.worklet?worker&url";
 import { EmuAudioProcessor, type AudioControl, type AudioStats } from "./audioProcessor";
 
 export type { AudioStats } from "./audioProcessor";
+const modules = new WeakMap<AudioContext, Promise<void>>();
 
 /**
  * Plays the emulator's audio. Normally an AudioWorklet does the resampling on the audio
@@ -16,24 +17,43 @@ export type { AudioStats } from "./audioProcessor";
  * runs the same processor on the main thread through a ScriptProcessorNode instead.
  */
 export class AudioOut {
-  readonly ctx: AudioContext;
+  private readonly output: GainNode;
   private node: AudioWorkletNode | null = null;
   private script: ScriptProcessorNode | null = null;
   private local: EmuAudioProcessor | null = null;
   private ready: Promise<void>;
+  private active = true;
+  private volume = 1;
+  private closed = false;
 
-  constructor(ctx?: AudioContext) {
-    this.ctx = ctx ?? new AudioContext({ latencyHint: "interactive" });
-    if (this.ctx.audioWorklet) {
-      this.ready = this.ctx.audioWorklet.addModule(workletUrl).then(() => {
+  constructor(private readonly ctx: AudioContext) {
+    this.output = ctx.createGain();
+    this.output.connect(ctx.destination);
+    this.ready = this.startOutput();
+  }
+
+  private async startOutput() {
+    try {
+      if (this.ctx.audioWorklet) {
+        let module = modules.get(this.ctx);
+        if (!module) {
+          module = this.ctx.audioWorklet.addModule(workletUrl).catch((error: unknown) => {
+            modules.delete(this.ctx);
+            throw error;
+          });
+          modules.set(this.ctx, module);
+        }
+        await module;
+        if (this.closed) return;
         this.node = new AudioWorkletNode(this.ctx, "pc-emu-out", { numberOfInputs: 0, outputChannelCount: [2] });
-        this.node.connect(this.ctx.destination);
-      });
-    } else {
-      this.ready = Promise.resolve().then(() => this.startMainThread()).catch(() => {
-        // No way to play audio here: the game still runs, silently.
-        this.local = null;
-      });
+        this.node.connect(this.output);
+        return;
+      }
+    } catch {
+      // Worklet loading can fail independently of the emulator.
+    }
+    if (!this.closed) {
+      try { this.startMainThread(); } catch { /* The game can still run silently. */ }
     }
   }
 
@@ -45,7 +65,7 @@ export class AudioOut {
       const out = e.outputBuffer;
       local.process([], [[out.getChannelData(0), out.getChannelData(1)]]);
     };
-    script.connect(this.ctx.destination);
+    script.connect(this.output);
     this.local = local;
     this.script = script;
   }
@@ -76,7 +96,15 @@ export class AudioOut {
   }
 
   setVolume(v: number) {
-    this.send({ volume: v });
+    this.volume = v;
+    this.output.gain.value = this.active ? v : 0;
+  }
+
+  setActive(active: boolean) {
+    if (active === this.active) return;
+    this.active = active;
+    this.setVolume(this.volume);
+    this.flush();
   }
 
   flush() {
@@ -102,14 +130,13 @@ export class AudioOut {
     });
   }
 
-  resume() {
-    return this.ctx.resume();
-  }
-
-  async close() {
+  close() {
+    this.closed = true;
+    this.output.disconnect();
     this.node?.disconnect();
+    this.node?.port.close();
     this.script?.disconnect();
     if (this.script) this.script.onaudioprocess = null;
-    await this.ctx.close();
+    this.node = this.script = this.local = null;
   }
 }

@@ -419,7 +419,7 @@ export function DPad({
         if (Math.hypot(local.x, local.z) > 1.6) return;
         const next = dirAt(local);
         if (next !== cur) {
-          if (cur) onButton(cur, false);
+          if (cur) onButton(cur, false, "roll");
           if (next) onButton(next, true, "roll");
           cur = next;
         }

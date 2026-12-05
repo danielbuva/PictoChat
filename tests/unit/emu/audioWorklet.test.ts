@@ -29,10 +29,13 @@ describe("emulator audio", () => {
 
   it("plays on the main thread where AudioWorklet is missing (plain-HTTP LAN pages)", async () => {
     let script: { onaudioprocess: ((e: unknown) => void) | null; connected: boolean } | null = null;
+    const gain = { value: 1 };
+    const output = { gain, connect() {}, disconnect() {} };
     const ctx = {
       sampleRate: 48_000,
       audioWorklet: undefined,
       destination: {},
+      createGain: () => output,
       createScriptProcessor: () => (script = { onaudioprocess: null, connected: false, connect() { this.connected = true; }, disconnect() {} } as never),
       resume: async () => {},
       close: async () => {},
@@ -47,8 +50,18 @@ describe("emulator audio", () => {
     const L = new Float32Array(1024), R = new Float32Array(1024);
     script!.onaudioprocess!({ outputBuffer: { getChannelData: (c: number) => (c ? R : L) } });
     expect(L.some((v) => v > 0)).toBe(true);
-    expect(Math.max(...L)).toBeLessThanOrEqual(0.5);
+    expect(gain.value).toBe(0.5);
     const stats = await out.stats();
     expect(stats).toMatchObject({ quanta: 1, underruns: 0 });
+
+    out.setActive(false);
+    expect(gain.value).toBe(0);
+    out.setVolume(0.2);
+    expect(gain.value).toBe(0);
+    expect((await out.stats())?.fill).toBe(0);
+    out.setActive(true);
+    expect(gain.value).toBe(0.2);
+    out.close();
+    expect(script!.onaudioprocess).toBeNull();
   });
 });

@@ -5,6 +5,7 @@
  *   - "main": core + pacing on the main thread (fallback / comparison)
  * Static core assets are fetched only when `init()` is called.
  */
+import { getAudioContext, onAudioState } from "../os/sound";
 import { loadModule, PcCore } from "./abi";
 import { AudioOut, type AudioStats } from "./audio";
 import { CoreRunner, FRAME_BYTES, type RunnerStats } from "./runner";
@@ -37,6 +38,8 @@ export class WasmCore implements EmulatorCore {
   private frameFns = new Set<(top: Uint8ClampedArray, bottom: Uint8ClampedArray) => void>();
   private audioFns = new Set<(samples: Float32Array) => void>();
   private audioOut: AudioOut | null = null;
+  private offAudioUnlock: (() => void) | undefined;
+  private audioVolume = 1;
   private rate = 48000;
   private lastStats: FrameStats = { frames: 0, lastFrameMs: 0 };
   private keys = 0;
@@ -81,8 +84,22 @@ export class WasmCore implements EmulatorCore {
   async init(opts: { bios?: BiosSet } = {}) {
     const t0 = performance.now();
     if (this.cfg.audio === "worklet") {
-      this.audioOut = new AudioOut(this.cfg.audioContext);
-      await this.audioOut.whenReady();
+      const shared = getAudioContext();
+      const ctx = this.cfg.audioContext ?? (shared?.state === "running" ? shared : null);
+      if (ctx) {
+        this.connectAudio(ctx);
+        await this.audioOut?.whenReady();
+      } else {
+        // Gamepads and restored sessions can launch without a browser gesture.
+        // Until sound is authorized the worker uses its regular sample messages.
+        this.offAudioUnlock = onAudioState(() => {
+          const unlocked = getAudioContext();
+          if (unlocked?.state !== "running") return;
+          this.offAudioUnlock?.();
+          this.offAudioUnlock = undefined;
+          this.connectAudio(unlocked);
+        });
+      }
     }
     if (this.cfg.mode === "worker") {
       this.worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module", name: `emu-${this.name}` });
@@ -140,7 +157,9 @@ export class WasmCore implements EmulatorCore {
 
   start() {
     this.running = true;
-    void this.audioOut?.resume();
+    // The standalone emulator lab can supply and manage its own context.
+    if (this.cfg.audioContext?.state === "suspended") void this.cfg.audioContext.resume().catch(() => {});
+    this.refreshAudio();
     if (this.worker) this.send({ t: "start" });
     else this.runner!.start();
     this.startSavePoll();
@@ -151,7 +170,7 @@ export class WasmCore implements EmulatorCore {
     if (this.worker) this.send({ t: "pause" });
     else this.runner?.stop();
     this.stopSavePoll();
-    this.audioOut?.flush();
+    this.refreshAudio();
   }
 
   resume() {
@@ -173,6 +192,7 @@ export class WasmCore implements EmulatorCore {
     const seq = ++this.seq;
     const input: InputState = { keys: this.keys & 0xfff, touch: this.touch };
     const lid = this.lid || (this.keys & KEY.LID) !== 0;
+    this.refreshAudio();
     if (this.worker) this.send({ t: "input", input, seq, lid });
     else this.runner?.setInput(input, seq, lid);
   }
@@ -188,7 +208,18 @@ export class WasmCore implements EmulatorCore {
   }
 
   setVolume(volume: number) {
+    this.audioVolume = volume;
     this.audioOut?.setVolume(volume);
+  }
+
+  private connectAudio(ctx: AudioContext) {
+    this.audioOut = new AudioOut(ctx);
+    this.audioOut.setVolume(this.audioVolume);
+    this.refreshAudio();
+  }
+
+  private refreshAudio() {
+    this.audioOut?.setActive(this.running && !this.lid && (this.keys & KEY.LID) === 0);
   }
 
   onFrame(fn: (top: Uint8ClampedArray, bottom: Uint8ClampedArray) => void) {
@@ -272,7 +303,9 @@ export class WasmCore implements EmulatorCore {
     this.runner = null;
     this.frameFns.clear();
     this.audioFns.clear();
-    if (this.audioOut && !this.cfg.audioContext) await this.audioOut.close();
+    this.offAudioUnlock?.();
+    this.offAudioUnlock = undefined;
+    this.audioOut?.close();
     this.audioOut = null;
   }
 
