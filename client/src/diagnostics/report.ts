@@ -19,7 +19,7 @@ export function diagnosticStack(stack: unknown, origin: string): DiagnosticFrame
     if (!match) continue;
     let url: URL;
     try { url = new URL(match[1]); } catch { continue; }
-    if (url.origin !== origin || url.username || url.password || url.search || url.hash) continue;
+    if (url.href !== origin + url.pathname) continue;
     const base = /^\/assets\/([A-Za-z]+)-[\w-]{8,16}\.js$/.exec(url.pathname)?.[1];
     if (!base || !Object.hasOwn(approvedScripts, base)) continue;
     const frame = diagnosticFrame(approvedScripts[base], Number(match[2]), Number(match[3]));
@@ -42,9 +42,9 @@ export async function submitDiagnostic(category: DiagnosticCategory, stack: unkn
     model: useStore.getState().hardware.model, preset: useGraphics.getState().prefs.preset,
   });
   if (!report) return;
-  // Keep the destination on this origin. CORS mode retains Origin when Referer is suppressed.
+  // The default CORS mode retains Origin when Referer is suppressed.
   await fetch(location.origin + DIAGNOSTIC_REPORT_PATH, {
-    method: "POST", mode: "cors", credentials: "omit", referrerPolicy: "no-referrer", redirect: "error",
+    method: "POST", credentials: "omit", referrerPolicy: "no-referrer", redirect: "error",
     cache: "no-store", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(report),
   });
 }

@@ -42,7 +42,7 @@ it("rejects fields and stack entries outside the storage schema", () => {
 });
 
 it("posts exactly the normalized report without credentials, a referer, or raw browser strings", async () => {
-  const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+  const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(null, { status: 204 }));
   vi.stubGlobal("fetch", fetch);
   vi.stubGlobal("location", { origin, href: `${origin}/?s=PRIVATE` });
   vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 PRIVATE-HARDWARE Chrome/145.0 Safari/537.36" });
@@ -50,9 +50,10 @@ it("posts exactly the normalized report without credentials, a referer, or raw b
   expect(fetch).not.toHaveBeenCalled();
   await submitDiagnostic("runtime", stack);
   expect(fetch).toHaveBeenCalledExactlyOnceWith(origin + DIAGNOSTIC_REPORT_PATH, {
-    method: "POST", mode: "cors", credentials: "omit", referrerPolicy: "no-referrer", redirect: "error",
+    method: "POST", credentials: "omit", referrerPolicy: "no-referrer", redirect: "error",
     cache: "no-store", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(valid),
   });
+  expect(new Request(...fetch.mock.calls[0]).mode).toBe("cors");
 });
 
 it("sends at most one diagnostic from a sampled page", () => {
