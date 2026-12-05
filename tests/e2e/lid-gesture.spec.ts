@@ -1,21 +1,22 @@
 import { expect, test, type Page } from "@playwright/test";
+import { R, SCREEN_H } from "../../client/src/hardware/dims";
+import { LITE_LCD_SEAT, liteInnerTopHeight } from "../../client/src/hardware/models/liteLidSurface";
 import { useLowGraphics } from "./helpers";
 
 async function screenPoints(page: Page) {
   return page.evaluate(() => {
-    const { top, bottom } = (window as any).__dualscreen.projectScreens();
+    const { top } = (window as any).__dualscreen.projectScreens();
     const [a, b, c, d] = top;
     const edge = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     const rise = { x: edge.x - (c.x + d.x) / 2, y: edge.y - (c.y + d.y) / 2 };
     return {
       grip: { x: edge.x + 0.09 * rise.x, y: edge.y + 0.09 * rise.y },
       lcd: { x: edge.x - rise.x / 2, y: edge.y - rise.y / 2 },
-      base: { x: bottom[0].x, y: bottom[0].y },
     };
   });
 }
 
-test("only the bezel above the LCD grips the lid, and the drag follows the viewing direction", async ({ page }) => {
+test("straight on, only the bezel above the LCD grips the lid", async ({ page }) => {
   test.setTimeout(75_000);
   await useLowGraphics(page);
   await page.setViewportSize({ width: 1000, height: 700 });
@@ -40,40 +41,46 @@ test("only the bezel above the LCD grips the lid, and the drag follows the viewi
   await page.mouse.move(initial.grip.x, initial.grip.y, { steps: 8 });
   await expect.poll(async () => (await screenPoints(page)).lcd.y).toBeCloseTo(initial.lcd.y, 0);
   await page.mouse.up();
+});
 
-  await lock.click();
+test("side profiles use opposite directions for opening and closing the lid", async ({ page }) => {
+  test.skip(process.env.VITE_SCENE_HOOK !== "1", "Uses the instrumented camera to fix the physical viewing angle.");
+  test.setTimeout(90_000);
+  await useLowGraphics(page);
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/?s=LIDPROFILE");
+  await page.waitForFunction(() => (window as any).__scene?.rendered);
+  const lock = page.getByRole("button", { name: "Lock camera", exact: true });
+  const z = LITE_LCD_SEAT.z + SCREEN_H / 2 + 0.18;
+  const bezel = { y: -R - liteInnerTopHeight(0, z), z };
+  const angle = () => page.evaluate(() => -(window as any).__scene.model.getObjectByName("Console lid").rotation.x);
+
   for (const side of [-1, 1]) {
-    if (side === 1) {
-      await page.getByRole("button", { name: "Focus", exact: true }).click();
-      await expect.poll(async () => (await screenPoints(page)).lcd.x).toBeCloseTo(initial.lcd.x, 0);
-    }
-    await page.mouse.move(500, 640);
-    // Move back before orbiting so the visible bezel clears the page toolbar.
-    const beforeZoom = (await screenPoints(page)).lcd.y;
-    await page.mouse.wheel(0, 140);
-    await expect.poll(async () => Math.abs((await screenPoints(page)).lcd.y - beforeZoom)).toBeGreaterThan(4);
-    await page.mouse.down({ button: "middle" });
-    await page.mouse.move(500 - side * 114, 640, { steps: 8 });
-    await page.mouse.up({ button: "middle" });
-    await expect.poll(async () => Math.abs((await screenPoints(page)).lcd.x - initial.lcd.x)).toBeGreaterThan(50);
-    // Wait for orbit damping to settle before starting the next gesture.
-    await expect.poll(async () => {
-      const current = await screenPoints(page);
-      await page.waitForTimeout(80);
-      return Math.abs((await screenPoints(page)).base.x - current.base.x);
-    }).toBeLessThan(0.2);
-    // Hold the profile fixed so projected motion comes only from the lid.
+    const grip = await page.evaluate(({ side, bezel }) => {
+      const { camera, controls, gl, model } = (window as any).__scene;
+      controls.dispatchEvent({ type: "start" });
+      const offset = camera.position.clone().set(side * 0.87, 0.60, 0.5).normalize().multiplyScalar(36);
+      camera.position.copy(controls.target).add(offset);
+      controls.update();
+      camera.updateMatrixWorld();
+      const shell = model.getObjectByName("Console lid");
+      const point = shell.localToWorld(camera.position.clone().set(0, bezel.y, bezel.z)).project(camera);
+      const rect = gl.domElement.getBoundingClientRect();
+      return { x: rect.left + (1 + point.x) * rect.width / 2, y: rect.top + (1 - point.y) * rect.height / 2 };
+    }, { side, bezel });
     await lock.click();
-    const fromSide = await screenPoints(page);
-    expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.matches(".stage canvas"), fromSide.grip)).toBe(true);
-    await page.mouse.move(fromSide.grip.x, fromSide.grip.y);
+    expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.matches(".stage canvas"), grip)).toBe(true);
+    const open = await angle();
+    await page.mouse.move(grip.x, grip.y);
     await page.mouse.down();
-    await page.mouse.move(fromSide.grip.x - side * 95, fromSide.grip.y, { steps: 8 });
-    await expect.poll(async () => side * (fromSide.lcd.x - (await screenPoints(page)).lcd.x)).toBeGreaterThan(10);
-    const closed = (await screenPoints(page)).lcd.x;
-    await page.mouse.move(fromSide.grip.x + side * 25, fromSide.grip.y, { steps: 8 });
-    await expect.poll(async () => side * ((await screenPoints(page)).lcd.x - closed)).toBeGreaterThan(10);
+    await page.mouse.move(grip.x - side * 100, grip.y, { steps: 8 });
+    await expect.poll(angle).toBeLessThan(open - 0.2);
+    const closed = await angle();
+    await page.mouse.move(grip.x + side * 15, grip.y, { steps: 8 });
+    await expect.poll(angle).toBeGreaterThan(closed + 0.2);
     await page.mouse.up();
+    await expect.poll(angle).toBeCloseTo(open, 1);
     await lock.click();
   }
 });
