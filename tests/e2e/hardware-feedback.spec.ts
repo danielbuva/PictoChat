@@ -33,35 +33,35 @@ async function pressLiteA(page: Page) {
   await page.mouse.up();
 }
 
-test("physical button feedback is one-shot, optional and safe without vibration", async ({ page }) => {
+test("buttons have distinct press and release cues, with optional vibration", async ({ page }) => {
   test.setTimeout(100_000);
   const errors: string[] = [];
   page.on("pageerror", e => errors.push(e.message));
   await observe(page);
   await pressLiteA(page);
-  expect(await values(page, "sound")).toEqual([2438]);
+  await expect.poll(() => values(page, "sound")).toEqual([2438, 1908]);
   expect(await values(page, "vibrate")).toEqual([6]);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await pressLiteA(page);
   expect(await values(page, "vibrate")).toEqual([6]);
-  expect(await values(page, "sound")).toEqual([2438, 2438]);
+  expect(await values(page, "sound")).toEqual([2438, 1908, 2438, 1908]);
 
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.evaluate(() => Object.defineProperty(navigator, "vibrate", { configurable: true, value: undefined }));
   await pressLiteA(page);
   await page.evaluate(() => Object.defineProperty(navigator, "vibrate", { configurable: true, value: () => { throw Error("Disabled by embedder"); } }));
   await pressLiteA(page);
-  expect(await values(page, "sound")).toHaveLength(4);
+  expect(await values(page, "sound")).toHaveLength(8);
   expect(errors).toEqual([]);
 
   await openConsoleMenu(page);
   await page.getByTestId("games-chip").click();
   await page.getByRole("button", { name: "Controls", exact: true }).click();
-  await page.getByRole("checkbox", { name: "Hardware sounds and vibration" }).uncheck();
+  await page.getByRole("checkbox", { name: "Hardware vibration" }).uncheck();
   await page.reload();
   await expect(page.locator(".startup-scene.live .stage canvas")).toBeVisible({ timeout: 60_000 });
   await pressLiteA(page);
-  expect(await values(page, "sound")).toEqual([]);
+  await expect.poll(() => values(page, "sound")).toEqual([2438, 1908]);
   expect(await values(page, "vibrate")).toEqual([]);
 });
 
@@ -75,7 +75,7 @@ test("rolling a held D-pad to a new direction stays quiet", async ({ page }) => 
   await page.mouse.move(right.x, right.y, { steps: 10 });
   await page.mouse.up();
   expect(await values(page, "vibrate")).toEqual([6]);
-  expect(await values(page, "sound")).toEqual([2438]);
+  await expect.poll(() => values(page, "sound")).toEqual([2438, 1908]);
 });
 
 test("the lid clicks at its rest only after a completed physical gesture", async ({ page }) => {
@@ -107,7 +107,7 @@ test("the lid clicks at its rest only after a completed physical gesture", async
   expect(await values(page, "vibrate")).toEqual([]);
   await page.mouse.up();
   await expect.poll(() => values(page, "vibrate"), { timeout: 12_000 }).toEqual([12]);
-  expect(await values(page, "sound")).toEqual([890]);
+  expect(await values(page, "sound")).toEqual([1134]);
 
   // Release the same short drag that the blur cancelled above. There is no second
   // click while the pointer is held, and the selected stop gets exactly one cue.
@@ -116,7 +116,7 @@ test("the lid clicks at its rest only after a completed physical gesture", async
   expect(await values(page, "vibrate")).toEqual([12]);
   await page.mouse.up();
   await expect.poll(() => values(page, "vibrate"), { timeout: 12_000 }).toEqual([12, 12]);
-  expect(await values(page, "sound")).toEqual([890, 890]);
+  expect(await values(page, "sound")).toEqual([1134, 890]);
 });
 
 test("physical cartridge seating emits once after travel and stays silent on restore", async ({ page }) => {
@@ -132,7 +132,7 @@ test("physical cartridge seating emits once after travel and stays silent on res
   const start = await page.evaluate(() => performance.now());
   await insert.click();
   await expect.poll(() => values(page, "vibrate"), { timeout: 30_000 }).toEqual([10]);
-  expect(await values(page, "sound")).toEqual([1813]);
+  expect(await values(page, "sound")).toEqual([2417, 1813]);
   const after = await page.evaluate(() => (window as any).__physical[0].time);
   expect(after - start).toBeGreaterThan(450);
   await expect.poll(() => page.evaluate(() => !!(window as any).__dualscreen.library.getState().insertedId)).toBe(true);

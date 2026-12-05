@@ -67,10 +67,10 @@ export const curve = {
 } as const;
 
 export const ease = {
-  out: bezier(0.2, 0.7, 0.2, 1),
-  in: bezier(0.5, 0, 0.8, 0.4),
-  inOut: bezier(0.45, 0, 0.25, 1),
-  pop: bezier(0.3, 1.35, 0.5, 1),
+  out: /* @__PURE__ */ bezier(0.2, 0.7, 0.2, 1),
+  in: /* @__PURE__ */ bezier(0.5, 0, 0.8, 0.4),
+  inOut: /* @__PURE__ */ bezier(0.45, 0, 0.25, 1),
+  pop: /* @__PURE__ */ bezier(0.3, 1.35, 0.5, 1),
   linear: (t: number) => t,
 } satisfies Record<keyof typeof curve, Ease>;
 

@@ -1,26 +1,75 @@
+import { duration } from "../motion/tokens";
 import type { SoundName } from "./types";
 
-/**
- * Original, synthesized UI sounds (WebAudio), so we ship no proprietary audio.
- * Each is a tiny square/triangle-wave chirp in the spirit of handheld UI blips.
- */
 let ac: AudioContext | null = null;
 let master: GainNode | null = null;
 let volume = 0.5;
+const audioListeners = new Set<() => void>();
+const gestures = ["pointerdown", "pointerup", "touchend", "keydown", "click"] as const;
+let gestureTime = -Infinity;
+let pendingCue: readonly Note[] | undefined;
 
-function ensure() {
-  if (!ac) {
-    try {
-      ac = new AudioContext();
-      master = ac.createGain();
-      master.gain.value = volume;
-      master.connect(ac.destination);
-    } catch {
-      return null;
-    }
+export function getAudioContext() {
+  return ac?.state === "closed" ? null : ac;
+}
+
+export function audioRunning() {
+  return ac?.state === "running";
+}
+
+export function onAudioState(fn: () => void) {
+  audioListeners.add(fn);
+  return () => audioListeners.delete(fn);
+}
+
+function audioStateChanged() {
+  if (audioRunning() && pendingCue) {
+    const notes = pendingCue;
+    pendingCue = undefined;
+    if (performance.now() - gestureTime < duration.short) playNotes(notes);
   }
-  if (ac.state === "suspended") void ac.resume().catch(() => {});
-  return ac;
+  for (const listener of audioListeners) listener();
+}
+
+export function unlockAudio(event: Event) {
+  if (!event.isTrusted || audioRunning() || (event as KeyboardEvent).key === "Tab") return;
+  const now = performance.now();
+  if (now - gestureTime >= duration.short) pendingCue = undefined;
+  gestureTime = now;
+  // Classify Web Audio as playback on browsers that expose AudioSession, so
+  // iOS routes it with media volume even when its ringer switch is silent.
+  try {
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = "playback";
+  } catch { /* Audio still works in the default session. */ }
+  try {
+    if (!getAudioContext()) {
+      const ctx = new AudioContext();
+      const output = ctx.createGain();
+      output.gain.value = volume;
+      output.connect(ctx.destination);
+      ctx.onstatechange = audioStateChanged;
+      ac = ctx;
+      master = output;
+    }
+    // A non-mouse pointer may need its release before activation. Retry on
+    // the next gesture even if this resume request is still pending.
+    if (audioRunning()) audioStateChanged();
+    else void ac?.resume().catch(() => {});
+  } catch {
+    // Browsers or embedded pages can disable Web Audio.
+  }
+}
+
+export function installAudioUnlock() {
+  const onGesture = (event: Event) => {
+    // Let the dedicated control complete activation through its own click.
+    if (!(event.target as Element | null)?.closest?.(".sound-unlock")) unlockAudio(event);
+  };
+  const controller = new AbortController();
+  const options = { capture: true, passive: true, signal: controller.signal };
+  for (const type of gestures) window.addEventListener(type, onGesture, options);
+  return () => controller.abort();
 }
 
 const volumeListeners = new Set<(v: number) => void>();
@@ -43,120 +92,64 @@ export function getVolume() {
  * One voice: an oscillator note, or band-passed white noise when `type` is
  * "noise" (freq = band centre). Noise gives the paper-scratch textures.
  */
-type Note = [freq: number, start: number, dur: number, type?: OscillatorType | "noise", gain?: number];
+export type Note = readonly [freq: number, durationMs: number, startMs?: number, type?: OscillatorType | "noise", gain?: number];
 
 let noiseBuf: AudioBuffer | null = null;
 function noise(ctx: AudioContext) {
   if (!noiseBuf) {
-    noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.5), ctx.sampleRate);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
-    // Deterministic LCG so the texture is identical every session.
-    let x = 0x2545f491;
-    for (let i = 0; i < d.length; i++) {
-      x = (Math.imul(x, 1664525) + 1013904223) >>> 0;
-      d[i] = (x / 0xffffffff) * 2 - 1;
-    }
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   return noiseBuf;
 }
 
-const SOUNDS: Record<SoundName, Note[]> = {
-  tap: [[1320, 0, 0.03, "square", 0.08]],
-  key: [[1760, 0, 0.025, "square", 0.06]],
-  pen: [[2400, 0, 0.012, "triangle", 0.03]],
-  select: [
-    [988, 0, 0.05, "square", 0.08],
-    [1319, 0.05, 0.07, "square", 0.08],
-  ],
-  back: [
-    [880, 0, 0.05, "square", 0.08],
-    [660, 0.05, 0.07, "square", 0.08],
-  ],
-  send: [
-    [784, 0, 0.06, "triangle", 0.18],
-    [1047, 0.06, 0.06, "triangle", 0.18],
-    [1568, 0.12, 0.12, "triangle", 0.18],
-  ],
-  receive: [
-    [1568, 0, 0.07, "triangle", 0.16],
-    [1175, 0.08, 0.1, "triangle", 0.16],
-  ],
-  join: [
-    [659, 0, 0.08, "triangle", 0.15],
-    [880, 0.09, 0.08, "triangle", 0.15],
-    [1319, 0.18, 0.14, "triangle", 0.15],
-  ],
-  leave: [
-    [1319, 0, 0.08, "triangle", 0.15],
-    [880, 0.09, 0.08, "triangle", 0.15],
-    [659, 0.18, 0.14, "triangle", 0.15],
-  ],
-  error: [
-    [220, 0, 0.12, "square", 0.08],
-    [196, 0.12, 0.16, "square", 0.08],
-  ],
-  // Original power-on chime: a soft rising major-sixth figure with a bell-like
-  // octave shimmer. Deliberately unlike any real console jingle.
-  boot: [
-    [659, 0, 0.16, "sine", 0.16],
-    [988, 0.11, 0.18, "sine", 0.16],
-    [1319, 0.22, 0.55, "sine", 0.18],
-    [2637, 0.22, 0.35, "triangle", 0.04],
-    [1109, 0.24, 0.5, "sine", 0.08],
-  ],
-  wake: [
-    [1175, 0, 0.05, "triangle", 0.14],
-    [1760, 0.05, 0.09, "triangle", 0.14],
-  ],
-  alarm: [
-    [2093, 0, 0.07, "square", 0.07],
-    [2093, 0.12, 0.07, "square", 0.07],
-    [2093, 0.24, 0.07, "square", 0.07],
-    [2093, 0.36, 0.07, "square", 0.07],
-  ],
-  brightness: [[1568, 0, 0.04, "triangle", 0.12]],
+// A brisk articulated figure ends on a soft, slightly longer bell tone.
+function phrase(step: number, ...pitches: number[]): Note[] {
+  return pitches.map((pitch, i) => i === pitches.length - 1
+    ? [pitch, step * 1.5, i * step, "sine"]
+    : [pitch, step, i * step]);
+}
 
-  // ---- PictureChat (original synthesized effects) ----------------------------
-  // Own entry: a brighter, longer rising figure than someone else joining.
-  enter: [
-    [523, 0, 0.08, "triangle", 0.15],
-    [784, 0.08, 0.08, "triangle", 0.15],
-    [1047, 0.16, 0.08, "triangle", 0.15],
-    [1568, 0.24, 0.22, "triangle", 0.15],
+const receive = phrase(59, 1320, 990);
+
+// Quick triangle blips for navigation, with softer bell partials for longer cues.
+const SOUNDS: Record<SoundName, readonly Note[]> = {
+  tap: [[1220, 32]],
+  key: [[1510, 24]],
+  pen: [[2030, 14, 0, "sine"]],
+  cursor: [[925, 24]],
+  select: phrase(35, 840, 1210),
+  back: phrase(30, 960, 640),
+  open: phrase(45, 730, 1160),
+  close: phrase(33, 1080, 710),
+  send: phrase(48, 760, 1040, 1460),
+  receive,
+  join: phrase(55, 620, 1070),
+  leave: phrase(58, 990, 560),
+  error: phrase(73, 315, 237),
+  boot: [
+    [615, 140, 0, "sine"], [818, 170, 88], [1227, 290, 170, "sine", 0.19],
+    [2518, 165, 176, "sine", 0.039],
   ],
-  // Birthday: a short celebratory flourish (original, not the song).
-  birthday: [
-    [1047, 0.3, 0.07, "square", 0.07],
-    [1319, 0.38, 0.07, "square", 0.07],
-    [1568, 0.46, 0.07, "square", 0.07],
-    [2093, 0.54, 0.25, "triangle", 0.12],
-    [2637, 0.54, 0.2, "sine", 0.05],
-  ],
-  scribble: [[3200, 0, 0.035, "noise", 0.05]],
-  erase: [[900, 0, 0.05, "noise", 0.06]],
-  clear: [
-    [1800, 0, 0.18, "noise", 0.09],
-    [700, 0.05, 0.16, "noise", 0.07],
-    [523, 0.02, 0.12, "triangle", 0.06],
-  ],
-  copy: [
-    [1175, 0, 0.04, "square", 0.07],
-    [1175, 0.06, 0.04, "square", 0.07],
-    [1760, 0.12, 0.07, "square", 0.07],
-  ],
-  scroll: [[2093, 0, 0.018, "square", 0.05]],
-  drop: [
-    [1397, 0, 0.03, "square", 0.07],
-    [1047, 0.03, 0.04, "triangle", 0.09],
-  ],
-  // Rainbow message: the receive figure plus a sparkling run on top.
+  powerOff: phrase(65, 1090, 785, 490),
+  wake: phrase(42, 1010, 1550),
+  lidSleep: phrase(38, 865, 575),
+  alarm: [[1400, 80], [1880, 80, 105], [1400, 80, 250], [1880, 120, 355]],
+  brightness: [[1640, 42]],
+
+  // PictureChat textures and room notifications.
+  enter: phrase(75, 510, 751, 1020, 1510),
+  birthday: [[980, 70, 300], [1220, 70, 365], [1520, 70, 430], [2060, 220, 495, "sine"]],
+  scribble: [[2940, 30, 0, "noise", 0.105]],
+  erase: [[850, 43, 0, "noise"]],
+  clear: [[1740, 120, 0, "noise"], [670, 112, 44, "noise"]],
+  copy: phrase(43, 1120, 1120, 1600),
+  scroll: [[1840, 18]],
+  drop: phrase(24, 1240, 920),
   receiveRainbow: [
-    [1568, 0, 0.07, "triangle", 0.15],
-    [1175, 0.08, 0.1, "triangle", 0.15],
-    [2093, 0.1, 0.05, "sine", 0.06],
-    [2637, 0.15, 0.05, "sine", 0.06],
-    [3136, 0.2, 0.05, "sine", 0.06],
-    [4186, 0.25, 0.12, "sine", 0.05],
+    ...receive, [2010, 54, 108, "sine", 0.067],
+    [3310, 99, 154, "sine", 0.051],
   ],
 };
 
@@ -164,23 +157,27 @@ export function sfx(name: SoundName) {
   playNotes(SOUNDS[name]);
 }
 
-export function unlockAudio() {
-  ensure();
-}
-
-export function playNotes(notes: Note[]) {
-  const ctx = ensure();
-  if (!ctx || !master) return;
+export function playNotes(notes: readonly Note[]) {
+  if (!ac || !master || volume === 0) return;
+  if (!audioRunning()) {
+    // Keep the immediate input cue if the first resume completes a frame late.
+    if (performance.now() - gestureTime < duration.short) pendingCue = notes;
+    return;
+  }
+  const ctx = ac;
   const t0 = ctx.currentTime + 0.005;
-  for (const [f, s, d, type = "square", g = 0.1] of notes) {
+  for (const [f, length, offset = 0, type = "triangle", g = length <= 24 ? 0.08 : 0.13] of notes) {
+    const s = offset / 1000;
+    const d = length / 1000;
     const gn = ctx.createGain();
     gn.gain.setValueAtTime(0, t0 + s);
-    gn.gain.linearRampToValueAtTime(g, t0 + s + 0.004);
+    gn.gain.linearRampToValueAtTime(g, t0 + s + (type === "noise" ? 0.001 : 0.0025));
     gn.gain.exponentialRampToValueAtTime(0.0001, t0 + s + d);
     let src: AudioScheduledSourceNode;
     if (type === "noise") {
       const n = ctx.createBufferSource();
-      n.buffer = noise(ctx);
+      const buffer = noise(ctx);
+      n.buffer = buffer;
       // Random offset so rapid repeats don't sound like the same click.
       const bp = ctx.createBiquadFilter();
       bp.type = "bandpass";
@@ -188,7 +185,7 @@ export function playNotes(notes: Note[]) {
       bp.Q.value = 1.4;
       n.connect(bp).connect(gn);
       src = n;
-      n.start(t0 + s, Math.random() * 0.4);
+      n.start(t0 + s, Math.random() * (buffer.duration - d));
     } else {
       const o = ctx.createOscillator();
       o.type = type;
@@ -198,6 +195,7 @@ export function playNotes(notes: Note[]) {
       o.start(t0 + s);
     }
     gn.connect(master);
-    src.stop(t0 + s + d + 0.02);
+    src.onended = () => gn.disconnect();
+    src.stop(t0 + s + d);
   }
 }

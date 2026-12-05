@@ -60,10 +60,17 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
   display: flex; align-items: center; flex-wrap: wrap; gap: 6px; pointer-events: none;
 }
 .hud > * { pointer-events: auto; }
-.hud :is(button, select) {
+.hud :is(button, select), .sound-unlock {
   font: inherit; font-size: 13px; color: var(--ink); min-height: 32px;
   background: var(--chip); border: 1px solid var(--chip-border);
   border-radius: 999px; padding: 6px 12px; cursor: pointer;
+}
+.sound-unlock {
+  position: fixed; z-index: 3;
+  left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom));
+}
+@media (max-width: 700px), (pointer: coarse) and (max-height: 540px) {
+  .sound-unlock { top: max(12px, env(safe-area-inset-top)); bottom: auto; min-height: 44px; }
 }
 .hud button.on, .session[data-solo] button[aria-haspopup="dialog"] { background: var(--chip-on); color: var(--chip-on-ink); }
 .side-menu:not([hidden]), .session {

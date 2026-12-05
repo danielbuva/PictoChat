@@ -12,7 +12,7 @@ import { SCREEN_H, SCREEN_W } from "@dualscreen/shared";
 import { backlightIntensity, system } from "../os/System";
 import { isDSiModel } from "../os/types";
 import { getVolume, setVolume } from "../os/sound";
-import { hardwareFeedback, primeHardwareAudio } from "./feedback";
+import { hardwareFeedback } from "./feedback";
 import { attachTouchBridge, frontmostVisible, pointerRay } from "../input/touchBridge";
 import { getNet } from "../apps/picturechat/session";
 import { useStore, type Hardware } from "../store/profile";
@@ -465,7 +465,7 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
       if (rest.model !== hw.model || rest.open !== latest.current.lidOpen) lidRest.current = null;
       else if (grip === null && lid.current === target && lidVel.current === 0) {
         lidRest.current = null;
-        hardwareFeedback(hw.model, "hinge");
+        hardwareFeedback(hw.model, rest.open ? "lidOpen" : "lidClose");
       } else frame.request();
     }
     system.setLid(lid.current > 0.35);
@@ -515,7 +515,6 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
   }, -0.5); // After orbit controls (-1), before the model and accessories read the pose.
 
   const onGrab = (active: boolean) => {
-    if (active) primeHardwareAudio();
     grabs.current += active ? 1 : -1;
     syncOrbit();
   };
@@ -575,10 +574,10 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
               powered: system.power !== "off", asleep: system.power === "sleep",
               held: system.heldButtons, onButton: (b, down, gesture, pointerId) => {
                 if (b === "SELECT") selectPointer.current = down ? pointerId : undefined;
-                if (down && gesture !== "roll") hardwareFeedback(hw.model, "button");
+                if (!gesture) hardwareFeedback(hw.model, down ? "button" : "buttonUp");
                 system.button(b, down, undefined, gesture === "cancel");
               },
-              onPower: () => { hardwareFeedback(hw.model, "power"); system.togglePower(); },
+              onPower: () => { hardwareFeedback(hw.model, system.power === "off" ? "power" : "powerOff"); system.togglePower(); },
               onReset: () => {
                 if (system.awake && !system.shuttingDownNow) { hardwareFeedback(hw.model, "power"); system.transition("menu"); }
               },
@@ -599,7 +598,6 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
           onInsert={id => { hardwareFeedback(hw.model, "cartridge"); cartridgeShelf.onInsert?.(id); }}
           onMotion={frame.request}
           onGrab={(active) => {
-            if (active) primeHardwareAudio();
             cartridgeGrab.current = active;
             onGrab(active);
           }} />
