@@ -108,6 +108,15 @@ export function createStylusPointer(canvas: HTMLCanvasElement, requestFrame: () 
 
 export type StylusPointer = ReturnType<typeof createStylusPointer>;
 
+export function stylusHitExposed(hits: readonly Intersection[], distance: number, slot: Object3D, stylus: Object3D, silo: Object3D | null) {
+  const front = hits.find(({ object }) => object.visible && object.parent !== stylus && object !== silo);
+  if (!front) return true;
+  // The Lite puts both controls on the same sidewall. Prefer an exposed power
+  // switch even when a ray passes through the projecting grip or silo first.
+  if (front.object.parent === slot && front.object.userData.control === "power") return false;
+  return front.distance >= distance - 0.001;
+}
+
 /** The existing tapered shafts all point down their local negative X axes. */
 export function stylusTip(shaft: BufferGeometry) {
   const vertices = shaft.attributes.position;

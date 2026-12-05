@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import type { StylusPointer } from "./stylusPointer";
 import type { LidDrag } from "./lidGrab";
+import type { HardwareControl } from "./feedback";
 import type * as THREE from "three";
 import type { Button } from "../os/types";
 import type { ClamshellDimensions } from "./models/dimensions";
@@ -61,7 +62,8 @@ export interface ConsoleModelProps {
   bottomScreenRef: React.RefObject<THREE.Mesh | null>;
   /** Buttons currently held (from any input source) — for visual depression. */
   held: ReadonlySet<Button>;
-  onButton(b: Button, down: boolean, gesture?: "roll" | "cancel", pointerId?: number): void;
+  onButton(b: Button, down: boolean, cancelled?: boolean, pointerId?: number): void;
+  onControl?(control: HardwareControl, down: boolean): void;
   stylusPointer: StylusPointer;
   onStylusRest?(out: boolean): void;
   onPower(): void;

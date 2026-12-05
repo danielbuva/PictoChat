@@ -13,23 +13,30 @@ const lidSprings = {
   dsixl: { ...spring.lid, stiffness: spring.lid.stiffness * 0.73 },
 } satisfies Record<ConsoleModel, SpringConfig>;
 
-/** Integrate elapsed time even when software rendering presents frames far apart. */
+/** Integrate elapsed time, returning the speed at the first arrival at the target. */
 export function advanceLidSpring(lid: { current: number }, velocity: { current: number },
   target: number, limit: number, elapsed: number, model: ConsoleModel = "dsi") {
   const { stiffness, damping } = lidSprings[model];
   const friction = 2 * Math.sqrt(stiffness) * damping;
+  let impact: number | undefined;
   while (elapsed > 0) {
     if (Math.abs(target - lid.current) < 0.0005 && Math.abs(velocity.current) < 0.01) {
+      if (lid.current !== target) impact ??= Math.abs(velocity.current);
       lid.current = target;
       velocity.current = 0;
-      return;
+      break;
     }
     const step = Math.min(elapsed, 1 / 240);
-    velocity.current += (stiffness * (target - lid.current) - friction * velocity.current) * step;
-    lid.current = Math.max(0, Math.min(limit, lid.current + velocity.current * step));
+    const before = lid.current;
+    velocity.current += (stiffness * (target - before) - friction * velocity.current) * step;
+    lid.current = Math.max(0, Math.min(limit, before + velocity.current * step));
+    if ((before < target && lid.current >= target) || (before > target && lid.current <= target)) {
+      impact ??= Math.abs(velocity.current);
+    }
     if ((lid.current === 0 && velocity.current < 0) || (lid.current === limit && velocity.current > 0)) velocity.current = 0;
     elapsed -= step;
   }
+  return impact;
 }
 
 export const staticTransform = {

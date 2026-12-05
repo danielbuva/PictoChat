@@ -16,6 +16,25 @@ async function screenPoints(page: Page) {
   });
 }
 
+async function sideGrip(page: Page, side: number) {
+  const z = LITE_LCD_SEAT.z + SCREEN_H / 2 + 0.18;
+  const bezel = { y: -R - liteInnerTopHeight(0, z), z };
+  return page.evaluate(({ side, bezel }) => {
+    const { camera, controls, gl, model } = (window as any).__scene;
+    controls.dispatchEvent({ type: "start" });
+    const offset = camera.position.clone().set(side * 0.87, 0.60, 0.5).normalize().multiplyScalar(36);
+    camera.position.copy(controls.target).add(offset);
+    controls.update();
+    camera.updateMatrixWorld();
+    const shell = model.getObjectByName("Console lid");
+    const point = shell.localToWorld(camera.position.clone().set(0, bezel.y, bezel.z)).project(camera);
+    const rect = gl.domElement.getBoundingClientRect();
+    return { x: rect.left + (1 + point.x) * rect.width / 2, y: rect.top + (1 - point.y) * rect.height / 2 };
+  }, { side, bezel });
+}
+
+const lidAngle = (page: Page) => page.evaluate(() => -(window as any).__scene.model.getObjectByName("Console lid").rotation.x);
+
 test("straight on, only the bezel above the LCD grips the lid", async ({ page }) => {
   test.setTimeout(75_000);
   await useLowGraphics(page);
@@ -52,23 +71,10 @@ test("side profiles use opposite directions for opening and closing the lid", as
   await page.goto("/?s=LIDPROFILE");
   await page.waitForFunction(() => (window as any).__scene?.rendered);
   const lock = page.getByRole("button", { name: "Lock camera", exact: true });
-  const z = LITE_LCD_SEAT.z + SCREEN_H / 2 + 0.18;
-  const bezel = { y: -R - liteInnerTopHeight(0, z), z };
-  const angle = () => page.evaluate(() => -(window as any).__scene.model.getObjectByName("Console lid").rotation.x);
+  const angle = () => lidAngle(page);
 
   for (const side of [-1, 1]) {
-    const grip = await page.evaluate(({ side, bezel }) => {
-      const { camera, controls, gl, model } = (window as any).__scene;
-      controls.dispatchEvent({ type: "start" });
-      const offset = camera.position.clone().set(side * 0.87, 0.60, 0.5).normalize().multiplyScalar(36);
-      camera.position.copy(controls.target).add(offset);
-      controls.update();
-      camera.updateMatrixWorld();
-      const shell = model.getObjectByName("Console lid");
-      const point = shell.localToWorld(camera.position.clone().set(0, bezel.y, bezel.z)).project(camera);
-      const rect = gl.domElement.getBoundingClientRect();
-      return { x: rect.left + (1 + point.x) * rect.width / 2, y: rect.top + (1 - point.y) * rect.height / 2 };
-    }, { side, bezel });
+    const grip = await sideGrip(page, side);
     await lock.click();
     expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.matches(".stage canvas"), grip)).toBe(true);
     const open = await angle();
@@ -83,4 +89,42 @@ test("side profiles use opposite directions for opening and closing the lid", as
     await expect.poll(angle).toBeCloseTo(open, 1);
     await lock.click();
   }
+});
+
+test("closing and reopening the lid reaches both stops during one held drag", async ({ page }) => {
+  test.skip(process.env.VITE_SCENE_HOOK !== "1", "Uses a fixed side camera to reach the entire hinge travel.");
+  test.setTimeout(90_000);
+  await useLowGraphics(page);
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    const impacts: number[] = [];
+    Object.assign(window, { impacts });
+    Object.defineProperty(navigator, "vibrate", { value: (pulse: number) => { impacts.push(pulse); return true; } });
+  });
+  await page.goto("/?s=LIDIMPACTS");
+  await page.waitForFunction(() => (window as any).__scene?.rendered);
+  const grip = await sideGrip(page, 1);
+  await page.getByRole("button", { name: "Lock camera", exact: true }).click();
+  const angle = () => lidAngle(page);
+  const impacts = () => page.evaluate(() => (window as any).impacts.slice());
+  const open = await angle();
+  const closedX = grip.x - 0.68 * 700;
+  await page.mouse.move(grip.x, grip.y);
+  await page.mouse.down();
+  await page.mouse.move(closedX - 5, grip.y, { steps: 10 });
+  await expect.poll(impacts).toEqual([12]);
+  await expect.poll(angle).toBeCloseTo(0, 4);
+
+  await page.mouse.move(closedX + 4, grip.y);
+  await expect.poll(angle).toBeGreaterThan(0);
+  await page.mouse.move(closedX - 5, grip.y);
+  await expect.poll(angle).toBeCloseTo(0, 4);
+  expect(await impacts()).toEqual([12]);
+
+  await page.mouse.move(grip.x + 5, grip.y, { steps: 10 });
+  await expect.poll(impacts).toEqual([12, 12]);
+  await expect.poll(angle).toBeCloseTo(open, 4);
+  await page.mouse.up();
+  expect(await impacts()).toEqual([12, 12]);
 });
