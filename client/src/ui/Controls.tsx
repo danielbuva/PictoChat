@@ -17,13 +17,17 @@ export default function Controls() {
   const [capture, setCapture] = useState<KeyboardSlot | null>(null);
   const [notice, setNotice] = useState("");
 
+  const cancelKey = () => {
+    setCapture(null);
+    setNotice("Key change canceled.");
+  };
+
   const captureKey = (slot: KeyboardSlot, label: string, e: KeyboardEvent<HTMLButtonElement>) => {
     if (capture !== slot || e.key === "Tab") return;
     e.preventDefault();
     if (e.repeat) return;
     if (e.key === "Escape") {
-      setCapture(null);
-      setNotice("Key change canceled.");
+      cancelKey();
       return;
     }
     if (!isBindableKey(e.code) || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -42,11 +46,7 @@ export default function Controls() {
         setCapture(slot);
         setNotice(`Press a key for ${label}, or Escape to cancel.`);
       }}
-      onBlur={() => {
-        if (capture !== slot) return;
-        setCapture(null);
-        setNotice("Key change canceled.");
-      }}
+      onBlur={capture === slot ? cancelKey : undefined}
       onKeyDown={(e) => captureKey(slot, label, e)}
     >
       {capture === slot ? "Press a key…" : keyName(keyboard[slot])}
@@ -57,8 +57,8 @@ export default function Controls() {
     <div className="controls-body">
       <label className="games-note"><input type="checkbox" defaultChecked={hardwareFeedbackEnabled()}
         onChange={e => setHardwareFeedback(e.currentTarget.checked)} /> Hardware sounds and vibration</label>
-      <p className="games-note">Choose a binding to change it. If it is already in use, the two controls swap bindings.</p>
-      <p className="games-note">The left stick moves the D-pad. To browse page controls, press the spare button named when you connect or hold the right stick up. Move with up/down, adjust with left/right, and use your mapped A/B to select or go back.</p>
+      <p className="games-note">Choose a binding to change it. Choosing one in use swaps the two controls.</p>
+      <p className="games-note">Left stick moves the D-pad. Hold the right stick up or press the named spare button to open page controls. Use up/down to move, left/right to adjust, and A/B to select or go back.</p>
       <p className="controls-notice" role="status">{notice}</p>
       <table>
         <thead><tr><th scope="col">Console button</th><th scope="col">Keyboard</th><th scope="col">Controller</th></tr></thead>

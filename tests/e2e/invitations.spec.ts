@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { RawClient, privateProtocolFrame, useShortTextSpacing } from "./helpers";
+import { openConsoleMenu, RawClient, privateProtocolFrame, useShortTextSpacing } from "./helpers";
 
 const newSession = () => "INV" + Math.random().toString(36).slice(2, 8).toUpperCase();
 
@@ -22,6 +22,7 @@ test("short invitations show the readonly link and code as keyboard focus advanc
   await useShortTextSpacing(page);
   await useFlatConsole(page);
   await page.goto(`/?s=${newSession()}`);
+  await openConsoleMenu(page);
   const opener = page.getByRole("button", { name: "Invite a friend" });
   await opener.press("Enter");
   const panel = page.getByRole("dialog", { name: "Private room invitations" });
@@ -51,9 +52,11 @@ test("keeps the room-code example and input boundary readable across themes", as
   const samples = [];
 
   for (const theme of ["light", "dark", "oled"]) {
+    await openConsoleMenu(page);
     if (theme === "oled") await page.getByRole("button", { name: "OLED", exact: true }).click();
     else await page.getByRole("radio", { name: theme === "light" ? "Light" : "Dark", exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    await openConsoleMenu(page);
     await page.getByRole("button", { name: "Invite a friend" }).click();
     await expect(field).toBeVisible();
     await expect(field).toHaveValue("");
@@ -114,6 +117,7 @@ test("shares a private room by link, QR, and code, and a fresh guest joins it di
   try {
     await useFlatConsole(page);
     await page.goto(`/?s=${session}`);
+    await openConsoleMenu(page);
     const trigger = page.getByRole("button", { name: "Invite a friend" });
     await expect(trigger).toBeVisible();
     expect(await connection(page)).toBeNull();
@@ -173,7 +177,9 @@ test("the solo invite action surfaces the active room and returns to the ordinar
     const invitation = page.getByRole("dialog", { name: "PictureChat invitation" });
     await invitation.getByRole("button", { name: "Join Room C" }).press("Enter");
     await expect(page.getByTestId("people-chip")).toHaveText("Room C · 1/16");
+    await openConsoleMenu(page);
     const solo = page.getByRole("button", { name: "Invite to Room C", exact: true });
+    await solo.scrollIntoViewIfNeeded();
     await expect(solo).toBeInViewport({ ratio: 1 });
     expect(await solo.evaluate((button) => {
       const box = button.getBoundingClientRect();
@@ -222,6 +228,7 @@ test("opens a legacy session without auto-joining, then accepts a room code from
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(await connection(page)).toBeNull();
 
+  await openConsoleMenu(page);
   await page.getByRole("button", { name: "Invite a friend" }).click();
   const field = page.getByLabel("Enter a room code");
   await field.fill(`${target}:E`);

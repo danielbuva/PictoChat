@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { tap } from "./helpers";
+import { openConsoleMenu, tap } from "./helpers";
 import type { System } from "../../client/src/os/System";
 import type { Button, TouchEvent } from "../../client/src/os/types";
 import type { ConsoleModel } from "../../client/src/store/profile";
@@ -42,6 +42,7 @@ const dialog = (page: Page) => page.getByRole("dialog", { name: "System controls
 test("the Flat power prompt stays fully visible without reduced motion", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
   await openFlat(page);
+  await openConsoleMenu(page);
   const power = page.getByRole("button", { name: "Power on", exact: true });
   await expect(power).toHaveCSS("animation-name", "none");
   await expect(power).toHaveCSS("opacity", "1");
@@ -51,6 +52,7 @@ test("the Flat power prompt stays fully visible without reduced motion", async (
 
 test("named Flat buttons work with keyboard holds and focus loss", async ({ page }) => {
   await openFlat(page);
+  await openConsoleMenu(page);
   await page.getByTestId("power-on").press("Enter");
   await expect(page.getByTestId("power-on")).toHaveCount(0);
   await startProbe(page);
@@ -89,9 +91,11 @@ test("the extra dim DSi setting persists while DS Lite retains four backlight st
   await brightness.press("Home");
   await expect(brightness).toHaveValue("1");
   await page.reload();
+  await openConsoleMenu(page);
   await page.getByTestId("power-on").press("Space");
   await startProbe(page);
   for (const [model, levels] of [["dsi", 5], ["lite", 4], ["dsixl", 5]] as const) {
+    await openConsoleMenu(page);
     await page.getByLabel("Console model").selectOption(model);
     await expect(page.getByTestId("flat-bottom")).toHaveCSS("filter", levels === 5 ? "brightness(0.25)" : "brightness(0.42)");
     await trigger(page).press("Enter");
@@ -124,6 +128,7 @@ test("original DS display light toggles from the firmware and Flat controls with
   await page.reload();
   await bootMenu();
   await expect(lcd).toHaveCSS("filter", "brightness(0.42)");
+  await openConsoleMenu(page);
   await page.getByLabel("Console model").selectOption("lite");
   await expect(lcd).toHaveCSS("filter", "none");
   await trigger(page).press("Enter");
@@ -131,6 +136,7 @@ test("original DS display light toggles from the firmware and Flat controls with
   await slider.press("ArrowLeft");
   await expect(slider).toHaveAttribute("aria-valuetext", "Level 3 of 4");
   await page.keyboard.press("Escape");
+  await openConsoleMenu(page);
   await page.getByLabel("Console model").selectOption("phat");
   await expect(lcd).toHaveCSS("filter", "brightness(0.42)");
   await trigger(page).press("Enter");
@@ -141,6 +147,7 @@ test("original DS display light toggles from the firmware and Flat controls with
 
 test("keyboard system controls adjust audio and both LCDs, sleep, reset and power off", async ({ page }) => {
   await openFlat(page, "dsi");
+  await openConsoleMenu(page);
   await page.getByTestId("power-on").press("Space");
   await startProbe(page);
   await trigger(page).press("Enter");
@@ -174,18 +181,20 @@ test("keyboard system controls adjust audio and both LCDs, sleep, reset and powe
   await expect.poll(() => readConsole(page)).toMatchObject({ power: "on", app: "menu" });
   await trigger(page).press("Enter");
   await panel.getByRole("button", { name: "Power off" }).press("Enter");
-  await expect(page.getByTestId("power-on")).toBeVisible();
   await expect(trigger(page)).toBeFocused();
+  await expect(page.getByTestId("power-on")).toBeAttached();
 });
 
 test("joining a private invitation wakes a sleeping Flat console", async ({ page }) => {
   await openFlat(page);
+  await openConsoleMenu(page);
   await page.getByTestId("power-on").press("Enter");
   await trigger(page).press("Enter");
   await dialog(page).getByRole("button", { name: "Close lid" }).press("Enter");
   expect(await readConsole(page)).toMatchObject({ power: "sleep", lid: false });
   await page.keyboard.press("Escape");
 
+  await openConsoleMenu(page);
   await page.getByRole("button", { name: "Invite a friend" }).press("Enter");
   const code = "JOIN" + Math.random().toString(36).slice(2, 8).toUpperCase();
   const field = page.getByLabel("Enter a room code");
@@ -252,6 +261,7 @@ test.describe("small Flat viewport with touch", () => {
     await close.tap();
     await expect(system).toBeFocused();
 
+    await openConsoleMenu(page);
     await page.getByTestId("power-on").tap();
     await startProbe(page);
     await bottom.scrollIntoViewIfNeeded();
@@ -267,6 +277,7 @@ test.describe("small Flat viewport with touch", () => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
     await openFlat(page);
+    await openConsoleMenu(page);
     const power = page.getByTestId("power-on");
     await expect(power).toHaveCSS("animation-name", "none");
     await power.tap();
@@ -322,6 +333,7 @@ test("the firmware brightness editor follows the rocker and exits on a DS Lite s
 
   await tap(page, 110, 140);
   await tap(page, 105, 145); // Stage the DSi-only fifth level.
+  await openConsoleMenu(page);
   await page.getByLabel("Console model").selectOption("lite");
   await tap(page, 65, 75); // User on the DS Lite settings root
   expect(await page.evaluate(() => (window as any).__dualscreen.app.page)).toBe("user");

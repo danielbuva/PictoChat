@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { INK_AREA, roomRect } from "../../client/src/apps/picturechat/layout";
-import { center, collectMessages, messages, netState, stroke, tap } from "./helpers";
+import { center, closeConsoleMenu, collectMessages, messages, netState, openConsoleMenu, stroke, tap } from "./helpers";
 
 const rom = fileURLToPath(new URL("../fixtures/roms/dist/dual-screen-input.nds", import.meta.url));
 
@@ -18,7 +18,7 @@ async function setup(page: Page, compact = false) {
     Object.defineProperty(navigator, "getGamepads", { configurable: true, value: () => pad.connected ? [pad] : [] });
   }, compact);
   await page.goto("/?s=PADPAGE");
-  await expect(page.getByTestId("power-on")).toBeVisible();
+  await expect(page.getByTestId("side-menu-toggle")).toBeVisible();
 }
 
 async function setPressed(page: Page, button: number, pressed: boolean) {
@@ -43,8 +43,10 @@ async function focusWithPad(page: Page, target: Locator) {
 
 async function powerOn(page: Page) {
   await page.evaluate(() => { (window as any).testPad.connected = true; });
-  await expect(page.getByTestId("power-on")).toBeFocused();
+  await expect(page.getByTestId("side-menu-toggle")).toBeFocused();
   await expect(page.locator(".controller-hint")).toContainText("Left stick click");
+  await press(page, 11);
+  await focusWithPad(page, page.getByTestId("power-on"));
   await setPressed(page, 11, true);
   await expect(page.getByTestId("power-on")).toHaveCount(0);
   await expect.poll(() => held(page)).toEqual([]);
@@ -140,10 +142,12 @@ test("page controls isolate a running homebrew game and preserve independently h
   await setup(page);
   await powerOn(page);
   await page.evaluate(() => (window as any).__dualscreen.system.launch("menu"));
+  await openConsoleMenu(page);
   await page.getByTestId("games-chip").click();
   await page.getByTestId("games-file").setInputFiles(rom);
   await page.getByTestId("games-insert").click();
   await page.getByTestId("games-chip").click();
+  await closeConsoleMenu(page);
   await page.evaluate(() => {
     const s = (window as any).__dualscreen.system;
     for (const phase of ["down", "up"]) s.touch({ phase, x: 128, y: 30 });
@@ -156,6 +160,8 @@ test("page controls isolate a running homebrew game and preserve independently h
   await expect.poll(() => held(page)).toEqual(["L"]);
   await setPressed(page, 11, false);
   await setPressed(page, 10, false);
+  await expect(page.getByTestId("side-menu-toggle")).toBeFocused();
+  await press(page, 11);
   const games = page.getByTestId("games-chip");
   await focusWithPad(page, games);
   await press(page, 11);
@@ -185,19 +191,32 @@ test("a controller with no spare button reaches the 3D HUD using the right stick
   await expect(page.locator(".startup-scene.live .stage canvas")).toBeVisible({ timeout: 60_000 });
   await page.evaluate(() => { (window as any).testPad.connected = true; });
   await expect(page.locator(".controller-hint")).toContainText("Hold the right stick up");
+  const menu = page.getByTestId("side-menu-toggle");
+  const direction = async (axis: number, value: number) => {
+    await page.evaluate(async ({ axis, value }) => {
+      const pad = (window as any).testPad;
+      pad.axes[axis] = value;
+      for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+    }, { axis, value });
+  };
+  await expect(menu).toBeFocused();
+  await press(page, 1);
+  await direction(1, 1);
   await expect(page.getByTestId("power-on")).toBeFocused();
+  await direction(1, 0);
   await press(page, 1);
   await expect(page.getByTestId("power-on")).toHaveCount(0);
-  await page.evaluate(() => { (window as any).testPad.axes[3] = -1; });
-  await expect(page.getByRole("button", { name: "Focus", exact: true })).toBeFocused();
-  await page.evaluate(async () => {
-    const pad = (window as any).testPad;
-    pad.axes[3] = 0;
-    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
-    pad.axes[1] = 1;
-  });
+  await expect(page.locator(".controller-hint")).toHaveCount(0);
+  await direction(3, -1);
+  await expect(page.locator(".controller-hint")).toContainText("Up/down moves");
+  await expect(menu).toBeFocused();
+  await direction(3, 0);
+  await expect(page.locator("html")).toHaveAttribute("data-controller-navigation", "");
+  for (let i = 0; i < 3; i++) {
+    await direction(1, -1);
+    await direction(1, 0);
+  }
   await expect(lock).toBeFocused();
-  await page.evaluate(() => { (window as any).testPad.axes[1] = 0; });
   await press(page, 1);
   await expect(lock).toHaveAttribute("aria-pressed", "true");
   await press(page, 0);

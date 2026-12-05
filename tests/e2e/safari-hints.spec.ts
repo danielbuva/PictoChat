@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { HOME_SCREEN_HINT_KEY } from "../../client/src/device/keys";
-import { useShortTextSpacing } from "./helpers";
+import { openConsoleMenu, useShortTextSpacing } from "./helpers";
 
 const iphoneSafari = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1";
 const desktopSafari = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15";
@@ -20,7 +20,7 @@ async function simulateSafari(page: Page, userAgent: string, touches: number, st
     }
   }, { userAgent, touches, standalone, displayMode });
   await page.goto("/?s=SAFARITIP");
-  await expect(page.getByTestId("games-chip")).toBeVisible();
+  await expect(page.getByTestId("side-menu-toggle")).toBeVisible();
   await page.clock.fastForward(3_000);
 }
 
@@ -41,10 +41,10 @@ test("the simulated Safari iPhone Home Screen tip dismisses once and stays dismi
   await expect(dismiss).toBeInViewport({ ratio: 1 });
   await dismiss.press("Enter");
   await expect(tip).toHaveCount(0);
-  await expect(page.getByTestId("games-chip")).toBeFocused();
+  await expect(page.getByTestId("side-menu-toggle")).toBeFocused();
   expect(await page.evaluate((key) => localStorage.getItem(key), HOME_SCREEN_HINT_KEY)).toBe("1");
   await page.reload();
-  await expect(page.getByTestId("games-chip")).toBeVisible();
+  await expect(page.getByTestId("side-menu-toggle")).toBeVisible();
   await page.clock.fastForward(3_000);
   await expect(tip).toHaveCount(0);
 });
@@ -54,7 +54,7 @@ test("the simulated touch iPad Safari tab with a desktop user agent gets a singl
   const tip = page.getByRole("dialog", { name: "Home Screen tip" });
   await expect(tip).toBeVisible();
   await page.reload();
-  await expect(page.getByTestId("games-chip")).toBeVisible();
+  await expect(page.getByTestId("side-menu-toggle")).toBeVisible();
   await page.clock.fastForward(3_000);
   await expect(tip).toHaveCount(0);
 });
@@ -78,7 +78,9 @@ for (const outcome of ["denied", "rejected", "unavailable", "granted"] as const)
     await page.addInitScript((outcome) => {
       let persisted = false;
       (window as any).persistenceRequests = 0;
-      Object.defineProperties(navigator.storage, {
+      const storage = navigator.storage;
+      Object.defineProperty(navigator, "storage", { value: storage });
+      Object.defineProperties(storage, {
         estimate: { value: async () => {
           if (outcome === "rejected") throw new DOMException("Estimate unavailable", "SecurityError");
           return { usage: 12, quota: 5000 };
@@ -93,6 +95,7 @@ for (const outcome of ["denied", "rejected", "unavailable", "granted"] as const)
       });
     }, outcome);
     await page.goto("/?s=BACKUPTIP");
+    await openConsoleMenu(page);
     await page.getByTestId("games-chip").press("Enter");
     const games = page.getByRole("dialog", { name: "Your game cards" });
     const keep = games.getByRole("button", { name: "Keep my library" });
@@ -117,7 +120,10 @@ for (const outcome of ["denied", "rejected", "unavailable", "granted"] as const)
     }
 
     await expect(games.getByRole("status")).toContainText("Keep a backup to restore it.");
-    if (outcome === "denied") await expect(backup).toBeInViewport({ ratio: 1 });
+    if (outcome === "denied") {
+      await backup.scrollIntoViewIfNeeded();
+      await expect(backup).toBeInViewport({ ratio: 1 });
+    }
     await backup.press("Enter");
     const data = page.getByRole("dialog", { name: "Device data" });
     const section = data.getByRole("region", { name: "Back up this device" });

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { useLowGraphics } from "./helpers";
+import { openConsoleMenu, useLowGraphics } from "./helpers";
 import { stagedRelease } from "./offline-release";
 const dist = new URL("../../client/dist/", import.meta.url);
 
@@ -39,12 +39,15 @@ test("flat view opens offline without warming 3D or game files", async ({ contex
   await page.reload();
   await expect(page.locator(".flat-screen")).toHaveCount(2);
   await expect(page.getByTestId("session-code")).toHaveText("OFFLINE");
+  await openConsoleMenu(page);
   await page.getByTestId("power-on").press("Enter");
+  await openConsoleMenu(page);
   const setup = page.getByRole("button", { name: "Console setup", exact: true });
   await setup.press("Enter");
   await expect(page.getByRole("dialog", { name: "Console setup" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(setup).toBeFocused();
+  await openConsoleMenu(page);
   await page.getByTestId("games-chip").click();
   await expect(page.getByRole("dialog", { name: "Your game cards" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Import game…" })).toBeVisible();
@@ -67,6 +70,7 @@ test("warms the first and newly displayed 3D models for a disconnected reload", 
   // The first document has no controller yet. Its worker can cache the mesh
   // separately, so wait for the complete released scene, including its modules.
   expect(await page.evaluate(() => navigator.serviceWorker.controller)).toBeNull();
+  await openConsoleMenu(page);
   await page.getByLabel("Console model").selectOption("phat");
   const script = await readFile(new URL("service-worker.js", dist), "utf8");
   const data = script.match(/^const RELEASE = (.*);$/m)?.[1];
@@ -83,6 +87,7 @@ test("warms the first and newly displayed 3D models for a disconnected reload", 
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator(".startup-scene.live")).toBeAttached({ timeout: 40_000 });
+  await openConsoleMenu(page);
   await expect(page.getByLabel("Console model")).toHaveValue("phat");
   expect(await page.evaluate(async (path) => (await (await fetch(path)).arrayBuffer()).byteLength, meshbin)).toBeGreaterThan(0);
 });

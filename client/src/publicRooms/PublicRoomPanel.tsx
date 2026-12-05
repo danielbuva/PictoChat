@@ -9,10 +9,10 @@ import "./public-room-feature.css";
 
 type Report = { guest: PublicGuest; drawingId?: string };
 const PublicTextPad = lazy(() => import("./PublicTextPad").catch(() => ({
-  default: () => <p role="alert">The keyboard could not load. Reload the page to try again.</p>,
+  default: () => <p role="alert">Reload to retry loading the keyboard.</p>,
 })));
 const TurnstileCheck = lazy(() => import("./TurnstileCheck").catch(() => ({
-  default: () => <p role="alert">The security check could not load. Reload the page to try again.</p>,
+  default: () => <p role="alert">Reload to retry the security check.</p>,
 })));
 
 export default function PublicRoomPanel({ discovery, close }: { discovery: Discovery; close(): void }) {
@@ -34,12 +34,14 @@ export default function PublicRoomPanel({ discovery, close }: { discovery: Disco
   const connected = view.status === "connected";
   const idle = view.status === "idle";
   const title = discovery.rooms.find(({ id }) => id === room)?.name;
+  const ownGuest = view.guest?.guestId;
+  const feedback = joinError || session.problem;
   const busy = pending !== undefined;
   const joining = view.status === "joining";
   const sessionBusy = busy || joining;
   const consented = ageConfirmed && accepted;
   const postAfter = view.postAfter ?? 0;
-  const waitSeconds = Math.max(0, Math.ceil((postAfter - now) / 1000));
+  const waitSeconds = Math.ceil((postAfter - now) / 1000);
   const postingPaused = waitSeconds > 0;
   const typing = compose === "text";
   const preferred = new Map(view.preferences.map((setting) => [setting.targetGuestId, setting]));
@@ -82,7 +84,7 @@ export default function PublicRoomPanel({ discovery, close }: { discovery: Disco
     event.preventDefault();
     if (!consented || !turnstileToken || !idle) return;
     const clean = sanitizeNickname(nickname);
-    if (!clean) return setJoinError("Choose a public nickname of 1 to 10 characters.");
+    if (!clean) return setJoinError("Use a nickname of 1 to 10 characters.");
     if (!publicNicknameAllowed(clean)) return setJoinError("Choose a nickname without links, slurs or staff titles.");
     setJoinError("");
     session.join(room, clean, discovery.rulesVersion, turnstileToken);
@@ -153,7 +155,7 @@ export default function PublicRoomPanel({ discovery, close }: { discovery: Disco
       </button>
     </form>}
 
-    {(joinError || session.problem) && <p className="public-feedback" role="alert">{joinError || session.problem}</p>}
+    {feedback && <p className="public-feedback" role="alert">{feedback}</p>}
     {session.status && <p className="public-feedback" role="status">{session.status}</p>}
     <GuestDataControls credential={session.credential} disabled={sessionBusy}
       disconnected={() => {
@@ -174,9 +176,7 @@ export default function PublicRoomPanel({ discovery, close }: { discovery: Disco
         });
       }}>
         <h3 id="public-report-heading">{reportedGuests.has(report.guest.guestId) ? "Report guest" : `Report ${report.guest.nickname}`}</h3>
-        <p>{report.drawingId && reason !== "inappropriate_name"
-          ? "The report includes a copy of this message."
-          : "The report includes this guest’s nickname."}</p>
+        <p>The report includes {report.drawingId && reason !== "inappropriate_name" ? "a copy of this message" : "this guest’s nickname"}.</p>
         <p><a href="/legal/copyright.html" target="_blank" rel="noopener noreferrer">Copyright takedown and counter-notices</a></p>
         <label>Reason
           <select required value={reason} onChange={(event) => setReason(event.currentTarget.value as Reason | "")} autoFocus>
@@ -216,7 +216,7 @@ export default function PublicRoomPanel({ discovery, close }: { discovery: Disco
                   {drawing.text
                     ? <p className="public-text">{drawing.text}</p>
                     : <Drawing drawing={drawing} nickname={author.nickname} />}
-                  {author.guestId !== view.guest?.guestId && <button type="button" disabled={busy}
+                  {author.guestId !== ownGuest && <button type="button" disabled={busy}
                     onClick={() => askReport({ guest: author, drawingId })}>{drawing.text ? "Report message" : "Report drawing"}</button>}
                 </article>
               ))}
@@ -228,7 +228,7 @@ export default function PublicRoomPanel({ discovery, close }: { discovery: Disco
           <ul className="public-roster">
             {view.members.filter(({ guestId }) => !reportedGuests.has(guestId)).map((guest) => {
               const setting = preferred.get(guest.guestId);
-              const mine = guest.guestId === view.guest?.guestId;
+              const mine = guest.guestId === ownGuest;
               return <li key={guest.guestId}>
                 <p>{guest.nickname}{mine ? " (you)" : ""}</p>
                 {!mine && <div className="public-actions">

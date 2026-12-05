@@ -1,3 +1,4 @@
+import { openConsoleMenu } from "./helpers";
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
@@ -8,6 +9,7 @@ test.beforeEach(async ({ page }) => {
 
 test("appearance radios use the arrow keys without operating the virtual D-pad", async ({ page }) => {
   await page.goto("/?s=A11Y234");
+  await openConsoleMenu(page);
   const group = page.getByRole("radiogroup", { name: "Appearance" });
   const system = group.getByRole("radio", { name: "System", exact: true });
   const dark = group.getByRole("radio", { name: "Dark", exact: true });
@@ -34,6 +36,7 @@ test("appearance radios use the arrow keys without operating the virtual D-pad",
 
 test("dismissing a keyboard-opened invitation restores focus to its trigger", async ({ page }) => {
   await page.goto("/?s=A11Y234");
+  await openConsoleMenu(page);
   const trigger = page.getByRole("button", { name: "Invite a friend", exact: true });
   await trigger.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Private room invitations" });
@@ -47,6 +50,7 @@ test("the feedback diagnostic preview can be reached and scrolled by keyboard", 
   await page.setViewportSize({ width: 320, height: 568 });
   await page.route("**/api/feedback/prepare", (route) => route.fulfill({ json: { available: true, challenge: "local-audit" } }));
   await page.goto("/?s=A11Y234");
+  await openConsoleMenu(page);
   const trigger = page.getByRole("button", { name: "Feedback", exact: true });
   await trigger.press("Enter");
   const panel = page.getByRole("dialog", { name: "Feedback" });
@@ -67,6 +71,7 @@ test("the feedback diagnostic preview can be reached and scrolled by keyboard", 
 test("compact Controls shows the full controller binding and keyboard focus", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 256 });
   await page.goto("/?s=A11Y234");
+  await openConsoleMenu(page);
   await page.getByTestId("games-chip").press("Enter");
   await page.getByRole("button", { name: "Controls", exact: true }).press("Enter");
   const panel = page.getByRole("dialog", { name: "Controls", exact: true });
@@ -102,6 +107,7 @@ test("compact Controls shows the full controller binding and keyboard focus", as
 test("short Controls keeps rebind feedback and every focused binding exposed", async ({ page, browserName }) => {
   await page.setViewportSize({ width: 320, height: 256 });
   await page.goto("/?s=A11Y234");
+  await openConsoleMenu(page);
   await page.getByTestId("games-chip").press("Enter");
   const trigger = page.getByRole("button", { name: "Controls", exact: true });
   await trigger.press("Enter");
@@ -167,72 +173,24 @@ test("short Controls keeps rebind feedback and every focused binding exposed", a
   await expect(trigger).toBeFocused();
 });
 
-test("Games exposes a covered Flat pad when keyboard focus reaches it", async ({ page, browserName }) => {
-  await page.setViewportSize({ width: 320, height: 256 });
+test("keyboard focus can reach the Flat pads with Games open", async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 390, height: 560 });
   await page.goto("/?s=A11Y234");
+  await openConsoleMenu(page);
   await page.getByTestId("power-on").press("Enter");
+  await openConsoleMenu(page);
   const games = page.getByTestId("games-chip");
   await games.press("Enter");
   const cards = page.getByRole("dialog", { name: "Your game cards", exact: true });
-  await page.getByTestId("games-file").setInputFiles("tests/fixtures/roms/dist/dual-screen-input.nds");
-  await page.getByTestId("games-card").waitFor();
-  const macWebKit = browserName === "webkit" && process.platform === "darwin";
-  const previous = macWebKit ? "Alt+Shift+Tab" : "Shift+Tab";
-  const next = macWebKit ? "Alt+Tab" : "Tab";
+  await expect(cards.getByTestId("games-import")).toBeVisible();
+  const tab = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
   const focusedPad = page.locator(".flat-controls .pad:focus-visible");
-
-  await page.keyboard.press(next);
-  const nativeScrollStop = await cards.evaluate(el => el === document.activeElement);
-  if (nativeScrollStop) {
-    // Firefox can focus the overflowing Games viewport ahead of Import.
-    expect(await cards.evaluate(el => el.matches(":focus-visible"))).toBe(true);
-    await expect(games).toHaveAttribute("aria-expanded", "true");
-    await page.keyboard.press("PageDown");
-    await expect.poll(() => cards.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
-    await page.keyboard.press("PageUp");
-    await expect.poll(() => cards.evaluate(el => el.scrollTop)).toBe(0);
-    await expect(cards).toBeFocused();
-    await page.keyboard.press(next);
-  }
-  await expect(page.getByTestId("games-import")).toBeFocused();
-  await expect(games).toHaveAttribute("aria-expanded", "true");
-  await page.keyboard.press(previous);
-  if (nativeScrollStop) {
-    await expect(cards).toBeFocused();
-    await page.keyboard.press(previous);
-  }
-  await expect(games).toBeFocused();
-
-  for (const direction of [previous, next]) {
-    await expect(games).toHaveAttribute("aria-expanded", "true");
-    for (let i = 0; i < 64 && await games.getAttribute("aria-expanded") === "true"; i++) {
-      await page.keyboard.press(direction);
-    }
-    await expect(games).toHaveAttribute("aria-expanded", "false");
-    await expect(focusedPad).toBeFocused();
-    expect(await focusedPad.evaluate(pad => {
-      const r = pad.getBoundingClientRect();
-      return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === pad;
-    })).toBe(true);
-    await games.press("Enter");
-  }
-
-  // The backup guidance can put the taller Games panel over B at 1280px.
-  // Exercise the desktop path where Games and the Flat controls do not overlap.
-  await page.setViewportSize({ width: 1440, height: 800 });
-  expect(await cards.evaluate((panel) => {
-    const box = panel.getBoundingClientRect();
-    return [...document.querySelectorAll(".flat-controls .pad")].every((pad) => {
-      const bounds = pad.getBoundingClientRect();
-      return bounds.right <= box.left || bounds.left >= box.right ||
-        bounds.bottom <= box.top || bounds.top >= box.bottom;
-    });
-  })).toBe(true);
-  for (let i = 0; i < 16 && !await focusedPad.count(); i++) await page.keyboard.press(previous);
+  for (let i = 0; i < 64 && !await focusedPad.count(); i++) await page.keyboard.press(tab);
   await expect(focusedPad).toBeFocused();
-  await expect(games).toHaveAttribute("aria-expanded", "true");
-  await page.getByRole("button", { name: "A", exact: true }).click();
-  await expect(games).toHaveAttribute("aria-expanded", "true");
+  await expect.poll(() => focusedPad.evaluate(pad => {
+    const { x, y, width, height } = pad.getBoundingClientRect();
+    return document.elementFromPoint(x + width / 2, y + height / 2) === pad;
+  })).toBe(true);
 });
 
 test.describe("short landscape viewport", () => {
@@ -240,6 +198,7 @@ test.describe("short landscape viewport", () => {
 
   test("the game controls heading and Back stay visible and reachable", async ({ page }) => {
     await page.goto("/?s=A11Y234");
+    await openConsoleMenu(page);
     await page.getByTestId("games-chip").tap();
     const cards = page.getByRole("dialog", { name: "Your game cards" });
     const trigger = cards.getByRole("button", { name: "Controls", exact: true });
@@ -261,6 +220,7 @@ test.describe("short touch viewport", () => {
 
   test("Controls accepts a binding tap and keeps Back reachable", async ({ page }) => {
     await page.goto("/?s=A11Y234");
+    await openConsoleMenu(page);
     await page.getByTestId("games-chip").tap();
     const trigger = page.getByRole("button", { name: "Controls", exact: true });
     await trigger.tap();

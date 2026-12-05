@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { TouchEvent } from "../../client/src/os/types";
 import type { System } from "../../client/src/os/System";
-import { useLowGraphics } from "./helpers";
+import { openConsoleMenu, useLowGraphics } from "./helpers";
 
 test("3D environments load on demand, retain book framing and remember lighting", async ({ page }) => {
   test.setTimeout(100_000);
@@ -14,6 +14,7 @@ test("3D environments load on demand, retain book framing and remember lighting"
   });
   const dialog = page.getByRole("dialog", { name: "Graphics" });
   const open = async () => {
+    await openConsoleMenu(page);
     await page.getByLabel("Console model").focus();
     await page.getByRole("button", { name: "Graphics", exact: true }).click();
   };
@@ -51,6 +52,7 @@ test("3D environments load on demand, retain book framing and remember lighting"
   await expect.poll(screens).toEqual(book);
 
   // Dispatch through the browser and the 3D LCD hit surface while both the quilt and props are mounted.
+  await openConsoleMenu(page);
   await page.getByTestId("power-on").click();
   const touchPoint = await page.evaluate(() => {
     const debug = (window as any).__dualscreen;
@@ -86,6 +88,7 @@ test("None exposes the underside and restores the floor orbit limit when you lea
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/?s=FLOORTEST");
   const openScenes = async () => {
+    await openConsoleMenu(page);
     await page.getByRole("button", { name: "Graphics", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Graphics" });
     await dialog.getByText("Environments", { exact: true }).click();

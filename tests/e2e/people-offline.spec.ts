@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { RawClient, bootIntoPictureChat, netState, privateProtocolFrame, tap } from "./helpers";
+import { openConsoleMenu, RawClient, bootIntoPictureChat, netState, privateProtocolFrame, tap } from "./helpers";
 
 // Test the current document's warmed module independently of the PWA cache.
 test.use({ serviceWorkers: "block" });
@@ -31,6 +31,7 @@ test("a confirmed private join warms People for its first opening offline", asyn
   try {
     expect((await bob.join(0)).t).toBe("joined");
     await bootIntoPictureChat(page, session, "Alice", 2);
+    await openConsoleMenu(page);
     const chip = page.getByTestId("people-chip");
     const panel = page.getByRole("dialog", { name: "People in this room" });
     await expect(chip).toBeHidden();

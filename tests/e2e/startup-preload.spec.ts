@@ -1,3 +1,4 @@
+import { openConsoleMenu } from "./helpers";
 import { expect, test, type Page } from "@playwright/test";
 
 async function storedLiteDigest(page: Page) {
@@ -87,6 +88,7 @@ for (const returning of [false, true]) {
     await page.goto("/", { waitUntil: "domcontentloaded" });
 
     await expect(page.locator(".flat canvas.touch")).toBeVisible({ timeout: 15_000 });
+    await openConsoleMenu(page);
     await expect(page.getByLabel("Console model")).toBeVisible();
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("dualscreen:v1") ?? "{}").state?.view)).toBe("flat");
   });
@@ -205,7 +207,7 @@ test("software Auto reuses the returning preload graph and draws Low with a save
 });
 
 for (const font of ["system", "Arial", "wider Arial"]) {
-  test(`the wide stock poster aligns behind the private invite strip with ${font} fonts`, async ({ page }) => {
+  test(`the wide stock poster stays fixed when the console menu opens with ${font} fonts`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ colorScheme: "light" });
     if (font !== "system") {
@@ -223,17 +225,17 @@ for (const font of ["system", "Arial", "wider Arial"]) {
     });
     try {
       await page.goto("/?s=FRAMING", { waitUntil: "domcontentloaded" });
-      await expect(page.getByRole("button", { name: "Flat view" })).toBeVisible();
-      await expect.poll(() => page.evaluate(() => ({
-        hudBottom: document.querySelector(".hud")!.getBoundingClientRect().bottom,
-        inviteBottom: document.querySelector(".session")!.getBoundingClientRect().bottom,
-        disclaimerTop: document.querySelector(".disclaimer")!.getBoundingClientRect().top,
-      }))).toEqual({ hudBottom: 44, inviteBottom: 44, disclaimerTop: 879 });
-      expect(await page.evaluate(() =>
-        document.querySelector(".hud")!.getBoundingClientRect().right <= document.querySelector(".session")!.getBoundingClientRect().left)).toBe(true);
       const poster = page.locator(".scene-poster");
       await expect(poster).toHaveAttribute("src", "/console-posters/lite-1440x900.webp");
       await expect.poll(() => poster.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1440);
+      const before = await poster.boundingBox();
+      await openConsoleMenu(page);
+      await expect(page.getByRole("button", { name: "Flat view" })).toBeVisible();
+      expect(await poster.boundingBox()).toEqual(before);
+      const hud = await page.locator(".hud").boundingBox();
+      const menu = await page.getByRole("complementary", { name: "Console menu" }).boundingBox();
+      expect(menu!.y).toBeGreaterThanOrEqual(hud!.y + hud!.height);
+      await page.getByRole("button", { name: "Invite a friend", exact: true }).click({ trial: true });
     } finally {
       resumeScene();
     }
@@ -247,10 +249,12 @@ test("a short 3D viewport keeps power and the console controls operable", async 
   });
   await page.goto("/");
   await expect(page.getByRole("main", { name: "3D console" })).toBeVisible();
+  await openConsoleMenu(page);
   await expect(page.getByRole("button", { name: "Flat view" })).toBeVisible();
   const power = page.getByTestId("power-on");
   const appearance = page.getByRole("radio", { name: "System", exact: true });
   for (const control of [power, appearance]) {
+    await control.scrollIntoViewIfNeeded();
     expect(await control.evaluate((element) => {
       const { left, top, width, height } = element.getBoundingClientRect();
       return element.contains(document.elementFromPoint(left + width / 2, top + height / 2));
@@ -258,30 +262,24 @@ test("a short 3D viewport keeps power and the console controls operable", async 
   }
   await power.click();
   await expect(power).toHaveCount(0);
+  await openConsoleMenu(page);
   await page.getByRole("button", { name: /^Games/ }).click();
   await expect(page.getByRole("dialog", { name: "Your game cards" })).toBeVisible();
-  expect(await page.locator("#root").evaluate((root) => ({
-    scrolled: root.scrollTop > 0, horizontallyFits: root.scrollWidth === root.clientWidth,
-  }))).toEqual({ scrolled: true, horizontallyFits: true });
+  expect(await page.locator(".side-menu").evaluate(menu => menu.scrollTop > 0 && menu.scrollWidth === menu.clientWidth)).toBe(true);
 });
 
-test("a long private code leaves the wide HUD and phone invite controls reachable", async ({ page }) => {
+test("a long private code keeps the desktop and phone side menu usable", async ({ page }) => {
   const code = "W".repeat(32);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/?s=${code}`);
+  await openConsoleMenu(page);
   const invite = page.getByRole("button", { name: "Invite a friend", exact: true });
   const consoleModel = page.getByRole("combobox", { name: "Console model" });
   await expect(page.getByTestId("session-code")).toHaveText(code);
-  expect(await page.locator(".session").evaluate((strip) => {
-    const box = strip.getBoundingClientRect();
-    return box.width <= 300 && box.left >= document.querySelector(".hud")!.getBoundingClientRect().right;
-  })).toBe(true);
-  await invite.click({ trial: true });
-  await consoleModel.click({ trial: true });
-
-  await page.setViewportSize({ width: 390, height: 844 });
-  expect(await page.locator(".session").evaluate((strip) =>
-    strip.getBoundingClientRect().top > innerHeight / 2)).toBe(true);
-  await invite.click({ trial: true });
-  await consoleModel.click({ trial: true });
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    expect(await page.locator(".side-menu").evaluate(menu => menu.scrollWidth === menu.clientWidth)).toBe(true);
+    await invite.click({ trial: true });
+    await consoleModel.click({ trial: true });
+  }
 });

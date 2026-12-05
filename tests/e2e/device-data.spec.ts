@@ -1,3 +1,4 @@
+import { openConsoleMenu } from "./helpers";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
@@ -32,10 +33,12 @@ async function boot(page: Page, source = false) {
     }
   }, { source, profile: PROFILE, guest: GUEST });
   await page.goto("/");
+  await openConsoleMenu(page);
   await page.getByTestId("games-chip").click();
 }
 
 async function openData(page: Page) {
+  await openConsoleMenu(page);
   await page.getByRole("button", { name: "Device data" }).click();
   return page.getByRole("dialog", { name: "Device data" });
 }
@@ -245,6 +248,7 @@ test("prepares a local backup lazily and restores it without replacing an existi
       await lib.writeSave(card.gameId, new Uint8Array(512).fill(7));
     });
 
+    await openConsoleMenu(destination);
     await destination.getByTestId("games-chip").click();
     await openData(destination);
     await select(bytes);
@@ -256,6 +260,7 @@ test("prepares a local backup lazily and restores it without replacing an existi
     expect(await restoredCollections(destination)).toMatchObject({
       previous: 3, current: 7, drawings: [png], consoles: [{ name: "My spare console" }],
     });
+    await openConsoleMenu(destination);
     await destination.getByTestId("games-chip").click();
     await expect(destination.getByTestId("games-card")).toHaveCount(1);
   } finally {
@@ -279,6 +284,7 @@ test("device erase requires confirmation and exclusive access, then clears local
 
   const other = await context.newPage();
   await other.goto(new URL("/", page.url()).href);
+  await openConsoleMenu(other);
   await other.getByTestId("games-chip").click();
   const otherPanel = await openData(other);
   await otherPanel.getByRole("textbox", { name: "Type DELETE to confirm" }).fill("DELETE");
@@ -323,6 +329,7 @@ test("device erase requires confirmation and exclusive access, then clears local
     homeScreenTip: null, guest: GUEST, privateSeat: null, privateSafety: [null, null], unrelated: "keep",
   });
   await page.getByRole("link", { name: "Open DualScreen Space" }).click();
+  await openConsoleMenu(page);
   await page.getByTestId("games-chip").click();
   await expect(page.getByText("No cards yet.", { exact: false })).toBeVisible();
 });
@@ -357,14 +364,18 @@ test("device erase reports blocked storage and retries after that connection clo
   const opening = await context.newPage();
   await opening.goto(new URL("/", page.url()).href);
   await opening.waitForFunction(() => !!(window as any).__dualscreen);
-  await expect(opening.getByTestId("games-chip")).toBeHidden();
-  await expect(page.getByTestId("games-chip")).toBeHidden();
+  const menu = opening.getByTestId("side-menu-toggle");
+  await expect(menu).toHaveCount(0);
+  await expect(page.getByTestId("side-menu-toggle")).toHaveCount(0);
   await old.close();
   await page.getByRole("button", { name: "Retry erasure" }).click();
   await expect(page.getByRole("main").getByRole("status")).toHaveText("Device data erased.");
-  // Activate the other tab before asking it to render after reloading.
-  // WebKit can defer work in a background document after the lease changes.
   await opening.bringToFront();
+  // Either tab can complete the queued recovery after the old connection closes.
+  const reopen = opening.getByRole("link", { name: "Open DualScreen Space" });
+  await expect(menu.or(reopen)).toBeVisible({ timeout: 15_000 });
+  if (await reopen.isVisible()) await reopen.click();
+  await openConsoleMenu(opening);
   await expect(opening.getByTestId("games-chip")).toBeVisible({ timeout: 15_000 });
   await expect(opening.getByTestId("games-chip")).toHaveText("Games");
   await opening.close();

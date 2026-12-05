@@ -1,4 +1,5 @@
 // Run against a production diagnostic build created with VITE_SCENE_HOOK=1.
+import { setConsoleMenu } from "./scene-benchmark.mjs";
 import { strict as assert } from "node:assert";
 import { chromium, webkit } from "@playwright/test";
 
@@ -41,7 +42,6 @@ for (const engine of [chromium, webkit]) {
       side.transformDirection(model.matrixWorld);
       const eye = point.clone().addScaledVector(side, 18);
       eye.y += 0.15; eye.z += 1;
-      controls.dispatchEvent({ type: "start" });
       controls.target.copy(point);
       camera.position.copy(eye); controls.update(); camera.updateMatrixWorld();
       const p = point.project(camera), rect = gl.domElement.getBoundingClientRect();
@@ -65,7 +65,9 @@ for (const engine of [chromium, webkit]) {
     assert.equal(await page.evaluate(() => window.__dualscreen.system.power), "on");
     for (const [model, frequency] of [["phat", 1909], ["dsi", 2300], ["dsixl", 2047]]) {
       await page.evaluate(() => { window.previousLid = window.__scene.model.getObjectByName("Console lid"); });
+      await setConsoleMenu(page, true);
       await page.getByLabel("Console model").selectOption(model);
+      await setConsoleMenu(page, false);
       await page.waitForFunction(() => window.__scene.rendered && window.__scene.model.getObjectByName("Console lid") !== window.previousLid);
       const p = await position("A");
       const before = await page.evaluate(() => window.pulses.length);

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { syntheticNds } from "./fixtures";
-import { useLowGraphics } from "./helpers";
+import { openConsoleMenu, useLowGraphics } from "./helpers";
 
 /** Boot to the system menu in flat view (deterministic, no WebGL needed). */
 async function bootToMenu(page: Page, view: "flat" | "3d" = "flat") {
@@ -22,6 +22,7 @@ test("importing a game creates a card locally and never sends it over the networ
   page.on("websocket", (ws) => ws.on("framesent", (f) => outbound.push(String(f.payload))));
   await bootToMenu(page);
 
+  await openConsoleMenu(page);
   await page.getByTestId("games-chip").click();
   const ownership = page.getByText("Import only game files (.nds) you have permission to use. Games and saves stay in this browser.");
   await expect(ownership).toBeVisible();
@@ -37,6 +38,7 @@ test("importing a game creates a card locally and never sends it over the networ
   // Refresh: the card is still physically in the slot (but nothing auto-starts).
   await page.reload();
   await page.waitForFunction(() => (window as any).__dualscreen);
+  await openConsoleMenu(page);
   await page.getByTestId("games-chip").click();
   await expect(page.getByTestId("games-card")).toHaveCount(1);
   await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.system.cartridge?.label)).toBe(SECRET_TITLE);
@@ -63,6 +65,7 @@ test("importing a game creates a card locally and never sends it over the networ
 
 test("malformed files are rejected with a message and create no card", async ({ page }) => {
   await bootToMenu(page);
+  await openConsoleMenu(page);
   await page.getByTestId("games-chip").click();
   const bad = syntheticNds("BADCRC");
   bad.writeUInt16LE(bad.readUInt16LE(0x15e) ^ 0xffff, 0x15e);
@@ -77,6 +80,7 @@ test("malformed files are rejected with a message and create no card", async ({ 
 test("leaving a card’s More options by keyboard exposes Keep my library", async ({ page, browserName }, testInfo) => {
   await page.setViewportSize({ width: 320, height: 256 });
   await bootToMenu(page);
+  await openConsoleMenu(page);
   await page.getByTestId("games-chip").press("Enter");
   await page.getByTestId("games-file").setInputFiles({
     name: "local-card.nds", mimeType: "application/octet-stream", buffer: syntheticNds("LOCALCARD"),
@@ -121,6 +125,7 @@ test("leaving a card’s More options by keyboard exposes Keep my library", asyn
 
 test("importing the same file twice shares one game and its save", async ({ page }) => {
   await bootToMenu(page);
+  await openConsoleMenu(page);
   await page.getByTestId("games-chip").click();
   const rom = syntheticNds("TWICE", "ZTW1", 256 * 1024, 7);
   await page.getByTestId("games-file").setInputFiles({ name: "a.nds", mimeType: "application/octet-stream", buffer: rom });
@@ -137,6 +142,7 @@ test("in 3D, a second insert while a card is still moving doesn't take the slot 
   await useLowGraphics(page);
   await bootToMenu(page, "3d");
   await expect(page.locator(".startup-scene.live .stage canvas")).toBeVisible({ timeout: 60_000 });
+  await openConsoleMenu(page);
   await page.getByTestId("games-chip").click();
   await page.getByTestId("games-file").setInputFiles([
     { name: "a.nds", mimeType: "application/octet-stream", buffer: syntheticNds("FIRSTCARD", "ZFC1", 256 * 1024, 1) },

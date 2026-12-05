@@ -151,7 +151,7 @@ function StartupScene({ canRender, ...props }: Omit<ComponentProps<PreparedScene
     };
     // The first observer delivery measures the mounted HUD after layout.
     const observer = new ResizeObserver(measure);
-    for (const element of document.querySelectorAll(".app, .hud, .session, .disclaimer")) observer.observe(element);
+    for (const element of document.querySelectorAll(".app, .hud")) observer.observe(element);
     window.addEventListener("resize", measure);
     return () => {
       observer.disconnect();
@@ -353,10 +353,11 @@ export default function App({ initialWebGL }: { initialWebGL?: boolean }) {
             onLidToggle={() => setLidOpen((o) => !o)} cartridgeShelf={cartridgeShelf} />
         </SceneBoundary>
       )}
-      <People />
-      <Scrapbook />
-      <Games physical={{ get current() { return flat ? null : shelfControls.current; } } as React.RefObject<InsertRequest | null>} />
-      <Hud focusCamera={() => setViewKey(key => key + 1)} lidOpen={lidOpen} setLidOpen={setLidOpen} webgl={webgl === true} />
+      <Hud focusCamera={() => setViewKey(key => key + 1)} lidOpen={lidOpen} setLidOpen={setLidOpen} webgl={webgl === true}>
+        <People />
+        <Scrapbook />
+        <Games physical={{ get current() { return flat ? null : shelfControls.current; } } as React.RefObject<InsertRequest | null>} />
+      </Hud>
       {waitingUpdate && <p className="offline-update" role="status">Update ready. Close each {PRODUCT_NAME} tab or app window, then reopen.</p>}
     </div>
   );

@@ -168,7 +168,8 @@ export function createPageRouter(release: () => void) {
       } else if (menuEdge || off) {
         pageMode = true; waitNeutral = true;
         const power = document.querySelector<HTMLElement>("[data-testid=power-on]");
-        const first = scope ? targets(scope)[0] : off && power ? power : targets(document.querySelector(".hud") ?? document.body)[0];
+        const launcher = off && power && visible(power) ? power : document.querySelector<HTMLElement>(".menu-toggle");
+        const first = scope ? targets(scope)[0] : launcher;
         first?.focus();
         note(`${gesture} Up/down moves, left/right adjusts. ${GAMEPAD_NAMES[gamepad.A]} selects. ${GAMEPAD_NAMES[gamepad.B]} goes back.`);
       } else note(gesture);

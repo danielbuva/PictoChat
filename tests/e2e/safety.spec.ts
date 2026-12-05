@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { randomBytes } from "node:crypto";
 import { test } from "./peers";
-import { bootIntoPictureChat, collectMessages, messages, oneLinePayload } from "./helpers";
+import { openConsoleMenu, bootIntoPictureChat, collectMessages, messages, oneLinePayload } from "./helpers";
 
 test("muting a member from the people panel hides their new messages on that device only", async ({ page: alice, newPeer }) => {
   const session = "SAFE" + Math.random().toString(36).slice(2, 8).toUpperCase();
@@ -15,6 +15,7 @@ test("muting a member from the people panel hides their new messages on that dev
   await expect.poll(() => bob.evaluate(() => (window as any).__dualscreen.getNet().members.length)).toBe(3);
 
   // Bob opens the panel (outside the console) and mutes Alice.
+  await openConsoleMenu(bob);
   await bob.getByTestId("people-chip").click();
   const row = bob.getByRole("dialog", { name: "People in this room" }).locator("li", { hasText: "Alice" });
   await row.getByRole("button", { name: "Mute" }).click();
@@ -75,6 +76,7 @@ test("private mutes and blocks follow the invitation across new seats and rooms"
   };
   await Promise.all(peers.map(([page, name]) => join(page, invitation, name, 0)));
   const before = await Promise.all([who(alice), who(bob)]);
+  await openConsoleMenu(bob);
   await bob.getByTestId("people-chip").click();
   await row(bob, "Alice").getByRole("button", { name: "Mute", exact: true }).click();
   await row(bob, "Alice").getByRole("button", { name: "Block", exact: true }).click();
@@ -89,6 +91,7 @@ test("private mutes and blocks follow the invitation across new seats and rooms"
     expect(after[i].id).not.toBe(before[i].id);
     expect(after[i].peer).toBe(before[i].peer);
   }
+  await openConsoleMenu(bob);
   await bob.getByTestId("people-chip").click();
   await expect(row(bob, "Alice").getByRole("button", { name: "Unmute" })).toBeVisible();
   await expect(row(bob, "Alice").getByRole("button", { name: "Unblock" })).toBeVisible();
@@ -105,6 +108,7 @@ test("private mutes and blocks follow the invitation across new seats and rooms"
   await expect.poll(() => authors(bob)).toContain("Alice");
 
   await Promise.all(peers.slice(0, 2).map(([page, name]) => join(page, invitation, name, 1)));
+  await openConsoleMenu(bob);
   await bob.getByTestId("people-chip").click();
   await row(bob, "Alice").getByRole("button", { name: "Unmute" }).click();
   await row(bob, "Alice").getByRole("button", { name: "Unblock" }).click();

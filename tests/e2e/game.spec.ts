@@ -1,3 +1,4 @@
+import { closeConsoleMenu, openConsoleMenu } from "./helpers";
 import { expect, test, type Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -29,11 +30,13 @@ async function boot(page: Page) {
 }
 
 async function importAndInsert(page: Page) {
+  await openConsoleMenu(page);
   await page.getByTestId("games-chip").click();
   await page.getByTestId("games-file").setInputFiles(ROM);
   await expect(page.getByTestId("games-card")).toHaveCount(1);
   await page.getByTestId("games-insert").click();
   await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.system.cartridge?.label)).toBe(LABEL);
+  await openConsoleMenu(page);
   await page.getByTestId("games-chip").click(); // close the panel
 }
 
@@ -182,6 +185,7 @@ test.describe("native games", () => {
   test("Controls keeps keyboard focus above the Flat buttons and returns to Games", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await boot(page);
+    await openConsoleMenu(page);
     const games = page.getByTestId("games-chip");
     await games.press("Enter");
     const trigger = page.getByRole("button", { name: "Controls", exact: true });
@@ -210,6 +214,7 @@ test.describe("native games", () => {
     await importAndInsert(page);
     await launchFromMenu(page);
 
+    await openConsoleMenu(page);
     const chip = page.getByTestId("games-chip");
     const openControls = page.getByRole("button", { name: "Controls", exact: true });
     const controls = page.getByRole("dialog", { name: "Controls" });
@@ -262,6 +267,7 @@ test.describe("native games", () => {
     await expect.poll(heldA).toBe(true);
     await page.keyboard.up("k");
     await expect.poll(heldA).toBe(false);
+    await openConsoleMenu(page);
     await chip.click();
     await openControls.click();
     await expect(keyA("K")).toBeVisible();
@@ -276,6 +282,7 @@ test.describe("native games", () => {
     await page.keyboard.up("x");
     await expect.poll(heldA).toBe(false);
 
+    await closeConsoleMenu(page);
     await page.getByRole("button", { name: "A", exact: true }).hover();
     await page.mouse.down();
     await expect.poll(heldA).toBe(true);
@@ -420,6 +427,7 @@ test.describe("native games", () => {
     await pressA(page, 2);
     await expect.poll(async () => (await cells(page)).saveCounter).toBe(2);
     // Eject immediately, before the periodic save poll could run.
+    await openConsoleMenu(page);
     await page.getByTestId("games-chip").click();
     await page.getByTestId("games-eject").click();
     await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.system.activeAppId)).toBe("card-error");
@@ -452,12 +460,14 @@ test.describe("game lifecycle", () => {
     await boot(page);
     await importAndInsert(page);
     await launchFromMenu(page);
+    await openConsoleMenu(page);
     await page.getByLabel("Console model").selectOption("dsi");
     await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.app?.state?.phase)).toBe("running");
     const f0 = (await cells(page)).frame;
     await expect.poll(async () => (await cells(page)).frame).not.toBe(f0);
     await pressA(page, 1);
     await expect.poll(() => storedSaveCounter(page), { timeout: 10_000 }).toBe(1);
+    await openConsoleMenu(page);
     await page.getByLabel("Console model").selectOption("lite");
     await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.app?.state?.phase)).toBe("running");
   });
@@ -490,12 +500,14 @@ test.describe("game lifecycle", () => {
       lib.writeSave = async () => { const e = new Error("There is not enough browser storage for this operation."); (e as any).code = "quota"; throw e; };
     });
     await pressA(page, 1);
+    await openConsoleMenu(page);
     const games = page.getByTestId("games-chip");
     await expect(games).toContainText("⚠", { timeout: 10_000 });
     await games.click();
     const notice = page.getByTestId("games-save-error");
     await expect(notice).toContainText("out of storage space");
     for (const theme of ["light", "dark", "oled"]) {
+      await openConsoleMenu(page);
       await page.getByTestId(`appearance-${theme}`).click();
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       const { foreground, ratio } = await notice.evaluate((message) => {

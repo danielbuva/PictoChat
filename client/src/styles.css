@@ -44,7 +44,7 @@
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
 body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
-.app { position: fixed; inset: 0; --session-width: clamp(0px, 100% - 390px, 300px); }
+.app { position: fixed; inset: 0; }
 .stage { position: absolute; inset: 0; touch-action: none; }
 .startup-scene { position: absolute; inset: 0; }
 .scene-poster { object-fit: cover; display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -54,46 +54,35 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
   .startup-scene > .stage { transition: none; }
 }
 
-.hud, .session {
-  position: absolute; display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
-  padding: 0 16px; z-index: 2;
+.hud {
+  position: absolute; z-index: 3; --toolbar-top: max(12px, env(safe-area-inset-top)); top: var(--toolbar-top);
+  left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right));
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px; pointer-events: none;
 }
-.hud { top: max(12px, env(safe-area-inset-top)); left: 0; max-width: calc(100% - var(--session-width)); }
-.session { top: max(12px, env(safe-area-inset-top)); right: 0; font-size: 13px; color: var(--muted); }
-.session[data-constrained] { max-width: var(--session-width); overflow-wrap: anywhere; }
-.session b { color: var(--ink); letter-spacing: 0.08em; }
-.hud button, .hud select, .session button {
-  font: inherit; font-size: 13px; color: var(--ink);
+.hud > * { pointer-events: auto; }
+.hud > .menu-toggle { margin-left: auto; }
+.hud :is(button, select) {
+  font: inherit; font-size: 13px; color: var(--ink); min-height: 32px;
   background: var(--chip); border: 1px solid var(--chip-border);
   border-radius: 999px; padding: 6px 12px; cursor: pointer;
 }
-.hud button.on { background: var(--chip-on); color: var(--chip-on-ink); }
-.session[data-solo] button { background: var(--chip-on); color: var(--chip-on-ink); }
-.power-hint {
-  position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 2;
-  font: inherit; font-size: 14px; color: var(--ink);
-  background: var(--chip); border: 1px solid var(--chip-border); border-radius: 999px; padding: 8px 16px;
-  cursor: pointer;
+.hud button.on, .session[data-solo] button[aria-haspopup="dialog"] { background: var(--chip-on); color: var(--chip-on-ink); }
+.side-menu:not([hidden]), .session {
+  display: flex; flex-direction: column; gap: 6px;
 }
-.disclaimer {
-  position: absolute; bottom: max(8px, env(safe-area-inset-bottom)); left: 0; right: 0;
-  text-align: center; font-size: 11px; color: var(--muted); pointer-events: none; padding: 0 16px;
+.side-menu {
+  position: absolute; top: calc(100% + 8px); right: 0;
+  width: min(290px, 72%); max-height: calc(100dvh - var(--toolbar-top) - 100% - 20px - env(safe-area-inset-bottom));
+  overflow: auto; overscroll-behavior: contain; padding: 10px;
+  background: var(--panel); border: 1px solid var(--chip-border); border-radius: 12px;
+  box-shadow: 0 8px 24px var(--shadow);
 }
-.disclaimer a { color: inherit; pointer-events: auto; }
-/* Match the wide stock frame's measured edges across native control and font metrics. */
-@media (min-width: 1400px) {
-  /* Let the invite strip claim its actual width before the HUD wraps. */
-  .app { display: flex; align-items: start; }
-  .hud, .session { position: relative; line-height: 18px; column-gap: 4px; }
-  .hud { --hud-inline-padding: 6px; column-gap: 3px; min-width: 0; max-width: none; }
-  .session { flex-shrink: 0; margin-left: auto; }
-  /* The lock and invite button provide the visual context. Give the long model names room. */
-  .session-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .hud button, .hud select { padding-inline: var(--hud-inline-padding); }
-  .session button { padding-inline: 10px; }
-  .hud select { height: 32px; }
-  .disclaimer { line-height: 13px; }
-}
+.side-menu > * { flex-shrink: 0; }
+.side-menu :is(.people-chip, .games-chip, .scrapbook-chip) { width: 100%; }
+.session { font-size: 13px; color: var(--muted); }
+.session b { color: var(--ink); letter-spacing: 0.08em; overflow-wrap: anywhere; }
+.disclaimer { font-size: 11px; color: var(--muted); padding: 6px 0; }
+.disclaimer a { color: inherit; }
 .feedback-link {
   color: inherit; pointer-events: auto; background: none; border: 0;
   text-decoration: underline; font: inherit; padding: 6px 4px; margin: -6px 0; cursor: pointer;
@@ -133,21 +122,19 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
 .sys { display: flex; flex-direction: column; gap: 8px; }
 .sys .pad { width: 64px; height: 26px; border-radius: 13px; font-size: 11px; }
 @media (max-width: 700px) {
-  /* Leave the bottom band for the people / session chips so nothing overlaps the pads. */
-  .flat { --flat-top: max(72px, var(--flat-hud-bottom, 0px)); inset: var(--flat-top) 8px 128px; align-content: flex-start; gap: 10px; }
+  .flat { inset: var(--flat-top) 8px 20px; align-content: flex-start; gap: 10px; }
   .flat-screens { padding: 8px; gap: 6px; }
-  .flat-screen { width: min(calc(100vw - 32px), calc((var(--flat-height, 100vh) - var(--flat-top) - 128px - 150px - 30px) / 1.5)); }
+  .flat-screen { width: min(calc(100vw - 32px), calc((var(--flat-height, 100vh) - var(--flat-top) - 20px - 150px - 30px) / 1.5)); }
   .flat-controls { gap: 12px; }
 }
 
 .flat-book {
-  inset: var(--flat-hud-bottom, 96px) max(8px, env(safe-area-inset-right))
-    calc(max(8px, env(safe-area-inset-bottom)) + 56px) max(8px, env(safe-area-inset-left));
+  inset: var(--flat-hud-bottom, 56px) max(8px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
   display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
   place-items: stretch; gap: 8px;
   container-type: size;
 }
-.app:has(.power-hint) .flat-book { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 98px); }
 .flat-book .flat-screen-area { container-type: size; display: grid; place-items: center; }
 .flat-book .flat-screens { flex-direction: row; padding: 8px; gap: 6px; }
 .flat-book-left .flat-screens { flex-direction: row-reverse; }
@@ -161,48 +148,22 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
   .flat-book .flat-controls { align-self: center; --pad-size: clamp(28px, 18cqh, 40px); }
 }
 
-/* ---- HUD on narrow (phone) screens: session chip gets its own row so nothing overlaps ---- */
 @media (max-width: 640px) {
-  .hud { gap: 5px; padding: 0 12px; max-width: 100%; }
-  .hud button, .hud select { padding: 5px 10px; font-size: 12px; }
-  .session { top: auto; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 30px); left: 0; justify-content: center; font-size: 12px; }
-  .session[data-constrained] { max-width: none; }
-  .session[data-solo] .session-code { display: none; }
-  .power-hint { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 76px); }
-  .flat-book { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 100px); }
-  .app:has(.power-hint) .flat-book { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 116px); }
+  .hud { gap: 4px; }
+  .hud :is(button, select) { padding: 5px 8px; font-size: 12px; }
 }
-
 @media (max-width: 420px) and (max-height: 380px) {
-  /* Separate the top controls and power button when the 3D shell must scroll. */
-  #root:has(.startup-scene) { overflow-y: auto; }
-  .app:has(.startup-scene) {
-    position: relative; min-height: 440px; display: flex; flex-direction: column; align-items: start;
-  }
-  .app:has(.startup-scene) .hud { position: relative; order: -2; }
-  .app:has(.startup-scene) .power-hint {
-    position: relative; order: -1; inset: auto; transform: none; align-self: center;
-    margin: 24px 12px 0; max-width: calc(100% - 24px);
-  }
   /* Keep a native touch-scroll gutter outside the drawing and camera surface. */
+  #root:has(.startup-scene) { overflow-y: auto; }
+  .app:has(.startup-scene) { position: relative; min-height: 440px; }
   .app:has(.startup-scene) .startup-scene { inset-inline: 12px; }
 }
 
-/* ---- people / safety panel (outside the console) ---- */
-.people {
-  --people-bottom: max(28px, calc(env(safe-area-inset-bottom) + 20px));
-  position: absolute; left: 16px; bottom: var(--people-bottom); z-index: 3; font-size: 13px;
-}
-.people-chip {
-  font: inherit; color: var(--ink); background: var(--chip); border: 1px solid var(--chip-border);
-  border-radius: 999px; padding: 6px 12px; cursor: pointer;
-}
-.people-panel {
-  position: absolute; bottom: 40px; left: 0; width: min(300px, calc(100vw - 32px));
-  max-height: min(520px, 100dvh - var(--people-bottom) - 40px - max(8px, env(safe-area-inset-top))); overflow: auto;
+.people-panel, .games-panel {
   background: var(--panel); border: 1px solid var(--chip-border); border-radius: 12px;
-  padding: 10px 12px; box-shadow: 0 8px 24px var(--shadow);
+  padding: 8px; font-size: 13px;
 }
+.people-panel { max-height: min(240px, 45dvh); overflow: auto; }
 .people-panel ul { list-style: none; margin: 0; padding: 0; }
 .people-panel li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 5px 0; }
 .people-panel .swatch { width: 10px; height: 10px; border-radius: 2px; flex: none; }
@@ -210,23 +171,8 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
 .people-panel button { font: inherit; font-size: 12px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--chip-border); background: var(--panel-button); color: var(--ink); cursor: pointer; }
 .people-panel button:disabled { opacity: 0.5; cursor: default; }
 .people-empty, .people-note { margin: 4px 0; color: var(--muted); font-size: 12px; }
-@media (max-width: 640px) {
-  /* Share the bottom row with the session chip so nothing covers the screens. */
-  .people { --people-bottom: calc(max(8px, env(safe-area-inset-bottom)) + 30px); left: 12px; font-size: 12px; }
-  .people-chip { padding: 5px 10px; }
-  .session { justify-content: flex-end; padding-right: 12px; }
-  .session-label { display: none; }
-}
-
-/* ---- games (cartridge collection, outside the console) ---- */
-.games { position: absolute; right: 16px; bottom: max(28px, calc(env(safe-area-inset-bottom) + 20px)); z-index: 3; font-size: 13px; }
-.games-chip { font: inherit; color: var(--ink); background: var(--chip); border: 1px solid var(--chip-border); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
-.games-panel {
-  position: absolute; bottom: 40px; right: 0; width: min(340px, calc(100vw - 32px)); max-height: min(70vh, 520px); overflow: auto;
-  background: var(--panel); border: 1px solid var(--chip-border); border-radius: 12px; padding: 10px 12px; box-shadow: 0 8px 24px var(--shadow);
-}
 .games-panel.home-screen-tip {
-  position: fixed; inset: auto max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) auto;
+  position: fixed; z-index: 3; inset: auto max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) auto;
   max-height: calc(100dvh - 24px);
 }
 .games-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -247,37 +193,14 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
 .games-error { font-size: 12px; }
 .games-notice { font-size: 12px; margin: 4px 0; }
 .games-panel .games-link { border: none; background: none; padding: 0; text-decoration: underline; color: var(--ink); }
-@media (max-width: 640px) {
-  .games { --games-bottom: calc(max(8px, env(safe-area-inset-bottom)) + 64px); right: auto; left: 12px; bottom: var(--games-bottom); font-size: 12px; }
-  .games-panel {
-    left: 0; right: auto;
-    max-height: min(70vh, 520px, 100dvh - var(--games-bottom) - 40px - max(8px, env(safe-area-inset-top)));
-  }
-}
-
 /* ---- segmented HUD controls ---- */
 .appearance, .orientation { display: inline-flex; border: 1px solid var(--chip-border); border-radius: 999px; background: var(--chip); overflow: hidden; }
+.hud .appearance { flex-direction: column; border-radius: 12px; }
 .hud :is(.appearance, .orientation) button { border: none; border-radius: 0; background: none; padding: 6px var(--hud-inline-padding, 10px); white-space: nowrap; }
 .hud :is(.appearance, .orientation) button.on { background: var(--chip-on); color: var(--chip-on-ink); }
 .hud :is(.appearance, .orientation) button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
 .hud button.oled:disabled { opacity: 0.45; cursor: default; }
 @media (max-width: 640px) { .hud :is(.appearance, .orientation) button { padding: 5px 8px; } }
 
-/* Outside the measured console insets and native LCD controls. */
-.scrapbook { position: absolute; z-index: 3; left: 50%; transform: translateX(-50%); bottom: max(28px, calc(env(safe-area-inset-bottom) + 20px)); }
-.scrapbook-chip { font: inherit; font-size: 13px; color: var(--ink); background: var(--chip); border: 1px solid var(--chip-border); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
-.scrapbook-load-error { position: absolute; bottom: 100%; right: 0; width: 180px; padding: 8px; border-radius: 8px; background: var(--panel); font-size: 13px; }
-@media (max-width: 640px) {
-  .scrapbook { left: auto; right: max(12px, env(safe-area-inset-right)); transform: none; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 64px); }
-  .scrapbook-chip { font-size: 12px; padding: 5px 10px; }
-  .app:has(.power-hint) .scrapbook { right: auto; left: max(12px, env(safe-area-inset-left)); bottom: calc(max(8px, env(safe-area-inset-bottom)) + 30px); }
-  .app:has(.power-hint) .scrapbook-load-error { left: 0; right: auto; }
-}
 
-/* Kept outside the measured HUD so opening graphics never reframes the camera. */
-.graphics-trigger { position: absolute; right: 108px; bottom: max(28px, calc(env(safe-area-inset-bottom) + 20px)); z-index: 2; font-size: 13px; }
-@media (max-width: 640px) {
-  .graphics-trigger { right: 12px; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 108px); font-size: 12px; }
-}
-
-.graphics-error { position: absolute; z-index: 3; bottom: 55px; right: 12px; max-width: 240px; padding: 8px; background: var(--panel); color: var(--ink); }
+.side-menu .accessory-panel { position: static; width: 100%; }

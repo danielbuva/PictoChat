@@ -3,6 +3,7 @@
 // Add --benchmark for load and rendering metrics, or --perceived for the CPU/network matrix.
 // Narrow the matrix with --cpu=4 --profile=returning (or --profile=fresh).
 import { chromium } from "@playwright/test";
+import { setConsoleMenu } from "./scene-benchmark.mjs";
 const args = process.argv.slice(2);
 const base = args.find((arg) => !arg.startsWith("--")) ?? "http://localhost:5173";
 const gpu = args.includes("--gpu");
@@ -94,6 +95,7 @@ async function profileScene(browser, page, base, gpu) {
     await cdp.send("Profiler.start");
   };
   await report("initial load");
+  await setConsoleMenu(page, true);
   for (const model of process.argv.includes("--twice") ? ["phat", "dsi", "dsixl", "lite", "phat", "dsi", "dsixl", "lite"] : ["phat", "dsi", "dsixl", "lite"]) {
     const t = Date.now();
     await page.evaluate(() => { window.__perfOld = window.__scene.model.getObjectByName("Console lid"); });
@@ -103,5 +105,6 @@ async function profileScene(browser, page, base, gpu) {
     console.log(`switch to ${model}:`, Date.now() - t, "ms");
     if (process.argv.includes("--each")) await report(model);
   }
+  await setConsoleMenu(page, false);
   await report("switches");
 }

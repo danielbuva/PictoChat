@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import type { ConsoleModel } from "../../client/src/store/profile";
 import type { System } from "../../client/src/os/System";
 import { FAVORITE_COLORS } from "@dualscreen/shared";
-import { useLowGraphics } from "./helpers";
+import { openConsoleMenu, useLowGraphics } from "./helpers";
 
 // The held response must reach Playwright's route even on repeat requests.
 test.use({ serviceWorkers: "block" });
@@ -65,6 +65,7 @@ test("the visible console and its home menu switch together in both directions",
   await page.evaluate(() => (window as any).__dualscreen.system.frame(0.3, performance.now()));
   await page.keyboard.press("ArrowRight");
   await expect.poll(read, { timeout: 30_000 }).toMatchObject({ ...dsi, selection: "settings" });
+  await openConsoleMenu(page);
   const model = page.getByLabel("Console model");
   try {
     await model.selectOption("lite");
@@ -95,6 +96,7 @@ test("PictureChat remains the same open app across a model switch", async ({ pag
     system.button("A", false);
   });
   await page.waitForFunction(() => (window as any).__dualscreen.currentNet().room === 0);
+  await openConsoleMenu(page);
   await page.getByLabel("Console model").selectOption("dsi");
   await expect.poll(() => readScreen(page), { timeout: 60_000 }).toMatchObject({ model: "dsi", route: "picturechat" });
   expect(await page.evaluate(() => {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { HOME_SCREEN_HINT_KEY } from "../device/keys";
 import { useLibrary } from "../library/useLibrary";
 import { useRevealFocusedFlatPad } from "./useRevealFocusedFlatPad";
@@ -50,7 +51,9 @@ export function Games({ physical }: { physical: React.RefObject<InsertRequest | 
 
   function dismissFlyout() {
     closeFlyout();
-    trigger.current?.focus();
+    const button = trigger.current;
+    if (button?.closest("[hidden]")) document.querySelector<HTMLButtonElement>(".menu-toggle")?.focus();
+    else button?.focus();
   }
 
   const toggle = () => {
@@ -74,11 +77,11 @@ export function Games({ physical }: { physical: React.RefObject<InsertRequest | 
         Games{lib.cartridges.length ? ` · ${lib.cartridges.length}` : ""}
         {lib.saveError && <span className="games-alert" aria-label="Save problem"> ⚠</span>}
       </button>
-      {homeScreenHint && !open && <div className="games-panel home-screen-tip" role="dialog" aria-label="Home Screen tip">
+      {homeScreenHint && !open && createPortal(<div className="games-panel home-screen-tip" role="dialog" aria-label="Home Screen tip">
         <p className="games-note">Add to Home Screen to keep your console saved</p>
         <p className="games-note">In Safari, open Share and choose Add to Home Screen.</p>
         <button type="button" onClick={dismissFlyout}>Dismiss tip</button>
-      </div>}
+      </div>, document.body)}
       {Cards ? <Cards physical={physical} open={open} /> : open && (
         <div className="games-panel" role="dialog" aria-label="Your game cards">
           {failed ? <p role="alert">Couldn’t load your game cards. Reconnect and reload.</p> : <p role="status">Loading game cards…</p>}

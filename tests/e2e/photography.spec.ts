@@ -1,3 +1,4 @@
+import { openConsoleMenu } from "./helpers";
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -19,6 +20,7 @@ async function start(page: Page, sharing: boolean) {
 }
 
 async function openPhoto(page: Page) {
+  await openConsoleMenu(page);
   const launcher = page.getByRole("button", { name: "Accessories", exact: true });
   if (await launcher.getAttribute("aria-expanded") !== "true") await launcher.click();
   await page.getByRole("button", { name: "Photograph console" }).click();
@@ -98,10 +100,12 @@ test("compose a clean console photograph, save the chosen PNG and explicitly sha
 test("a running cartridge survives photo capture with file sharing unavailable", async ({ page }) => {
   test.setTimeout(100_000);
   await start(page, false);
+  await openConsoleMenu(page);
   await page.getByTestId("games-chip").click();
   await page.getByTestId("games-file").setInputFiles(fixture);
   await page.getByTestId("games-insert").click();
   await page.waitForFunction(() => (window as any).__dualscreen.system.cartridge);
+  await openConsoleMenu(page);
   await page.getByTestId("games-chip").click();
   await page.evaluate(() => { const d = (window as any).__dualscreen; d.system.powerOn(); d.system.launch("game"); });
   await page.waitForFunction(() => (window as any).__dualscreen.app?.state?.phase === "running");

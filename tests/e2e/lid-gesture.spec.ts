@@ -49,7 +49,7 @@ test("only the bezel above the LCD grips the lid, and the drag follows the viewi
     }
     await page.mouse.move(500, 640);
     await page.mouse.down({ button: "middle" });
-    await page.mouse.move(500 - side * 150, 640, { steps: 8 });
+    await page.mouse.move(500 - side * 130, 640, { steps: 8 });
     await page.mouse.up({ button: "middle" });
     await expect.poll(async () => Math.abs((await screenPoints(page)).lcd.x - initial.lcd.x)).toBeGreaterThan(50);
     // Wait for orbit damping to settle before starting the next gesture.
@@ -58,6 +58,8 @@ test("only the bezel above the LCD grips the lid, and the drag follows the viewi
       await page.waitForTimeout(80);
       return Math.abs((await screenPoints(page)).base.x - current.base.x);
     }).toBeLessThan(0.2);
+    // Hold the profile fixed so projected motion comes only from the lid.
+    await lock.click();
     const fromSide = await screenPoints(page);
     await page.mouse.move(fromSide.grip.x, fromSide.grip.y);
     await page.mouse.down();
@@ -67,5 +69,6 @@ test("only the bezel above the LCD grips the lid, and the drag follows the viewi
     await page.mouse.move(fromSide.grip.x + side * 25, fromSide.grip.y, { steps: 8 });
     await expect.poll(async () => side * ((await screenPoints(page)).lcd.x - closed)).toBeGreaterThan(10);
     await page.mouse.up();
+    await lock.click();
   }
 });

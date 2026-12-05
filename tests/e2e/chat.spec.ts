@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import { test } from "./peers";
 import { INK_AREA, MEMBER_CHIPS, PROFILE_CLOSE, SEND, TOOLS, roomRect } from "../../client/src/apps/picturechat/layout";
-import { bootIntoPictureChat, center, collectMessages, messages, netState, stroke, tap, useShortTextSpacing } from "./helpers";
+import { openConsoleMenu, bootIntoPictureChat, center, collectMessages, messages, netState, stroke, tap, useShortTextSpacing } from "./helpers";
 
 const ROOM_A = center(roomRect(0));
 const SEND_POINT = center(SEND);
@@ -11,11 +11,13 @@ test("short chat keeps the keyboard-focused Send button visible after a drawing 
   await useShortTextSpacing(page);
   const session = "DRAW" + Math.random().toString(36).slice(2, 10).toUpperCase();
   await bootIntoPictureChat(page, session, "Artist");
+  await openConsoleMenu(page);
   await page.getByRole("button", { name: "Invite a friend" }).press("Enter");
   await page.getByRole("button", { name: "Join Room A on this console" }).press("Enter");
   await expect(page.getByRole("dialog", { name: "Private room invitations" })).toHaveCount(0);
   await expect.poll(() => netState(page, "net.room")).toBe(0);
 
+  await openConsoleMenu(page);
   const trigger = page.getByRole("button", { name: "Chat controls" });
   await trigger.press("Enter");
   const panel = page.getByRole("dialog", { name: "Chat controls" });
@@ -59,11 +61,13 @@ test("private chat has keyboard room controls and a readable live message log", 
     }));
   });
   await alice.goto(`/?s=${session}`);
+  await openConsoleMenu(alice);
   await alice.getByRole("button", { name: "Invite a friend" }).press("Enter");
   await alice.getByRole("button", { name: "Join Room A on this console" }).press("Enter");
   await expect(alice.getByRole("dialog", { name: "Private room invitations" })).toHaveCount(0);
   await bootIntoPictureChat(bob, session, "Bob");
 
+  await openConsoleMenu(alice);
   const trigger = alice.getByRole("button", { name: "Chat controls" });
   await trigger.press("Enter");
   const panel = alice.getByRole("dialog", { name: "Chat controls" });
@@ -101,6 +105,7 @@ test("private chat has keyboard room controls and a readable live message log", 
   await expect(panel.getByRole("button", { name: "Send message" })).toBeFocused();
 
   await stroke(bob, [[INK_AREA.x + 100, INK_AREA.y + 6], [INK_AREA.x + 118, INK_AREA.y + 12]]);
+  await openConsoleMenu(bob);
   const bobControls = bob.getByRole("button", { name: "Chat controls" });
   await bobControls.press("Enter");
   const bobPanel = bob.getByRole("dialog", { name: "Chat controls" });

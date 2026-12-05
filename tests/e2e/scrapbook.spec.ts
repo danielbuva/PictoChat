@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { INK_AREA, SEND, TOOLS, roomRect } from "../../client/src/apps/picturechat/layout";
-import { bootIntoPictureChat, center, collectMessages, messages, privateProtocolFrame, stroke, tap } from "./helpers";
+import { closeConsoleMenu, openConsoleMenu, bootIntoPictureChat, center, collectMessages, messages, privateProtocolFrame, stroke, tap } from "./helpers";
 
 const ROOM_A = center(roomRect(0));
 const SEND_POINT = center(SEND);
@@ -51,6 +51,7 @@ test("the local scrapbook saves drafts and selected messages, and exports the sa
   expect(requests.some((url) => url.includes("ScrapbookPanel-"))).toBe(false);
   await page.evaluate(() => { (window as any).drawingShare.supported = false; });
 
+  await openConsoleMenu(page);
   const scrapbook = page.getByRole("button", { name: "Scrapbook", exact: true });
   const panel = page.getByRole("dialog", { name: "Scrapbook" });
   await scrapbook.click();
@@ -63,6 +64,7 @@ test("the local scrapbook saves drafts and selected messages, and exports the sa
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
   await expect(scrapbook).toBeFocused();
+  await closeConsoleMenu(page);
 
   await tap(page, SEND_POINT.x, SEND_POINT.y);
   await expect.poll(async () => (await messages(page)).length).toBe(1);
@@ -70,6 +72,7 @@ test("the local scrapbook saves drafts and selected messages, and exports the sa
   await tap(page, SEND_POINT.x, SEND_POINT.y);
   await expect.poll(async () => (await messages(page)).length).toBe(2);
   await tap(page, SCROLL_UP.x, SCROLL_UP.y);
+  await openConsoleMenu(page);
   await scrapbook.click();
   await panel.getByRole("button", { name: "Save selected message" }).click();
   await expect(panel.getByRole("img")).toHaveCount(2);
@@ -103,6 +106,7 @@ test("the local scrapbook saves drafts and selected messages, and exports the sa
   // Reload rather than reusing a mounted panel or an in-memory module.
   const reopened = await page.reload();
   expect(reopened?.fromServiceWorker()).toBe(true);
+  await openConsoleMenu(page);
   await scrapbook.click();
   await expect(panel.getByRole("img")).toHaveCount(2);
   const pngSrc = await panel.getByRole("img", { name: "Saved drawing 2", exact: true }).getAttribute("src");

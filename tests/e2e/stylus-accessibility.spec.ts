@@ -1,3 +1,4 @@
+import { openConsoleMenu } from "./helpers";
 import { expect, test } from "@playwright/test";
 
 test("the DS Lite stylus can be removed and returned from the keyboard", async ({ browserName, page }) => {
@@ -7,6 +8,7 @@ test("the DS Lite stylus can be removed and returned from the keyboard", async (
   });
   await page.goto("/");
   await expect(page.locator(".startup-scene.live")).toBeAttached({ timeout: 35_000 });
+  await openConsoleMenu(page);
   const accessories = page.getByRole("button", { name: "Accessories", exact: true });
   await accessories.focus();
   await page.keyboard.press("Enter");
@@ -48,6 +50,7 @@ test("the DS Lite stylus can be removed and returned from the keyboard", async (
   await expect(remove).toBeFocused();
   if (inspectScene) await expect.poll(travel, { timeout: 10_000 }).toBeCloseTo(0, 2);
 
+  await openConsoleMenu(page);
   await page.getByLabel("Console model").selectOption("phat");
   await expect(remove).toBeEnabled({ timeout: 15_000 });
 });
@@ -62,6 +65,7 @@ for (const [model, label, distance] of [["lite", "DS Lite", 8.85], ["phat", "Ori
     }, model);
     await page.goto("/?s=TWL004");
     await expect(page.locator(".startup-scene.live")).toBeAttached({ timeout: 40_000 });
+    await openConsoleMenu(page);
     const accessories = page.getByRole("button", { name: "Accessories", exact: true });
     await accessories.click();
     const panel = page.getByRole("region", { name: "Console accessories" });
@@ -73,6 +77,7 @@ for (const [model, label, distance] of [["lite", "DS Lite", 8.85], ["phat", "Ori
     const offset = () => page.evaluate(name => (window as any).__scene.model.getObjectByName(name)?.position.x, name);
     if (instrumented) await expect.poll(offset).toBeCloseTo(distance, 2);
     await accessories.click();
+    await openConsoleMenu(page);
     await page.getByRole("button", { name: "Graphics", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Graphics" });
     const preset = dialog.getByRole("combobox", { name: "Preset", exact: true });
@@ -81,6 +86,7 @@ for (const [model, label, distance] of [["lite", "DS Lite", 8.85], ["phat", "Ori
     if (instrumented) await expect.poll(() => page.evaluate(() => (window as any).__scene.quality),
       { timeout: 45_000 }).toBe("final");
     await dialog.getByRole("button", { name: "Close graphics settings" }).click();
+    await openConsoleMenu(page);
     await expect(page.getByLabel("Console model")).toHaveValue(model);
     await accessories.click();
     await expect(replace).toBeVisible();
@@ -90,6 +96,7 @@ for (const [model, label, distance] of [["lite", "DS Lite", 8.85], ["phat", "Ori
     if (instrumented) await expect.poll(offset, { timeout: 15_000 }).toBe(0);
     await remove.press("Enter");
     await expect(replace).toBeVisible();
+    await openConsoleMenu(page);
     await page.getByLabel("Console model").selectOption(model === "phat" ? "dsi" : "phat");
     await expect(remove).toBeEnabled({ timeout: 25_000 });
   });
@@ -137,6 +144,7 @@ for (const [model, label, distance] of [["lite", "DS Lite", 8.85], ["phat", "Ori
     await page.mouse.move(seated.x, seated.y, { steps: 10 });
     await page.mouse.up();
     await expect.poll(travel, { timeout: 10_000 }).toBe(0);
+    await openConsoleMenu(page);
     await expect(page.getByLabel("Console model")).toHaveValue(model);
   });
 }

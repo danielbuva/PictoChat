@@ -42,6 +42,7 @@ export async function benchmarkPerceived(browser, base, renderBackend, repeats, 
         });
         await openConsole(page, base);
         const backend = await renderBackend(page);
+        await setConsoleMenu(page, true);
         await page.getByLabel("Console model").selectOption("phat");
         await page.waitForFunction(() => window.__perceived.switchFinal > 0, null, { timeout });
         const metrics = await page.evaluate(() => {
@@ -187,6 +188,7 @@ async function loadResult(page) {
 }
 
 async function switchModels(page) {
+  await setConsoleMenu(page, true);
   const results = {};
   for (const model of switches) {
     await page.evaluate(() => {
@@ -201,7 +203,13 @@ async function switchModels(page) {
       requestAnimationFrame(() => requestAnimationFrame(() => resolve(performance.now() - window.__sceneSwitch.start)));
     }));
   }
+  await setConsoleMenu(page, false);
   return results;
+}
+
+export async function setConsoleMenu(page, open) {
+  const toggle = page.getByTestId("side-menu-toggle");
+  if (await toggle.count() && await toggle.getAttribute("aria-expanded") !== String(open)) await toggle.click();
 }
 
 export async function waitForSavedModels(page, models = switches, database = "dualscreen-shapes") {

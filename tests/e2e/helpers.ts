@@ -203,3 +203,13 @@ export class RawClient {
     this.ws.close();
   }
 }
+
+export async function openConsoleMenu(page: Page) {
+  const toggle = page.getByTestId("side-menu-toggle");
+  if (await toggle.getAttribute("aria-expanded") === "false") await toggle.click();
+}
+
+export async function closeConsoleMenu(page: Page) {
+  const toggle = page.getByTestId("side-menu-toggle");
+  if (await toggle.getAttribute("aria-expanded") === "true") await toggle.click();
+}

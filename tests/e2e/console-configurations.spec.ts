@@ -1,3 +1,4 @@
+import { openConsoleMenu } from "./helpers";
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
@@ -14,8 +15,10 @@ async function start(page: Page) {
 }
 
 async function panel(page: Page) {
+  await openConsoleMenu(page);
   const accessories = page.getByRole("button", { name: "Accessories", exact: true });
   if (await accessories.getAttribute("aria-expanded") !== "true") await accessories.click();
+  await openConsoleMenu(page);
   await page.getByRole("button", { name: "Saved consoles", exact: true }).click();
   return page.getByRole("dialog", { name: "Saved consoles" });
 }
@@ -32,8 +35,10 @@ test("saves separate consoles, renames, restores and round-trips a private appea
   const selected = d.getByRole("combobox", { name: "Saved configuration" });
   await expect(selected).toHaveValue("Ice");
   await d.getByRole("button", { name: "Close", exact: true }).click();
+  await openConsoleMenu(page);
   await page.getByRole("button", { name: "Accessories", exact: true }).click();
   await page.getByLabel("Console model").selectOption("dsixl");
+  await openConsoleMenu(page);
   await page.getByLabel("Console colour").selectOption("bronze");
   await page.getByRole("button", { name: "Accessories", exact: true }).click();
   await page.getByRole("button", { name: "Honey star" }).click();
@@ -61,6 +66,7 @@ test("saves separate consoles, renames, restores and round-trips a private appea
   d = await panel(page);
   await selected.selectOption("Ice");
   await d.getByRole("button", { name: "Load", exact: true }).click();
+  await openConsoleMenu(page);
   await expect(page.getByLabel("Console model")).toHaveValue("lite");
   await expect(page.getByLabel("Console colour")).toHaveValue("ice-blue");
   const savedHardware = await page.evaluate(() => JSON.parse(localStorage.getItem("dualscreen:v1")!).state.hardware);
@@ -72,6 +78,7 @@ test("saves separate consoles, renames, restores and round-trips a private appea
   await d.locator('input[type="file"]').setInputFiles({ name: "console.json", mimeType: "application/json", buffer: bytes });
   await expect(selected).toHaveValue("DualScreen Camera XL · Bronze");
   await d.getByRole("button", { name: "Load", exact: true }).click();
+  await openConsoleMenu(page);
   await expect(page.getByLabel("Console model")).toHaveValue("dsixl");
   await expect(page.getByLabel("Console colour")).toHaveValue("bronze");
   await page.keyboard.press("Escape");
@@ -91,5 +98,6 @@ test("invalid import leaves the selected console and saved collection intact", a
     } })) });
   await expect(d.getByRole("alert")).toContainText("shell colour");
   await expect(d.locator("select option")).toHaveText(["Original"]);
+  await openConsoleMenu(page);
   await expect(page.getByLabel("Console model")).toHaveValue("lite");
 });

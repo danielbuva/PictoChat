@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { ROOM_NAMES } from "@dualscreen/shared";
 import { currentNet, currentSessionCode, readRoomInvitation, setSessionCode } from "../apps/picturechat/session";
 import { system } from "../os/System";
@@ -6,7 +7,7 @@ import { system } from "../os/System";
 type InvitePanel = typeof import("./InvitePanel").default;
 const subscribeToConsole = (listener: () => void) => system.subscribe(listener);
 
-export function InviteControls({ openLid }: { openLid(): void }) {
+export function InviteControls({ openLid, menuButton }: { openLid(): void; menuButton: RefObject<HTMLButtonElement | null> }) {
   // Read a complete invitation before assigning a new private session to a bare URL.
   const [incoming, setIncoming] = useState(readRoomInvitation);
   const [code, setCode] = useState(currentSessionCode);
@@ -40,15 +41,15 @@ export function InviteControls({ openLid }: { openLid(): void }) {
     if (incoming) setSessionCode(code);
     setIncoming(null);
     setOpen(false);
-    requestAnimationFrame(() => trigger.current?.focus());
+    requestAnimationFrame(() => (menuButton.current?.getAttribute("aria-expanded") === "true" ? trigger : menuButton).current?.focus());
   }
 
   return (
     <>
-      <div className="session" data-solo={soloRoom !== null || undefined}
-        data-constrained={import.meta.env.VITE_PUBLIC_ROOMS === "true" || code.length > 8 || undefined}>
+      <div className="session" data-solo={soloRoom !== null || undefined}>
         <span className="session-code" title="Private session — only people with the link or code can join">
-          🔒 <span className="session-label">Private session </span><b data-testid="session-code">{code}</b>
+          <span aria-hidden="true">🔒</span> <span className="session-label">Private session </span>
+          <b data-testid="session-code">{code}</b>
         </span>
         <button ref={trigger} type="button" aria-haspopup="dialog" disabled={loading} onClick={() => {
           setOpen(true);
@@ -56,7 +57,7 @@ export function InviteControls({ openLid }: { openLid(): void }) {
         }}>{loading ? "Opening…" : soloRoom ? `Invite to Room ${soloRoom}` : "Invite a friend"}</button>
         {failed && <span role="alert">Invitations unavailable. Try again.</span>}
       </div>
-      {open && Panel && <Panel code={code} incoming={incoming} onSession={setCode} onClose={close} openLid={openLid} />}
+      {open && Panel && createPortal(<Panel code={code} incoming={incoming} onSession={setCode} onClose={close} openLid={openLid} />, document.body)}
     </>
   );
 }

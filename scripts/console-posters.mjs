@@ -8,6 +8,7 @@ import { chromium, webkit } from "@playwright/test";
 const base = process.argv[2];
 if (!base) throw new Error("Pass the URL of an instrumented production build");
 const gpu = process.argv.includes("--gpu");
+const webpQuality = 0.83;
 const sizes = [[1100, 760, 1], [1440, 900, 1], [390, 635, 2], [860, 600, 1], [1280, 720, 1]];
 const { computePlayPose } = await tsImport("../client/src/hardware/playPose.ts", import.meta.url);
 const { DS_DIMENSIONS, DSI_DIMENSIONS, DSI_XL_DIMENSIONS } = await tsImport("../client/src/hardware/models/dimensions.ts", import.meta.url);
@@ -52,14 +53,14 @@ try {
         const { insets, type, bytes } = await capture(page, model, shell);
         if (manifest.some((poster) => poster.model === model && poster.width === width && poster.height === height &&
           poster.insets.top === insets.top && poster.insets.bottom === insets.bottom && poster.insets.side === insets.side)) continue;
-        const webp = type === "image/webp" ? bytes : await encoder.evaluate(async (input) => {
+        const webp = type === "image/webp" ? bytes : await encoder.evaluate(async ({ input, quality }) => {
           const image = await createImageBitmap(new Blob([Uint8Array.from(input)]));
           const canvas = new OffscreenCanvas(image.width, image.height);
           canvas.getContext("2d").drawImage(image, 0, 0);
-          const blob = await canvas.convertToBlob({ type: "image/webp", quality: 0.87 });
+          const blob = await canvas.convertToBlob({ type: "image/webp", quality });
           if (blob.type !== "image/webp") throw new Error("WebP encoding unavailable");
           return [...new Uint8Array(await blob.arrayBuffer())];
-        }, bytes);
+        }, { input: bytes, quality: webpQuality });
         if (webp.length >= 40 * 1024) throw new Error(`${file} is ${webp.length} bytes`);
         await writeFile(new URL(file, output), Uint8Array.from(webp));
         const poster = { model, file, width, height, insets };
@@ -83,7 +84,7 @@ try {
 }
 
 async function capture(page, model, shell) {
-  await page.addInitScript(({ model, shell }) => {
+  await page.addInitScript(({ model, shell, quality }) => {
     localStorage.setItem("dualscreen:v1", JSON.stringify({ state: { hardware: { model, shell } }, version: 4 }));
     let scene;
     const seen = new WeakSet();
@@ -104,12 +105,12 @@ async function capture(page, model, shell) {
             this.domElement.toBlob(async (blob) => {
               if (!blob) return reject(new Error("Canvas encoding unavailable"));
               resolve({ insets, type: blob.type, bytes: [...new Uint8Array(await blob.arrayBuffer())] });
-            }, "image/webp", 0.87);
+            }, "image/webp", quality);
           });
         };
       },
     });
-  }, { model, shell });
+  }, { model, shell, quality: webpQuality });
   await page.goto(new URL("?s=POSTER01", base).href);
   await page.waitForFunction(() => window.posterCapture, null, { timeout: 120_000 });
   return page.evaluate(() => window.posterCapture);

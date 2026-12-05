@@ -149,16 +149,15 @@ test("reuses a saved JPEG for the same layout without encoding it again", async 
 for (const fontDrift of [0, 2]) {
   test(`a compact screen crops the stock frame with ${fontDrift}px of HUD font drift`, async ({ page, browserName }) => {
     const suffix = browserName === "webkit" ? "-wk" : "";
-    const file = `lite-860x600${suffix}.webp`;
-    const compact = manifest.find(poster => poster.width === 860 && poster.height === 600 && poster.suffix === suffix)!;
+    const layouts = manifest.filter(poster => poster.width === 860 && poster.height === 600);
+    const compact = layouts.find(poster => poster.suffix === suffix) ?? layouts[0];
+    const file = `lite-860x600${compact.suffix}.webp`;
     await page.setViewportSize({ width: 800, height: 600 });
     // Vary the measured edges independently of the fonts installed on the runner.
     await page.route("**/assets/index-*.css", async (route) => {
       const css = await route.fetch();
       await route.fulfill({ contentType: "text/css", body: await css.text() + `
         .hud { top: 0; height: ${compact.insets.top - 10 - fontDrift}px; }
-        .session { top: 0; height: 24px; }
-        .disclaimer { bottom: 0; height: ${compact.insets.bottom - 8 - fontDrift}px; }
       ` });
     });
     await page.route("**/assets/Stage-*.js", () => {});

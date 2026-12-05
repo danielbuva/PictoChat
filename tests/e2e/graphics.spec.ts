@@ -1,3 +1,4 @@
+import { openConsoleMenu } from "./helpers";
 import { expect, test } from "@playwright/test";
 
 test("fresh Auto uses a Low 3D console on the Chromium software renderer", async ({ browserName, page }) => {
@@ -11,6 +12,7 @@ test("fresh Auto uses a Low 3D console on the Chromium software renderer", async
   });
   expect(adapter.name).toMatch(/SwiftShader/i);
   expect(adapter.antialias).toBe(false);
+  await openConsoleMenu(page);
   await page.getByRole("button", { name: "Graphics", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Graphics" });
   await expect(dialog.getByRole("status").filter({ hasText: "Auto is using Low." })).toBeVisible();
@@ -33,6 +35,7 @@ test("Low loads only its small console and reopens offline with the same setting
   });
   await page.goto("/?s=GRAPHICS");
   await expect(page.locator(".startup-scene.live")).toBeAttached({ timeout: 40_000 });
+  await openConsoleMenu(page);
   await page.getByLabel("Console model").focus();
   await page.getByRole("button", { name: "Graphics", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Graphics" });
@@ -48,6 +51,7 @@ test("Low loads only its small console and reopens offline with the same setting
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator(".startup-scene.live")).toBeAttached({ timeout: 40_000 });
+  await openConsoleMenu(page);
   await page.getByRole("button", { name: "Graphics", exact: true }).click();
   await dialog.getByText("Advanced", { exact: true }).click();
   await expect(dialog.getByRole("combobox", { name: "Shadows", exact: true })).toHaveValue("contact");
@@ -58,7 +62,9 @@ test("switching presets keeps the powered console and session", async ({ page })
   test.setTimeout(90_000);
   await page.goto("/?s=GRAPHICS");
   await expect(page.locator(".startup-scene.live")).toBeAttached({ timeout: 40_000 });
+  await openConsoleMenu(page);
   await page.getByTestId("power-on").click();
+  await openConsoleMenu(page);
   await page.getByRole("button", { name: "Graphics", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Graphics" });
   const preset = dialog.getByRole("combobox", { name: "Preset", exact: true });

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { useLowGraphics } from "./helpers";
+import { openConsoleMenu, useLowGraphics } from "./helpers";
 
 const centerScreens = (page: Page) => page.evaluate(() => {
   const screens = (window as any).__dualscreen.projectScreens();
@@ -30,7 +30,7 @@ test("live reduced motion settles the base while the physical lid and orbit stil
   await expect.poll(baseTravel).toBeGreaterThan(0.1);
   await page.emulateMedia({ reducedMotion: "reduce" });
 
-  // The camera stays still while the pointer holds the lid. Only
+  // The camera stays still in Inspect while the pointer holds the lid. Only
   // the upper LCD should travel as the user continues this same physical drag.
   let lastTop = (await centerScreens(page)).top.y;
   for (const offset of [90, 115, 135]) {
@@ -64,6 +64,7 @@ test("enabling reduced motion during a model change seats its first reduced fram
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/?s=SWAP");
   await expect(page.locator(".startup-scene.live .stage canvas")).toBeVisible({ timeout: 40_000 });
+  await openConsoleMenu(page);
   const model = page.getByLabel("Console model");
   await model.selectOption("dsi");
   await page.waitForFunction(() => {

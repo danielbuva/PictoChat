@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { chromium, webkit } from "playwright";
+import { setConsoleMenu } from "./scene-benchmark.mjs";
 
 const axeVersion = "4.11.0";
 if (!process.env.AXE_SOURCE) throw new Error(`Set AXE_SOURCE to the axe.min.js file from axe-core ${axeVersion}.`);
@@ -38,7 +39,7 @@ async function open(browser, theme, viewport, view = "flat", configured = true) 
     localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "low", overrides: {} }));
   }, { view, appearance: theme, configured });
   await page.goto(`${url}/?s=${session}`);
-  await page.getByTestId("power-on").waitFor();
+  await page.getByTestId("side-menu-toggle").waitFor();
   return { context, page, session };
 }
 
@@ -54,13 +55,16 @@ for (const [name, engine] of [["chromium", chromium], ["webkit", webkit]]) {
       const { context, page, session } = await open(browser, theme, viewport);
       const scan = (state) => audit(page, name, theme, viewport, state);
       try {
-        await scan("Flat shell, powered off");
+        await scan("Flat shell with collapsed menu");
+        await setConsoleMenu(page, true);
+        await scan("Expanded console menu");
         await page.getByTestId("power-on").press("Enter");
         await page.getByTestId("power-on").waitFor({ state: "hidden" });
         await page.getByRole("button", { name: "System controls", exact: true }).press("Enter");
         await page.getByRole("slider", { name: "Screen brightness" }).waitFor();
         await scan("System controls");
         await close(page, "System controls");
+        await setConsoleMenu(page, true);
         await page.getByTestId("games-chip").press("Enter");
         await page.getByTestId("games-file").setInputFiles(game);
         await page.getByTestId("games-card").waitFor();
@@ -99,7 +103,9 @@ for (const [name, engine] of [["chromium", chromium], ["webkit", webkit]]) {
       const { context, page } = await open(browser, theme, mobile, "flat", false);
       const scan = (state) => audit(page, name, theme, mobile, state);
       try {
+        await setConsoleMenu(page, true);
         await page.getByTestId("power-on").press("Enter");
+        await setConsoleMenu(page, true);
         await page.getByRole("button", { name: "Console setup", exact: true }).press("Enter");
         await page.getByRole("button", { name: "Continue", exact: true }).waitFor();
         await scan("First-boot notice");
@@ -127,6 +133,7 @@ for (const [name, engine] of [["chromium", chromium], ["webkit", webkit]]) {
       const { context, page } = await open(browser, "dark", desktop, "3d");
       try {
         await page.locator(".startup-scene.live").waitFor({ timeout: 60_000 });
+        await setConsoleMenu(page, true);
         await page.getByRole("button", { name: "Graphics", exact: true }).press("Enter");
         await page.getByText("Advanced", { exact: true }).click();
         await audit(page, name, "dark", desktop, "3D graphics with Advanced expanded");

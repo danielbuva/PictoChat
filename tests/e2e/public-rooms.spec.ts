@@ -4,7 +4,7 @@ import type { Locator, Page } from "@playwright/test";
 import { roomRect } from "../../client/src/apps/picturechat/layout";
 import { onlyLocal, test } from "./peers";
 import { publicOwner, stubTurnstile, waitForPosting } from "./public-room-fixture";
-import { bootIntoPictureChat, center, tap } from "./helpers";
+import { openConsoleMenu, bootIntoPictureChat, center, tap } from "./helpers";
 
 // Start the public-enabled production fixture on port 9010 with a fresh local cohort for each project.
 // PUBLIC_BROWSER_E2E=1 VITE_PUBLIC_ROOMS=true npx playwright test tests/e2e/public-rooms.spec.ts --project=chromium --workers=1
@@ -74,6 +74,7 @@ const articles = (dialog: Locator, nickname: string) => dialog.getByRole("articl
 const member = (dialog: Locator, nickname: string) => dialog.getByRole("listitem").filter({ hasText: nickname });
 
 async function openPublic(page: Page) {
+  await openConsoleMenu(page);
   await page.getByRole("button", { name: "Public rooms", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: /^Public (?:rooms|Lobby|Sketch)/ });
   await expect(dialog.getByRole("heading", { name: "Public rooms", exact: true })).toBeVisible();
@@ -139,11 +140,13 @@ test("joins public chat only after consent and keeps it separate from private in
   await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.currentNet()?.room)).toBe(0);
   expect(trace.paths).toEqual(["/ws"]);
 
+  await openConsoleMenu(page);
   const invite = page.getByRole("button", { name: "Invite to Room A", exact: true });
   await invite.click({ trial: true });
   const compact = page.viewportSize()!;
   await page.setViewportSize({ width: 1440, height: 900 });
   await invite.click({ trial: true });
+  await openConsoleMenu(page);
   await page.getByRole("button", { name: "Public rooms", exact: true }).click({ trial: true });
   await page.setViewportSize(compact);
   const dialog = await openPublic(page);

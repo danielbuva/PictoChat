@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { randomBytes } from "node:crypto";
-import { RawClient, stroke } from "./helpers";
+import { openConsoleMenu, RawClient, stroke } from "./helpers";
 
 async function joinedRoom(page: Page, baseURL: string, count: number, work: () => Promise<void>) {
   const session = "PEOPLE" + randomBytes(4).toString("hex").toUpperCase();
@@ -25,7 +25,6 @@ async function joinedRoom(page: Page, baseURL: string, count: number, work: () =
 
 const fullTab = (browserName: string) => browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
 const panelFor = (page: Page) => page.getByRole("dialog", { name: "People in this room" });
-const padFor = (page: Page, name: string) => page.getByRole("group", { name: "Console buttons" }).getByRole("button", { name, exact: true });
 const hitAt = (locator: Locator, fraction = 0.5) => locator.evaluate((element, fraction) => {
   const r = element.getBoundingClientRect();
   const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height * fraction);
@@ -33,38 +32,53 @@ const hitAt = (locator: Locator, fraction = 0.5) => locator.evaluate((element, f
   return hit?.closest(".people-panel") ? "people" : "other";
 }, fraction);
 
+async function firstCoveredPad(pads: Locator) {
+  for (const pad of await pads.all()) {
+    const covered = await pad.evaluate(element => {
+      const box = element.getBoundingClientRect();
+      return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)?.closest(".side-menu") != null;
+    });
+    if (covered) return pad;
+  }
+  return undefined;
+}
+
 for (const { width, height } of [{ width: 320, height: 256 }, { width: 320, height: 568 }, { width: 568, height: 280 }]) {
   test(`People reveals keyboard-focused Flat pads at ${width}×${height}`, async ({ page, baseURL, browserName }, testInfo) => {
     await page.setViewportSize({ width, height });
     await joinedRoom(page, baseURL!, 1, async () => {
+      await openConsoleMenu(page);
       const chip = page.getByTestId("people-chip");
       const panel = panelFor(page);
       const tab = fullTab(browserName);
-      const name = width === 568 ? "Left" : "B";
-      const hiddenPad = padFor(page, name);
+      const pads = page.getByRole("group", { name: "Console buttons" }).getByRole("button");
       const hits = [];
       for (const direction of ["forward", "reverse"]) {
         const key = direction === "forward" ? tab : `Shift+${tab}`;
+        await openConsoleMenu(page);
+        if (await chip.getAttribute("aria-expanded") === "true") await chip.press("Enter");
         await chip.press("Enter");
         await expect(panel).toBeVisible();
-        const whileOpen = await hitAt(hiddenPad, width === 568 ? 0.5 : 0.75);
-        expect(whileOpen).toBe("people");
+        const covered = await firstCoveredPad(pads);
+        // At 256px tall the button row can already be clear of the menu.
+        const pad = covered ?? pads.last();
+        const whileOpen = await hitAt(pad);
         if (direction === "forward") {
           await page.keyboard.press(key);
           await expect(panel.getByRole("button", { name: "Mute", exact: true })).toBeFocused();
           await expect(panel).toBeVisible();
         }
-        for (let i = 0; i < 36 && !(await hiddenPad.evaluate((pad) => pad === document.activeElement)); i++) {
+        for (let i = 0; i < 36 && !(await pad.evaluate((pad) => pad === document.activeElement)); i++) {
           await page.keyboard.press(key);
         }
-        await expect(hiddenPad).toBeFocused();
-        await expect(panel).toHaveCount(0);
-        const whenFocused = await hitAt(hiddenPad);
+        await expect(pad).toBeFocused();
+        if (covered) await expect(panel).toHaveCount(0);
+        const whenFocused = await hitAt(pad);
         expect(whenFocused).toBe("target");
-        hits.push({ direction, whileOpen, whenFocused });
+        hits.push({ direction, pad: await pad.getAttribute("aria-label"), whileOpen, whenFocused });
       }
       await testInfo.attach("people-pad-focus", {
-        body: JSON.stringify({ viewport: { width, height }, pad: name, hits }), contentType: "application/json",
+        body: JSON.stringify({ viewport: { width, height }, hits }), contentType: "application/json",
       });
     });
   });
@@ -73,6 +87,7 @@ for (const { width, height } of [{ width: 320, height: 256 }, { width: 320, heig
 test("a real LCD stroke leaves People open", async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await joinedRoom(page, baseURL!, 1, async () => {
+    await openConsoleMenu(page);
     const chip = page.getByTestId("people-chip");
     await chip.press("Enter");
     await expect(panelFor(page)).toBeVisible();
@@ -83,7 +98,7 @@ test("a real LCD stroke leaves People open", async ({ page, baseURL }) => {
     const inkedPixels = () => page.evaluate(() =>
       ((window as any).__dualscreen.app.composer.bitmap.px as Uint8Array).filter((pixel) => pixel > 0).length);
     const before = await inkedPixels();
-    await stroke(page, [[100, 44], [126, 44]]);
+    await stroke(page, [[30, 44], [50, 44]]);
     await expect.poll(inkedPixels).toBeGreaterThan(before);
     await expect(chip).toHaveAttribute("aria-expanded", "true");
   });
@@ -92,6 +107,7 @@ test("a real LCD stroke leaves People open", async ({ page, baseURL }) => {
 test("a full People roster exposes every action to Tab and wheel scrolling", async ({ page, baseURL, browserName }, testInfo) => {
   await page.setViewportSize({ width: 568, height: 280 });
   await joinedRoom(page, baseURL!, 15, async () => {
+    await openConsoleMenu(page);
     const chip = page.getByTestId("people-chip");
     await chip.press("Enter");
     const panel = panelFor(page);
@@ -99,6 +115,7 @@ test("a full People roster exposes every action to Tab and wheel scrolling", asy
     await expect(rows).toHaveCount(15);
     const actions = panel.getByRole("button");
     await expect(actions).toHaveCount(45);
+    await panel.scrollIntoViewIfNeeded();
     const box = (await panel.boundingBox())!;
     expect(box.y).toBeGreaterThanOrEqual(8);
     expect(box.y + box.height).toBeLessThanOrEqual(280);

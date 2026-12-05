@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CHAT_EXIT } from "../../client/src/apps/picturechat/layout";
-import { bootIntoPictureChat, center, inkPoint, netState } from "./helpers";
+import { openConsoleMenu, bootIntoPictureChat, center, inkPoint, netState } from "./helpers";
 
 const STROKE_START = inkPoint(135, 27);
 
@@ -72,6 +72,7 @@ test("game bindings leave PictureChat typing and D-pad arrows intact", async ({ 
     return { ink: system.app.composer.bitmap.px.some(Boolean), held: [...system.heldButtons] };
   });
 
+  await openConsoleMenu(page);
   const chip = page.getByTestId("games-chip");
   await chip.click();
   await page.getByRole("button", { name: "Controls", exact: true }).press("Enter");

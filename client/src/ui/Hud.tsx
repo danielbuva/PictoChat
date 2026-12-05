@@ -1,4 +1,4 @@
-import { useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { PRODUCT_NAME } from "../brand";
 import { useCameraLock } from "../hardware/cameraLock";
 import { Feedback } from "../feedback/Feedback";
@@ -34,20 +34,18 @@ function moveRadio(event: KeyboardEvent<HTMLSpanElement>, index: number, count: 
   return next;
 }
 
-/**
- * Minimal out-of-console controls: camera mode, lid, view, invite.
- * Kept small and physical-feeling; the console itself is the interface.
- */
 export function Hud({
   focusCamera,
   lidOpen,
   setLidOpen,
   webgl,
+  children,
 }: {
   focusCamera(): void;
   lidOpen: boolean;
   setLidOpen(o: boolean): void;
   webgl: boolean;
+  children: ReactNode;
 }) {
   const { locked: cameraLocked, toggle: toggleCameraLock } = useCameraLock();
   const view = useStore((s) => s.view);
@@ -56,6 +54,9 @@ export function Hud({
   const setOrientation = useStore((s) => s.setOrientation);
   const hw = useStore((s) => s.hardware);
   const setHardware = useStore((s) => s.setHardware);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const sideMenu = useRef<HTMLElement>(null);
   const modelPicker = useRef<HTMLSelectElement>(null);
   const power = useSyncExternalStore(
     (cb) => system.subscribe(cb),
@@ -83,25 +84,62 @@ export function Hud({
     }
   }
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    // Focus can enter from the browser chrome without a related blur target.
+    function revealFlatPad({ target }: FocusEvent) {
+      if (!(target instanceof HTMLElement) || !target.matches(".flat-controls .pad:focus-visible")) return;
+      const area = sideMenu.current!.getBoundingClientRect();
+      const pad = target.getBoundingClientRect();
+      if (pad.left < area.right && pad.right > area.left && pad.top < area.bottom && pad.bottom > area.top) setMenuOpen(false);
+    }
+    document.addEventListener("focusin", revealFlatPad);
+    return () => document.removeEventListener("focusin", revealFlatPad);
+  }, [menuOpen]);
+
   return (
-    <>
-      {power === "off" && (
-        <button className="power-hint" onClick={() => system.powerOn()} data-testid="power-on">
-          {view === "flat" ? "Power on" : hw.model === "lite" || hw.model === "phat"
-            ? "Slide the power switch or press here"
-            : "Press the power button or press here"}
-        </button>
+    <div className="hud">
+      {view === "3d" && (
+        <>
+          <button type="button" onClick={focusCamera} title="Return the camera to the screens">Focus</button>
+          <button type="button" className={cameraLocked ? "on" : ""} aria-pressed={cameraLocked} onClick={toggleCameraLock}>Lock camera</button>
+          <button onClick={() => setLidOpen(!lidOpen)} title="Open or close the lid">
+            {lidOpen ? "Close lid" : "Open lid"}
+          </button>
+        </>
       )}
-      <div className="hud">
-        {view === "3d" && (
-          <>
-            <button type="button" onClick={focusCamera} title="Return the camera to the screens">Focus</button>
-            <button type="button" className={cameraLocked ? "on" : ""} aria-pressed={cameraLocked} onClick={toggleCameraLock}>Lock camera</button>
-            <button onClick={() => setLidOpen(!lidOpen)} title="Open or close the lid">
-              {lidOpen ? "Close lid" : "Open lid"}
-            </button>
-          </>
-        )}
+      <span className="orientation" role="radiogroup" aria-label="Console orientation" data-testid="orientation"
+        onKeyDown={(e) => {
+          const next = moveRadio(e, ORIENTATIONS.findIndex(({ id }) => id === orientation), ORIENTATIONS.length);
+          if (next !== undefined) setOrientation(ORIENTATIONS[next].id);
+        }}>
+        {ORIENTATIONS.map(({ id, text, label }) => (
+          <button key={id} type="button" role="radio" aria-label={label} title={label}
+            aria-checked={orientation === id} tabIndex={orientation === id ? 0 : -1} className={orientation === id ? "on" : ""}
+            onClick={(e) => {
+              setOrientation(id);
+              if (e.detail > 0) e.currentTarget.blur();
+            }} data-testid={`orientation-${id}`}>
+            {text}
+          </button>
+        ))}
+      </span>
+      <button className="menu-toggle" ref={menuButton} type="button" aria-expanded={menuOpen}
+        aria-controls="side-menu" data-testid="side-menu-toggle" onClick={() => setMenuOpen(open => !open)}>Menu</button>
+      <aside id="side-menu" className="side-menu" aria-label="Console menu" hidden={!menuOpen} ref={sideMenu}
+        onKeyDownCapture={event => {
+          if (event.key !== "Escape" || !(event.target instanceof Element) ||
+              event.target.closest('dialog, [role="dialog"], .accessory-panel, .games:has([aria-expanded="true"])')) return;
+          event.preventDefault();
+          event.stopPropagation();
+          setMenuOpen(false);
+          menuButton.current?.focus();
+        }}>
+        {power === "off" && <button type="button" data-testid="power-on" onClick={() => {
+          system.powerOn();
+          setMenuOpen(false);
+          menuButton.current?.focus();
+        }}>Power on</button>}
         {webgl && (
           <button onClick={() => setView(view === "3d" ? "flat" : "3d")} title="Switch between 3D and a flat, enlarged view" data-testid="toggle-view">
             {view === "3d" ? "Flat view" : "3D view"}
@@ -129,22 +167,6 @@ export function Hud({
           ))}
         </select>
         {view === "3d" && webgl && <AccessoryPicker />}
-        <span className="orientation" role="radiogroup" aria-label="Console orientation" data-testid="orientation"
-          onKeyDown={(e) => {
-            const next = moveRadio(e, ORIENTATIONS.findIndex(({ id }) => id === orientation), ORIENTATIONS.length);
-            if (next !== undefined) setOrientation(ORIENTATIONS[next].id);
-          }}>
-          {ORIENTATIONS.map(({ id, text, label }) => (
-            <button key={id} type="button" role="radio" aria-label={label} title={label}
-              aria-checked={orientation === id} tabIndex={orientation === id ? 0 : -1} className={orientation === id ? "on" : ""}
-              onClick={(e) => {
-                setOrientation(id);
-                if (e.detail > 0) e.currentTarget.blur();
-              }} data-testid={`orientation-${id}`}>
-              {text}
-            </button>
-          ))}
-        </span>
         <span className="appearance" role="radiogroup" aria-label="Appearance" onKeyDown={(e) => {
           const next = moveRadio(e, APPEARANCES.indexOf(appearance), APPEARANCES.length);
           if (next !== undefined) setAppearance(APPEARANCES[next]);
@@ -164,22 +186,23 @@ export function Hud({
         </button>
         {import.meta.env.VITE_PUBLIC_ROOMS === "true" ? <PublicRoomsEntry /> : <PublicGuestDataEntry />}
         <ChatControls />
-      </div>
-      {view === "3d" && webgl && <>
-        <button type="button" className="graphics-trigger games-chip" aria-haspopup="dialog" onClick={() => void openGraphics()}
-          onKeyDown={(event) => event.stopPropagation()}>Graphics</button>
-        {GraphicsSettings && <GraphicsSettings close={() => setGraphicsSettings(undefined)} />}
-        {graphicsError && <p className="graphics-error" role="alert">Graphics settings could not load. Reconnect and try again.</p>}
-      </>}
-      <InviteControls openLid={() => {
-        if (view === "flat") system.setLid(true);
-        setLidOpen(true);
-      }} />
-      <footer className="disclaimer">
-        <a href="/licenses/index.html" title="Licences and attribution" aria-label={`${PRODUCT_NAME} licences and attribution`}>
-          {PRODUCT_NAME}
-        </a>{" · "}DualScreen Space is independently developed and unaffiliated with Nintendo.{" · "}<Feedback />
-      </footer>
-    </>
+        {view === "3d" && webgl && <>
+          <button type="button" aria-haspopup="dialog" onClick={() => void openGraphics()}
+            onKeyDown={(event) => event.stopPropagation()}>Graphics</button>
+          {GraphicsSettings && <GraphicsSettings close={() => setGraphicsSettings(undefined)} />}
+          {graphicsError && <p role="alert">Graphics settings could not load. Reconnect and try again.</p>}
+        </>}
+        {children}
+        <InviteControls menuButton={menuButton} openLid={() => {
+          if (view === "flat") system.setLid(true);
+          setLidOpen(true);
+        }} />
+        <footer className="disclaimer">
+          <a href="/licenses/index.html" title="Licences and attribution" aria-label={`${PRODUCT_NAME} licences and attribution`}>
+            {PRODUCT_NAME}
+          </a>{" · "}DualScreen Space is independently developed and unaffiliated with Nintendo.{" · "}<Feedback />
+        </footer>
+      </aside>
+    </div>
   );
 }

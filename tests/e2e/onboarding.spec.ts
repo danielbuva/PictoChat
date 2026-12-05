@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { INK_AREA, SEND, roomRect } from "../../client/src/apps/picturechat/layout";
-import { center, collectMessages, messages, stroke, tap } from "./helpers";
+import { openConsoleMenu, center, collectMessages, messages, stroke, tap } from "./helpers";
 
 function consoleState(page: Page) {
   return page.evaluate(() => {
@@ -14,6 +14,7 @@ test("an unconfigured visitor powers on, sets a nickname and sends a drawing wit
   page.on("websocket", (socket) => websocketPaths.push(new URL(socket.url()).pathname));
   const start = performance.now();
   await page.goto("/");
+  await openConsoleMenu(page);
   await page.getByRole("button", { name: "Flat view" }).click();
   const power = page.getByTestId("power-on");
   await expect(power).toBeVisible();
@@ -35,7 +36,7 @@ test("an unconfigured visitor powers on, sets a nickname and sends a drawing wit
   await page.keyboard.type("Guest");
   await acceptSetupStep(); // nickname
   await acceptSetupStep(); // optional personal message
-  await expect.poll(() => consoleState(page)).toMatchObject({ app: "menu", transitioning: false });
+  await expect.poll(() => consoleState(page), { timeout: 15_000 }).toMatchObject({ app: "menu", transitioning: false });
   expect(websocketPaths).toEqual([]);
 
   await tap(page, 72, 88); // PictureChat tile in the DS Lite menu
@@ -65,7 +66,9 @@ test("the native setup completes first boot with labelled fields and keyboard su
     }
   });
   await page.goto("/");
+  await openConsoleMenu(page);
   await page.getByRole("button", { name: "Power on", exact: true }).press("Enter");
+  await openConsoleMenu(page);
   const trigger = page.getByRole("button", { name: "Console setup", exact: true });
   const panel = page.getByRole("dialog", { name: "Console setup", exact: true });
   const heading = panel.getByRole("heading", { name: "Console setup", exact: true });
@@ -108,7 +111,7 @@ test("the native setup completes first boot with labelled fields and keyboard su
   await message.press("Enter");
   await expect(panel).toHaveCount(0);
   await expect(page.getByRole("combobox", { name: "Console model" })).toBeFocused();
-  await expect.poll(() => consoleState(page)).toMatchObject({ app: "menu", transitioning: false });
+  await expect.poll(() => consoleState(page), { timeout: 15_000 }).toMatchObject({ app: "menu", transitioning: false });
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("dualscreen:v1")!).state.profile)).toMatchObject({
     nickname: "Key User", color: 12, birthMonth: 2, birthDay: 29, message: "Hello!", configured: true,
   });

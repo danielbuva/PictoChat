@@ -1,3 +1,4 @@
+import { openConsoleMenu } from "./helpers";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { stubTurnstile, waitForPosting } from "./public-room-fixture";
 import { onlyLocal, test } from "./peers";
@@ -13,6 +14,7 @@ async function join(page: Page, nickname: string) {
   });
   await stubTurnstile(page);
   await page.goto("/");
+  await openConsoleMenu(page);
   await page.getByRole("button", { name: "Public rooms", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: /^Public/ });
   await dialog.getByRole("textbox", { name: "Public nickname" }).fill(nickname);

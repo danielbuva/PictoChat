@@ -1,9 +1,9 @@
-.games-panel.controls-panel {
+.controls-panel {
   position: fixed; margin: 0; box-sizing: border-box; color: var(--ink);
-  inset: auto 16px calc(40px + var(--games-bottom, max(28px, env(safe-area-inset-bottom) + 20px))) auto;
-}
-@media (max-width: 640px) {
-  .games-panel.controls-panel { left: 12px; right: auto; }
+  inset: auto max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) auto;
+  max-height: min(70vh, 520px);
+  width: min(340px, calc(100vw - 24px));
+  overflow: auto;
 }
 .controls-panel h2 { margin: 0; font-size: 1em; }
 .controls-panel table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
@@ -27,7 +27,7 @@
 }
 
 @media (max-height: 360px) {
-  .games-panel.controls-panel[open] {
+  .controls-panel[open] {
     --controls-top: max(8px, env(safe-area-inset-top));
     --controls-bottom: max(8px, env(safe-area-inset-bottom));
     display: flex;

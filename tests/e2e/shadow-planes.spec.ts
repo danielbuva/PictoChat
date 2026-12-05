@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openConsoleMenu } from "./helpers";
 
 test("the floor and both shadow surfaces clear all four resting models", async ({ page }) => {
   test.skip(process.env.VITE_SCENE_HOOK !== "1", "Requires the instrumented renderer to measure the actual world-space meshes.");
@@ -7,6 +8,7 @@ test("the floor and both shadow surfaces clear all four resting models", async (
   await page.addInitScript(() => localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "high", overrides: {} })));
   await page.goto("/?s=SHADOWS");
   await page.waitForFunction(() => (window as any).__scene?.rendered);
+  await openConsoleMenu(page);
   const selector = page.getByLabel("Console model");
   for (const model of ["lite", "phat", "dsi", "dsixl"]) {
     if (await selector.inputValue() !== model) {

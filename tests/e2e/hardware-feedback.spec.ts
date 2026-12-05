@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { syntheticNds } from "./fixtures";
-import { useLowGraphics } from "./helpers";
+import { openConsoleMenu, useLowGraphics } from "./helpers";
 
 // A desktop browser has no handset actuator. Observe requests while keeping the audio graph real.
 async function observe(page: Page) {
@@ -54,6 +54,7 @@ test("physical button feedback is one-shot, optional and safe without vibration"
   expect(await values(page, "sound")).toHaveLength(4);
   expect(errors).toEqual([]);
 
+  await openConsoleMenu(page);
   await page.getByTestId("games-chip").click();
   await page.getByRole("button", { name: "Controls", exact: true }).click();
   await page.getByRole("checkbox", { name: "Hardware sounds and vibration" }).uncheck();
@@ -121,6 +122,7 @@ test("the lid clicks at its rest only after a completed physical gesture", async
 test("physical cartridge seating emits once after travel and stays silent on restore", async ({ page }) => {
   test.setTimeout(110_000);
   await observe(page);
+  await openConsoleMenu(page);
   await page.getByTestId("games-chip").click();
   await page.getByTestId("games-file").setInputFiles({
     name: "test.nds", mimeType: "application/octet-stream", buffer: syntheticNds("SEATED", "ZST1"),
@@ -151,6 +153,7 @@ for (const model of ["dsi", "dsixl"] as const) {
     }, model);
     await page.goto("/?s=ROCKER");
     await page.waitForFunction(() => (window as any).__scene?.rendered);
+    await openConsoleMenu(page);
     await page.getByTestId("power-on").click();
     await page.waitForFunction(() => (window as any).__dualscreen.system.awake);
     const rocker = await page.evaluate(() => {
@@ -201,6 +204,7 @@ for (const model of ["dsi", "dsixl"] as const) {
     await press("up");
     expect(await state()).toEqual([2, 0.42]);
 
+    await openConsoleMenu(page);
     await page.getByTestId("toggle-view").click();
     await page.getByRole("button", { name: "System controls", exact: true }).press("Enter");
     const dialog = page.getByRole("dialog", { name: "System controls" });
@@ -226,6 +230,7 @@ test.describe("two-finger DSi hardware controls", () => {
     });
     await page.goto("/?s=TOUCHCHORD");
     await page.waitForFunction(() => (window as any).__scene?.rendered);
+    await openConsoleMenu(page);
     await page.getByTestId("power-on").tap();
     const pts = await page.evaluate(() => {
       const { model, camera, controls, gl } = (window as any).__scene;

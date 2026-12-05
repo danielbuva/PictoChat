@@ -1,7 +1,9 @@
+import { openConsoleMenu } from "./helpers";
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
 async function panel(page: Page, name: string) {
+  await openConsoleMenu(page);
   const picker = page.getByRole("button", { name: "Accessories", exact: true });
   if (await picker.getAttribute("aria-expanded") !== "true") await picker.click();
   await page.getByRole("button", { name, exact: true }).click();
@@ -64,6 +66,7 @@ test("design a lid with touch, pointer and keyboard, then restore its portable c
   expect(design).toMatchObject({ shell: "#946ac4", stickers: ["cloud", "peach"], charms: ["star"], strap: "blue",
     stickerPlacement: { cloud: { rotation: 45, scale: 1.5 } } });
   expect(design.stickerPlacement.cloud.x).toBeCloseTo(0.65, 2);
+  await openConsoleMenu(page);
   await expect(page.getByLabel("Console colour")).toHaveValue("#946ac4");
   await page.getByRole("button", { name: "Accessories", exact: true }).click();
   await page.getByRole("button", { name: "Close lid" }).click();

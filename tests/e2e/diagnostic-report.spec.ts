@@ -46,4 +46,6 @@ test("sampled production diagnostics send the same-origin header without a refer
     category: "runtime", browser: expect.stringMatching(/^(Chrome|Safari)$/), model: "lite",
     preset: "auto", stack: [{ group: "app", line: 7, column: 15 }],
   });
+  // Finish any lazy asset routes before Playwright tears down the context.
+  await context.unrouteAll({ behavior: "wait" });
 });

@@ -30,11 +30,10 @@ it("uses a centre crop with enough HUD clearance and whole-pixel alignment", () 
   vi.stubGlobal("innerHeight", 600);
   vi.stubGlobal("devicePixelRatio", 1);
   vi.stubGlobal("__GEOMETRY_SOURCE__", "current");
-  const hud = { top: 12, height: 106, bottom: 118 };
-  const footer = { top: 579, height: 13, bottom: 592 };
+  const hud = { top: 12, height: 34, bottom: 46 };
   vi.stubGlobal("document", {
     querySelector: () => null,
-    querySelectorAll: () => [hud, footer].map(r => ({ getBoundingClientRect: () => r })),
+    querySelectorAll: () => [{ getBoundingClientRect: () => hud }],
   });
   const url = () => startupPosterSpec(hardware, "normal", "light", true).stock;
   vi.stubGlobal("innerWidth", 800);
@@ -56,23 +55,21 @@ it("uses the same authored desktop insets for a nearby HUD and the live camera",
   vi.stubGlobal("innerWidth", 800);
   vi.stubGlobal("devicePixelRatio", 1);
   vi.stubGlobal("__GEOMETRY_SOURCE__", "current");
-  const hud = { top: 12, height: 99, bottom: 111 };
-  const footer = { top: 580, height: 12, bottom: 592 };
+  const hud = { top: 12, height: 31, bottom: 43 };
   vi.stubGlobal("document", {
     querySelector: () => null,
-    querySelectorAll: () => [hud, footer].map(r => ({ getBoundingClientRect: () => r })),
+    querySelectorAll: () => [{ getBoundingClientRect: () => hud }],
   });
   const getSpec = () => startupPosterSpec(hardware, "normal", "light", true);
-  expect(posterLayout("lite").insets).toEqual({ top: 124, bottom: 29, side: 14 });
+  expect(posterLayout("lite").insets).toEqual({ top: 56, bottom: 28, side: 14 });
   const padded = getSpec();
-  expect(padded.stock).toMatch(/lite-860x600-wk\.webp$/);
+  expect(padded.stock).toMatch(/lite-860x600\.webp$/);
 
-  hud.bottom = 114;
-  footer.top = 579;
+  hud.bottom = 45;
   expect(getSpec()).toEqual(padded);
 
-  hud.bottom = 119;
-  expect(posterLayout("lite").insets.top).toBe(129);
+  hud.bottom = 47;
+  expect(posterLayout("lite").insets.top).toBe(57);
   expect(getSpec().stock).toBeUndefined();
 });
 
@@ -83,11 +80,11 @@ it("keeps the camera insets relative to the 3D shell as the short viewport scrol
   let scroll = 0;
   vi.stubGlobal("document", {
     querySelector: () => ({ getBoundingClientRect: () => ({ height: 440, top: -scroll }) }),
-    querySelectorAll: () => [{ top: 12, height: 159 }, { top: 406, height: 13 }].map(({ top, height }) => ({
+    querySelectorAll: () => [{ top: 12, height: 72 }].map(({ top, height }) => ({
       getBoundingClientRect: () => ({ top: top - scroll, height, bottom: top + height - scroll }),
     })),
   });
-  expect(posterLayout("lite").insets).toEqual({ top: 181, bottom: 42, side: 14 });
+  expect(posterLayout("lite").insets).toEqual({ top: 94, bottom: 28, side: 14 });
   scroll = 165;
-  expect(posterLayout("lite").insets).toEqual({ top: 181, bottom: 42, side: 14 });
+  expect(posterLayout("lite").insets).toEqual({ top: 94, bottom: 28, side: 14 });
 });

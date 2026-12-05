@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { BASE_BOTTOM } from "../../client/src/hardware/dims";
-import { useLowGraphics } from "./helpers";
+import { openConsoleMenu, useLowGraphics } from "./helpers";
 
 async function accessoryPose(page: Page) {
   return page.evaluate(floor => {
@@ -52,6 +52,7 @@ test("reduced motion keeps fitted accessories still through orbit, lid and model
   await useLowGraphics(page);
   await page.goto("/?s=CORDS");
   await expect(page.locator(".startup-scene.live .stage canvas")).toBeVisible({ timeout: 40_000 });
+  await openConsoleMenu(page);
   const accessories = page.getByRole("button", { name: "Accessories", exact: true });
   await accessories.click();
   await page.getByRole("combobox", { name: "Wrist strap" }).selectOption("blue");
@@ -86,6 +87,7 @@ test("reduced motion keeps fitted accessories still through orbit, lid and model
   await page.getByRole("button", { name: "Close lid" }).click();
   await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.system.lidOpen)).toBe(false);
   expect((await accessoryPose(page))?.maxPinError).toBeLessThan(0.00001);
+  await openConsoleMenu(page);
   await page.getByLabel("Console model").selectOption("dsi");
   await page.waitForFunction(() => (window as any).__scene.model.getObjectByName("DSi") && (window as any).__scene.rendered);
   const changed = (await accessoryPose(page))!;

@@ -1,5 +1,6 @@
 // Renders fixed views using the dev-only scene hook in the running Vite server.
 // node scripts/model-views.mjs http://localhost:5199 out/dir [models] [--views innerTop,outerBottom]
+import { setConsoleMenu } from "./scene-benchmark.mjs";
 import { chromium, webkit } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -94,10 +95,12 @@ try {
   }, { freezeClock: values["freeze-clock"], gpu: values.gpu });
 
   for (const model of models) {
+    await setConsoleMenu(page, true);
     const selector = page.getByLabel("Console model");
     const switching = await selector.inputValue() !== model;
     if (switching) await page.evaluate(() => { window.__previousViewLid = window.__scene.model.getObjectByName("Console lid"); });
     await selector.selectOption(model);
+    await setConsoleMenu(page, false);
     await page.waitForFunction(({ switching, preview }) => {
       const scene = window.__scene;
       const lid = scene?.model?.getObjectByName("Console lid");

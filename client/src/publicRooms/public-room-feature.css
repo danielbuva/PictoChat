@@ -1,4 +1,4 @@
-.public-layout section[aria-labelledby="public-recent-heading"] { margin-block-start: 20px; }
+.public-layout > div > section { margin-block-start: 20px; }
 .public-challenge { margin-block: 12px; }
 .public-appeal textarea {
   inline-size: min(100%, 38em);

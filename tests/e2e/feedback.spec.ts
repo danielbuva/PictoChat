@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { useShortTextSpacing } from "./helpers";
+import { openConsoleMenu, useShortTextSpacing } from "./helpers";
 
 const privateValues = ["SECRETROOM", "Private Profile", "Secret game.nds", "secret stack details"];
 const description = "The Power button loses focus after closing the settings dialog.";
@@ -24,6 +24,7 @@ test.beforeEach(async ({ page }) => {
 test("short Feedback reveals validation and the focused Description", async ({ page, browserName }) => {
   await useShortTextSpacing(page);
   await page.goto("/?s=SECRETROOM");
+  await openConsoleMenu(page);
   const trigger = page.getByRole("button", { name: "Feedback", exact: true });
   await trigger.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Feedback" });
@@ -67,6 +68,7 @@ test("private feedback stays local and uses the clipboard only on explicit copy"
   const requests: string[] = [];
   page.on("request", (request) => requests.push(request.url()));
   await page.goto("/?s=SECRETROOM");
+  await openConsoleMenu(page);
   const trigger = page.getByRole("button", { name: "Feedback", exact: true });
   await expect(trigger).toBeVisible();
   expect(requests.some((url) => /FeedbackPanel-|\/api\/feedback/.test(url))).toBe(false);
@@ -123,6 +125,7 @@ test("first open offline selects the report when clipboard is blocked and downlo
   expect(response?.fromServiceWorker()).toBe(true);
   expect(await page.evaluate(() => fetch("/health", { cache: "no-store" }).then(() => true, () => false))).toBe(false);
 
+  await openConsoleMenu(page);
   await page.getByRole("button", { name: "Feedback", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Feedback" });
   await dialog.getByLabel("Description").fill(description);
@@ -164,6 +167,7 @@ test("GitHub feedback opt-in keeps local export when the relay is disabled", asy
   test.skip(!githubFeedback, "Build with VITE_GITHUB_FEEDBACK=true to exercise hosted delivery.");
   await page.goto("/?s=SECRETROOM");
   const pending = page.waitForResponse((response) => response.url().endsWith("/api/feedback/prepare"));
+  await openConsoleMenu(page);
   await page.getByRole("button", { name: "Feedback", exact: true }).click();
   const prepared = await pending;
   expect(prepared.status()).toBe(503);
@@ -179,12 +183,14 @@ test("GitHub feedback opt-in keeps local export when the relay is disabled", asy
 test("the empty Feedback description boundary is visible across themes", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/?s=SECRETROOM");
+  await openConsoleMenu(page);
   const trigger = page.getByRole("button", { name: "Feedback", exact: true });
   const dialog = page.getByRole("dialog", { name: "Feedback" });
   const field = dialog.getByRole("textbox", { name: "Description" });
   const samples = [];
 
   for (const theme of ["light", "dark", "oled"]) {
+    await openConsoleMenu(page);
     await page.getByTestId(`appearance-${theme}`).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     await trigger.press("Enter");
@@ -234,6 +240,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.goto("/?s=SECRETROOM");
     await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
 
+    await openConsoleMenu(page);
     const trigger = page.getByRole("button", { name: "Feedback", exact: true });
     await trigger.press("Enter");
     const dialog = page.getByRole("dialog", { name: "Feedback" });
@@ -273,6 +280,7 @@ for (const includeDiagnostics of [false, true]) {
       return route.fulfill({ json: { status: "submitted" } });
     });
     await page.goto("/?s=SECRETROOM");
+    await openConsoleMenu(page);
     await page.getByRole("button", { name: "Feedback", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Feedback" });
     await expect(dialog).toBeVisible();

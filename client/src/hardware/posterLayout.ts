@@ -16,7 +16,7 @@ function hudInsets() {
   const y = shell?.top ?? 0;
   let top = 12;
   let bottom = 20;
-  for (const el of document.querySelectorAll(".hud, .session, .disclaimer")) {
+  for (const el of document.querySelectorAll(".hud")) {
     const r = el.getBoundingClientRect();
     if (r.height === 0) continue;
     if (r.top - y + r.height / 2 < h / 2) top = Math.max(top, r.bottom - y);
