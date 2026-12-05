@@ -502,8 +502,8 @@
     },
     "feature/offline-shell": {
       "br": 151863,
-      "gzip": 175940,
-      "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest measured size across the private, feedback/analytics and public packages."
+      "gzip": 177214,
+      "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest size measured on CI (Node 22) plus 0.5% headroom across the private, feedback/analytics and public packages."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1680,
@@ -512,8 +512,8 @@
     },
     "first-view/flat": {
       "br": 125444,
-      "gzip": 146284,
-      "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest measured size across the private, feedback/analytics and public packages."
+      "gzip": 147505,
+      "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest size measured on CI (Node 22) plus 0.5% headroom across the private, feedback/analytics and public packages."
     },
     "lazy/src/diagnostics/report.ts": {
       "br": 1160,
@@ -572,8 +572,8 @@
     },
     "lazy/src/ui/GameCards.tsx": {
       "br": 2612,
-      "gzip": 2940,
-      "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest measured size across the private, feedback/analytics and public packages."
+      "gzip": 2959,
+      "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest size measured on CI (Node 22) plus 0.5% headroom across the private, feedback/analytics and public packages."
     },
     "lazy/src/publicRooms/PublicRoomDiscovery.tsx": {
       "br": 880,
