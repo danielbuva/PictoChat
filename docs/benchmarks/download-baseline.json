@@ -551,9 +551,9 @@
       "reason": "The on-demand panel validates and exports v2 console files with custom shell colours and sticker position, rotation, scale and layer order. It also accepts v1 files. The combined build measured 3,211 B Brotli and 3,668 B gzip."
     },
     "lazy/src/ui/Controls.tsx": {
-      "br": 1659,
+      "br": 1673,
       "gzip": 1956,
-      "reason": "The DualScreen identifier and storage rename changes generated import references in the opt-in public package. This group measured 1,659 B Brotli."
+      "reason": "The DualScreen identifier and storage rename changes generated import references in the opt-in public package. Review fixes (Dec 2026) shifted shared chunk imports; CI measured 1,664 B Brotli, plus 0.5% headroom."
     },
     "lazy/src/ui/FlatSystemControls.tsx": {
       "br": 1289,
@@ -571,14 +571,14 @@
       "reason": "The loader cancels speculative High geometry on software Auto. The Worker client build changes generated import references, adding 17 B Brotli in the default package."
     },
     "lazy/src/ui/GameCards.tsx": {
-      "br": 2612,
-      "gzip": 2959,
+      "br": 2629,
+      "gzip": 2976,
       "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest size measured on CI (Node 22) plus 0.5% headroom across the private, feedback/analytics and public packages."
     },
     "lazy/src/publicRooms/PublicRoomDiscovery.tsx": {
-      "br": 880,
-      "gzip": 1010,
-      "reason": "Public discovery checks the Turnstile site key before offering the opt-in room dialog. The build measured 858 B Brotli and 985 B gzip."
+      "br": 890,
+      "gzip": 1020,
+      "reason": "Public discovery checks the Turnstile site key before offering the opt-in room dialog. Review fixes (Dec 2026) shifted shared chunk imports; the public build measured 882 B Brotli, plus headroom."
     },
     "lazy/src/publicRooms/PublicRoomPanel.tsx": {
       "br": 6677,

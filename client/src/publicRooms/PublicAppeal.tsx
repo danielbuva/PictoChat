@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import "./public-room-feature.css";
+import { uuid } from "../util/uuid";
 
 export default function PublicAppeal({ credential, disabled }: { credential: string; disabled?: boolean }) {
   const [message, setMessage] = useState("");
@@ -13,7 +14,7 @@ export default function PublicAppeal({ credential, disabled }: { credential: str
   async function submit() {
     const clean = message.trim();
     if (!clean || clean.length > 500 || request.current || disabled) return;
-    const body = retry.current?.message === clean ? retry.current : { message: clean, requestId: crypto.randomUUID() };
+    const body = retry.current?.message === clean ? retry.current : { message: clean, requestId: uuid() };
     retry.current = body;
     const controller = new AbortController();
     request.current = controller;
