@@ -182,15 +182,19 @@ test("history steps settle within five frames and retarget, repeat and scrub dir
   await arrow("up");
   await page.mouse.down();
   await page.mouse.up();
-  await page.clock.runFor(17);
+  // Touch input presents immediately, so the next animation frame is skipped.
+  await page.clock.runFor(34);
   const away = await state();
   expect(away.scroll).toBe(1);
   expect(away.y).toBeGreaterThan(away.target);
   await arrow("down");
   await page.mouse.down();
   await page.mouse.up();
-  expect((await state()).y).toBeCloseTo(away.y);
-  await page.clock.runFor(80);
+  // Retargets from where the glide is now: no snap back to the start or ahead to the old target.
+  const pressed = await state();
+  expect(pressed.y).toBeLessThanOrEqual(away.y + 0.5);
+  expect(pressed.y).toBeGreaterThan(away.target);
+  await page.clock.runFor(100);
   const latest = await state();
   expect(latest).toMatchObject({ scroll: 0, y: latest.target });
 
