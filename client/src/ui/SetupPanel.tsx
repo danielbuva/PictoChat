@@ -1,3 +1,4 @@
+import { useShellDialog, dismissDialog } from "./panelMotion";
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { NICKNAME_MAX, PROFILE_MESSAGE_MAX } from "@dualscreen/shared";
 import { BOOT_NOTICE, BootApp } from "../os/apps/BootApp";
@@ -45,7 +46,7 @@ function ProfileForm({ app }: { app: SettingsApp }) {
     else if (!failure) setFinishing(true);
   }
 
-  return <form onSubmit={submit} noValidate>
+  return <form className="shell-section" data-state="open" onSubmit={submit} noValidate>
     <p id="setup-profile-help">Your room can see your nickname ({NICKNAME_MAX} characters max) and personal message ({PROFILE_MESSAGE_MAX} max).</p>
     <label>
       Nickname (required)
@@ -91,19 +92,13 @@ function ProfileForm({ app }: { app: SettingsApp }) {
 }
 
 export default function SetupPanel({ app, onClose }: { app: App; onClose(): void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
+  const dialog = useShellDialog(title);
 
-  useLayoutEffect(() => {
-    const node = dialog.current!;
-    node.showModal();
-    return () => node.close();
-  }, []);
   useLayoutEffect(() => { title.current?.focus(); }, [app]);
 
   function close() {
-    dialog.current?.close();
-    onClose();
+    dismissDialog(dialog.current, onClose);
   }
 
   return <dialog ref={dialog} className="setup-panel" aria-labelledby="setup-heading" onKeyDown={(event) => event.stopPropagation()}

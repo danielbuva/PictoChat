@@ -28,7 +28,7 @@ export default function PeoplePanel({ net, open }: { net: ChatNet; open: boolean
     return () => { off(); };
   }, [net]);
 
-  if (!open || net.room === null) return null;
+  if (net.room === null) return null;
   const others = net.members.filter((m) => m.id !== net.me?.id);
   const safety = net.privateSafety;
   const preferences = safety?.entries() ?? [];
@@ -48,7 +48,8 @@ export default function PeoplePanel({ net, open }: { net: ChatNet; open: boolean
   };
 
   return (
-    <div className="people-panel" role="dialog" aria-label="People in this room">
+    <div className="people-panel shell-section" role="dialog" aria-label="People in this room"
+      data-state={open ? "open" : "closed"} inert={!open}>
       {others.length === 0 && <p className="people-empty">Nobody else is here yet. Send a friend the invite link.</p>}
       <ul>
         {others.map((m) => {

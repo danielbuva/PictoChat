@@ -1,3 +1,4 @@
+import { useShellDialog, dismissDialog } from "./panelMotion";
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type FormEvent } from "react";
 import { DRAWING_DESCRIPTION_MAX, ROOM_CAPACITY, ROOM_NAMES, sanitizeDrawingDescription } from "@dualscreen/shared";
 import type { PictureChatApp } from "../apps/picturechat/PictureChatApp";
@@ -19,8 +20,8 @@ const SEND_ERRORS: Partial<Record<SendResult, string>> = {
 export default function ChatControlsPanel({ app, net, close }: {
   app: PictureChatApp; net: ChatNet; close(): void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const dialog = useShellDialog(heading);
   const statusRegion = useRef<HTMLParagraphElement>(null);
   const sendButton = useRef<HTMLButtonElement>(null);
   const [, redraw] = useReducer((n: number) => n + 1, 0);
@@ -33,12 +34,6 @@ export default function ChatControlsPanel({ app, net, close }: {
   const { tool, size, rainbow } = app.drawingTool;
   const previousRoom = useRef(room);
 
-  useLayoutEffect(() => {
-    const panel = dialog.current!;
-    panel.showModal();
-    heading.current?.focus();
-    return () => panel.close();
-  }, []);
   useEffect(() => {
     const unsubscribe = net.on((event) => {
       if (event.t === "joined") setStatus(`Joined Room ${ROOM_NAMES[event.room]}.`);
@@ -81,12 +76,13 @@ export default function ChatControlsPanel({ app, net, close }: {
     setStatus(net.status === "online" ? "Message queued." : "Message queued for when the connection returns.");
   }
 
+  const dismiss = () => dismissDialog(dialog.current, close);
   return <dialog ref={dialog} className="chat-controls" aria-labelledby="chat-controls-title"
-    onCancel={(event) => { event.preventDefault(); close(); }}
+    onCancel={(event) => { event.preventDefault(); dismiss(); }}
     onKeyDown={(event) => event.stopPropagation()}>
     <header>
       <h2 ref={heading} id="chat-controls-title" tabIndex={-1}>Chat controls</h2>
-      <button type="button" onClick={close}>Close</button>
+      <button type="button" onClick={dismiss}>Close</button>
     </header>
     <p ref={statusRegion} role="status" tabIndex={-1}>
       {status || (room === null ? "Choose a private room." : `Room ${ROOM_NAMES[room]} · ${net.status}`)}

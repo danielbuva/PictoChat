@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useShellDialog, dismissDialog, RangeControl } from "./panelMotion";
+import { useSyncExternalStore } from "react";
 import { system } from "../os/System";
 import { getVolume, onVolume, setVolume } from "../os/sound";
 import { isDSiModel } from "../os/types";
@@ -9,7 +10,7 @@ import "./flat-system-controls.css";
 const subscribeToConsole = (listener: () => void) => system.subscribe(listener);
 
 export function FlatSystemControls({ close, model }: { close(): void; model: ConsoleModel }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useShellDialog();
   const power = useSyncExternalStore(subscribeToConsole, () => system.power);
   const lidOpen = useSyncExternalStore(subscribeToConsole, () => system.lidOpen);
   const volume = Math.round(useSyncExternalStore(onVolume, getVolume) * 100);
@@ -18,15 +19,8 @@ export function FlatSystemControls({ close, model }: { close(): void; model: Con
   const original = model === "phat";
   const levels = system.brightnessLevels;
 
-  useLayoutEffect(() => {
-    const node = dialog.current!;
-    node.showModal();
-    return () => node.close();
-  }, []);
-
   function dismiss() {
-    dialog.current?.close();
-    close();
+    dismissDialog(dialog.current, close);
   }
 
   return (
@@ -39,15 +33,15 @@ export function FlatSystemControls({ close, model }: { close(): void; model: Con
       </header>
       <label>
         <span>Volume</span>
-        <input type="range" min={0} max={100} value={volume} aria-valuetext={`${volume}%`}
+        <RangeControl min={0} max={100} value={volume} aria-valuetext={`${volume}%`}
           onChange={(e) => setVolume(e.currentTarget.valueAsNumber / 100)} />
         <span aria-hidden="true">{volume}%</span>
       </label>
       <label>
         <span>{original ? "Display light" : "Screen brightness"}</span>
         {original
-          ? <input type="checkbox" checked={brightness === 1} onChange={(e) => system.setBrightness(Number(e.currentTarget.checked))} />
-          : <input type="range" min={1} max={levels} value={level} aria-valuetext={`Level ${level} of ${levels}`}
+          ? <input type="checkbox" className="shell-switch" checked={brightness === 1} onChange={(e) => system.setBrightness(Number(e.currentTarget.checked))} />
+          : <RangeControl min={1} max={levels} value={level} aria-valuetext={`Level ${level} of ${levels}`}
               onChange={(e) => system.setBrightness(e.currentTarget.valueAsNumber - 1)} />}
         <span aria-hidden="true">{original ? (brightness ? "On" : "Off") : `${level} / ${levels}`}</span>
       </label>

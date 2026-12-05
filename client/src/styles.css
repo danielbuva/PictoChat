@@ -1,4 +1,22 @@
 :root {
+  /* Mirrors motion/tokens.ts. Reduced motion changes the aliases used for travel. */
+  --motion-instant: 33ms;
+  --motion-quick: 83ms;
+  --motion-short: 133ms;
+  --motion-medium: 200ms;
+  --motion-long: 300ms;
+  --motion-ceremony: 500ms;
+  --motion-stagger: 16ms;
+  --motion-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --motion-in: cubic-bezier(0.5, 0, 0.8, 0.4);
+  --motion-in-out: cubic-bezier(0.45, 0, 0.25, 1);
+  --motion-pop: cubic-bezier(0.3, 1.35, 0.5, 1);
+  --motion-linear: linear;
+  --motion-travel-quick: var(--motion-quick);
+  --motion-travel-short: var(--motion-short);
+  --motion-travel-medium: var(--motion-medium);
+  --motion-opacity: var(--motion-quick);
+  --motion-item-delay: var(--motion-stagger);
   --paper: #d9d6cf;
   --ink: #2f2f2f;
   --muted: #605b53;
@@ -41,18 +59,36 @@
   --rule: rgba(255, 255, 255, 0.08);
   --shadow: rgba(0, 0, 0, 0.8);
 }
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-travel-quick: 0ms;
+    --motion-travel-short: 0ms;
+    --motion-travel-medium: 0ms;
+    --motion-opacity: var(--motion-instant);
+    --motion-item-delay: 0ms;
+    --button-press-scale: 1;
+  }
+}
 * { box-sizing: border-box; }
+:where(.app, dialog, .home-screen-tip) :where(button, summary, select) {
+  transition: scale var(--motion-travel-quick) var(--motion-out), translate var(--motion-travel-quick) var(--motion-out);
+}
+:where(.app, dialog, .home-screen-tip) :where(button, summary, select):not(:disabled, [aria-disabled="true"]):is(:active, [data-pressed="true"]) {
+  --button-release: 0ms;
+  scale: var(--button-press-scale, .97);
+  transition-duration: 0ms;
+}
+
+.shell-section { display: none; }
+.shell-section[data-state="open"] { display: var(--section-display, block); }
 html, body, #root { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
 body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
 .app { position: fixed; inset: 0; }
 .stage { position: absolute; inset: 0; touch-action: none; }
 .startup-scene { position: absolute; inset: 0; }
 .scene-poster { object-fit: cover; display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.startup-scene > .stage { opacity: 0; transition: opacity 150ms ease; }
+.startup-scene > .stage { opacity: 0; transition: opacity var(--motion-travel-short) var(--motion-out); }
 .startup-scene.live > .stage { opacity: 1; }
-@media (prefers-reduced-motion: reduce) {
-  .startup-scene > .stage { transition: none; }
-}
 
 .hud {
   position: absolute; z-index: 3; --toolbar-top: max(12px, env(safe-area-inset-top)); top: var(--toolbar-top);
@@ -91,6 +127,13 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
   background: var(--panel); color: var(--ink); border: 1px solid var(--chip-border); border-radius: 10px;
   padding: 8px 12px; font-size: 13px; text-align: center;
 }
+.offline-update, .home-screen-tip {
+  transition: translate var(--motion-travel-short) var(--motion-out), opacity var(--motion-opacity) var(--motion-out);
+}
+@starting-style { .offline-update, .home-screen-tip { translate: 0 6px; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  @starting-style { .offline-update, .home-screen-tip { translate: none; } }
+}
 
 /* ---- flat view ---- */
 .flat {
@@ -121,7 +164,6 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
 @media (max-width: 700px) {
   .flat { inset: var(--flat-top) 8px 20px; align-content: flex-start; gap: 10px; }
   .flat-screens { padding: 8px; gap: 6px; }
-  .flat-screen { width: min(calc(100vw - 32px), calc((var(--flat-height, 100vh) - var(--flat-top) - 20px - 150px - 30px) / 1.5)); }
   .flat-controls { gap: 12px; }
 }
 
@@ -200,8 +242,6 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
 .hud button.oled:disabled { opacity: 0.45; cursor: default; }
 @media (max-width: 640px) { .hud :is(.appearance, .orientation) button { padding: 5px 8px; } }
 
-
-.side-menu .accessory-panel { position: static; width: 100%; }
 
 .flat { bottom: max(20px, var(--flat-bottom-inset, 0px)); }
 .flat-screen[hidden] { display: none; }

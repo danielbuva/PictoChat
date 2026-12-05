@@ -68,6 +68,7 @@ function measureDownloads(dist) {
   const posters = readdirSync(join(dist, "console-posters"));
 
   groups["first-view/flat"] = size(flat);
+  groups["feature/shell-motion"] = size(filesForChunk(manifest[entry("src/ui/panel-motion.css")]));
   for (const [model, source] of Object.entries(models)) {
     const code = staticFiles(`src/hardware/models/${source}`).filter((file) => !scene.includes(file));
     const meshes = [model, `preview-${model}`].map((prefix) => {

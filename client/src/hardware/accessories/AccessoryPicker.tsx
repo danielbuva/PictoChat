@@ -43,7 +43,9 @@ export function AccessoryPicker() {
         }}>
         Accessories
       </button>
-      {open && Panel && <Panel panelId={panelId} />}
+      {Panel && <div className="shell-section" data-state={open ? "open" : "closed"} inert={!open}>
+        <Panel panelId={panelId} />
+      </div>}
       {open && loadError && <p role="alert">Couldn’t open Accessories. Reconnect and try again.</p>}
     </div>
   );

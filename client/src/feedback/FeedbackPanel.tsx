@@ -1,3 +1,4 @@
+import { useShellDialog, dismissDialog } from "../ui/panelMotion";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
   FEEDBACK_CATEGORIES, FEEDBACK_LABELS, FEEDBACK_MAX_DESCRIPTION, FEEDBACK_MIN_DESCRIPTION, FEEDBACK_MIN_LETTERS, FEEDBACK_WAIT_MS,
@@ -42,7 +43,7 @@ function scrollDiagnosticsPage(event: KeyboardEvent<HTMLPreElement>) {
 }
 
 export default function FeedbackPanel({ close }: { close(): void }) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const ref = useShellDialog();
   const descriptionField = useRef<HTMLTextAreaElement>(null);
   const descriptionError = useRef<HTMLSpanElement>(null);
   const reportField = useRef<HTMLTextAreaElement>(null);
@@ -80,12 +81,6 @@ export default function FeedbackPanel({ close }: { close(): void }) {
     if (invalidDescription) revealDescription();
     else setResult("invalid");
   }
-
-  useLayoutEffect(() => {
-    const dialog = ref.current!;
-    if (!dialog.open) dialog.showModal();
-    return () => dialog.close();
-  }, []);
 
   useLayoutEffect(() => {
     if (invalidDescription && !sending) revealDescription();
@@ -190,8 +185,8 @@ export default function FeedbackPanel({ close }: { close(): void }) {
 
   return (
     <dialog ref={ref} className="feedback-dialog" aria-labelledby="feedback-title" onKeyDown={(event) => event.stopPropagation()}
-      onCancel={(event) => { event.preventDefault(); if (!sending) close(); }}>
-      <header><h2 id="feedback-title">Feedback</h2><button type="button" disabled={sending} onClick={close}>Close</button></header>
+      onCancel={(event) => { event.preventDefault(); if (!sending) dismissDialog(ref.current, close); }}>
+      <header><h2 id="feedback-title">Feedback</h2><button type="button" disabled={sending} onClick={() => dismissDialog(ref.current, close)}>Close</button></header>
       {finished ? <p role="status">{MESSAGES[result]}</p> :
         <form onSubmit={(event) => {
           event.preventDefault();

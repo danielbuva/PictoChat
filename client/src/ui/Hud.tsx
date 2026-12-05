@@ -9,7 +9,6 @@ import { InviteControls } from "./InviteControls";
 import { ChatControls } from "./ChatControls";
 import { AccessoryPicker } from "../hardware/accessories/AccessoryPicker";
 import type { Orientation } from "../orientation";
-import { PublicRoomsEntry } from "../publicRooms/PublicRoomsEntry";
 import { PublicGuestDataEntry } from "../publicRooms/PublicGuestDataEntry";
 import { SetupEntry } from "./SetupEntry";
 import { moveRadio } from "./moveRadio";
@@ -21,6 +20,9 @@ const ThemeMenu = lazy(() => preferences().then(({ ThemeMenu }) => ({ default: T
 const FlatLayoutMenu = lazy(() => preferences().then(({ FlatLayoutMenu }) => ({ default: FlatLayoutMenu })));
 const ConsoleChoices = lazy(() => preferences().then(({ ConsoleChoices }) => ({ default: ConsoleChoices })));
 const ControlsMenu = lazy(() => preferences().then(({ ControlsMenu }) => ({ default: ControlsMenu })));
+const PublicRoomsEntry = import.meta.env.VITE_PUBLIC_ROOMS === "true"
+  ? lazy(() => import("../publicRooms/PublicRoomsEntry").then(({ PublicRoomsEntry }) => ({ default: PublicRoomsEntry })))
+  : undefined;
 const icons = { focus: "⊙", lock: "▣", normal: "▤", "book-right": "▥", "book-left": "◫", menu: "☰", lid: "⌃" };
 
 function ToolbarLabel({ icon, children }: { icon: keyof typeof icons; children: ReactNode }) {
@@ -52,6 +54,7 @@ export function Hud({
   const setOrientation = useStore((s) => s.setOrientation);
   const hw = useStore((s) => s.hardware);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuVisited, setMenuVisited] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const sideMenu = useRef<HTMLElement>(null);
   const modelPicker = useRef<HTMLButtonElement>(null);
@@ -147,8 +150,11 @@ export function Hud({
       </span>
       <div ref={surface} className="menu-surface" data-open={menuOpen}>
         <button className="menu-toggle" ref={menuButton} type="button" aria-expanded={menuOpen}
-          aria-controls="side-menu" data-testid="side-menu-toggle" onClick={() => setMenuOpen(open => !open)}><ToolbarLabel icon="menu">Menu</ToolbarLabel></button>
-        <MenuSurface open={menuOpen}>
+          aria-controls="side-menu" data-testid="side-menu-toggle" onClick={() => {
+            setMenuVisited(true);
+            setMenuOpen(open => !open);
+          }}><ToolbarLabel icon="menu">Menu</ToolbarLabel></button>
+        <MenuSurface open={menuOpen} view={view} trigger={menuButton}>
           <aside id="side-menu" className="side-menu" aria-label="Console menu" aria-hidden={!menuOpen} ref={sideMenu}
             onKeyDownCapture={event => {
               if (event.key !== "Escape" || !(event.target instanceof Element) ||
@@ -170,18 +176,18 @@ export function Hud({
             )}
             <SetupEntry fallback={modelPicker} />
             <Suspense>
-              {view === "flat" && menuOpen && <FlatLayoutMenu />}
-              {menuOpen && <ConsoleChoices modelPicker={modelPicker} />}
+              {view === "flat" && menuVisited && <FlatLayoutMenu />}
+              {menuVisited && <ConsoleChoices modelPicker={modelPicker} />}
               {view === "3d" && webgl && <AccessoryPicker />}
               <button type="button" aria-expanded={themeOpen} aria-controls="menu-theme" onClick={() => setThemeOpen(!themeOpen)}>Theme</button>
-              {themeOpen && <ThemeMenu />}
-              {menuOpen && <ControlsMenu />}
-              {import.meta.env.VITE_PUBLIC_ROOMS === "true" ? <PublicRoomsEntry /> : <PublicGuestDataEntry />}
+              {menuVisited && <ThemeMenu open={themeOpen} />}
+              {menuVisited && <ControlsMenu />}
+              {PublicRoomsEntry ? menuVisited && <PublicRoomsEntry /> : <PublicGuestDataEntry />}
               <ChatControls />
               {view === "3d" && webgl && <>
                 <button type="button" ref={graphicsTrigger} aria-expanded={graphicsOpen} onClick={() => void openGraphics()}
                   onKeyDown={(event) => event.stopPropagation()}>Graphics</button>
-                {graphicsOpen && GraphicsSettings && <GraphicsSettings close={closeGraphics} />}
+                {GraphicsSettings && <GraphicsSettings open={graphicsOpen} close={closeGraphics} />}
                 {graphicsOpen && graphicsError && <p role="alert">Graphics settings could not load. Reconnect and try again.</p>}
               </>}
               {children}
