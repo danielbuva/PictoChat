@@ -1,10 +1,10 @@
 import { isDSiModel, type App, type AppContext, type Button, type TouchEvent } from "../types";
-import { drawText, measure, FONT_HEIGHT } from "../../screens/font";
 import { SCREEN_H, SCREEN_W } from "@dualscreen/shared";
 import { useStore, type ConsoleModel } from "../../store/profile";
 import { PRODUCT_NAME } from "../../brand";
-import { drawDSiNotice } from "../ui/dsiDraw";
-import { drawBold, iconWarning, textCenter, wrapText } from "../ui/draw";
+import { duration, ease, motionMs, stagger, Tween } from "../../motion/tokens";
+import { currentFirmwareDraw, firmwareDraw } from "../ui/loadFirmwareDraw";
+import { textCenter } from "../ui/draw";
 
 /**
  * Power-on sequence, after the original firmware's rhythm:
@@ -26,114 +26,104 @@ const HEADING = BOOT_NOTICE.heading.toUpperCase();
 const BODY = BOOT_NOTICE.body.map((paragraph) => paragraph.toUpperCase());
 const PROMPT = "Touch the Touch Screen to continue.";
 
-/** Seconds: intro (white + chime) then warning fade-in. */
-const INTRO = 1.6;
-const FADE_IN = 0.45;
-/** Input ignored for a moment after the warning appears, like the firmware. */
-const ACCEPT_AFTER = INTRO + FADE_IN + 0.25;
+const LIGHT_UP = duration.medium;
+const NOTICE = duration.long;
 
 export class BootApp implements App {
   readonly id = "boot";
-  private ctx!: AppContext;
-  private t = 0;
-  private dsi = false;
-  private done = false;
-  private drawnWarning = false;
-  private continueRequested = false;
+  #ctx!: AppContext;
+  #elapsed = 0;
+  #dsi = false;
+  #done = false;
+  #drawnLevel = -1;
+  #drawnNotice = -1;
+  #continueRequested = false;
+  #pressed = false;
+  #light = new Tween(LIGHT_UP);
+  #notice = new Tween(NOTICE, ease.out);
 
   constructor(model = useStore.getState().hardware.model) {
     this.setModel(model);
   }
 
   setModel(model: ConsoleModel) {
-    this.dsi = isDSiModel(model);
-    this.drawnWarning = false;
+    this.#dsi = isDSiModel(model);
+    this.#drawnNotice = -1;
   }
 
   start(ctx: AppContext) {
-    this.ctx = ctx;
+    this.#ctx = ctx;
+    this.#light.retarget(1, 0);
+    this.#notice.retarget(1, motionMs(LIGHT_UP + stagger));
     ctx.sound("boot");
+    firmwareDraw(() => { this.#drawnNotice = -1; });
   }
   stop() {}
 
+  transitionCancelled() {
+    this.#done = false;
+  }
+
   frame(dt: number) {
-    this.t += dt;
-    if (this.continueRequested) this.advance();
-    const { top, bottom } = this.ctx.screens;
-    if (this.t < INTRO) {
-      // Backlight ramps up from black to white.
-      const k = Math.min(1, this.t / 0.35);
-      const v = Math.round(255 * k);
-      const col = `rgb(${v},${v},${v})`;
+    this.#elapsed += dt * 1000;
+    if (this.#continueRequested) this.#advance();
+    const level = Math.round(this.#light.value(this.#elapsed) * 255);
+    if (level < 255) {
+      if (level === this.#drawnLevel) return false;
+      this.#drawnLevel = level;
+      const { top, bottom } = this.#ctx.screens;
+      const col = `rgb(${level},${level},${level})`;
       top.clear(col);
       bottom.clear(col);
       return true;
     }
-    const a = Math.min(1, (this.t - INTRO) / FADE_IN);
-    if (a >= 1 && this.drawnWarning) return false;
-    this.drawWarning(a);
-    this.drawnWarning = a >= 1;
+    const alpha = Math.round(this.#notice.value(this.#elapsed) * 255);
+    if (alpha === this.#drawnNotice) return false;
+    this.#drawnNotice = alpha;
+    const art = currentFirmwareDraw();
+    if (art) {
+      art.drawWelcome(this.#ctx.screens, this.#dsi, HEADING, BODY, PROMPT, alpha / 255);
+    } else {
+      const { top, bottom } = this.#ctx.screens;
+      top.clear();
+      bottom.clear();
+      if (alpha) {
+        textCenter(top.ctx, HEADING, SCREEN_W / 2, 84, "#303030");
+        textCenter(bottom.ctx, PROMPT, SCREEN_W / 2, 90, "#303030");
+      }
+    }
     return true;
   }
 
-  private drawWarning(alpha: number) {
-    const { top, bottom } = this.ctx.screens;
-    top.clear("#fff");
-    bottom.clear("#fff");
-    const t = top.ctx;
-    const b = bottom.ctx;
-    if (this.dsi) return drawDSiNotice(t, b, HEADING, BODY, PROMPT, alpha);
-    t.globalAlpha = alpha;
-    b.globalAlpha = alpha;
-
-    // Heading: triangle + bold caps, centred.
-    const hw = measure(HEADING) + 1 + 17;
-    const hx = Math.round((SCREEN_W - hw) / 2);
-    const lines: string[][] = BODY.map((p) => wrapText(p, 224));
-    const lh = FONT_HEIGHT + 2;
-    const bodyH = lines.reduce((n, l) => n + l.length * lh, 0) + (lines.length - 1) * 10;
-    const totalH = 16 + 14 + bodyH;
-    let y = Math.round((SCREEN_H - totalH) / 2);
-    iconWarning(t, hx, y, "#303030");
-    drawBold(t, HEADING, hx + 17, y + 1, "#303030");
-    y += 16;
-    t.fillStyle = "#303030";
-    t.fillRect(16, y + 4, SCREEN_W - 32, 1);
-    y += 14;
-    for (const para of lines) {
-      for (const l of para) {
-        textCenter(t, l, SCREEN_W / 2, y, "#303030");
-        y += lh;
-      }
-      y += 10;
-    }
-
-    drawText(b, PROMPT, Math.round((SCREEN_W - measure(PROMPT)) / 2), Math.round(SCREEN_H / 2 - FONT_HEIGHT / 2), "#303030");
-    t.globalAlpha = 1;
-    b.globalAlpha = 1;
-  }
-
-  private advance() {
-    if (this.done || this.t < ACCEPT_AFTER) return;
-    this.done = true;
-    this.continueRequested = false;
-    this.ctx.sound("select");
+  #advance() {
+    if (this.#done || this.#elapsed < motionMs(LIGHT_UP + stagger + duration.short)) return;
+    this.#done = true;
+    this.#continueRequested = false;
+    this.#ctx.sound("select");
     const configured = useStore.getState().profile.configured;
-    this.ctx.transition(configured ? "menu" : "setup", { color: "#fff", duration: 0.35 });
+    this.#ctx.transition(configured ? "menu" : "setup");
   }
 
   /** Queue a native Continue activation if the boot warning has only just opened. */
   requestContinue() {
-    this.continueRequested = true;
-    this.advance();
-    return () => { this.continueRequested = false; };
+    this.#continueRequested = true;
+    this.#advance();
+    return () => { this.#continueRequested = false; };
   }
 
   touch(e: TouchEvent) {
-    if (e.phase === "down") this.advance();
+    const inside = e.x >= 0 && e.x < SCREEN_W && e.y >= 0 && e.y < SCREEN_H;
+    if (e.phase === "down") this.#pressed = inside;
+    else if (e.phase === "up") {
+      if (this.#pressed && inside) this.#advance();
+      this.#pressed = false;
+    }
+  }
+  cancelTouch() {
+    this.#pressed = false;
   }
   button(b: Button, down: boolean) {
     // The firmware also accepts A/Start on this screen.
-    if (down && (b === "A" || b === "START")) this.advance();
+    if (down && (b === "A" || b === "START")) this.#advance();
   }
 }

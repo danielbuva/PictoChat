@@ -6,6 +6,8 @@
  * time, so the virtual clock keeps ticking without anything running.
  */
 
+export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
 export function virtualNow(offsetMs: number, realMs = Date.now()): Date {
   return new Date(realMs + offsetMs);
 }

@@ -64,6 +64,9 @@ export interface App {
   /** Routes with an equivalent icon on both home menus. */
   menuSelection?(): string | undefined;
   restoreMenuSelection?(id: string | undefined): void;
+  /** Outgoing launch progress, shared with the two-screen cover. */
+  transitionProgress?(progress: number): void;
+  transitionCancelled?(): void;
   stop(): void;
   /** Return the dirty screens, or true when both screens should be presented. */
   frame(dt: number, now: number): FrameChanges;
@@ -84,17 +87,10 @@ export interface AppContext {
   launch(appId: string): void;
   sound(name: SoundName): void;
   /**
-   * Fade the screens out to `color`, switch app, fade back in (firmware-style
-   * transition). `launch` stays the instant switch.
+   * Cover both screens in white, switch apps, and reveal the new frame.
+   * `launch` switches directly except when returning home.
    */
-  transition(appId: string, opts?: TransitionOptions): void;
-}
-
-export interface TransitionOptions {
-  /** Fade colour (default white, as on the DS menu). */
-  color?: string;
-  /** Seconds for each half (out, in). Default 0.25. */
-  duration?: number;
+  transition(appId: string): void;
 }
 
 export type SoundName =

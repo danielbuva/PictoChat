@@ -65,3 +65,13 @@ export class Screen {
     return () => this.listeners.delete(fn);
   }
 }
+
+/** Scratch pixels for transitions. The display canvas stays attached to both views. */
+export function screenBuffer() {
+  const canvas = document.createElement("canvas");
+  canvas.width = SCREEN_W;
+  canvas.height = SCREEN_H;
+  const ctx = canvas.getContext("2d")!;
+  ctx.imageSmoothingEnabled = false;
+  return ctx;
+}

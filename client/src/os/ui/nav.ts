@@ -45,3 +45,5 @@ export function spatialNext(rects: readonly Rect[], from: number, dir: Dir): num
   });
   return best;
 }
+
+export const SEARCH_CANCEL = { x: 6, y: 166, w: 70, h: 22 };

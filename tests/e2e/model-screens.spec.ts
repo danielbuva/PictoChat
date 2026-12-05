@@ -61,8 +61,6 @@ test("the visible console and its home menu switch together in both directions",
   const read = () => readScreen(page);
   const dsi = { model: "dsi", style: "dsi", border: [169, 181, 192, 255], transitioning: false };
   await expect.poll(read, { timeout: 30_000 }).toMatchObject(dsi);
-  // Finish the firmware entrance before navigating, independent of draw cadence.
-  await page.evaluate(() => (window as any).__dualscreen.system.frame(0.3, performance.now()));
   await page.keyboard.press("ArrowRight");
   await expect.poll(read, { timeout: 30_000 }).toMatchObject({ ...dsi, selection: "settings" });
   await openConsoleMenu(page);

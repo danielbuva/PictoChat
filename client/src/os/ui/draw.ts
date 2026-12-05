@@ -34,6 +34,15 @@ export function panel(c: C, x: number, y: number, w: number, h: number, r: numbe
   } else rrectFill(c, x, y, w, h, r, fill);
 }
 
+/** Pixel-aligned focus ring, transparent through the middle. */
+export function focusRing(c: C, x: number, y: number, w: number, h: number, color: string) {
+  c.fillStyle = color;
+  c.fillRect(x + 2, y, w - 4, 2);
+  c.fillRect(x + 2, y + h - 2, w - 4, 2);
+  c.fillRect(x, y + 2, 2, h - 4);
+  c.fillRect(x + w - 2, y + 2, 2, h - 4);
+}
+
 /** Light "graph paper" background used by the system menu screens. */
 export function gridBg(c: C, w: number, h: number, bg = "#fbfbfb", line = "#ececec", step = 8, y0 = 0) {
   c.fillStyle = bg;
@@ -45,6 +54,14 @@ export function gridBg(c: C, w: number, h: number, bg = "#fbfbfb", line = "#ecec
 
 export function textCenter(c: C, s: string, cx: number, y: number, color: string) {
   drawText(c, s, Math.round(cx - measure(s) / 2), y, color);
+}
+
+/** Truncate a local card label without breaking a Unicode code point. */
+export function fitLabel(label: string, width: number) {
+  if (measure(label) <= width) return label;
+  const chars = Array.from(label);
+  while (measure(chars.join("") + "…") > width) chars.pop();
+  return chars.join("") + "…";
 }
 
 let scratch: HTMLCanvasElement | null = null;

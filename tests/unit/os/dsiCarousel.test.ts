@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  clampOffset, easeOffset, hitSlot, LAST_OFFSET, releaseSlot, selectedSlot,
+  clampOffset, hitSlot, LAST_OFFSET, releaseSlot, selectedSlot,
   SLOT_COUNT, SLOT_STEP, slotRect, STRIP, stripOffset,
 } from "../../../client/src/os/ui/dsiCarousel";
 
@@ -57,16 +57,4 @@ describe("DSi scroll physics", () => {
     expect(clampOffset(-40)).toBe(0);
   });
 
-  it("settles without overshoot at different frame rates", () => {
-    for (const dt of [1 / 30, 1 / 60, 1 / 120]) {
-      let offset = 0;
-      for (let t = 0; t < 0.5; t += dt) {
-        const next = easeOffset(offset, SLOT_STEP, dt);
-        expect(next).toBeGreaterThanOrEqual(offset);
-        expect(next).toBeLessThanOrEqual(SLOT_STEP);
-        offset = next;
-      }
-      expect(offset).toBe(SLOT_STEP);
-    }
-  });
 });

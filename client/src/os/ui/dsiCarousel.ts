@@ -41,9 +41,3 @@ export function releaseSlot(offset: number, velocity: number) {
   const projection = Math.max(-2 * SLOT_STEP, Math.min(2 * SLOT_STEP, velocity * 0.11));
   return selectedSlot(offset + projection);
 }
-
-export function easeOffset(offset: number, target: number, dt: number) {
-  const remaining = target - offset;
-  const next = target - remaining * Math.exp(-20 * dt);
-  return Math.abs(target - next) < 0.5 ? target : next;
-}

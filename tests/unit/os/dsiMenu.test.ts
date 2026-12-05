@@ -1,7 +1,9 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { DSiMenuApp } from "../../../client/src/os/apps/DSiMenuApp";
 import { SettingsApp } from "../../../client/src/os/apps/SettingsApp";
-import type { AppContext, TouchEvent } from "../../../client/src/os/types";
+import { ScreenChange, type AppContext, type TouchEvent } from "../../../client/src/os/types";
+import { duration } from "../../../client/src/motion/tokens";
+import { SLOT_STEP } from "../../../client/src/os/ui/dsiCarousel";
 import { useStore } from "../../../client/src/store/profile";
 
 vi.mock("../../../client/src/os/System", () => ({
@@ -19,7 +21,7 @@ afterEach(() => {
 function context() {
   const screen = () => ({ ctx: {
     fillRect: vi.fn(), beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, fill() {},
-    stroke() {}, arcTo() {}, roundRect() {}, arc() {}, save() {}, restore() {},
+    stroke() {}, arcTo() {}, roundRect() {}, arc() {}, save() {}, restore() {}, translate() {}, scale() {},
     createLinearGradient: () => ({ addColorStop() {} }),
   } });
   return { screens: { top: screen(), bottom: screen() }, sound: vi.fn(), launch: vi.fn(), transition: vi.fn() };
@@ -46,7 +48,7 @@ it("rejects a combining-only message in Settings and leaves it editable", () => 
   app.text("\u3099");
   app.text("\n");
   expect(useStore.getState().profile.message).toBe("ば");
-  expect(ctx.transition).toHaveBeenCalledWith("menu", { color: "#fff" });
+  expect(ctx.transition).toHaveBeenCalledWith("menu");
 });
 
 it("selects the same DSi slot from separately delivered and batched pointer samples", () => {
@@ -82,24 +84,47 @@ it("skips settled DSi redraws and wakes for input, the displayed minute, and the
   const ctx = context();
   const app = new DSiMenuApp();
   app.start(ctx as unknown as AppContext);
-  expect(app.frame(0.3)).toBe(true);
+  expect(app.frame(0.3)).toBe(ScreenChange.Both);
   expect(app.frame(0.016)).toBe(false);
   for (const { ctx: screen } of Object.values(ctx.screens)) screen.fillRect.mockClear();
   for (let i = 0; i < 60; i++) expect(app.frame(0.016)).toBe(false);
   for (const { ctx: screen } of Object.values(ctx.screens)) expect(screen.fillRect).not.toHaveBeenCalled();
 
   app.button("RIGHT", true);
-  expect(app.frame(0.016)).toBe(true);
-  expect(app.frame(0.3)).toBe(true);
+  expect(app.frame(0.016)).toBe(ScreenChange.Both);
+  expect(app.frame(0.3)).toBe(ScreenChange.Both);
   expect(app.frame(0.016)).toBe(false);
 
   clock = new Date(2026, 0, 1, 12, 1);
-  expect(app.frame(0.016)).toBe(true);
+  expect(app.frame(0.016)).toBe(ScreenChange.Both);
   expect(ctx.sound).toHaveBeenLastCalledWith("alarm");
   expect(app.frame(0.016)).toBe(false);
   app.button("B", true);
-  expect(app.frame(0.016)).toBe(true);
+  expect(app.frame(0.016)).toBe(ScreenChange.Bottom);
   expect(app.frame(0.016)).toBe(false);
+});
+
+it.each([30, 60, 120])("retargets the icon row in flight at %i Hz", (hz) => {
+  const app = new DSiMenuApp();
+  app.start(context() as unknown as AppContext);
+  app.restoreMenuSelection("picturechat");
+  const offset = () => (app as unknown as { offset: number }).offset;
+  app.frame(0);
+  app.button("RIGHT", true);
+  app.frame(1 / hz);
+  const before = offset();
+  expect(before).toBeGreaterThan(0);
+  expect(before).toBeLessThan(SLOT_STEP);
+  app.button("LEFT", true);
+  app.frame(0);
+  expect(offset()).toBe(before);
+  for (let frames = 0; frames <= Math.ceil(duration.short * hz / 1000); frames++) {
+    const last = offset();
+    app.frame(1 / hz);
+    expect(offset()).toBeLessThanOrEqual(last);
+    expect(offset()).toBeGreaterThanOrEqual(0);
+  }
+  expect(offset()).toBe(0);
 });
 
 it("rejects a nickname the server would refuse, so a saved name can always join", () => {
