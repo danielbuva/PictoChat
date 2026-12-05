@@ -55,7 +55,7 @@ export default function Controls() {
 
   return (
     <div className="controls-body">
-      <label className="games-note"><input type="checkbox" defaultChecked={hardwareFeedbackEnabled()}
+      <label className="games-note"><input type="checkbox" className="shell-switch" defaultChecked={hardwareFeedbackEnabled()}
         onChange={e => setHardwareFeedback(e.currentTarget.checked)} /> Hardware vibration</label>
       <p className="games-note">Choose a binding to change it. Choosing one in use swaps the two controls.</p>
       <p className="games-note">Left stick moves the D-pad. Hold the right stick up or press the named spare button to open page controls. Use up/down to move, left/right to adjust, and A/B to select or go back.</p>

@@ -1,0 +1,152 @@
+:root {
+  --surface-glint: rgb(255 255 255 / 80%);
+  --surface-edge: rgb(61 63 74 / 16%);
+  --surface-wash: rgb(73 80 107 / 7%);
+}
+:root:is([data-theme="dark"], [data-theme="oled"]) {
+  --surface-glint: rgb(255 255 255 / 13%);
+  --surface-edge: rgb(0 0 0 / 45%);
+  --surface-wash: rgb(0 0 0 / 14%);
+}
+
+.hud :is(button, select), .side-menu {
+  box-shadow: inset 0 1px var(--surface-glint), inset 0 -1px var(--surface-edge);
+}
+.hud :is(button, select):not(.on, [aria-pressed="true"]) {
+  background-image: linear-gradient(transparent, var(--surface-wash));
+}
+.flat-controls .pad { background: linear-gradient(#414146, #29292d); box-shadow: inset 0 1px #ffffff38, inset 0 -1px #0009; }
+.flat-controls .pad:is(:active, [data-pressed="true"]) { box-shadow: inset 0 1px #0009, inset 0 -1px #ffffff38; }
+
+/* A closed dialog paints its exit as an inert popover above the active page. */
+dialog:is(:modal, [data-state="closing"]) {
+  --modal-rise: 10px;
+  opacity: 1; translate: 0 0;
+  transition: translate var(--motion-travel-medium) var(--motion-out), opacity var(--motion-opacity) var(--motion-out);
+  box-shadow: inset 0 1px var(--surface-glint), 0 8px 24px var(--shadow);
+}
+dialog:modal::backdrop { opacity: 1; transition: opacity var(--motion-opacity) var(--motion-out); }
+dialog:where([data-state="closing"]):popover-open {
+  position: fixed; inset: 0; margin: auto; pointer-events: none;
+  translate: 0 var(--modal-rise); opacity: 0;
+  transition: translate var(--motion-travel-quick) var(--motion-in), opacity var(--motion-opacity) var(--motion-in);
+}
+dialog[data-state="closing"]::backdrop { pointer-events: none; opacity: 0; transition: opacity var(--motion-opacity) var(--motion-in); }
+@starting-style {
+  dialog:modal { translate: var(--exit-translate, 0 var(--modal-rise)); opacity: var(--exit-opacity, 0); }
+  dialog:modal::backdrop { opacity: var(--exit-backdrop, 0); }
+  dialog:popover-open[data-state="closing"] { opacity: var(--exit-opacity); translate: var(--exit-translate); }
+  dialog:popover-open[data-state="closing"]::backdrop { opacity: var(--exit-backdrop); }
+}
+
+/* A stationary trigger/header stays outside the sliding content. */
+.shell-section {
+  --section-distance: 12px;
+  --section-offset: var(--section-distance);
+  translate: var(--section-offset) 0; opacity: 0;
+  transition: translate var(--motion-travel-quick) var(--motion-in), opacity var(--motion-opacity) var(--motion-in),
+    display var(--motion-opacity) allow-discrete;
+}
+.shell-section[data-state="open"] {
+  translate: none; opacity: 1;
+  transition: translate var(--motion-travel-short) var(--motion-out), opacity var(--motion-opacity) var(--motion-out);
+}
+@starting-style { .shell-section[data-state="open"] { translate: var(--section-offset) 0; opacity: 0; } }
+.shell-section.with-header { --section-offset: 0px; }
+.shell-section.with-header > .section-body {
+  translate: var(--section-distance) 0;
+  transition: translate var(--motion-travel-quick) var(--motion-in);
+}
+.shell-section[data-state="open"] > .section-body {
+  translate: none;
+  transition: translate var(--motion-travel-short) var(--motion-out);
+}
+@starting-style { .shell-section[data-state="open"] > .section-body { translate: var(--section-distance) 0; } }
+@media (prefers-reduced-motion: reduce) {
+  dialog:is(:modal, [data-state="closing"]) { --modal-rise: 0px; }
+  .shell-section { --section-distance: 0px; }
+}
+
+.shell-switch {
+  appearance: none; display: inline-grid; align-items: center; vertical-align: middle;
+  width: 32px; height: 18px; padding: 2px; border: 1px solid var(--muted); border-radius: 9px;
+  background: var(--surface-wash); box-shadow: inset 0 1px var(--surface-edge); cursor: pointer;
+}
+.shell-switch::before {
+  content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--panel-button);
+  border: 1px solid var(--muted); box-shadow: inset 0 1px var(--surface-glint);
+  transition: translate var(--motion-travel-quick) var(--motion-out);
+}
+.shell-switch:checked { background: var(--chip-on); }
+.shell-switch:checked::before { translate: 14px 0; }
+.shell-switch:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (forced-colors: active) {
+  .shell-switch { appearance: auto; }
+  .shell-switch::before { display: none; }
+}
+
+.invite-panel .shell-section { --section-offset: 0px; }
+
+.shell-range {
+  position: relative; display: grid; align-items: center; min-width: 0;
+}
+.shell-range i {
+  position: absolute; inset-inline: 8px; pointer-events: none;
+  translate: calc(var(--range-value) * 100%) 0;
+  transition: translate var(--motion-travel-quick) var(--motion-out);
+}
+.shell-range i::before {
+  content: ""; position: absolute; inset: -8px auto auto -8px;
+  width: 16px; aspect-ratio: 1; border: 1px solid var(--muted); border-radius: 50%;
+  background: linear-gradient(transparent, var(--surface-wash)), var(--panel-button);
+  box-shadow: inset 0 1px var(--surface-glint), 0 1px var(--surface-edge);
+}
+.shell-range input[type="range"] {
+  appearance: none; width: 100%; min-height: 28px; margin: 0; cursor: pointer;
+  background: linear-gradient(var(--surface-edge), var(--surface-edge)) center / 100% 5px no-repeat;
+}
+.shell-range input::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; }
+.shell-range input::-moz-range-thumb { width: 16px; height: 16px; border: 0; background: transparent; }
+.shell-range:has(input:active) i { transition-duration: 0ms; }
+.shell-range input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (forced-colors: active) {
+  .shell-range i { display: none; }
+  .shell-range input[type="range"] { appearance: auto; }
+}
+
+.side-menu > :nth-child(-n+7):not(.shell-section) { translate: 0 var(--menu-item-y); }
+.side-menu > :nth-child(2) { --item-step: 1; }
+.side-menu > :nth-child(3) { --item-step: 2; }
+.side-menu > :nth-child(4) { --item-step: 3; }
+.side-menu > :nth-child(5) { --item-step: 4; }
+.side-menu > :nth-child(6) { --item-step: 5; }
+.side-menu > :nth-child(7) { --item-step: 6; }
+[data-state="open"] > .side-menu > :nth-child(-n+7):not(.shell-section) {
+  translate: none;
+  transition: translate var(--motion-travel-quick) var(--motion-out) calc(var(--item-step, 0) * var(--motion-item-delay)),
+    scale var(--button-release, var(--motion-travel-quick)) var(--motion-out);
+}
+@starting-style {
+  [data-state="open"] > .side-menu > :nth-child(-n+7):not(.shell-section) { translate: 0 var(--menu-item-y); }
+}
+
+.model-picker { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px; }
+.hud .model-step { display: block; min-width: 26px; padding-inline: 4px; font: 700 18px/1 system-ui; }
+.model-step:disabled { opacity: .45; }
+.model-rail {
+  display: flex; gap: 6px; padding: 3px 0; overflow-x: auto;
+  scrollbar-width: none; overscroll-behavior-inline: contain; scroll-snap-type: x mandatory;
+  background: var(--surface-wash); border-radius: min(var(--menu-radius), 6px);
+}
+.hud .model-rail button { flex: 0 0 calc(50% - 3px); min-height: 40px; line-height: 1.15; padding-inline: 4px; overflow-wrap: anywhere; }
+.model-rail button:nth-child(odd) { scroll-snap-align: start; }
+.hud .model-rail button[data-state="selected"] { background: var(--chip-on); color: var(--chip-on-ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .model-rail button[data-state="selected"]:not(:active) { scale: 1.025; }
+}
+
+.public-compose-pages { display: grid; }
+.public-compose-pages > * { grid-area: 1 / 1; min-width: 0; }
+.public-compose-pages > :first-child { --section-offset: calc(-1 * var(--section-distance)); }
+.public-compose-options { margin-block-end: 14px; }
+.public-compose-options [aria-pressed="true"] { border-color: var(--public-accent); }

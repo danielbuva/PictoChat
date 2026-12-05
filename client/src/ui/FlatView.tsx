@@ -32,7 +32,7 @@ export function FlatView() {
   const topRef = useRef<HTMLCanvasElement>(null);
   const botRef = useRef<HTMLCanvasElement>(null);
   const systemTrigger = useRef<HTMLButtonElement>(null);
-  const held = useRef(new Map<PadInput, { button: Button; source: symbol; timer?: number }>());
+  const held = useRef(new Map<PadInput, { button: Button; control: HTMLButtonElement; source: symbol; timer?: number }>());
 
   async function openSystemControls() {
     setSystemControlsError(false);
@@ -49,14 +49,16 @@ export function FlatView() {
     if (!active) return;
     held.current.delete(input);
     clearTimeout(active.timer);
+    if (![...held.current.values()].some(({ control }) => control === active.control)) delete active.control.dataset.pressed;
     system.button(active.button, false, active.source, cancelled);
   }, []);
 
-  const press = (input: PadInput, button: Button, pulse?: boolean) => {
+  const press = (input: PadInput, button: Button, control: HTMLButtonElement, pulse?: boolean) => {
     if (held.current.has(input)) return;
     const source = Symbol(button);
     const timer = pulse ? window.setTimeout(() => release(input), 80) : undefined;
-    held.current.set(input, { button, source, timer });
+    held.current.set(input, { button, control, source, timer });
+    control.dataset.pressed = "true";
     system.button(button, true, source);
   };
 
@@ -182,7 +184,7 @@ export function FlatView() {
         if (e.button !== 0) return;
         e.preventDefault();
         e.currentTarget.setPointerCapture(e.pointerId);
-        press(e.pointerId, b);
+        press(e.pointerId, b, e.currentTarget);
       }}
       onPointerUp={(e) => release(e.pointerId)}
       onPointerCancel={(e) => release(e.pointerId, true)}
@@ -190,7 +192,7 @@ export function FlatView() {
       onKeyDown={(e) => {
         if (!activatesButton(e.key) || e.altKey || e.ctrlKey || e.metaKey) return;
         e.preventDefault();
-        if (!e.repeat) press(`key:${e.code}`, b);
+        if (!e.repeat) press(`key:${e.code}`, b, e.currentTarget);
       }}
       onKeyUp={(e) => {
         if (!activatesButton(e.key)) return;
@@ -207,7 +209,7 @@ export function FlatView() {
         if (e.detail !== 0) return;
         const input = `click:${b}` as const;
         release(input);
-        press(input, b, true);
+        press(input, b, e.currentTarget, true);
       }}
       aria-label={name}
     >

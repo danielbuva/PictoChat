@@ -30,4 +30,4 @@
 .invite-join input { border-color: var(--muted); }
 .invite-join input::placeholder { color: var(--muted); opacity: 1; }
 .invite-panel p { font-size: 14px; }
-.invite-qr { display: block; width: min(100%, 208px); height: auto; margin: 12px auto; }
+.invite-qr { width: min(100%, 208px); height: auto; margin: 12px auto; }

@@ -11,8 +11,6 @@
   font: inherit;
   resize: vertical;
 }
-.public-compose-options { margin-block-end: 14px; }
-.public-compose-options [aria-pressed="true"] { border-color: var(--public-accent); }
 .public-text-draft, .public-text {
   display: block;
   padding: 8px 10px;

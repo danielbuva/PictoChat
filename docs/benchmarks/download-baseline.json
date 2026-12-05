@@ -26,6 +26,10 @@
       "br": 129378,
       "gzip": 150234
     },
+    "feature/shell-motion": {
+      "br": 1525,
+      "gzip": 1788
+    },
     "first-view/3d/dsi": {
       "br": 878529,
       "gzip": 1050089
@@ -158,6 +162,10 @@
       "br": 5365,
       "gzip": 6183
     },
+    "lazy/src/publicRooms/PublicRoomsEntry.tsx": {
+      "br": 428,
+      "gzip": 490
+    },
     "lazy/src/publicRooms/PublicTextPad.tsx": {
       "br": 1289,
       "gzip": 1459
@@ -165,6 +173,10 @@
     "lazy/src/publicRooms/TurnstileCheck.tsx": {
       "br": 768,
       "gzip": 914
+    },
+    "lazy/src/ui/ConsoleScene.tsx": {
+      "br": 1133,
+      "gzip": 1261
     },
     "lazy/src/ui/Controls.tsx": {
       "br": 1352,

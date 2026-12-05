@@ -1,3 +1,4 @@
+import { useShellDialog, dismissDialog } from "../ui/panelMotion";
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { publicNicknameAllowed, sanitizeNickname } from "@dualscreen/shared";
 import { Drawing, DrawingPad } from "./DrawingPad";
@@ -16,15 +17,14 @@ const TurnstileCheck = lazy(() => import("./TurnstileCheck").catch(() => ({
 })));
 
 export default function PublicRoomPanel({ discovery, close }: { discovery: Discovery; close(): void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useShellDialog();
   const heading = useRef<HTMLHeadingElement>(null);
   const [room, setRoom] = useState(discovery.rooms[0].id);
   const [nickname, setNickname] = useState("");
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
-  const [compose, setCompose] = useState<"drawing" | "text">("drawing");
-  const [openedText, setOpenedText] = useState(false);
+  const [compose, setCompose] = useState<"drawing" | "text" | "return">("drawing");
   const [joinError, setJoinError] = useState("");
   const [report, setReport] = useState<Report>();
   const [reason, setReason] = useState<Reason | "">("");
@@ -47,15 +47,9 @@ export default function PublicRoomPanel({ discovery, close }: { discovery: Disco
   const preferred = new Map(view.preferences.map((setting) => [setting.targetGuestId, setting]));
 
   useEffect(() => {
-    const panel = dialog.current;
-    panel?.showModal();
-    return () => { panel?.close(); };
-  }, []);
-  useEffect(() => {
     if (idle) {
       setReport(undefined);
       setCompose("drawing");
-      setOpenedText(false);
     }
   }, [idle]);
   useEffect(() => { if (connected) heading.current?.focus(); }, [connected]);
@@ -76,8 +70,7 @@ export default function PublicRoomPanel({ discovery, close }: { discovery: Disco
 
   function dismiss() {
     session.leave();
-    dialog.current?.close();
-    close();
+    dismissDialog(dialog.current, close);
   }
 
   function join(event: FormEvent) {
@@ -193,19 +186,21 @@ export default function PublicRoomPanel({ discovery, close }: { discovery: Disco
         <div>
           {postingPaused && <p className="public-note">New guests can post in {waitSeconds} seconds.</p>}
           <div className="public-actions public-compose-options" role="group" aria-label="Message type">
-            <button type="button" aria-pressed={!typing} onClick={() => setCompose("drawing")}>Draw</button>
-            <button type="button" aria-pressed={typing} onClick={() => { setOpenedText(true); setCompose("text"); }}>Type</button>
+            <button type="button" aria-pressed={!typing} onClick={() => { if (typing) setCompose("return"); }}>Draw</button>
+            <button type="button" aria-pressed={typing} onClick={() => setCompose("text")}>Type</button>
           </div>
-          <div hidden={typing}>
-            <DrawingPad sent={session.lastDrawingAck} busy={busy} postingPaused={postingPaused}
-              send={(drawing) => session.request({ t: "send", ...drawing })} />
+          <div className="public-compose-pages">
+            <div className="shell-section" data-state={typing ? undefined : "open"} inert={typing}>
+              <DrawingPad sent={session.lastDrawingAck} busy={busy} postingPaused={postingPaused}
+                send={(drawing) => session.request({ t: "send", ...drawing })} />
+            </div>
+            {compose !== "drawing" && <div className="shell-section" data-state={typing ? "open" : undefined} inert={!typing}>
+              <Suspense fallback={<p role="status">Loading keyboard…</p>}>
+                <PublicTextPad sent={session.lastTextAck} busy={busy} postingPaused={postingPaused}
+                  send={(text) => session.request({ t: "text", text })} />
+              </Suspense>
+            </div>}
           </div>
-          {openedText && <div hidden={!typing}>
-            <Suspense fallback={<p role="status">Loading keyboard…</p>}>
-              <PublicTextPad sent={session.lastTextAck} busy={busy} postingPaused={postingPaused}
-                send={(text) => session.request({ t: "text", text })} />
-            </Suspense>
-          </div>}
           <section aria-labelledby="public-recent-heading">
             <h3 id="public-recent-heading">Recent messages</h3>
             {visible.length === 0 && <p className="public-note">No visible messages yet.</p>}

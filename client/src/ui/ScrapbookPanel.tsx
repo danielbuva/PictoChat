@@ -51,7 +51,7 @@ function Drawing({ drawing, busy, onDelete }: { drawing: SavedDrawing; busy: boo
   );
 }
 
-export function ScrapbookPanel({ selection, onClose }: { selection: ScrapbookSelection; onClose(): void }) {
+export function ScrapbookPanel({ selection, open, onClose }: { selection: ScrapbookSelection; open: boolean; onClose(): void }) {
   const closeButton = useRef<HTMLButtonElement>(null);
   const [drawings, setDrawings] = useState<SavedDrawing[]>();
   const [busy, setBusy] = useState(false);
@@ -59,7 +59,6 @@ export function ScrapbookPanel({ selection, onClose }: { selection: ScrapbookSel
   const [saved, setSaved] = useState<Partial<Record<keyof ScrapbookSelection, boolean>>>({});
 
   useEffect(() => {
-    closeButton.current?.focus();
     let active = true;
     void listDrawings().then(
       (entries) => { if (active) setDrawings(entries); },
@@ -67,8 +66,10 @@ export function ScrapbookPanel({ selection, onClose }: { selection: ScrapbookSel
     );
     return () => { active = false; };
   }, []);
+  useEffect(() => { if (open) closeButton.current?.focus(); }, [open]);
 
   useEffect(() => {
+    if (!open) return;
     function escape(event: KeyboardEvent) {
       if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
       event.preventDefault();
@@ -77,7 +78,7 @@ export function ScrapbookPanel({ selection, onClose }: { selection: ScrapbookSel
     }
     document.addEventListener("keydown", escape, true);
     return () => document.removeEventListener("keydown", escape, true);
-  }, [busy, onClose]);
+  }, [busy, open, onClose]);
 
   async function save(kind: keyof ScrapbookSelection, card: DrawingCard) {
     setBusy(true);
@@ -112,28 +113,31 @@ export function ScrapbookPanel({ selection, onClose }: { selection: ScrapbookSel
   const { draft, message: selected } = selection;
   const canSave = !!drawings && !busy;
   return (
-    <section role="dialog" className="scrapbook-panel" aria-labelledby="scrapbook-title">
+    <section role="dialog" className="scrapbook-panel shell-section with-header" aria-labelledby="scrapbook-title"
+      data-state={open ? "open" : "closed"} inert={!open}>
       <header className="scrapbook-header">
         <h2 id="scrapbook-title">Scrapbook</h2>
         <button type="button" ref={closeButton} data-controller-back disabled={busy} onClick={onClose}>Close</button>
       </header>
-      <p className="scrapbook-note">Your saved drawings stay in this browser.</p>
-      {(draft || selected) && (
-        <div className="scrapbook-actions">
-          {draft && <button type="button" aria-disabled={!canSave || saved.draft}
-            onClick={() => { if (canSave && !saved.draft) void save("draft", draft); }}>Save draft</button>}
-          {selected && <button type="button" aria-disabled={!canSave || saved.message}
-            onClick={() => { if (canSave && !saved.message) void save("message", selected); }}>Save selected message</button>}
-        </div>
-      )}
-      {message && <p className="scrapbook-note" role={message.error ? "alert" : "status"}>{message.text}</p>}
-      {!drawings && !message && <p className="scrapbook-note" role="status">Loading drawings…</p>}
-      {drawings?.length === 0 && <p className="scrapbook-note">No saved drawings yet.{!draft && !selected && " Draw a draft or select a message in PictureChat to save it here."}</p>}
-      {!!drawings?.length && (
-        <ul className="scrapbook-drawings" aria-label="Saved drawings">
-          {drawings.map((drawing) => <Drawing key={drawing.id} drawing={drawing} busy={busy} onDelete={() => void remove(drawing.id)} />)}
-        </ul>
-      )}
+      <div className="section-body">
+        <p className="scrapbook-note">Your saved drawings stay in this browser.</p>
+        {(draft || selected) && (
+          <div className="scrapbook-actions">
+            {draft && <button type="button" aria-disabled={!canSave || saved.draft}
+              onClick={() => { if (canSave && !saved.draft) void save("draft", draft); }}>Save draft</button>}
+            {selected && <button type="button" aria-disabled={!canSave || saved.message}
+              onClick={() => { if (canSave && !saved.message) void save("message", selected); }}>Save selected message</button>}
+          </div>
+        )}
+        {message && <p className="scrapbook-note" role={message.error ? "alert" : "status"}>{message.text}</p>}
+        {!drawings && !message && <p className="scrapbook-note" role="status">Loading drawings…</p>}
+        {drawings?.length === 0 && <p className="scrapbook-note">No saved drawings yet.{!draft && !selected && " Draw a draft or select a message in PictureChat to save it here."}</p>}
+        {!!drawings?.length && (
+          <ul className="scrapbook-drawings" aria-label="Saved drawings">
+            {drawings.map((drawing) => <Drawing key={drawing.id} drawing={drawing} busy={busy} onDelete={() => void remove(drawing.id)} />)}
+          </ul>
+        )}
+      </div>
     </section>
   );
 }

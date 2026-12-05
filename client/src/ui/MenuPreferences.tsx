@@ -1,9 +1,9 @@
-import { useState, type RefObject } from "react";
-import { MODEL_NAMES } from "../hardware/palettes";
-import { ShellSwatches } from "./ShellSwatches";
-import { useStore, type ConsoleModel, type FlatLayout } from "../store/profile";
+import { useState } from "react";
+import { useStore, type FlatLayout } from "../store/profile";
 import { useThemeMode, type Appearance } from "./theme";
 import { moveRadio } from "./moveRadio";
+
+export { ConsoleChoices } from "./ShellSwatches";
 
 const FLAT_CHOICES: ReadonlyArray<readonly [FlatLayout, string]> = [
   ["auto", "Follow orientation"],
@@ -47,14 +47,14 @@ export function FlatLayoutMenu() {
   );
 }
 
-export function ThemeMenu() {
+export function ThemeMenu({ open }: { open: boolean }) {
   const appearance = useStore((s) => s.appearance);
   const setAppearance = useStore((s) => s.setAppearance);
   const oled = useStore((s) => s.oled);
   const setOled = useStore((s) => s.setOled);
   const themeMode = useThemeMode();
   return (
-    <div className="menu-section" id="menu-theme">
+    <div className="menu-section shell-section" id="menu-theme" data-state={open ? "open" : "closed"} inert={!open}>
       <span
         className="appearance"
         role="radiogroup"
@@ -106,49 +106,6 @@ export function ThemeMenu() {
   );
 }
 
-const MODELS: readonly ConsoleModel[] = ["phat", "lite", "dsi", "dsixl"];
-
-export function ConsoleChoices({
-  modelPicker,
-}: {
-  modelPicker: RefObject<HTMLButtonElement | null>;
-}) {
-  const view = useStore((s) => s.view);
-  const hw = useStore((s) => s.hardware);
-  const setHardware = useStore((s) => s.setHardware);
-  const warmPicker = (model: ConsoleModel) => {
-    if (view === "3d" && model !== hw.model)
-      void import("../hardware/loadModel")
-        .then(({ warmModelPicker }) => warmModelPicker(hw.model, model))
-        .catch(() => {});
-  };
-  return (
-    <>
-      <div className="console-models" role="group" aria-label="Console model">
-        {MODELS.map((id) => (
-          <button
-            key={id}
-            type="button"
-            ref={id === hw.model ? modelPicker : undefined}
-            aria-pressed={id === hw.model}
-            data-testid={`console-model-${id}`}
-            onPointerEnter={() => warmPicker(id)}
-            onFocus={() => warmPicker(id)}
-            onClick={() => setHardware({ model: id })}
-          >
-            {MODEL_NAMES[id]}
-          </button>
-        ))}
-      </div>
-      <ShellSwatches
-        model={hw.model}
-        shell={hw.shell}
-        select={(shell) => setHardware({ shell })}
-      />
-    </>
-  );
-}
-
 export function ControlsMenu() {
   const [controlsOpen, setControlsOpen] = useState(false);
   const [Controls, setControls] =
@@ -175,10 +132,12 @@ export function ControlsMenu() {
       >
         Controls settings
       </button>
-      {controlsOpen && (
+      {(controlsOpen || Controls) && (
         <section
           id="menu-controls"
-          className="menu-section"
+          className="menu-section shell-section"
+          data-state={controlsOpen ? "open" : "closed"}
+          inert={!controlsOpen}
           aria-label="Controls settings"
           onKeyDown={(event) => event.stopPropagation()}
         >

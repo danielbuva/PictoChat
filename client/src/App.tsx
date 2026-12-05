@@ -1,7 +1,7 @@
 import { useRoom } from "./environments/preference";
 import { PRODUCT_NAME } from "./brand";
 import { useModalBackdrop } from "./ui/useModalBackdrop";
-import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
+import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import { loadSceneModules } from "./hardware/sceneImports";
 import { noteFeedbackError } from "./feedback/recentErrors";
 import { system } from "./os/System";
@@ -17,10 +17,10 @@ import { useLibrary } from "./library/useLibrary";
 import type { CartridgeControls } from "./hardware/cartridge/CartridgeShelf";
 import { applyGpuTier, useGraphics } from "./graphics/store";
 import { isSoftwareRenderer, rendererName } from "./graphics/renderer";
-import { PROFILES, type Graphics } from "./graphics/policy";
-import type { AvailableModel } from "./hardware/loadModel";
+import type { Graphics } from "./graphics/policy";
 import { bakedGeometry, storedDigests } from "./hardware/models/geometryStorage";
-import { preloadStartupPoster, readStartupPoster, releaseStartupPoster, saveStartupPoster, startupPosterSpec } from "./hardware/startupPoster";
+import { preloadStartupPoster, readStartupPoster, releaseStartupPoster, startupPosterSpec } from "./hardware/startupPoster";
+import { duration, motionMs } from "./motion/tokens";
 import type { Hardware } from "./store/profile";
 import { hasOfflineUpdate, prepareOfflineConsole, subscribeOfflineUpdate } from "./offline";
 
@@ -29,95 +29,19 @@ let returningStartup = false;
 
 async function prepareScene(speculative: boolean) {
   const hardware = useStore.getState().hardware;
-  const { renderer: imports, geometry } = loadSceneModules();
-  const { loadModel, loadedModel } = await geometry;
-  const { prefs, effective } = useGraphics.getState();
-  const returning = returningStartup && effective.detail === "final";
-  const cancellable = speculative && effective.detail === "final" && prefs.preset === "auto" && prefs.overrides.detail !== "final";
-  if (cancellable) startupSpeculation = new AbortController();
-  const initial = loadModel(hardware.model, effective.detail, imports, startupSpeculation?.signal);
-  if (cancellable) {
-    const finished = () => { startupSpeculation = undefined; };
-    void initial.final.then(finished, finished);
-  }
-  // A returning Canvas can prepare its context while the cached shapes arrive.
-  // TexturedStage subscribes to the same task, including any load failure.
-  if (returning) void initial.first.catch(() => {});
-  const [[{ Canvas }, { FOV, Stage }, three]] = await Promise.all([imports, returning ? undefined : initial.first]);
-  type Textures = Pick<ComponentProps<typeof Stage>, "topTexture" | "bottomTexture">;
-  type SceneProps = Omit<ComponentProps<typeof Stage>, keyof Textures | "model" | "hardware" | "preview" | "detail" | "presentWarmFrame">;
-  let presentWarmFrame = returning;
-
-  function TexturedStage(props: SceneProps) {
-    const requested = useStore((s) => s.hardware);
-    const detail = useGraphics((s) => s.effective.detail);
-    const last = useRef<AvailableModel & { hardware: Hardware; detail: Graphics["detail"] }>(null);
-    const next = loadedModel(requested.model, detail);
-    const displayed = next ? { hardware: requested, detail, ...next } : last.current;
-    const [, update] = useState(0);
-    const [failure, setFailure] = useState<{ model: typeof hardware.model; error: Error }>();
-    useLayoutEffect(() => { last.current = displayed; });
-    useEffect(() => {
-      if (next && (detail === "low" || !next.preview)) return;
-      let cancelled = false;
-      const task = returning && requested.model === hardware.model && detail === effective.detail
-        ? initial : loadModel(requested.model, detail);
-      const refresh = () => { if (!cancelled) update((value) => value + 1); };
-      void task.first.then(refresh, () => {});
-      void task.final.then(refresh, (error: unknown) => {
-        if (!cancelled && useStore.getState().hardware.model === requested.model) {
-          setFailure({ model: requested.model, error: error instanceof Error ? error : new Error(String(error)) });
-        }
-      });
-      return () => { cancelled = true; };
-    }, [requested.model, detail, next]);
-    const [textures, setTextures] = useState<Textures>();
-    useLayoutEffect(() => {
-      const top = system.screens.top.enableTexture(three);
-      const bottom = system.screens.bottom.enableTexture(three);
-      setTextures({ topTexture: top.texture, bottomTexture: bottom.texture });
-      return () => {
-        top.dispose();
-        bottom.dispose();
-      };
-    }, []);
-    if (failure && failure.model === requested.model) throw failure.error;
-    return textures && displayed ? <Stage {...props} {...textures}
-      hardware={displayed.hardware} model={displayed.definition} preview={displayed.preview} detail={displayed.detail}
-      presentWarmFrame={presentWarmFrame && displayed.hardware.model === hardware.model && !displayed.preview}
-      onFirstDraw={(canvas, shown, quality) => {
-        presentWarmFrame = false;
-        props.onFirstDraw(canvas, shown, quality);
-      }} /> : null;
-  }
-
-  const initialCamera = { fov: FOV, position: [0, 30, 20] as [number, number, number], near: 0.5, far: 400 };
-  return function ConsoleScene(props: SceneProps) {
-    const graphics = useGraphics((s) => s.effective);
-    // WebGL context attributes are immutable. Keep the current game and camera alive.
-    const [antialias] = useState(graphics.antialias);
-    return (
-      <Canvas
-        className="stage"
-        frameloop="never"
-        shadows={graphics.shadows === "dynamic"}
-        dpr={[1, graphics.dpr]}
-        camera={initialCamera}
-        gl={{ antialias, powerPreference: "high-performance" }}
-      >
-        <Suspense fallback={null}>
-          <TexturedStage {...props} />
-        </Suspense>
-      </Canvas>
-    );
-  };
+  const modules = loadSceneModules();
+  if (speculative) startupSpeculation = new AbortController();
+  const [geometry, adapter] = await Promise.all([modules.geometry, modules.adapter]);
+  return adapter.prepareConsoleScene(modules.renderer, geometry, hardware, returningStartup, startupSpeculation, () => {
+    startupSpeculation = undefined;
+  });
 }
 
 let scenePreparation: ReturnType<typeof prepareScene> | undefined;
 const loadScene = (speculative = false) => scenePreparation ??= prepareScene(speculative);
 type PreparedScene = Awaited<ReturnType<typeof prepareScene>>;
 
-function StartupScene({ canRender, ...props }: Omit<ComponentProps<PreparedScene>, "onFirstDraw"> & { canRender: boolean }) {
+function StartupScene({ canRender, ...props }: Omit<ComponentProps<PreparedScene["Scene"]>, "onFirstDraw"> & { canRender: boolean }) {
   const hardware = useStore((s) => s.hardware);
   const orientation = useStore((s) => s.orientation);
   const theme = useThemeMode();
@@ -181,7 +105,7 @@ function StartupScene({ canRender, ...props }: Omit<ComponentProps<PreparedScene
   }, [spec]);
   useEffect(() => {
     if (!live) return;
-    const timer = setTimeout(() => setKeepPoster(false), 150);
+    const timer = setTimeout(() => setKeepPoster(false), motionMs(duration.short));
     return () => clearTimeout(timer);
   }, [live]);
   function onFirstDraw(canvas: HTMLCanvasElement, shown: Hardware, quality: "preview" | Graphics["detail"]) {
@@ -193,17 +117,12 @@ function StartupScene({ canRender, ...props }: Omit<ComponentProps<PreparedScene
     if (quality !== "final" || !canShowPoster || system.power !== "off" || system.cartridge || shown !== hardware) return;
     // Capture is opportunistic. Skip it if IndexedDB has not confirmed a miss yet.
     if (storedPosterKey.current === undefined) return;
-    const graphics = useGraphics.getState().effective;
-    if (graphics.shadows !== PROFILES.high.shadows || graphics.reflections !== PROFILES.high.reflections ||
-      graphics.anisotropy !== PROFILES.high.anisotropy || !canvas.getContext("webgl2")?.getContextAttributes()?.antialias) return;
-    const current = startupPosterSpec(hardware, orientation, theme, lidOpen);
-    if (storedPosterKey.current === current.key) return;
-    if (canvas.width === Math.floor(current.width * current.dpr) && canvas.height === Math.floor(current.height * current.dpr)) {
-      saveStartupPoster(canvas, current.key);
+    if (prepared && "scene" in prepared) {
+      prepared.scene.captureConsolePoster(canvas, hardware, orientation, theme, lidOpen, storedPosterKey.current);
     }
   }
   if (prepared && "error" in prepared) throw prepared.error;
-  const Scene = prepared?.scene;
+  const Scene = prepared?.scene.Scene;
   return (
     <main className={`startup-scene${live ? " live" : ""}`} aria-label="3D console">
       {canShowPoster && keepPoster && poster && poster.key === spec?.key && (

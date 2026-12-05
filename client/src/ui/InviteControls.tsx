@@ -76,7 +76,9 @@ export function InviteControls({ openLid, menuButton }: { openLid(): void; menuB
           {revealCode && <b data-testid="session-code">{code}</b>}
           <span className="session-copy-status" role="status">{!revealCode && copyStatus}</span>
         </span>
-        <button ref={trigger} type="button" aria-haspopup="dialog" disabled={loading} onClick={() => {
+        <button ref={trigger} type="button" aria-haspopup="dialog" aria-disabled={loading} onClick={(event) => {
+          if (loading) return;
+          event.currentTarget.focus({ preventScroll: true });
           setOpen(true);
           if (!Panel) void loadPanel();
         }}>{loading ? "Opening…" : soloRoom ? `Invite to Room ${soloRoom}` : "Invite a friend"}</button>

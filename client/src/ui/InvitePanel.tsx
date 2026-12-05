@@ -1,3 +1,4 @@
+import { useShellDialog, dismissDialog } from "./panelMotion";
 import { useEffect, useRef, useState, type FocusEvent, type FormEvent } from "react";
 import { ROOM_NAMES } from "@dualscreen/shared";
 import type { NetStatus } from "../apps/picturechat/net";
@@ -21,7 +22,7 @@ interface Props {
 }
 
 export default function InvitePanel({ code, incoming, onSession, onClose, openLid }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useShellDialog();
   const linkField = useRef<HTMLInputElement>(null);
   const cancelPending = useRef<(() => void) | null>(null);
   const [room, setRoom] = useState(() => currentNet()?.room ?? 0);
@@ -36,15 +37,12 @@ export default function InvitePanel({ code, incoming, onSession, onClose, openLi
   const roomCode = `${code}:${ROOM_NAMES[room]}`;
 
   useEffect(() => {
-    const panel = dialog.current;
-    panel?.showModal();
     return () => { cancelPending.current?.(); };
   }, []);
 
   function dismiss() {
     cancelPending.current?.();
-    dialog.current?.close();
-    onClose();
+    dismissDialog(dialog.current, onClose);
   }
 
   function join(invitation: Invitation) {
@@ -175,7 +173,7 @@ export default function InvitePanel({ code, incoming, onSession, onClose, openLi
             <button type="button" onClick={() => join({ code, room })}>Join Room {ROOM_NAMES[room]} on this console</button>
           </div>
           {sharing && <p role="status">{sharing}</p>}
-          {showQr && (Qr ? <Qr url={url} /> : qrError
+          {Qr ? <Qr url={url} open={showQr} /> : showQr && (qrError
             ? <p role="alert">The QR code is unavailable. Copy the link instead.</p>
             : <p role="status">Generating QR code…</p>)}
           <form className="invite-join" onSubmit={submit}>

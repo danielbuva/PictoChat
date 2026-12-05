@@ -1,3 +1,4 @@
+import { useShellDialog, dismissDialog } from "./panelMotion";
 import { useEffect, useRef, useState } from "react";
 import { BACKUP_ACCEPT, BACKUP_EXTENSION, BackupError } from "../backup/binary";
 import { FILE_PREFIX, PRODUCT_NAME } from "../brand";
@@ -13,7 +14,7 @@ function message(error: unknown, fallback: string) {
 }
 
 export default function DeviceData({ close }: { close(): void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useShellDialog();
   const fileInput = useRef<HTMLInputElement>(null);
   const url = useRef<string | undefined>(undefined);
   const [download, setDownload] = useState<string>();
@@ -26,7 +27,6 @@ export default function DeviceData({ close }: { close(): void }) {
   const locked = !!busy || complete;
 
   useEffect(() => {
-    if (!dialog.current?.open) dialog.current?.showModal();
     return () => { if (url.current) URL.revokeObjectURL(url.current); };
   }, []);
 
@@ -99,16 +99,19 @@ export default function DeviceData({ close }: { close(): void }) {
   }
 
   return (
-    <dialog ref={dialog} className="device-data" aria-labelledby="device-data-title" onClose={close}
-      onCancel={(event) => { if (locked) event.preventDefault(); }}
+    <dialog ref={dialog} className="device-data" aria-labelledby="device-data-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!locked) dismissDialog(dialog.current, close);
+      }}
       onKeyDown={(event) => {
         if (event.key !== "Escape") return;
         event.preventDefault();
-        if (!locked) dialog.current?.close();
+        if (!locked) dismissDialog(dialog.current, close);
       }}>
       <header>
         <h2 id="device-data-title">Device data</h2>
-        <button type="button" autoFocus disabled={locked} onClick={() => dialog.current?.close()}>Close</button>
+        <button type="button" autoFocus disabled={locked} onClick={() => dismissDialog(dialog.current, close)}>Close</button>
       </header>
       <div className="device-data-content">
         {complete ? (

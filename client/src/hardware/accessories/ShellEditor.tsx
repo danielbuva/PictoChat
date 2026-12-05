@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
+import { useShellDialog, dismissDialog, RangeControl } from "../../ui/panelMotion";
+import { useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { useStore } from "../../store/profile";
 import { ShellSwatches } from "../../ui/ShellSwatches";
 import { FRONT, W } from "../dims";
@@ -19,7 +20,7 @@ export function ShellEditor({ close }: { close(): void }) {
   const [stickers, setStickers] = useState(initial.stickers);
   const [placement, setPlacement] = useState<StickerPlacement>(initial.stickerPlacement ?? {});
   const [selected, select] = useState<StickerId | undefined>(stickers.at(-1));
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useShellDialog();
   const canvas = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{ id: StickerId; pointer: number; dx: number; dy: number } | null>(null);
   const dims = dimensions[initial.model];
@@ -29,11 +30,6 @@ export function ShellEditor({ close }: { close(): void }) {
   const active = selected && (placement[selected] ?? defaultTransform(selected));
   const index = selected ? stickers.indexOf(selected) : -1;
 
-  useEffect(() => {
-    const el = dialog.current!;
-    el.showModal();
-    return () => el.close();
-  }, []);
   useLayoutEffect(() => {
     const lid = canvas.current!;
     const g = lid.getContext("2d");
@@ -45,7 +41,7 @@ export function ShellEditor({ close }: { close(): void }) {
     for (const id of stickers) drawSticker(g, id, width, depth, placement[id]);
   }, [stickers, placement, width, depth]);
 
-  function dismiss() { dialog.current?.close(); close(); }
+  function dismiss() { dismissDialog(dialog.current, close); }
   function transform(id: StickerId, patch: Partial<StickerTransform>) {
     setPlacement((all) => ({ ...all, [id]: { ...(all[id] ?? defaultTransform(id)), ...patch } }));
   }
@@ -126,7 +122,7 @@ export function ShellEditor({ close }: { close(): void }) {
         ["Rotation", "rotation", -180, 180, 1, "°"], ["Scale", "scale", 50, 200, 100, "%"],
       ] as const).map(([label, key, min, max, multiplier, unit]) => <label key={key}>
         {label}<output>{Math.round(active[key] * multiplier)}{unit}</output>
-        <input type="range" aria-label={label} min={min} max={max} value={Math.round(active[key] * multiplier)}
+        <RangeControl aria-label={label} min={min} max={max} value={Math.round(active[key] * multiplier)}
           onChange={(e) => transform(selected, { [key]: Number(e.target.value) / multiplier })} />
       </label>)}</div>
     </div>}
