@@ -18,7 +18,7 @@ import type { CartridgeControls } from "./hardware/cartridge/CartridgeShelf";
 import { applyGpuTier, useGraphics } from "./graphics/store";
 import { isSoftwareRenderer, rendererName } from "./graphics/renderer";
 import type { Graphics } from "./graphics/policy";
-import { bakedGeometry, storedDigests } from "./hardware/models/geometryStorage";
+import { bakedGeometry, storedDigests } from "./hardware/models/geometryMetadata";
 import { preloadStartupPoster, readStartupPoster, releaseStartupPoster, startupPosterSpec } from "./hardware/startupPoster";
 import { duration, motionMs } from "./motion/tokens";
 import type { Hardware } from "./store/profile";

@@ -21,6 +21,7 @@ import { consoleYaw } from "../orientation";
 import { releasedLidAngle, tableOffset, type ClamshellDimensions } from "./models/dimensions";
 import { BASE_BOTTOM, DEPTH, MAX_OPEN, R, W } from "./dims";
 import { canvasTexture } from "./geometry";
+import { NO_RAYCAST } from "./models/parts";
 import { disposeBodyPreview, setPersistentScope } from "./models/persistentMemo";
 import { prefetchModelCode, prefetchStoredModels } from "./loadModel";
 import { resolveShell } from "./palettes";
@@ -114,7 +115,7 @@ function Table({ floor, palette }: { floor: number; palette: ScenePalette }) {
   );
   useEffect(() => () => tex.dispose(), [tex]);
   return (
-    <mesh {...staticTransform} name="Console table" rotation={[-Math.PI / 2, 0, 0]} position={[0, floor, 2]} raycast={() => null}>
+    <mesh {...staticTransform} name="Console table" rotation={[-Math.PI / 2, 0, 0]} position={[0, floor, 2]} raycast={NO_RAYCAST}>
       <planeGeometry args={[90, 90]} />
       <meshBasicMaterial map={tex} toneMapped={false} />
     </mesh>
@@ -152,11 +153,11 @@ function GroundShadows({ dims, floor, palette, dynamic }: { dims?: ClamshellDime
   useEffect(() => () => tex.dispose(), [tex]);
   return (
     <>
-      <mesh {...staticTransform} name="Console ground contact" rotation={[-Math.PI / 2, 0, 0]} position={[0, floor + 0.003, depth / 2 - radius]} raycast={() => null} renderOrder={1}>
+      <mesh {...staticTransform} name="Console ground contact" rotation={[-Math.PI / 2, 0, 0]} position={[0, floor + 0.003, depth / 2 - radius]} raycast={NO_RAYCAST} renderOrder={1}>
         <planeGeometry args={[width + pad * 2, depth + pad * 2]} />
         <meshBasicMaterial map={tex} transparent depthWrite={false} toneMapped={false} />
       </mesh>
-      {dynamic && <mesh {...staticTransform} name="Console ground shadow" rotation={[-Math.PI / 2, 0, 0]} position={[0, floor + 0.006, 0]} receiveShadow raycast={() => null} renderOrder={1}>
+      {dynamic && <mesh {...staticTransform} name="Console ground shadow" rotation={[-Math.PI / 2, 0, 0]} position={[0, floor + 0.006, 0]} receiveShadow raycast={NO_RAYCAST} renderOrder={1}>
         <planeGeometry args={[40, 40]} />
         <shadowMaterial transparent opacity={palette.shadowOpacity} color={palette.shadowColor} depthWrite={false} />
       </mesh>}

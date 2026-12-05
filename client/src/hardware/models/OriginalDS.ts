@@ -8,9 +8,7 @@ import {
   DS_TOP_LCD_Z, DS_TOP_VISIBLE_HEIGHT, DS_TOP_VISIBLE_WIDTH, dsHingeCover, dsHingeReturn, dsHingeKnuckleGeometry,
   dsInnerLidGeometry, dsOuterLidGeometry, dsLidBezelGeometry, dsLidBumperGeometry, dsLidGlassGeometry, dsLidGrain,
 } from "./originalDSLid";
-import {
-  DS_SHOULDER_X, DS_SHOULDER_Z, dsShoulderGeometry, OriginalDSUnderside,
-} from "./originalDSUnderside";
+import { OriginalDSUnderside } from "./originalDSUnderside";
 import { dsInnerBottomHeight, dsInnerTopHeight, dsOuterTopHeight } from "./originalDSSurfaces";
 
 export const parts = {
@@ -19,7 +17,7 @@ export const parts = {
   DS_HINGE_POCKET_WIDTH, DS_LID_BUMPERS, DS_LID_FRONT, DS_LID_REAR, DS_TOP_BEZEL_Y, DS_TOP_LCD_X, DS_TOP_LCD_Y,
   DS_TOP_LCD_Z, DS_TOP_VISIBLE_HEIGHT, DS_TOP_VISIBLE_WIDTH, dsHingeCover, dsHingeReturn, dsHingeKnuckleGeometry,
   dsInnerLidGeometry, dsOuterLidGeometry, dsLidBezelGeometry, dsLidBumperGeometry, dsLidGlassGeometry, dsLidGrain,
-  DS_SHOULDER_X, DS_SHOULDER_Z, dsShoulderGeometry, OriginalDSUnderside, dsInnerBottomHeight, dsInnerTopHeight,
+  OriginalDSUnderside, dsInnerBottomHeight, dsInnerTopHeight,
   dsOuterTopHeight,
 };
 

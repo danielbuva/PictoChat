@@ -54,6 +54,10 @@
       "br": 2195,
       "gzip": 2485
     },
+    "lazy/geometryStorage": {
+      "br": 2046,
+      "gzip": 2240
+    },
     "lazy/persistentMemo": {
       "br": 1889,
       "gzip": 2067

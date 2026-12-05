@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { canvasTexture, indexedMesh, roundedRectShape } from "../geometry";
 import type { ConsoleModelProps } from "../types";
 import { SlidingStylus } from "./parts";
-import { DSI_XL_DIMENSIONS } from "./dimensions";
+import { DSI_XL_DIMENSIONS, shoulderProfiles } from "./dimensions";
 import { dsiXLOuterBottomHeight } from "./dsiXLSurfaces";
 
 const { width: W, depth, hingeRadius } = DSI_XL_DIMENSIONS;
@@ -88,7 +88,14 @@ function makePan(preview = false) {
   const capVertices: number[] = [];
   const vertex = (p: THREE.Vector2, h: number, shade = 1) => {
     const i = positions.length / 3;
-    positions.push(W / 2 - p.x, skin(p.x, p.y) + h, p.y + panRear);
+    // Keep the lower roll out of the moving cap at the two rear corners.
+    const side = Math.min(p.x, W - p.x);
+    const closeToRear = 1 - THREE.MathUtils.smoothstep(p.y, 0.415, 0.82);
+    const capEnd = W / 2 - shoulderProfiles.dsixl.inner;
+    const relief = closeToRear * (1 - THREE.MathUtils.smoothstep(side, capEnd - 0.065, capEnd + 0.020));
+    const x = W / 2 - p.x;
+    const inset = 0.078 * closeToRear * (1 - THREE.MathUtils.smoothstep(side, 0.07, 0.29));
+    positions.push(x - Math.sign(x) * inset, skin(p.x, p.y) + h, p.y + panRear + 0.133 * relief);
     uv.push(p.x / W, 1 - p.y / D);
     const tint = Math.round(255 * shade);
     colors.push(tint, tint, tint);
