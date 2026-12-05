@@ -12,18 +12,39 @@ function steps(events: InsertionEvent[], start: InsertionState = idle) {
 describe("cartridge insertion state", () => {
   it("holds, aligns, seats, ejects and returns one card", () => {
     const states = steps([{ type: "pickUp", cartridgeId: "card-a" }, { type: "align" }, { type: "aligned" },
-      { type: "seated" }, { type: "eject" }, { type: "extracted" }, { type: "returned" }]);
-    expect(states.map((state) => state.phase)).toEqual(["held", "aligning", "inserting", "inserted", "ejecting", "returning", "idle"]);
+      { type: "latch" }, { type: "seated" }, { type: "eject" }, { type: "extracted" }, { type: "returned" }]);
+    expect(states.map((state) => state.phase)).toEqual(["held", "aligning", "inserting", "latching", "inserted", "ejecting", "returning", "idle"]);
     expect(states.slice(0, -1).every((state) => state.phase !== "idle" && state.cartridgeId === "card-a")).toBe(true);
   });
 
   it("runs the same seating stages for the imperative action and handles replacement", () => {
-    const states = steps([{ type: "insert", cartridgeId: "card-a" }, { type: "aligned" }, { type: "seated" },
+    const states = steps([{ type: "insert", cartridgeId: "card-a" }, { type: "aligned" }, { type: "latch" }, { type: "seated" },
       { type: "insert", cartridgeId: "card-b" }, { type: "extracted" }, { type: "returned" },
-      { type: "aligned" }, { type: "seated" }]);
-    expect(states.map((state) => state.phase)).toEqual(["aligning", "inserting", "inserted", "ejecting", "returning", "aligning", "inserting", "inserted"]);
-    expect(states[5]).toEqual({ phase: "aligning", cartridgeId: "card-b" });
-    expect(states[7]).toEqual({ phase: "inserted", cartridgeId: "card-b" });
+      { type: "aligned" }, { type: "latch" }, { type: "seated" }]);
+    expect(states.map((state) => state.phase)).toEqual(["aligning", "inserting", "latching", "inserted", "ejecting", "returning", "aligning", "inserting", "latching", "inserted"]);
+    expect(states[6]).toEqual({ phase: "aligning", cartridgeId: "card-b" });
+    expect(states[9]).toEqual({ phase: "inserted", cartridgeId: "card-b" });
+  });
+
+  it("only toggles the latch on release and can pick up the card after the pop", () => {
+    const seated = { phase: "inserted", cartridgeId: "card-a" } as const;
+    const [pressed, cancelled] = steps([{ type: "press" }, { type: "cancelPress" }], seated);
+    expect(pressed).toMatchObject({ phase: "pressing", from: "inserted" });
+    expect(cancelled).toEqual(seated);
+
+    const [, popped, , relatching, latched] = steps(
+      [{ type: "press" }, { type: "release" }, { type: "press" }, { type: "release" }, { type: "seated" }], seated,
+    );
+    expect(popped.phase).toBe("unlatched");
+    expect(relatching.phase).toBe("latching");
+    expect(latched).toEqual(seated);
+    expect(steps([{ type: "press" }, { type: "extracted" }], popped).at(-1)).toEqual({ phase: "held", cartridgeId: "card-a" });
+  });
+
+  it("lets a pointer take over the same card during shortcut insertion", () => {
+    const states = steps([{ type: "insert", cartridgeId: "card-a" }, { type: "aligned" },
+      { type: "pickUp", cartridgeId: "card-a" }, { type: "withdraw" }, { type: "extracted" }, { type: "returned" }]);
+    expect(states.map(({ phase }) => phase)).toEqual(["aligning", "inserting", "held", "ejecting", "returning", "idle"]);
   });
 
   it("returns a dropped card and rejects duplicate or out-of-order events", () => {

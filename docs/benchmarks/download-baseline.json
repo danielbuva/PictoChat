@@ -102,6 +102,10 @@
       "br": 2649,
       "gzip": 3038
     },
+    "lazy/src/hardware/cartridge/CartridgeInHand.tsx": {
+      "br": 2188,
+      "gzip": 2399
+    },
     "lazy/src/hardware/loadModel.ts": {
       "br": 2641,
       "gzip": 2907

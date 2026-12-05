@@ -88,7 +88,11 @@ export function createCardGeometry() {
     add(geometry, shellUV);
   }
 
-  const label = chamferedRect(-1.48, -1.12, 1.48, 1.15, 0.08);
+  // Leave a wider strip of molded plastic at the contact end of the front face.
+  const labelHalfWidth = 1.52;
+  const labelBottom = -0.98;
+  const labelTop = 1.31;
+  const label = chamferedRect(-labelHalfWidth, labelBottom, labelHalfWidth, labelTop, 0.08);
   const pins = chamferedRect(-1.49, -1.61, 1.49, -0.91, 0.045);
   const grip = chamferedRect(-1.17, 1.08, 1.08, 1.56, 0.04);
   const labelZ = halfT - 0.034;
@@ -100,8 +104,8 @@ export function createCardGeometry() {
   wall(outline, halfT - 0.026, bevelOutline, halfT);
   wall(label, labelZ, label, halfT, true);
   face(label, [], labelZ, true, (x, y) => atlas(
-    LABEL_RECT.x + (x + 1.48) / 2.96 * LABEL_RECT.width,
-    LABEL_RECT.y + (1.15 - y) / 2.27 * LABEL_RECT.height,
+    LABEL_RECT.x + (x + labelHalfWidth) / (2 * labelHalfWidth) * LABEL_RECT.width,
+    LABEL_RECT.y + (labelTop - y) / (labelTop - labelBottom) * LABEL_RECT.height,
   ));
 
   for (const recess of [pins, grip]) {

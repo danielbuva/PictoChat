@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { cartridgeGeometry } from "../../../client/src/hardware/cartridge/cardGeometry";
 import {
   CARD_HEIGHT, CARD_THICKNESS, CARD_WIDTH, GUIDE_RADIUS, SNAP_ANGLE, SNAP_RADIUS,
-  PUSH_POP, cardAtSlot, findSlotSnap, insertionTravel, pushEjectTravel, slotFrame,
+  DETENT_TRAVEL, cardAtSlot, dragTravel, findSlotSnap, pressDepth, slotFrame, travelAtSlot,
 } from "../../../client/src/hardware/cartridge/slot";
 import { BASE_BOTTOM, BASE_TOP, FRONT, R } from "../../../client/src/hardware/dims";
 import { LITE_CARTRIDGE_SLOTS } from "../../../client/src/hardware/models/DSLite";
@@ -53,7 +53,8 @@ describe("cartridge slot", () => {
       expect(leadingEdge.distanceTo(expected)).toBeCloseTo(0, 8);
     }
     const entry = cardAtSlot(frame, 0);
-    expect(findSlotSnap(entry, frame).snapped?.position.equals(entry.position)).toBe(true);
+    expect(findSlotSnap(entry, frame).snapped).toBe(true);
+    expect(travelAtSlot(frame, entry.position)).toBeCloseTo(0, 8);
   });
 
   it("snaps within both thresholds and gives a wider alignment hint", () => {
@@ -66,21 +67,22 @@ describe("cartridge slot", () => {
       }, frame);
     };
     expect(candidate(SNAP_RADIUS - 0.01, SNAP_ANGLE - 0.01).snapped).toBeTruthy();
-    expect(candidate(SNAP_RADIUS + 0.01, 0)).toMatchObject({ snapped: null, nearby: true });
-    expect(candidate(0, SNAP_ANGLE + 0.01)).toMatchObject({ snapped: null, nearby: true });
-    expect(candidate(0, Math.PI)).toMatchObject({ snapped: null, nearby: true });
-    expect(candidate(0, 0, 0.3)).toMatchObject({ snapped: null, nearby: true });
-    expect(candidate(GUIDE_RADIUS + 0.01, 0)).toMatchObject({ snapped: null, nearby: false });
+    expect(candidate(SNAP_RADIUS + 0.01, 0)).toMatchObject({ snapped: false, nearby: true });
+    expect(candidate(0, SNAP_ANGLE + 0.01)).toMatchObject({ snapped: false, nearby: true });
+    expect(candidate(0, Math.PI)).toMatchObject({ snapped: false, nearby: true });
+    expect(candidate(0, 0, 0.3)).toMatchObject({ snapped: false, nearby: true });
+    expect(candidate(GUIDE_RADIUS + 0.01, 0)).toMatchObject({ snapped: false, nearby: false });
   });
 
-  it("slows into the detent, springs forward, and settles at the seated depth", () => {
+  it("resists the last part of the push and leaves room to depress a seated card", () => {
     const depth = slot.depth;
-    expect(insertionTravel(-0.1, depth)).toBe(0);
-    expect(insertionTravel(0.7, depth)).toBeLessThan(insertionTravel(0.85, depth));
-    expect(insertionTravel(0.85, depth)).toBeLessThan(depth);
-    expect(insertionTravel(0.925, depth)).toBeGreaterThan(depth);
-    expect(insertionTravel(1, depth)).toBe(depth);
-    expect(insertionTravel(1.2, depth)).toBe(depth);
+    expect(dragTravel(-0.1, depth)).toBe(0);
+    expect(dragTravel(1, depth)).toBe(1);
+    expect(dragTravel(depth - 0.15, depth)).toBeLessThan(depth - DETENT_TRAVEL);
+    expect(dragTravel(depth, depth)).toBeCloseTo(depth - DETENT_TRAVEL);
+    expect(dragTravel(depth + 1, depth)).toBeCloseTo(depth - DETENT_TRAVEL);
+    expect(pressDepth(depth)).toBeGreaterThan(depth);
+    expect(pressDepth(depth)).toBeLessThan(CARD_HEIGHT);
   });
 });
 
@@ -101,32 +103,17 @@ describe("procedural DS card", () => {
     const back = new Vector3(0, 0, 1);
     const hit = (x: number, y: number, dir: Vector3) => new Raycaster(new Vector3(x, y, -dir.z), dir).intersectObject(mesh)[0]?.point.z;
     expect(hit(0, 0, front)).toBeCloseTo(CARD_THICKNESS / 2 - 0.034);
+    expect(hit(0, 1.24, front)).toBeCloseTo(CARD_THICKNESS / 2 - 0.034);
+    expect(hit(0, -1.03, front)).toBeCloseTo(CARD_THICKNESS / 2);
     expect(hit(-1.63, 0, front)).toBeCloseTo(CARD_THICKNESS / 2);
     expect(hit(0, -1.28, back)).toBeLessThan(hit(0.083, -1.28, back)!);
     expect(hit(1.69, 1.59, front)).toBeUndefined();
     material.dispose();
   });
 
-  it("uses pull-out slots on the DS and DS Lite and push latches on the DSi family", () => {
-    expect(slotFrame(LITE_CARTRIDGE_SLOTS.ds).release).toBe("pull");
-    expect(slotFrame(DS_CARTRIDGE_SLOTS.ds).release).toBe("pull");
-    expect(slotFrame(DSI_CARTRIDGE_SLOTS.ds).release).toBe("push");
-    expect(slotFrame(DSI_XL_CARTRIDGE_SLOTS.ds).release).toBe("push");
-  });
-
-  it("push release presses in, pops out, rests, then clears the slot", () => {
-    const depth = DSI_CARTRIDGE_SLOTS.ds.depth;
-    const clear = -0.13;
-    expect(pushEjectTravel(0, depth, clear)).toBeCloseTo(depth);
-    expect(pushEjectTravel(0.14, depth, clear)).toBeGreaterThan(depth); // pressed past the latch
-    expect(pushEjectTravel(0.5, depth, clear)).toBeCloseTo(depth - PUSH_POP); // popped and resting
-    expect(pushEjectTravel(1, depth, clear)).toBeCloseTo(clear);
-    // Continuous: no frame-to-frame jump bigger than the spring's own motion.
-    let prev = pushEjectTravel(0, depth, clear);
-    for (let i = 1; i <= 400; i++) {
-      const v = pushEjectTravel(i / 400, depth, clear);
-      expect(Math.abs(v - prev)).toBeLessThan(0.15);
-      prev = v;
+  it("uses push latches on all four game-card slots", () => {
+    for (const slots of [LITE_CARTRIDGE_SLOTS, DS_CARTRIDGE_SLOTS, DSI_CARTRIDGE_SLOTS, DSI_XL_CARTRIDGE_SLOTS]) {
+      expect(slots.ds.release).toBe("push");
     }
   });
 });
