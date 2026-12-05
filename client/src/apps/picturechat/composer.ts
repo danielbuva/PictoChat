@@ -60,7 +60,7 @@ export class Composer {
     this.dirty = true;
   }
 
-  /** Fit the entire copy around the name tag before replacing the current draft. */
+  /** Fit the entire copy around the name tag before overlaying its ink on the current draft. */
   load(b: InkBitmap): boolean {
     let right = 0, down = 0;
     let lastX = -1, lastY = -1;
@@ -81,15 +81,13 @@ export class Composer {
     if (fitsRight && (!fitsDown || right <= down)) down = 0;
     else right = 0;
 
-    const fresh = createBitmap();
     for (let y = 0; y <= lastY; y++) {
-      const row = y * b.w;
-      fresh.px.set(b.px.subarray(row, row + lastX + 1), (y + down) * COMPOSE_W + right);
+      for (let x = 0; x <= lastX; x++) {
+        const ink = b.px[y * b.w + x];
+        if (ink !== INK_NONE) this.setPixel((y + down) * COMPOSE_W + x + right, ink);
+      }
     }
-    this.bitmap = fresh;
-    this.home();
-    this.drawing = true;
-    this.inkDirty = true;
+    this.drawing ||= lastX >= 0;
     this.dirty = true;
     return true;
   }

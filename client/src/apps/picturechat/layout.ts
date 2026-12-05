@@ -51,3 +51,4 @@ export const TOOLS: readonly { id: string; r: Rect }[] = [
 
 export const roomRect = (i: number): Rect => ({ x: 20, y: 30 + i * 37, w: 216, h: 33 });
 export const ROOM_EXIT: Rect = { x: 222, y: 4, w: 30, h: 19 };
+export const ROOM_PAGE: Rect = { x: 155, y: 4, w: 60, h: 19 };

@@ -11,8 +11,8 @@ export const COMPOSE_LINE_H = 16;
 export const COMPOSE_LINES = 5;
 export const COMPOSE_H = COMPOSE_LINE_H * COMPOSE_LINES; // 80
 
-export const ROOM_COUNT = 4;
-export const ROOM_NAMES = ["A", "B", "C", "D"] as const;
+export const ROOM_NAMES = ["A", "B", "C", "D", "E", "F", "G", "H"] as const;
+export const ROOM_COUNT = ROOM_NAMES.length;
 export const ROOM_CAPACITY = 16;
 
 export const NICKNAME_MAX = 10;

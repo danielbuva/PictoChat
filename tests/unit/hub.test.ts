@@ -297,7 +297,7 @@ describe("hello / welcome", () => {
     const a = client();
     expect(a.welcome.you).toMatchObject({ nickname: "user", color: 3 });
     expect(a.welcome.resume).toMatch(/^[A-Za-z0-9_-]{20,}$/);
-    expect(a.welcome.counts).toEqual([0, 0, 0, 0]);
+    expect(a.welcome.counts).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
     expect(a.welcome.room).toBeNull();
     expect(hub.stats()).toEqual({ sessions: 1, seats: 1, replayBytes: 0 });
   });
@@ -329,7 +329,7 @@ describe("rooms and presence", () => {
     late.join(0);
     expect(late.sock.last("full")).toEqual({ t: "full", room: 0 });
     expect(late.sock.of("joined")).toHaveLength(0);
-    expect(late.sock.last("counts")?.counts ?? late.welcome.counts).toEqual([16, 0, 0, 0]);
+    expect(late.sock.last("counts")?.counts ?? late.welcome.counts).toEqual([16, 0, 0, 0, 0, 0, 0, 0]);
     // Another room is still open.
     late.join(1);
     expect(late.sock.last("joined")?.room).toBe(1);
@@ -339,11 +339,11 @@ describe("rooms and presence", () => {
     const a = client();
     const b = client();
     a.join(2);
-    expect(b.sock.last("counts")?.counts).toEqual([0, 0, 1, 0]);
+    expect(b.sock.last("counts")?.counts).toEqual([0, 0, 1, 0, 0, 0, 0, 0]);
     b.join(2);
-    expect(a.sock.last("counts")?.counts).toEqual([0, 0, 2, 0]);
+    expect(a.sock.last("counts")?.counts).toEqual([0, 0, 2, 0, 0, 0, 0, 0]);
     a.leave();
-    expect(b.sock.last("counts")?.counts).toEqual([0, 0, 1, 0]);
+    expect(b.sock.last("counts")?.counts).toEqual([0, 0, 1, 0, 0, 0, 0, 0]);
   });
 
   it("sends join/leave notices to the room only", () => {
@@ -369,7 +369,7 @@ describe("rooms and presence", () => {
     b.join(0);
     b.join(3);
     expect(a.sock.last("member_leave")?.member.nickname).toBe("bob");
-    expect(a.sock.last("counts")?.counts).toEqual([1, 0, 0, 1]);
+    expect(a.sock.last("counts")?.counts).toEqual([1, 0, 0, 1, 0, 0, 0, 0]);
     expect(b.sock.of("left")).toHaveLength(0); // a switch, not a leave
   });
 
@@ -387,7 +387,7 @@ describe("rooms and presence", () => {
     expect(b.sock.of("message")).toHaveLength(0);
     expect(other.sock.of("message")).toHaveLength(0);
     expect(other.sock.of("counts")).toHaveLength(0);
-    expect(other.welcome.counts).toEqual([0, 0, 0, 0]);
+    expect(other.welcome.counts).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
   });
 });
 
@@ -604,7 +604,7 @@ describe("resume", () => {
     expect(b.sock.of("member_leave")).toHaveLength(0);
     vi.advanceTimersByTime(1);
     expect(b.sock.last("member_leave")?.member.nickname).toBe("alice");
-    expect(b.sock.last("counts")?.counts).toEqual([1, 0, 0, 0]);
+    expect(b.sock.last("counts")?.counts).toEqual([1, 0, 0, 0, 0, 0, 0, 0]);
     // The old resume token no longer works: a new seat is issued.
     const a2 = client("SESS1", "alice", { resume: a.welcome.resume });
     expect(a2.welcome.you.id).not.toBe(a.id);

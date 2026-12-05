@@ -4,6 +4,7 @@ import {
   FAVORITE_COLORS,
   INK_RAINBOW_FIRST,
   ROOM_CAPACITY,
+  ROOM_COUNT,
   ROOM_NAMES,
   SCREEN_H,
   SCREEN_W,
@@ -50,6 +51,7 @@ import {
   MEMBER_MORE,
   PROFILE_CLOSE,
   ROOM_EXIT,
+  ROOM_PAGE,
   SIDE_BTNS,
   TOOLS,
   TOOL_COLUMN,
@@ -173,10 +175,8 @@ export class PictureChatApp implements App {
     return getNet();
   }
 
-  /** DSi-family consoles switch between black and rainbow on each pen tap. */
-  private get rainbowAvailable() {
-    const m = useStore.getState().hardware.model;
-    return m === "dsi" || m === "dsixl";
+  private get roomPageStart() {
+    return this.roomCursor < 4 ? 0 : 4;
   }
 
   private me(): Member {
@@ -415,7 +415,8 @@ export class PictureChatApp implements App {
 
   private touchRooms(e: TouchEvent) {
     const hitId = () => {
-      for (let i = 0; i < 4; i++) if (inside(e.x, e.y, roomRect(i))) return "room:" + i;
+      for (let i = 0; i < 4; i++) if (inside(e.x, e.y, roomRect(i))) return "room:" + (this.roomPageStart + i);
+      if (inside(e.x, e.y, ROOM_PAGE)) return "page";
       return inside(e.x, e.y, ROOM_EXIT) ? "exit" : null;
     };
     if (e.phase === "down") {
@@ -428,6 +429,7 @@ export class PictureChatApp implements App {
       this.dirty |= ScreenChange.Bottom;
       if (!t || hitId() !== t) return;
       if (t === "exit") this.quit();
+      else if (t === "page") this.roomCursor = this.roomPageStart === 0 ? 4 : 0;
       else this.joinRoom(+t.slice(5));
     }
   }
@@ -467,7 +469,7 @@ export class PictureChatApp implements App {
       case "exit":
         return this.quit();
       case "pen":
-        if (this.rainbowAvailable) c.rainbow = !c.rainbow;
+        c.rainbow = !c.rainbow;
         c.tool = "pen";
         this.ctx.sound("tap");
         return;
@@ -681,8 +683,9 @@ export class PictureChatApp implements App {
     }
     this.dirty |= ScreenChange.Bottom;
     if (this.mode === "rooms") {
-      if (b === "UP") this.roomCursor = (this.roomCursor + 3) % 4;
-      else if (b === "DOWN") this.roomCursor = (this.roomCursor + 1) % 4;
+      if (b === "UP") this.roomCursor = (this.roomCursor + ROOM_COUNT - 1) % ROOM_COUNT;
+      else if (b === "DOWN") this.roomCursor = (this.roomCursor + 1) % ROOM_COUNT;
+      else if (b === "LEFT" || b === "RIGHT") this.roomCursor = (this.roomCursor + 4) % ROOM_COUNT;
       else if (b === "A") this.joinRoom(this.roomCursor);
       else if (b === "B") this.quit();
       if (b === "UP" || b === "DOWN") this.ctx.sound("tap");
@@ -826,8 +829,12 @@ export class PictureChatApp implements App {
     button(b, ROOM_EXIT.x, ROOM_EXIT.y, ROOM_EXIT.w, ROOM_EXIT.h, exitState);
     toolIcon(b, "exit", ROOM_EXIT.x + 15, ROOM_EXIT.y + 9 + (exitState === "down" ? 1 : 0));
 
-    for (let i = 0; i < 4; i++) {
-      const r = roomRect(i);
+    const pageState: ButtonState = this.pressed === "page" ? "down" : "up";
+    button(b, ROOM_PAGE.x, ROOM_PAGE.y, ROOM_PAGE.w, ROOM_PAGE.h, pageState);
+    drawText(b, this.roomPageStart === 0 ? "E-H >" : "< A-D", ROOM_PAGE.x + 7, ROOM_PAGE.y + 4, PAL.text);
+
+    for (let i = this.roomPageStart; i < this.roomPageStart + 4; i++) {
+      const r = roomRect(i - this.roomPageStart);
       const count = online ? (net.counts[i] ?? 0) : 0;
       const full = count >= ROOM_CAPACITY;
       const state: ButtonState = this.pressed === "room:" + i ? "down" : "up";
@@ -1074,7 +1081,7 @@ function drawTitle(c: CanvasRenderingContext2D, cx: number, y: number) {
   for (let i = 0; i < measure(s) + 1; i++) c.fillRect(x + i, y + 14 + (Math.floor(i / 3) % 2), 1, 1);
 }
 
-/** True when a message contains rainbow-pen ink (only DSi models can draw it). */
+/** True when a message contains rainbow-pen ink. */
 export function hasRainbowInk(bmp: InkBitmap): boolean {
   for (let i = 0; i < bmp.px.length; i++) if (bmp.px[i] >= INK_RAINBOW_FIRST) return true;
   return false;

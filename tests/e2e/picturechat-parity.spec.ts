@@ -10,6 +10,10 @@ const button = (page: Page, name: string) => page.getByRole("group", { name: "Co
   .getByRole("button", { name, exact: true });
 const press = (page: Page, name: string) => button(page, name).press("Space");
 
+function overlaid(...layers: number[][]) {
+  return [...new Set(layers.flat())].sort((a, b) => a - b);
+}
+
 async function joinRoom(page: Page, room = 0) {
   const { x, y } = center(roomRect(room));
   await tap(page, x, y);
@@ -122,7 +126,7 @@ test("START sends, R and L review messages, and SELECT copies or clears by hold 
   await press(page, "R shoulder");
   await expect.poll(() => scroll(page)).toBe(2); // The peer's entry notice is at the bottom.
   await press(page, "Select");
-  await expect.poll(() => draft(page)).toEqual(first);
+  await expect.poll(() => draft(page)).toEqual(overlaid(second, first));
   await press(page, "R shoulder");
   await expect.poll(() => scroll(page)).toBe(3);
 
@@ -136,7 +140,7 @@ test("START sends, R and L review messages, and SELECT copies or clears by hold 
   await page.mouse.up();
   await page.keyboard.up("Space");
   await press(page, "Select");
-  await expect.poll(() => draft(page)).toEqual(last);
+  await expect.poll(() => draft(page)).toEqual(overlaid(second, first, last));
 
   await button(page, "Select").focus();
   await page.keyboard.down("Space");
@@ -282,7 +286,7 @@ test("moving focus, cancelling a Select pointer or using the DSi rocker preserve
   expect(await draft(page)).toEqual(composed);
 
   await press(page, "Select");
-  expect(await draft(page)).toEqual(previous);
+  expect(await draft(page)).toEqual(overlaid(composed, previous));
 });
 
 test("DS and DS Lite send birthday greetings based on the virtual date", async ({ page, newPeer }) => {
@@ -303,8 +307,8 @@ test("DS and DS Lite send birthday greetings based on the virtual date", async (
   }
 });
 
-test("DSi pen taps toggle rainbow ink even when returning from the eraser", async ({ page }) => {
-  await bootIntoPictureChat(page, code(), "A", 3, "", "dsi");
+test("the DualScreen pen toggles rainbow ink even when returning from the eraser", async ({ page }) => {
+  await bootIntoPictureChat(page, code(), "A", 3, "", "phat");
   await joinRoom(page);
   const at = (x: number, y: number) => [INK_AREA.x + x, INK_AREA.y + y] as [number, number];
   const strokeColors = (y: number) => page.evaluate((y) => {
@@ -335,4 +339,15 @@ test("DSi pen taps toggle rainbow ink even when returning from the eraser", asyn
   await tool("pen");
   await stroke(page, [at(100, 60), at(120, 60)]);
   await expect.poll(() => strokeColors(60)).toEqual([INK_BLACK]);
+});
+
+test("rooms E–H can be reached using the touch screen and D-pad", async ({ page }) => {
+  await bootIntoPictureChat(page, code(), "A");
+  await tap(page, 186, 13);
+  await tap(page, 120, center(roomRect(3)).y);
+  await expect.poll(() => netState(page, "net.room")).toBe(7);
+  await press(page, "B");
+  await press(page, "Down");
+  await press(page, "A");
+  await expect.poll(() => netState(page, "net.room")).toBe(0);
 });

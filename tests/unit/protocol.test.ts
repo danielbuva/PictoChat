@@ -125,7 +125,7 @@ describe("parseClientMsg: malicious / malformed", () => {
     ["resume too long", hello({ resume: "a".repeat(65) })],
     ["resume bad chars", hello({ resume: "aaaaaaaa<script>" })],
     ["resume number", hello({ resume: 123456789 })],
-    ["room out of range", '{"t":"join","room":4}'],
+    ["room out of range", '{"t":"join","room":8}'],
     ["room negative", '{"t":"join","room":-1}'],
     ["room string", '{"t":"join","room":"0"}'],
     ["since negative", '{"t":"join","room":0,"since":-5}'],

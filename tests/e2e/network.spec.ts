@@ -179,12 +179,12 @@ test("switching rooms updates counts and members for everyone", async ({ page: a
 
   await tap(a, ROOM_A.x, ROOM_A.y);
   await expect.poll(() => netState(a, "net.room")).toBe(0);
-  await expect.poll(() => netState(b, "net.counts.join()")).toBe("2,0,0,0");
+  await expect.poll(() => netState(b, "net.counts.join()")).toBe("2,0,0,0,0,0,0,0");
   await watcher.next((m) => m.t === "member_join" && m.member.nickname === "Ann");
 
   await a.evaluate(() => (window as any).__dualscreen.getNet().join(2));
   await expect.poll(() => netState(a, "net.room")).toBe(2);
-  await expect.poll(() => netState(b, "net.counts.join()")).toBe("1,0,1,0");
+  await expect.poll(() => netState(b, "net.counts.join()")).toBe("1,0,1,0,0,0,0,0");
   await watcher.next((m) => m.t === "member_leave" && m.member.nickname === "Ann");
   expect(await netState(a, "net.members.map(m => m.nickname).join()")).toBe("Ann");
 
@@ -197,7 +197,7 @@ test("switching rooms updates counts and members for everyone", async ({ page: a
 
   await a.evaluate(() => (window as any).__dualscreen.getNet().leave());
   await expect.poll(() => netState(a, "net.room")).toBeNull();
-  await expect.poll(() => netState(b, "net.counts.join()")).toBe("1,0,0,0");
+  await expect.poll(() => netState(b, "net.counts.join()")).toBe("1,0,0,0,0,0,0,0");
 });
 
 test("invalid payloads from a browser are rejected without affecting others", async ({ page: alice, newPeer }) => {

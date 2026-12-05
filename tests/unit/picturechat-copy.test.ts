@@ -20,3 +20,18 @@ it.each([
   expect(composer.bitmap).toEqual(expected);
   expect(message.px).toEqual(original);
 });
+
+it("overlays ink while preserving transparent areas and the text cursor", () => {
+  const composer = new Composer();
+  const draft = composer.bitmap;
+  const selected = createBitmap();
+  draft.px[COMPOSE_W * 22] = INK_RAINBOW_LAST;
+  draft.px[COMPOSE_W * 22 + 1] = INK_RAINBOW_LAST;
+  selected.px[COMPOSE_W * 22 + 1] = INK_RAINBOW_FIRST;
+  composer.cursorX = 30;
+  expect(composer.load(selected)).toBe(true);
+  expect(composer.bitmap.px.slice(COMPOSE_W * 22, COMPOSE_W * 22 + 2)).toEqual(
+    new Uint8Array([INK_RAINBOW_LAST, INK_RAINBOW_FIRST]),
+  );
+  expect(composer.cursorX).toBe(30);
+});
