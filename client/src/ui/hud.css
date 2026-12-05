@@ -38,6 +38,7 @@
 .session-readout b { font: 600 12px/1.4 monospace; letter-spacing: 0; }
 .hud .disclaimer { display: grid; justify-items: start; gap: 6px; line-height: 1.45; }
 .hud .disclaimer .feedback-link { margin: 0; }
+.menu-toggle .toolbar-label { background: inherit; }
 .toolbar-icon { display: none; }
 @media (max-width: 700px), (pointer: coarse) and (max-height: 540px) {
   .app .hud { position: fixed; top: auto; bottom: max(10px, env(safe-area-inset-bottom)); justify-content: center; flex-wrap: nowrap; }
@@ -56,6 +57,6 @@
   .hud .menu-toggle, .menu-motion, .menu-motion[data-open] { transition: none; }
 }
 @media (max-width: 375px) {
-  .menu-motion:has(.people-chip[aria-expanded="true"]) { width: 70vw; }
-  .session-readout b { font-size: 10px; }
+  .menu-motion:has(.people-chip[aria-expanded="true"]) { width: 64vw; }
+  .session-readout b { font-size: 9px; }
 }

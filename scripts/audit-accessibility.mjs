@@ -86,7 +86,7 @@ for (const [name, engine] of [["chromium", chromium], ["webkit", webkit]]) {
         await page.getByRole("log", { name: "Messages" }).waitFor();
         await scan("Private chat controls and message log");
         await close(page, "Chat controls");
-        await page.getByRole("button", { name: "Feedback", exact: true }).press("Enter");
+        await page.getByRole("button", { name: "Feedback", exact: true }).click();
         await page.getByLabel("Include diagnostics").check();
         await page.getByTestId("feedback-preview").waitFor();
         await page.getByRole("button", { name: "Download report", exact: true }).waitFor();

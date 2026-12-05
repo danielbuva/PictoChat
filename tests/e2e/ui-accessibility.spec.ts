@@ -253,6 +253,9 @@ test("keyboard and controller remapping are available directly from the console 
   const key = panel.getByRole("button", { name: /^Keyboard A,/ });
   await key.press("Enter");
   await expect(key).toHaveText("Press a key…");
+  await page.keyboard.press("Escape");
+  await expect(panel.getByRole("status")).toHaveText("Key change canceled.");
+  await key.press("Enter");
   await page.keyboard.press("j");
   await expect(key).toHaveAccessibleName("Keyboard A, J");
   const controller = panel.getByRole("combobox", { name: "Controller A", exact: true });

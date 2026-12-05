@@ -3,9 +3,8 @@ import { PRODUCT_NAME } from "../brand";
 import { useCameraLock } from "../hardware/cameraLock";
 import { Feedback } from "../feedback/Feedback";
 import { noteFeedbackError } from "../feedback/recentErrors";
-import { MODEL_NAMES } from "../hardware/palettes";
 import { system } from "../os/System";
-import { useStore, type ConsoleModel } from "../store/profile";
+import { useStore } from "../store/profile";
 import { InviteControls } from "./InviteControls";
 import { ChatControls } from "./ChatControls";
 import { AccessoryPicker } from "../hardware/accessories/AccessoryPicker";
@@ -14,14 +13,14 @@ import { PublicRoomsEntry } from "../publicRooms/PublicRoomsEntry";
 import { PublicGuestDataEntry } from "../publicRooms/PublicGuestDataEntry";
 import { SetupEntry } from "./SetupEntry";
 import { moveRadio } from "./moveRadio";
-import { ShellSwatches } from "./ShellSwatches";
 import { MenuSurface } from "./MenuSurface";
 import "./hud.css";
 
 const preferences = () => import("./MenuPreferences");
 const ThemeMenu = lazy(() => preferences().then(({ ThemeMenu }) => ({ default: ThemeMenu })));
 const FlatLayoutMenu = lazy(() => preferences().then(({ FlatLayoutMenu }) => ({ default: FlatLayoutMenu })));
-const MODELS: ConsoleModel[] = ["phat", "lite", "dsi", "dsixl"];
+const ConsoleChoices = lazy(() => preferences().then(({ ConsoleChoices }) => ({ default: ConsoleChoices })));
+const ControlsMenu = lazy(() => preferences().then(({ ControlsMenu }) => ({ default: ControlsMenu })));
 const icons = { focus: "⊙", lock: "▣", normal: "▤", "book-right": "▥", "book-left": "◫", menu: "☰", lid: "⌃" };
 
 function ToolbarLabel({ icon, children }: { icon: keyof typeof icons; children: ReactNode }) {
@@ -52,32 +51,16 @@ export function Hud({
   const orientation = useStore((s) => s.orientation);
   const setOrientation = useStore((s) => s.setOrientation);
   const hw = useStore((s) => s.hardware);
-  const setHardware = useStore((s) => s.setHardware);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const sideMenu = useRef<HTMLElement>(null);
   const modelPicker = useRef<HTMLButtonElement>(null);
   const surface = useRef<HTMLDivElement>(null);
   const [themeOpen, setThemeOpen] = useState(false);
-  const [controlsOpen, setControlsOpen] = useState(false);
-  const [Controls, setControls] = useState<typeof import("./Controls").default>();
-  const [controlsError, setControlsError] = useState(false);
-
-  function toggleControls() {
-    setControlsOpen(!controlsOpen);
-    if (!controlsOpen && !Controls) {
-      setControlsError(false);
-      void import("./Controls").then(({ default: Panel }) => setControls(() => Panel), () => setControlsError(true));
-    }
-  }
   const power = useSyncExternalStore(
     (cb) => system.subscribe(cb),
     () => system.power,
   );
-  const warmPicker = (model: ConsoleModel) => {
-    if (view === "3d" && model !== hw.model) void import("../hardware/loadModel")
-      .then(({ warmModelPicker }) => warmModelPicker(hw.model, model)).catch(() => {});
-  };
   const [GraphicsSettings, setGraphicsSettings] = useState<typeof import("./GraphicsSettings").default>();
   const [graphicsError, setGraphicsError] = useState(false);
   const [graphicsOpen, setGraphicsOpen] = useState(false);
@@ -169,7 +152,7 @@ export function Hud({
           <aside id="side-menu" className="side-menu" aria-label="Console menu" aria-hidden={!menuOpen} ref={sideMenu}
             onKeyDownCapture={event => {
               if (event.key !== "Escape" || !(event.target instanceof Element) ||
-                  event.target.closest('dialog, [role="dialog"], .accessory-panel, .games:has([aria-expanded="true"])')) return;
+                  event.target.closest('dialog, [role="dialog"], .accessory-panel, .games:has([aria-expanded="true"]), .controls-body button[aria-pressed="true"]')) return;
               event.preventDefault();
               event.stopPropagation();
               setMenuOpen(false);
@@ -187,23 +170,11 @@ export function Hud({
             )}
             {view === "flat" && menuOpen && <Suspense><FlatLayoutMenu /></Suspense>}
             <SetupEntry fallback={modelPicker} />
-            <div className="console-models" role="group" aria-label="Console model">
-              {MODELS.map((id) => (
-                <button key={id} type="button" ref={id === hw.model ? modelPicker : undefined}
-                  aria-pressed={id === hw.model} data-testid={`console-model-${id}`}
-                  onPointerEnter={() => warmPicker(id)} onFocus={() => warmPicker(id)}
-                  onClick={() => setHardware({ model: id })}>{MODEL_NAMES[id]}</button>
-              ))}
-            </div>
-            <ShellSwatches model={hw.model} shell={hw.shell} select={(shell) => setHardware({ shell })} />
+            {menuOpen && <Suspense><ConsoleChoices modelPicker={modelPicker} /></Suspense>}
             {view === "3d" && webgl && <AccessoryPicker />}
             <button type="button" aria-expanded={themeOpen} aria-controls="menu-theme" onClick={() => setThemeOpen(!themeOpen)}>Theme</button>
             {themeOpen && <Suspense><ThemeMenu /></Suspense>}
-            <button type="button" aria-expanded={controlsOpen} aria-controls="menu-controls" onClick={toggleControls}>Controls settings</button>
-            {controlsOpen && <section id="menu-controls" className="menu-section" aria-label="Controls settings"
-              onKeyDown={(event) => event.stopPropagation()}>
-              {Controls ? <Controls /> : controlsError ? <p role="alert">Couldn’t open controls settings. Try again.</p> : <p role="status">Loading controls…</p>}
-            </section>}
+            {menuOpen && <Suspense><ControlsMenu /></Suspense>}
             {import.meta.env.VITE_PUBLIC_ROOMS === "true" ? <PublicRoomsEntry /> : <PublicGuestDataEntry />}
             <ChatControls />
             {view === "3d" && webgl && <>

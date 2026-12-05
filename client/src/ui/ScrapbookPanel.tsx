@@ -68,6 +68,17 @@ export function ScrapbookPanel({ selection, onClose }: { selection: ScrapbookSel
     return () => { active = false; };
   }, []);
 
+  useEffect(() => {
+    function escape(event: KeyboardEvent) {
+      if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!busy) onClose();
+    }
+    document.addEventListener("keydown", escape, true);
+    return () => document.removeEventListener("keydown", escape, true);
+  }, [busy, onClose]);
+
   async function save(kind: keyof ScrapbookSelection, card: DrawingCard) {
     setBusy(true);
     try {
@@ -101,13 +112,7 @@ export function ScrapbookPanel({ selection, onClose }: { selection: ScrapbookSel
   const { draft, message: selected } = selection;
   const canSave = !!drawings && !busy;
   return (
-    <section role="dialog" className="scrapbook-panel" aria-labelledby="scrapbook-title"
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          if (!busy) onClose();
-        }
-      }}>
+    <section role="dialog" className="scrapbook-panel" aria-labelledby="scrapbook-title">
       <header className="scrapbook-header">
         <h2 id="scrapbook-title">Scrapbook</h2>
         <button type="button" ref={closeButton} data-controller-back disabled={busy} onClick={onClose}>Close</button>

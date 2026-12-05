@@ -99,6 +99,7 @@ for (const [model, label, distance] of [["lite", "DS Lite", 8.85], ["phat", "Ori
     await expect(replace).toBeVisible();
     await openConsoleMenu(page);
     await page.getByTestId(`console-model-${model === "phat" ? "dsi" : "phat"}`).click();
+    if (await accessories.getAttribute("aria-expanded") === "false") await accessories.click();
     await expect(remove).toBeEnabled({ timeout: 25_000 });
   });
 
