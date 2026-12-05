@@ -362,7 +362,10 @@ test("device erase reports blocked storage and retries after that connection clo
   await old.close();
   await page.getByRole("button", { name: "Retry erasure" }).click();
   await expect(page.getByRole("main").getByRole("status")).toHaveText("Device data erased.");
-  await expect(opening.getByTestId("games-chip")).toBeVisible();
+  // Activate the other tab before asking it to render after reloading.
+  // WebKit can defer work in a background document after the lease changes.
+  await opening.bringToFront();
+  await expect(opening.getByTestId("games-chip")).toBeVisible({ timeout: 15_000 });
   await expect(opening.getByTestId("games-chip")).toHaveText("Games");
   await opening.close();
 });

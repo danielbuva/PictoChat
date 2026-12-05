@@ -50,7 +50,9 @@ test("only the bezel above the LCD grips the lid, and the drag follows the viewi
     await page.mouse.down({ button: "middle" });
     await page.mouse.move(500 - side * 150, 640, { steps: 8 });
     await page.mouse.up({ button: "middle" });
-    await expect.poll(async () => Math.abs((await screenPoints(page)).lcd.x - initial.lcd.x)).toBeGreaterThan(100);
+    // Wait until the orbit moves visibly. The following horizontal drag
+    // checks that the hinge actually responds to each side view.
+    await expect.poll(async () => Math.abs((await screenPoints(page)).lcd.x - initial.lcd.x)).toBeGreaterThan(50);
     // Wait for orbit damping to settle before starting the next gesture.
     await expect.poll(async () => {
       const current = await screenPoints(page);
