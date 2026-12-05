@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { frameSample, observePerceivedPaints, openConsole, waitForSavedModels } from "./scene-benchmark.mjs";
+import { frameSample, observePerceivedPaints, openConsole, setConsoleMenu, waitForSavedModels } from "./scene-benchmark.mjs";
 
 const timeout = 90_000;
 export const runtimeEnvironment = { viewport: { width: 800, height: 600 }, deviceScaleFactor: 1, downloadMbps: 25, rttMs: 30 };
@@ -139,6 +139,7 @@ async function bootHomebrew(page, progress) {
   const games = page.getByTestId("games-chip");
   const cards = page.getByRole("dialog", { name: "Your game cards", exact: true });
   const insert = cards.getByTestId("games-insert");
+  await setConsoleMenu(page, true);
   // Native Enter runs the same handlers without waiting for pointer stability across frames.
   await games.waitFor({ state: "visible", timeout });
   await games.press("Enter");
@@ -149,6 +150,7 @@ async function bootHomebrew(page, progress) {
   progress("starting homebrew");
   await games.press("Enter");
   await cards.waitFor({ state: "hidden", timeout });
+  await setConsoleMenu(page, false);
   await page.evaluate(() => window.__dualscreen.system.launch("game"));
   await page.waitForFunction(() => window.__dualscreen.app?.state?.phase === "running" && window.__dualscreen.app.core.stats().frames >= 30, null, { timeout });
 }
@@ -273,8 +275,10 @@ export async function measureRuntime(browser, base, { cpu, durationMs, reference
       throw new Error("The returning profile did not load the final High model");
     }
     progress("switching to original DS");
+    await setConsoleMenu(returning, true);
     await returning.getByLabel("Console model").selectOption("phat");
     await returning.waitForFunction(() => window.__perceived.switchFinal > 0, null, { timeout });
+    await setConsoleMenu(returning, false);
     const modelSwitch = await returning.evaluate(() => {
       const { switchStart, switchVisual, switchFinal } = window.__perceived;
       return { firstVisualMs: switchVisual - switchStart, finalMs: switchFinal - switchStart };
