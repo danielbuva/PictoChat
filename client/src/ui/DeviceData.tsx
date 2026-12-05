@@ -8,6 +8,7 @@ import { canEraseDeviceData } from "../device/session";
 import { useLibrary } from "../library/useLibrary";
 import { system } from "../os/System";
 import "./device-data.css";
+import { settleGameShutdowns } from "../apps/game/shutdowns";
 
 function message(error: unknown, fallback: string) {
   return error instanceof BackupError ? error.message : fallback;
@@ -38,6 +39,8 @@ export default function DeviceData({ close }: { close(): void }) {
     try {
       const app = system.activeApp as { flush?(): Promise<void> } | null;
       await app?.flush?.();
+      // A powered-off game may still be committing its final save.
+      await settleGameShutdowns();
       if (useLibrary.getState().saveError) throw new BackupError("The console couldn’t finish saving. Free up storage and try again.");
       url.current = URL.createObjectURL(await createBackup());
       setDownload(url.current);
@@ -91,6 +94,8 @@ export default function DeviceData({ close }: { close(): void }) {
       await scheduleDeviceReset(async () => {
         const app = system.activeApp as { flush?(): Promise<void> } | null;
         await app?.flush?.();
+      // A powered-off game may still be committing its final save.
+      await settleGameShutdowns();
       });
     } catch (failure) {
       setError(failure instanceof DeviceResetError ? failure.message : "Couldn’t start the erase. Check browser storage and try again.");

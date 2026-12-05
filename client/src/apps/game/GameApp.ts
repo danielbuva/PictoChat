@@ -4,6 +4,7 @@ import type { EmulatorCore } from "../../emu/types";
 import type { GameHost } from "../../emu/GameHost";
 import type { GameLibrary } from "../../library/types";
 import { drawText, measure } from "../../screens/font";
+import { pendingShutdowns } from "./shutdowns";
 
 /**
  * Runs the game on the card in the DS slot, on the console's own screens.
@@ -37,7 +38,6 @@ type CrashAware = EmulatorCore & { onError?(fn: (e: Error) => void): () => void 
 
 const SAVE_POLL_MS = 1500;
 const FLUSH_TIMEOUT_MS = 2500;
-const pendingShutdowns = new Map<string, Promise<void>>();
 
 export class GameApp implements CartridgeAwareApp {
   readonly id = "game";

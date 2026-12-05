@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { GameApp, type GameAppDeps } from "../../../client/src/apps/game/GameApp";
 import { exportGameSave } from "../../../client/src/apps/game";
+import { settleGameShutdowns } from "../../../client/src/apps/game/shutdowns";
 import * as library from "../../../client/src/library";
 import { useLibrary } from "../../../client/src/library/useLibrary";
 import { system } from "../../../client/src/os/System";
@@ -262,6 +263,27 @@ describe("GameApp", () => {
     expect(readsWhileSaving).toBe(1);
     expect(pause).toHaveBeenCalledBefore(snapshot);
     expect(loaded?.save).toEqual(Uint8Array.of(2));
+  });
+
+  it("lets a backup wait for a powered-off game to commit its final save", async () => {
+    let finishWrite!: () => void;
+    const canWrite = new Promise<void>((resolve) => { finishWrite = resolve; });
+    const writeSave = vi.fn(async (gameId: string, data: Uint8Array) => {
+      await canWrite;
+      return { gameId, data, updatedAt: 0, generation: 1 };
+    });
+    const { app, core, ctx } = setup({ library: async () => ({ readRom: async () => Uint8Array.of(1), readSave: async () => null, writeSave }) });
+    app.start(ctx);
+    await settle();
+    core.write([3]);
+    app.stop();
+    let settled = false;
+    const backup = settleGameShutdowns().then(() => { settled = true; });
+    await settle();
+    expect(settled).toBe(false);
+    finishWrite();
+    await backup;
+    expect(writeSave).toHaveBeenCalledWith(CARD.gameId, Uint8Array.of(3));
   });
 
   it("falls back to the mirrored save when the core does not answer", async () => {
