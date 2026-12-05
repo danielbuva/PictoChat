@@ -52,6 +52,7 @@ test("the DS Lite stylus can be removed and returned from the keyboard", async (
 
   await openConsoleMenu(page);
   await page.getByTestId("console-model-phat").click();
+  if (await accessories.getAttribute("aria-expanded") === "false") await accessories.click();
   await expect(remove).toBeEnabled({ timeout: 15_000 });
 });
 
