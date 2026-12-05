@@ -257,10 +257,11 @@ test("a short 3D viewport keeps power and the console controls operable", async 
   await expect(page.getByRole("button", { name: "Flat view" })).toBeVisible();
   const power = page.getByTestId("power-on");
   const themeButton = page.getByRole("button", { name: "Theme", exact: true });
-    if (await themeButton.getAttribute("aria-expanded") === "false") await themeButton.click();
   const appearance = page.getByRole("radio", { name: "System", exact: true });
-  for (const control of [power, appearance]) {
-    await control.scrollIntoViewIfNeeded();
+  await themeButton.click();
+  for (const control of [appearance, power]) {
+    if (control === power) await themeButton.press("Escape");
+    await control.click({ trial: true });
     expect(await control.evaluate((element) => {
       const { left, top, width, height } = element.getBoundingClientRect();
       return element.contains(document.elementFromPoint(left + width / 2, top + height / 2));
@@ -271,7 +272,9 @@ test("a short 3D viewport keeps power and the console controls operable", async 
   await openConsoleMenu(page);
   await page.getByRole("button", { name: /^Games/ }).click();
   await expect(page.getByRole("dialog", { name: "Your game cards" })).toBeVisible();
-  expect(await page.locator(".side-menu").evaluate(menu => menu.scrollTop > 0 && menu.scrollWidth === menu.clientWidth)).toBe(true);
+  await expect(page.getByTestId("games-import")).toBeVisible();
+  const shelf = page.locator(".menu-branch-body").filter({ has: page.getByTestId("games-import") });
+  expect(await shelf.evaluate(menu => menu.scrollWidth === menu.clientWidth)).toBe(true);
 });
 
 test("a long private code keeps the desktop and phone side menu usable", async ({ page }) => {

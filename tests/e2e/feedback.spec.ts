@@ -192,9 +192,10 @@ test("the empty Feedback description boundary is visible across themes", async (
   for (const theme of ["light", "dark", "oled"]) {
     await openConsoleMenu(page);
     const themeButton = page.getByRole("button", { name: "Theme", exact: true });
-    if (await themeButton.getAttribute("aria-expanded") === "false") await themeButton.click();
+    await themeButton.click();
     await page.getByTestId(`appearance-${theme}`).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    await themeButton.press("Escape");
     await trigger.press("Enter");
     await field.scrollIntoViewIfNeeded();
     await expect(field).toBeInViewport({ ratio: 1 });

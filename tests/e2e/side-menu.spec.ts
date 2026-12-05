@@ -1,7 +1,7 @@
 import { devices, expect, test } from "@playwright/test";
 import { useLowGraphics } from "./helpers";
 
-test("phone view keeps the camera and lid controls outside a collapsed vertical menu", async ({ browser, browserName, baseURL }) => {
+test("phone view keeps the camera and lid controls outside the console deck", async ({ browser, browserName, baseURL }) => {
   const context = await browser.newContext({
     ...(browserName === "webkit" ? devices["iPhone 15"] : devices["Pixel 7"]),
     baseURL,
@@ -23,13 +23,11 @@ test("phone view keeps the camera and lid controls outside a collapsed vertical 
     await toggle.tap();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(drawer.getByRole("group", { name: "Console model" })).toBeVisible();
-    const entries = drawer.locator(":scope > :is(button, .console-models, .shell-swatches)");
-    const boxes = await entries.evaluateAll(elements => elements.map(element => {
-      const { top, bottom } = element.getBoundingClientRect();
-      return { top, bottom };
-    }));
-    expect(boxes.length).toBeGreaterThanOrEqual(5);
-    expect(boxes.every((box, index) => index === 0 || boxes[index - 1].bottom <= box.top)).toBe(true);
+    const models = drawer.getByRole("group", { name: "Console model" }).getByRole("button");
+    await expect(models).toHaveCount(4);
+    const boxes = await models.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().toJSON()));
+    expect(boxes.every((box, index) => box.top === boxes[0].top && (index === 0 || box.left > boxes[index - 1].left))).toBe(true);
+    await expect(models.last()).toBeInViewport();
     await drawer.getByRole("button", { name: "Scrapbook", exact: true }).tap();
     const scrapbook = page.getByRole("dialog", { name: "Scrapbook", exact: true });
     await expect(scrapbook).toBeVisible();
@@ -77,7 +75,6 @@ test("private code reveal and feedback fit in a single mobile menu", async ({ br
     const models = page.getByRole("group", { name: "Console model" });
     await expect(models.getByRole("button")).toHaveText(["DualScreen", "DualScreen Lite", "DualScreen Camera", "DualScreen Camera XL"]);
     await expect(page.getByRole("button", { name: "Platinum Silver" })).toHaveCSS("background-image", /linear-gradient/);
-    await expect(toggle).toHaveCSS("border-start-start-radius", "0px");
     const session = page.locator(".session");
     const privateCode = page.getByTestId("session-code");
     await expect(privateCode).toHaveCount(0);
@@ -90,7 +87,7 @@ test("private code reveal and feedback fit in a single mobile menu", async ({ br
     const feedback = disclaimer.getByRole("button", { name: "Feedback", exact: true });
     await feedback.scrollIntoViewIfNeeded();
     const copy = (await disclaimer.locator(":scope > div").boundingBox())!;
-    expect((await feedback.boundingBox())!.y).toBeGreaterThanOrEqual(copy.y + copy.height);
+    expect((await feedback.boundingBox())!.x).toBeGreaterThanOrEqual(copy.x + copy.width);
     await page.touchscreen.tap(2, 2);
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
   } finally {
@@ -107,6 +104,8 @@ test("flat layouts independently reorder screens and switch the visible single s
   const top = page.getByTestId("flat-top");
   const bottom = page.getByTestId("flat-bottom");
   await toggle.click();
+  const key = page.getByRole("button", { name: "Screen layout", exact: true });
+  await key.click();
   const layout = page.getByRole("group", { name: "Flat screen layout" });
   await layout.getByRole("button", { name: "Side by side" }).click();
   expect((await bottom.boundingBox())!.x).toBeGreaterThan((await top.boundingBox())!.x);
@@ -120,12 +119,15 @@ test("flat layouts independently reorder screens and switch the visible single s
   await layout.getByRole("button", { name: "Show touch screen" }).click();
   await expect(bottom).toBeVisible();
   await expect(top).toBeHidden();
+  await key.press("Escape");
+  await expect(key).toBeFocused();
+  await expect(layout).toBeHidden();
   await page.reload();
   await expect(bottom).toBeVisible();
   await expect(top).toBeHidden();
 });
 
-test("opening the menu waits for its model controls before exposing launchers", async ({ page }) => {
+test("loading the model rack leaves the deck and power action available", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("dualscreen:v1", JSON.stringify({ version: 5, state: { view: "flat" } })));
   const requested = Promise.withResolvers<void>();
   const response = Promise.withResolvers<void>();
@@ -138,7 +140,7 @@ test("opening the menu waits for its model controls before exposing launchers", 
   try {
     await page.getByTestId("side-menu-toggle").click();
     await requested.promise;
-    await expect(page.getByTestId("games-chip")).toBeHidden();
+    await expect(page.getByTestId("games-chip")).toBeVisible();
     const power = page.getByTestId("power-on");
     await expect(power).toBeVisible();
     await power.press("Enter");

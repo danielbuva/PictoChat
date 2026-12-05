@@ -501,19 +501,19 @@
       "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. Generated import references in the moderated public package measured 20,347 B Brotli."
     },
     "feature/offline-shell": {
-      "br": 151863,
-      "gzip": 177214,
-      "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest size measured on CI (Node 22) plus 0.5% headroom across the private, feedback/analytics and public packages."
+      "br": 154069,
+      "gzip": 178886,
+      "reason": "The adaptive console deck and four-model picker remain available offline. Includes the shared focus and interruptible motion code. Caps use the largest measured encoding across the private, feedback, public, and combined builds plus 0.5%."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
-      "br": 1680,
-      "gzip": 1928,
-      "reason": "The Accessories dialog keeps the keyboard stylus entry. The branded builds change shared import references. The private and opt-in public builds set the gzip cap."
+      "br": 1741,
+      "gzip": 1993,
+      "reason": "The lazy Accessories tray lays out charms and stickers side by side and groups the shell editor, saved consoles, and photography tools. Caps use the largest measured encoding across the four builds plus 0.5%."
     },
     "first-view/flat": {
-      "br": 125444,
-      "gzip": 147505,
-      "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest size measured on CI (Node 22) plus 0.5% headroom across the private, feedback/analytics and public packages."
+      "br": 127282,
+      "gzip": 148443,
+      "reason": "The HUD includes the adaptive menu frame, focus navigation, and deck styling so the Menu button works as soon as the flat view opens. Destination panels stay lazy. Caps use the largest measured encoding across the four builds plus 0.5%."
     },
     "lazy/src/diagnostics/report.ts": {
       "br": 1160,
@@ -566,9 +566,9 @@
       "reason": "The lazy panel supports offline report copy, download, previewed diagnostics and visible validation at short heights. Generated references in the rebranded GitHub opt-in build set the gzip cap."
     },
     "lazy/src/hardware/loadModel.ts": {
-      "br": 2857,
+      "br": 2873,
       "gzip": 3142,
-      "reason": "The loader cancels speculative High geometry on software Auto. The Worker client build changes generated import references, adding 17 B Brotli in the default package."
+      "reason": "The four-model picker retains intent warming. Changed generated import references put the combined build 1 B over the previous Brotli cap at 2,858 B. The revised Brotli cap adds 0.5% headroom."
     },
     "lazy/src/ui/GameCards.tsx": {
       "br": 2629,
