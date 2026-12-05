@@ -1,50 +1,22 @@
 import { ModelActive, useModelFrame } from "./modelActivity";
-import { useThree, type ThreeEvent } from "@react-three/fiber";
+import { type ThreeEvent } from "@react-three/fiber";
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { positionStylus, stylusTip } from "../stylusPointer";
+import { solveParam, usePointerTools, usePointerTracking } from "../pointer";
 import { registerStylus } from "../stylus";
 import type { ConsoleModelProps } from "../types";
 import type { Button } from "../../os/types";
 import { SCREEN_W, SCREEN_H } from "../dims";
 import { crossGeometry, roundedRectShape } from "../geometry";
+import { prefersReducedMotion, spring, stepSpring } from "../../motion/tokens";
 import { MOTION_EPSILON, staticTransform } from "../sceneMotion";
+
+export { solveParam, usePointerTools, usePointerTracking };
 
 export const NO_RAYCAST = () => null;
 
 // Shared helpers ------------------------------------------------------------
-
-/** Keep drags and button holds tracking off-canvas, and release them on model swap. */
-export function usePointerTracking() {
-  const shown = useContext(ModelActive);
-  const active = useRef(new Map<number, () => void>());
-  useLayoutEffect(() => () => {
-    for (const cancel of active.current.values()) cancel();
-  }, [shown]);
-
-  return (pointerId: number, move: (e: PointerEvent) => void, end: (e?: PointerEvent) => void) => {
-    active.current.get(pointerId)?.();
-    const finish = (event?: PointerEvent) => {
-      active.current.delete(pointerId);
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onEnd);
-      window.removeEventListener("pointercancel", onEnd);
-      window.removeEventListener("blur", cancel);
-      end(event);
-    };
-    const onMove = (e: PointerEvent) => {
-      if (e.pointerId === pointerId) move(e);
-    };
-    const onEnd = (e: PointerEvent) => {
-      if (e.pointerId === pointerId) finish(e.type === "pointerup" ? e : undefined);
-    };
-    const cancel = () => finish();
-    active.current.set(pointerId, cancel);
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onEnd);
-    window.addEventListener("pointercancel", onEnd);
-    window.addEventListener("blur", cancel);
-  };
-}
 
 /** Exponential approach, frame-rate independent. */
 export const approach = (cur: number, target: number, rate: number, dt: number) => {
@@ -52,95 +24,42 @@ export const approach = (cur: number, target: number, rate: number, dt: number) 
   return Math.abs(remaining) < MOTION_EPSILON ? target : cur + remaining * (1 - Math.exp(-rate * dt));
 };
 
-export function usePointerTools() {
-  const get = useThree((s) => s.get);
-  const tmp = useMemo(() => new THREE.Vector3(), []);
-  return useMemo(
-    () => ({
-      /** Pointer → NDC. */
-      ndc(e: { clientX: number; clientY: number }) {
-        const r = get().gl.domElement.getBoundingClientRect();
-        return new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-      },
-      project(world: THREE.Vector3) {
-        tmp.copy(world).project(get().camera);
-        return new THREE.Vector2(tmp.x, tmp.y);
-      },
-      raycaster(ndc: THREE.Vector2) {
-        const rc = new THREE.Raycaster();
-        rc.setFromCamera(ndc, get().camera);
-        return rc;
-      },
-      aspect() {
-        const s = get().size;
-        return s.width / Math.max(1, s.height);
-      },
-    }),
-    [get, tmp],
-  );
-}
-
-/**
- * Find the parameter value v ∈ [lo, hi] whose 3D point (pointAt(v)) projects closest to the pointer.
- * Robust from any camera angle, unlike mapping raw pixel deltas.
- */
-export function solveParam(
-  tools: ReturnType<typeof usePointerTools>,
-  pointer: THREE.Vector2,
-  pointAt: (v: number) => THREE.Vector3,
-  lo: number,
-  hi: number,
-) {
-  const a = tools.aspect();
-  let best = lo;
-  let bestD = Infinity;
-  const steps = 64;
-  for (let i = 0; i <= steps; i++) {
-    const v = lo + ((hi - lo) * i) / steps;
-    const p = tools.project(pointAt(v));
-    const d = ((p.x - pointer.x) * a) ** 2 + (p.y - pointer.y) ** 2;
-    if (d < bestD) {
-      bestD = d;
-      best = v;
-    }
-  }
-  return best;
-}
-
-const X_AXIS = new THREE.Vector3(1, 0, 0);
-
-/** Animate a right-side stylus locally and expose the same target to the Accessories panel. */
-export function SlidingStylus({ controls, travel, mouthX, grip, shaft, material, shaftMaterial = material, position, shaftX = 0, name }: {
+/** The same model geometry slides in the silo and follows the pointer when free. */
+export function SlidingStylus({ controls, travel, mouthX, grip, shaft, material, shaftMaterial = material, position, name }: {
   controls: ConsoleModelProps;
   travel: number;
-  mouthX?: number;
+  mouthX: number;
   grip: THREE.BufferGeometry;
   shaft: THREE.BufferGeometry;
   material: THREE.Material;
   shaftMaterial?: THREE.Material;
   position?: [number, number, number];
-  shaftX?: number;
   name?: string;
 }) {
   const tools = usePointerTools();
   const followPointer = usePointerTracking();
   const stylus = useRef<THREE.Group>(null);
-  const enclosed = mouthX !== undefined;
+  const pointer = useRef<THREE.Group>(null);
   const hiddenShaft = useRef<THREE.Mesh>(null);
+  const silo = useRef<THREE.Mesh>(null);
+  const hint = useRef<THREE.Mesh>(null);
+  const hintMaterial = useRef<THREE.MeshBasicMaterial>(null);
   const latest = useRef(controls);
   latest.current = controls;
   const stylusOut = useRef(false);
-  const stylusPos = useRef(0);
+  const travelSpring = useRef({ x: 0, v: 0 });
   const stylusHeld = useRef(false);
+  const hovered = useRef(false);
   const stylusRestPending = useRef(false);
   const stylusControl = useRef<ReturnType<typeof registerStylus> | null>(null);
   const active = useContext(ModelActive);
+  const tip = useMemo(() => stylusTip(shaft), [shaft]);
+  const placePointer = useMemo(positionStylus, []);
 
-  function setStylusOut(out: boolean, feedback = false) {
-    const changed = out !== stylusOut.current;
-    stylusRestPending.current = changed && feedback;
-    if (changed) {
+  function setStylusOut(out: boolean) {
+    if (out !== stylusOut.current) {
       stylusOut.current = out;
+      stylusRestPending.current = true;
       stylusControl.current?.changed();
     }
     latest.current.requestMotion?.();
@@ -151,74 +70,140 @@ export function SlidingStylus({ controls, travel, mouthX, grip, shaft, material,
       stylusRestPending.current = false;
       return;
     }
+    const input = latest.current.stylusPointer;
     const control = registerStylus({
       removed: () => stylusOut.current,
       toggle: () => { if (!stylusHeld.current) setStylusOut(!stylusOut.current); },
     });
     stylusControl.current = control;
     return () => {
+      hovered.current = false;
+      input.following(false);
+      input.setCursor("");
       stylusControl.current = null;
       control.dispose();
     };
   }, [active]);
 
-  const onStylusDown = (e: ThreeEvent<PointerEvent>, grip = false) => {
+  const isExposed = (e: ThreeEvent<PointerEvent>, slot: THREE.Object3D) => !slot.parent ||
+    !tools.raycaster(tools.ndc(e)).intersectObject(slot.parent, true).some(other =>
+      other.object.visible && other.object.parent !== stylus.current && other.distance < e.distance - 0.001);
+
+  function hover(over: boolean) {
+    hovered.current = over;
+    latest.current.requestMotion?.();
+  }
+
+  const onStylusDown = (e: ThreeEvent<PointerEvent>, isGrip = false) => {
     const slot = stylus.current?.parent;
-    if (e.button > 0 || stylusHeld.current || !slot || !e.object.visible) return;
-    // Only the part sticking past the slot can be grabbed.
+    if (e.button > 0 || stylusHeld.current || !slot || !stylus.current?.visible || !e.object.visible) return;
     const hit = slot.worldToLocal(e.point.clone());
-    if (hit.x < (mouthX ?? 0) && !grip) return;
-    if (enclosed && slot.parent && tools.raycaster(tools.ndc(e)).intersectObject(slot.parent, true).some(other =>
-      other.object.visible && other.object.parent !== stylus.current && other.distance < e.distance - 0.001)) return;
+    const mouth = (position?.[0] ?? 0) + mouthX;
+    if (hit.x < mouth && !isGrip || !isExposed(e, slot)) return;
     e.stopPropagation();
     stylusHeld.current = true;
-    stylusRestPending.current = false;
     latest.current.onGrab?.(true);
 
     const world = slot.matrixWorld.clone();
-    const start = stylusPos.current;
-    const scratch = new THREE.Vector3();
-    const pointAt = (value: number) => scratch.copy(hit).addScaledVector(X_AXIS, (value - start) * travel).applyMatrix4(world);
+    const start = travelSpring.current.x;
+    const point = new THREE.Vector3();
+    const pointAt = (value: number) => point.copy(hit).setX(hit.x + (value - start) * travel).applyMatrix4(world);
     let dragged = false;
     const move = (event: PointerEvent) => {
       if (!dragged && Math.hypot(event.clientX - e.clientX, event.clientY - e.clientY) < 5) return;
       dragged = true;
-      stylusPos.current = solveParam(tools, tools.ndc(event), pointAt, 0, 1);
+      travelSpring.current.x = solveParam(tools, tools.ndc(event), pointAt, 0, 1);
+      travelSpring.current.v = 0;
+      latest.current.requestMotion?.();
     };
     followPointer(e.pointerId, move, (event) => {
       if (event) {
         move(event);
-        setStylusOut(dragged ? stylusPos.current >= 0.5 : !stylusOut.current, true);
+        setStylusOut(dragged ? travelSpring.current.x >= 0.5 : !stylusOut.current);
       }
       stylusHeld.current = false;
       latest.current.onGrab?.(false);
+      latest.current.requestMotion?.();
     });
   };
 
-  useModelFrame((_, rawDt) => {
-    const dt = Math.min(rawDt, enclosed ? 0.25 : 0.05);
+  const onSiloDown = (event: ThreeEvent<PointerEvent>) => {
+    const slot = stylus.current?.parent;
+    if (event.button > 0 || !silo.current?.visible || !slot || !isExposed(event, slot)) return;
+    event.stopPropagation();
+    latest.current.onGrab?.(true);
+    followPointer(event.pointerId, () => {}, (up) => {
+      latest.current.onGrab?.(false);
+      if (up && Math.hypot(up.clientX - event.clientX, up.clientY - event.clientY) < 8) setStylusOut(false);
+    });
+  };
+
+  useModelFrame(({ camera }, dt) => {
+    const part = stylus.current;
+    const pen = pointer.current;
+    if (!part?.parent || !pen) return;
+    const p = latest.current;
+    const input = p.stylusPointer;
+    const target = Number(stylusOut.current);
+    const motion = travelSpring.current;
     if (!stylusHeld.current) {
-      const target = stylusOut.current ? 1 : 0;
-      stylusPos.current = approach(stylusPos.current, target, 9, dt);
-      if (stylusRestPending.current && Math.abs(target - stylusPos.current) < 0.012) {
+      if (prefersReducedMotion()) Object.assign(motion, { x: target, v: 0 });
+      else if (motion.x !== target || motion.v) stepSpring(motion, target, spring.stylus, dt);
+      if (motion.x < 0) Object.assign(motion, { x: 0, v: 0 });
+      if (motion.x !== target || motion.v) p.requestMotion?.();
+      if (stylusRestPending.current && Math.abs(motion.x - target) < 0.004) {
         stylusRestPending.current = false;
-        latest.current.onStylusRest?.();
+        p.onStylusRest?.(!!target);
       }
     }
-    if (hiddenShaft.current) {
-      const target = Number(stylusOut.current);
-      if (!stylusHeld.current && Math.abs(stylusPos.current - target) < 0.0001) stylusPos.current = target;
-      if (stylusPos.current !== target) latest.current.requestMotion?.();
-      hiddenShaft.current.visible = stylusPos.current !== 0;
-    }
-    if (stylus.current) stylus.current.position.x = stylusPos.current * travel;
+    const free = !!target && !stylusHeld.current && Math.abs(motion.x - 1) < 0.004;
+    if (free) Object.assign(motion, { x: 1, v: 0 });
+    part.position.x = motion.x * travel + (position?.[0] ?? 0);
+    part.visible = !free;
+    if (hiddenShaft.current) hiddenShaft.current.visible = motion.x !== 0;
+    if (silo.current) silo.current.visible = free;
+    if (hint.current) hint.current.visible = free || hovered.current;
+    if (hintMaterial.current) hintMaterial.current.opacity = hovered.current ? 0.85 : 0.48;
+
+    input.following(free);
+    pen.visible = false;
+    if (free) {
+      const { visible, dip, mouse } = input.sample(performance.now());
+      input.setCursor(visible && mouse ? "none" : "");
+      if (!visible) return;
+
+      placePointer(pen, part.parent, camera, input.ndc, tip, dip, p.lid.current > 0.35 ? p.bottomScreenRef.current : null);
+      pen.visible = true;
+    } else input.setCursor(hovered.current ? "grab" : "");
   });
-  return <group ref={stylus} name={name} position={position}>
-    <mesh ref={enclosed ? hiddenShaft : undefined} visible={!enclosed} geometry={shaft} material={shaftMaterial} position-x={shaftX}
-      castShadow receiveShadow={enclosed} userData={{ control: "stylus" }} onPointerDown={onStylusDown} />
-    <mesh geometry={grip} material={material} castShadow receiveShadow={enclosed}
-      userData={{ control: "stylus" }} onPointerDown={e => onStylusDown(e, true)} />
-  </group>;
+
+  const mouth: [number, number, number] = [(position?.[0] ?? 0) + mouthX + 0.02,
+    (position?.[1] ?? 0) + tip.y, (position?.[2] ?? 0) + tip.z];
+  const tipFacing: [number, number, number] = [0, Math.PI / 2, 0];
+  return <>
+    <group ref={stylus} name={name} position={position}>
+      <mesh ref={hiddenShaft} visible={false} geometry={shaft} material={shaftMaterial} castShadow receiveShadow
+        userData={{ control: "stylus" }} onPointerDown={onStylusDown} />
+      <mesh geometry={grip} material={material} castShadow receiveShadow
+        userData={{ control: "stylus" }} onPointerDown={e => onStylusDown(e, true)}
+        onPointerOver={e => { if (stylus.current?.parent && isExposed(e, stylus.current.parent)) hover(true); }}
+        onPointerOut={() => hover(false)} />
+    </group>
+    <group ref={pointer} scale={0.48} visible={false} name="Stylus pointer" userData={{ tip: tip.toArray() }}>
+      <mesh geometry={shaft} material={shaftMaterial} raycast={NO_RAYCAST} />
+      <mesh geometry={grip} material={material} raycast={NO_RAYCAST} />
+    </group>
+    <mesh ref={hint} visible={false} position={mouth} rotation={tipFacing} raycast={NO_RAYCAST}>
+      <ringGeometry args={[0.19, 0.27, 24]} />
+      <meshBasicMaterial ref={hintMaterial} color="#8fd9f4" side={THREE.DoubleSide} transparent depthWrite={false} toneMapped={false} />
+    </mesh>
+    <mesh ref={silo} visible={false} position={mouth} userData={{ control: "stylus-silo" }}
+      onPointerDown={onSiloDown} onPointerOver={() => { if (silo.current?.visible) hover(true); }} onPointerOut={() => hover(false)}>
+      {/* Keep the target usable when the side of the case is viewed edge-on. */}
+      <sphereGeometry args={[0.36, 12, 8]} />
+      <meshBasicMaterial colorWrite={false} depthWrite={false} />
+    </mesh>
+  </>;
 }
 
 // Screens -------------------------------------------------------------------
@@ -315,6 +300,15 @@ export function ScreenAssembly({
 
 // Buttons -------------------------------------------------------------------
 
+/** Snap the small depression under reduced motion, retaining physical input. */
+export function buttonTravel(state: { x: number; v: number }, target: number, dt: number) {
+  if (prefersReducedMotion()) {
+    state.x = target;
+    state.v = 0;
+  } else if (state.x !== target || state.v) stepSpring(state, target, spring.button, dt);
+  return state.x;
+}
+
 export type Press = (b: Button, e: ThreeEvent<PointerEvent>) => void;
 
 export function FaceButton({
@@ -335,11 +329,9 @@ export function FaceButton({
   travel?: number;
 }) {
   const ref = useRef<THREE.Mesh>(null);
-  const off = useRef(0);
+  const off = useRef({ x: 0, v: 0 });
   useModelFrame((_, dt) => {
-    // Fast, eased travel down; slightly softer spring back.
-    off.current = approach(off.current, held ? 1 : 0, held ? 45 : 28, Math.min(dt, 0.05));
-    if (ref.current) ref.current.position.y = position[1] - off.current * travel;
+    if (ref.current) ref.current.position.y = position[1] - buttonTravel(off.current, Number(held), dt) * travel;
   });
   return (
     <mesh
@@ -374,23 +366,20 @@ export function DPad({
   const defaultGeometry = useMemo(() => geometry ? undefined : crossGeometry(size, size * 0.323, 0.2), [geometry, size]);
   useEffect(() => () => defaultGeometry?.dispose(), [defaultGeometry]);
   const group = useRef<THREE.Group>(null);
-  const tilt = useRef({ x: 0, z: 0, y: 0 });
+  const tilt = useRef({ x: { x: 0, v: 0 }, z: { x: 0, v: 0 }, y: { x: 0, v: 0 } });
   const tools = usePointerTools();
   const followPointer = usePointerTracking();
   const plane = useMemo(() => new THREE.Plane(), []);
 
-  useModelFrame((_, rawDt) => {
-    const dt = Math.min(rawDt, 0.05);
+  useModelFrame((_, dt) => {
     const t = 0.085; // rocker tilt (rad) toward the pressed arm
     const tx = (held.has("DOWN") ? t : 0) - (held.has("UP") ? t : 0);
     const tz = (held.has("LEFT") ? t : 0) - (held.has("RIGHT") ? t : 0);
     const any = held.has("UP") || held.has("DOWN") || held.has("LEFT") || held.has("RIGHT");
-    tilt.current.x = approach(tilt.current.x, tx, 40, dt);
-    tilt.current.z = approach(tilt.current.z, tz, 40, dt);
-    tilt.current.y = approach(tilt.current.y, any ? -0.025 : 0, 40, dt);
     if (group.current) {
-      group.current.rotation.set(tilt.current.x, 0, tilt.current.z);
-      group.current.position.y = position[1] + tilt.current.y;
+      const { x, y, z } = tilt.current;
+      group.current.rotation.set(buttonTravel(x, tx, dt), 0, buttonTravel(z, tz, dt));
+      group.current.position.y = position[1] + buttonTravel(y, any ? -0.025 : 0, dt);
     }
   });
 
@@ -400,8 +389,8 @@ export function DPad({
   };
 
   const onDown = (e: ThreeEvent<PointerEvent>) => {
+    if (e.button > 0 || !group.current) return;
     e.stopPropagation();
-    if (!group.current) return;
     const parent = group.current.parent!;
     const toLocal = (world: THREE.Vector3) => parent.worldToLocal(world.clone()).sub(new THREE.Vector3(...position));
     let cur = dirAt(toLocal(e.point));
@@ -419,7 +408,7 @@ export function DPad({
         if (Math.hypot(local.x, local.z) > 1.6) return;
         const next = dirAt(local);
         if (next !== cur) {
-          if (cur) onButton(cur, false);
+          if (cur) onButton(cur, false, "roll");
           if (next) onButton(next, true, "roll");
           cur = next;
         }
@@ -466,12 +455,11 @@ export function ShoulderButton({
   travel?: number;
 }) {
   const mesh = useRef<THREE.Mesh>(null);
-  const off = useRef(0);
+  const off = useRef({ x: 0, v: 0 });
   const [x, y, z] = position;
   useModelFrame((_, dt) => {
-    off.current = approach(off.current, held ? 1 : 0, held ? 45 : 28, Math.min(dt, 0.05));
     // Shoulder buttons slide straight into the shell, parallel to the table when the console lies flat.
-    if (mesh.current) mesh.current.position.z = z + off.current * travel;
+    if (mesh.current) mesh.current.position.z = z + buttonTravel(off.current, Number(held), dt) * travel;
   });
   return (
     <mesh

@@ -527,7 +527,7 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
             kind={original ? "wide" : "round"} material={mats.powerLetter ?? mats.buttons} controls={p} engravedCap={geo.powerCap ?? undefined} />
           {!original && <FacePrint text="POWER" position={[powerX - (dsi ? 0.75 : 1.00), 0.009, powerZ]} color={legend} width={dsi ? 1.53 : 1.68} height={dsi ? 0.38 : 0.40} weight={dsi ? 450 : 400} surface={innerBottom} />}
           {original && (
-            <Indicators position={[DS_CONTROLS.ledX, -0.037, DS_CONTROLS.frontZ]} original powered={p.powered}
+            <Indicators position={[DS_CONTROLS.ledX, -0.037, DS_CONTROLS.frontZ]} original powered={p.powered} powerLamp={p.powerLamp}
               asleep={p.asleep} wireless={p.wireless} surface={innerBottom} recessedSpacing={DS_CONTROLS.ledSpacing} />
           )}
         </group>
@@ -609,7 +609,7 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
               diffusedLens={dsi} barrelSurface={dsi ? dsiLedSurface : undefined} barrelLensSegments={dsi ? 64 : undefined}
               barrelSpacing={xl ? xlLedSpacing : DSI_LED.spacing} barrelScale={xl ? XL_LED.scale : DSI_LED.scale} barrelWidthScale={xl ? XL_LED.widthScale : DSI_LED.widthScale}
               position={dsi ? [DSI_LED.firstX, 0, DSI_LED.z] : [xlFirstLedX, 0, XL_LED.z]}
-              original={false} powered={p.powered} asleep={p.asleep} wireless={p.wireless} brightness={p.indicatorBrightness} />
+              original={false} powered={p.powered} powerLamp={p.powerLamp} asleep={p.asleep} wireless={p.wireless} brightness={p.indicatorBrightness} />
           </group>
         )}
 

@@ -124,10 +124,11 @@ export function Lens({ position, rotation = [0, 0, 0], radius, outer = false, fl
   );
 }
 
-export function Indicators({ position, original, powered, asleep, wireless, brightness = 1, surface, recessedSpacing, barrelRadius, barrelSurface, barrelSpacing = 0.30, barrelScale = 1, barrelWidthScale = 1, barrelLensInset = -0.004, barrelLensSegments = 28, diffusedLens = false }: {
+export function Indicators({ position, original, powered, powerLamp, asleep, wireless, brightness = 1, surface, recessedSpacing, barrelRadius, barrelSurface, barrelSpacing = 0.30, barrelScale = 1, barrelWidthScale = 1, barrelLensInset = -0.004, barrelLensSegments = 28, diffusedLens = false }: {
   position: Point;
   original: boolean;
   powered: boolean;
+  powerLamp: React.RefObject<number>;
   asleep?: boolean;
   wireless?: boolean;
   brightness?: number;
@@ -148,7 +149,7 @@ export function Indicators({ position, original, powered, asleep, wireless, brig
   const live = useMemo(() => new THREE.Color(original ? "#75ef63" : "#5eabff"), [original]);
   const dark = useMemo(() => new THREE.Color(original ? "#344333" : "#23344b"), [original]);
   useModelFrame(({ clock }) => {
-    const strength = powered ? (asleep ? 0.5 - 0.5 * Math.cos(clock.elapsedTime * Math.PI) : 1) : 0;
+    const strength = powerLamp.current * (asleep ? 0.5 - 0.5 * Math.cos(clock.elapsedTime * Math.PI) : 1);
     led.current?.color.copy(dark).lerp(live, strength * brightness);
     if (powerLens.current) powerLens.current.emissiveIntensity = 0.86 * strength * brightness;
   });
@@ -196,10 +197,10 @@ export function Indicators({ position, original, powered, asleep, wireless, brig
               <meshStandardMaterial ref={id === "power" ? powerLens : undefined}
                 color={id === "power" ? "#142137" : id === "charge" ? "#39241a" : "#37301e"}
                 emissive={id === "power" ? live : "#eabc4f"}
-                emissiveIntensity={Number(powered && (id === "power" || (id === "wireless" && wireless))) * 0.86 * brightness}
+                emissiveIntensity={(id === "power" ? powerLamp.current : Number(powered && id === "wireless" && wireless)) * 0.86 * brightness}
                 roughness={0.42} envMapIntensity={0.24} toneMapped={false} />
             ) : id === "power" ? (
-              <meshBasicMaterial ref={led} toneMapped={false} color={recessedSpacing || barrelWindow ? (powered && !asleep ? live : dark) : undefined} />
+              <meshBasicMaterial ref={led} toneMapped={false} color={dark} />
             ) : (
               <meshBasicMaterial color={id === "charge" ? "#64402d" : (powered && wireless ? wirelessLight : "#554b28")} toneMapped={false} />
             )}
