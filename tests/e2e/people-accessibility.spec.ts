@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { randomBytes } from "node:crypto";
-import { openConsoleMenu, RawClient, stroke } from "./helpers";
+import { openConsoleMenu, settleConsoleMenu, RawClient, stroke } from "./helpers";
 
 async function joinedRoom(page: Page, baseURL: string, count: number, work: () => Promise<void>) {
   const session = "PEOPLE" + randomBytes(4).toString("hex").toUpperCase();
@@ -113,6 +113,7 @@ test("a full People roster exposes every action to Tab and wheel scrolling", asy
     const panel = panelFor(page);
     const rows = panel.getByRole("listitem");
     await expect(rows).toHaveCount(15);
+    await settleConsoleMenu(page);
     const actions = panel.getByRole("button");
     await expect(actions).toHaveCount(45);
     await panel.scrollIntoViewIfNeeded();

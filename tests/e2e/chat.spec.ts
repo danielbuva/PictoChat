@@ -34,7 +34,11 @@ test("short chat keeps the keyboard-focused Send button visible after a drawing 
   await page.keyboard.press(tab);
   const send = panel.getByRole("button", { name: "Send drawing" });
   await expect(send).toBeFocused();
-  await expect(send).toHaveCSS("letter-spacing", "1.92px");
+  // The short-text-spacing override (0.12em) still applies at the button's own font size.
+  expect(await send.evaluate((button) => {
+    const style = getComputedStyle(button);
+    return Math.abs(parseFloat(style.letterSpacing) - 0.12 * parseFloat(style.fontSize));
+  })).toBeLessThan(0.01);
   await send.evaluate((button) => {
     // Recreate a dialog scrolled just far enough to expose the focused action.
     const dialog = button.closest("dialog")!;
@@ -155,7 +159,8 @@ test("an open chat honors live reduced-motion changes on arrival and history nav
   expect(incoming).toBeLessThan(84);
 
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.clock.runFor(17);
+  // WebKit can deliver the media change just after a frame; the glide would still need ~8 frames.
+  await page.clock.runFor(34);
   expect(await history()).toEqual({ offset: 0, scroll: 0 });
   await page.keyboard.type("Second drawing");
   await tap(page, SEND_POINT.x, SEND_POINT.y);

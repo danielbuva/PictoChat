@@ -133,7 +133,8 @@ it.each(["Mute", "Report"])("keeps Enter on the People %s button out of console 
   const tree = renderLauncher();
   expect(button(label, renderPanel(tree))).toBeDefined();
   const window = new EventTarget();
-  class Button { closest() { return null; } }
+  // The People actions sit inside the open destination's workspace.
+  class Button { closest(selector: string) { return selector === ".menu-branch-body" ? this : null; } }
   vi.stubGlobal("HTMLElement", Button);
   vi.stubGlobal("addEventListener", window.addEventListener.bind(window));
   vi.stubGlobal("removeEventListener", window.removeEventListener.bind(window));

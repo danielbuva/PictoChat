@@ -214,9 +214,22 @@ export async function openConsoleMenu(page: Page) {
     await settle();
     await toggle.click();
   }
+  // Step back out of an open destination so the top-level keys are reachable.
+  const branch = page.locator('#side-menu .menu-key[aria-expanded="true"]');
+  if (await branch.count()) {
+    await branch.first().click();
+    await branch.first().waitFor({ state: "detached" });
+  }
   await page.locator(".menu-model-tray .console-models").waitFor({ state: "attached" });
   await page.locator(".menu-plate").evaluate(async (plate) => {
     await Promise.all(plate.getAnimations().map((animation) => animation.finished.catch(() => {})));
+  });
+}
+
+/** Wait for the menu's unfold or fold to finish (its masks clip hit testing while they run). */
+export async function settleConsoleMenu(page: Page) {
+  await page.locator(".menu-motion").evaluate(async (frame) => {
+    await Promise.all(frame.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => {})));
   });
 }
 

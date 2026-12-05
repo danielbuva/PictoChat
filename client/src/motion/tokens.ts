@@ -110,12 +110,13 @@ export function stepSpring(state: { x: number; v: number }, target: number, cfg:
   return state;
 }
 
-/** True when the user asked the OS to reduce motion. Cheap; safe to call per frame. */
-let reducedQuery: MediaQueryList | undefined;
+/**
+ * True when the user asked the OS to reduce motion. Cheap enough to call per frame.
+ * Query afresh each time: WebKit only refreshes a held MediaQueryList when it dispatches the
+ * change event, which can trail the setting by several frames.
+ */
 export function prefersReducedMotion() {
-  if (typeof matchMedia !== "function") return false;
-  reducedQuery ??= matchMedia("(prefers-reduced-motion: reduce)");
-  return reducedQuery.matches;
+  return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 /** Duration to actually use: collapses to 0 (or a short cross-fade) under reduced motion. */

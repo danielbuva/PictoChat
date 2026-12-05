@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CHAT_EXIT } from "../../client/src/apps/picturechat/layout";
-import { openConsoleMenu, bootIntoPictureChat, center, inkPoint, netState } from "./helpers";
+import { openConsoleMenu, closeConsoleMenu, bootIntoPictureChat, center, inkPoint, netState } from "./helpers";
 
 const STROKE_START = inkPoint(135, 27);
 
@@ -86,6 +86,8 @@ test("game bindings leave PictureChat typing and D-pad arrows intact", async ({ 
   expect(await state()).toEqual({ ink: true, held: [] });
   await page.keyboard.press("Backspace");
   expect(await state()).toEqual({ ink: false, held: [] });
+  // Arrow keys move between menu keys while the menu is open; close it to reach the D-pad.
+  await closeConsoleMenu(page);
   await page.keyboard.down("ArrowRight");
   expect(await state()).toEqual({ ink: false, held: ["RIGHT"] });
   await page.keyboard.up("ArrowRight");

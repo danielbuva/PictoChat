@@ -302,3 +302,14 @@
 @media (prefers-reduced-motion: reduce) {
   @keyframes swatch-fan { from { opacity: .3; } }
 }
+
+/* The roster is its own scroller; a second scroller around it would carry focused rows out of view. */
+.menu-motion[data-route="people"] .menu-branch-body { overflow: visible; max-height: none; }
+
+/* Phones put the toolbar along the bottom edge: keep the Home Screen tip above it, not over Menu. */
+@media (max-width: 700px), (pointer: coarse) and (max-height: 540px) {
+  div.games-panel.home-screen-tip {
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 52px);
+    max-height: calc(100dvh - 88px);
+  }
+}

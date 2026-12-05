@@ -39,6 +39,8 @@ async function boot(page: Page, source = false) {
 
 async function openData(page: Page) {
   await openConsoleMenu(page);
+  // Device data opens from the Games shelf.
+  await page.getByTestId("games-chip").click();
   await page.getByRole("button", { name: "Device data" }).click();
   return page.getByRole("dialog", { name: "Device data" });
 }

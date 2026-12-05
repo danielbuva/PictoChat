@@ -217,8 +217,17 @@ export function MenuSurface({ trigger, label, children }: {
       if (pad.left < area.right && pad.right > area.left && pad.top < area.bottom && pad.bottom > area.top)
         navigate({ open: false, route: nav.route });
     }
+    function escapeFromPage(event: globalThis.KeyboardEvent) {
+      // Safari leaves focus on the page after a click, so Escape would otherwise miss the menu.
+      if (event.key !== "Escape" || event.defaultPrevented || document.querySelector("dialog[open]") ||
+          (document.activeElement && document.activeElement !== document.body)) return;
+      event.preventDefault();
+      if (nav.route) navigate({ open: true }, undefined, true);
+      else navigate({ open: false }, undefined, true);
+    }
     const controller = new AbortController();
     const { signal } = controller;
+    document.addEventListener("keydown", escapeFromPage, { signal });
     document.addEventListener("focusin", revealFlatPad, { signal });
     document.addEventListener("pointerdown", pointerDown, { capture: true, signal });
     document.addEventListener("pointerup", pointerUp, { capture: true, signal });
@@ -257,8 +266,13 @@ export function MenuSurface({ trigger, label, children }: {
       data-route={nav.route} inert={!nav.open}>
       <div ref={plate} className="menu-plate" aria-hidden="true"><div ref={plastic} className="menu-plastic" /></div>
       <aside id="side-menu" className="side-menu" aria-label="Console menu" aria-hidden={!nav.open} ref={content}
-        // Arrow navigation and Escape consume their keys; console bindings still reach a running game.
         onKeyDownCapture={event => { back(event); moveFocus(event); }}
+        onKeyDown={event => {
+          // Keys typed inside a destination's workspace stay there; from the top-level deck, console
+          // bindings still reach a running game.
+          if (event.key !== "Tab" && event.target instanceof HTMLElement && event.currentTarget.contains(event.target) &&
+              event.target.closest(".menu-branch-body")) event.stopPropagation();
+        }}
         onClickCapture={event => {
           if (!(event.target instanceof Element)) return;
           const launcher = event.target.closest<HTMLButtonElement>('button[aria-haspopup="dialog"]');
