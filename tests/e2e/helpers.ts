@@ -213,3 +213,10 @@ export async function closeConsoleMenu(page: Page) {
   const toggle = page.getByTestId("side-menu-toggle");
   if (await toggle.getAttribute("aria-expanded") === "true") await toggle.click();
 }
+
+export async function revealSessionCode(page: Page) {
+  await openConsoleMenu(page);
+  const toggle = page.getByRole("button", { name: "Show private session code", exact: true });
+  if (await toggle.getAttribute("aria-pressed") === "false") await toggle.click();
+  return page.getByTestId("session-code");
+}

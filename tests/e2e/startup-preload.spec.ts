@@ -1,4 +1,4 @@
-import { openConsoleMenu } from "./helpers";
+import { openConsoleMenu, revealSessionCode } from "./helpers";
 import { expect, test, type Page } from "@playwright/test";
 
 async function storedLiteDigest(page: Page) {
@@ -275,7 +275,7 @@ test("a long private code keeps the desktop and phone side menu usable", async (
   await openConsoleMenu(page);
   const invite = page.getByRole("button", { name: "Invite a friend", exact: true });
   const consoleModel = page.getByRole("combobox", { name: "Console model" });
-  await expect(page.getByTestId("session-code")).toHaveText(code);
+  await expect(await revealSessionCode(page)).toHaveText(code);
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);
     expect(await page.locator(".side-menu").evaluate(menu => menu.scrollWidth === menu.clientWidth)).toBe(true);

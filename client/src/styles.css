@@ -80,6 +80,8 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
 .side-menu > * { flex-shrink: 0; }
 .side-menu :is(.people-chip, .games-chip, .scrapbook-chip) { width: 100%; }
 .session { font-size: 13px; color: var(--muted); }
+.session-copy-status:empty { position: absolute; }
+.session button svg { display: block; }
 .session b { color: var(--ink); letter-spacing: 0.08em; overflow-wrap: anywhere; }
 .disclaimer { font-size: 11px; color: var(--muted); padding: 6px 0; }
 .disclaimer a { color: inherit; }

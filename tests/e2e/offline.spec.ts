@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { openConsoleMenu, useLowGraphics } from "./helpers";
+import { openConsoleMenu, useLowGraphics, revealSessionCode } from "./helpers";
 import { stagedRelease } from "./offline-release";
 const dist = new URL("../../client/dist/", import.meta.url);
 
@@ -38,7 +38,7 @@ test("flat view opens offline without warming 3D or game files", async ({ contex
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator(".flat-screen")).toHaveCount(2);
-  await expect(page.getByTestId("session-code")).toHaveText("OFFLINE");
+  await expect(await revealSessionCode(page)).toHaveText("OFFLINE");
   await openConsoleMenu(page);
   await page.getByTestId("power-on").press("Enter");
   await openConsoleMenu(page);

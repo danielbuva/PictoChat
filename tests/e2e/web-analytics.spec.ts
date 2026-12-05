@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { revealSessionCode } from "./helpers";
 import { expect, test, type BrowserContext } from "@playwright/test";
 import { ANALYTICS_ASSET, ANALYTICS_COLLECTOR, ANALYTICS_ORIGIN, ANALYTICS_PATH, ANALYTICS_SCRIPT } from "../../shared/src/webAnalytics";
 import { webAnalyticsDocument } from "../../worker/src/webAnalytics";
@@ -126,7 +127,7 @@ test.describe("opted-in Web Analytics", () => {
   test("never runs the token-enabled beacon on a preview subdomain", async ({ context, page }) => {
     const { captured, requests } = await mockWebAnalytics(context);
     await page.goto(`${preview}/?s=${room}`);
-    await expect(page.getByTestId("session-code")).toHaveText(room);
+    await expect(await revealSessionCode(page)).toHaveText(room);
     await expect.poll(() => page.evaluate(() => performance.now()), { timeout: 4_000 }).toBeGreaterThan(2_300);
     expect(requests.some((url) => url.includes(ANALYTICS_PATH) || url === ANALYTICS_SCRIPT)).toBe(false);
     expect(captured).toHaveLength(0);

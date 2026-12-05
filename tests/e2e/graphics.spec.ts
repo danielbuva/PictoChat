@@ -1,4 +1,4 @@
-import { openConsoleMenu } from "./helpers";
+import { openConsoleMenu, revealSessionCode } from "./helpers";
 import { expect, test } from "@playwright/test";
 
 test("fresh Auto uses a Low 3D console on the Chromium software renderer", async ({ browserName, page }) => {
@@ -79,6 +79,6 @@ test("switching presets keeps the powered console and session", async ({ page })
   await expect(dialog.getByText(/^Auto is using /)).toHaveCount(0);
   await dialog.getByRole("button", { name: "Close graphics settings" }).click();
   await expect(page.getByTestId("power-on")).toHaveCount(0);
-  await expect(page.getByTestId("session-code")).toHaveText("GRAPHICS");
+  await expect(await revealSessionCode(page)).toHaveText("GRAPHICS");
   await expect(page.locator(".startup-scene.live")).toBeAttached();
 });

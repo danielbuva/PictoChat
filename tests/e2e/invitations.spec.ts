@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openConsoleMenu, RawClient, privateProtocolFrame, useShortTextSpacing } from "./helpers";
+import { openConsoleMenu, RawClient, privateProtocolFrame, useShortTextSpacing, revealSessionCode } from "./helpers";
 
 const newSession = () => "INV" + Math.random().toString(36).slice(2, 8).toUpperCase();
 
@@ -224,7 +224,7 @@ test("opens a legacy session without auto-joining, then accepts a room code from
   const target = newSession();
   await useFlatConsole(page);
   await page.goto(`/?s=${legacy}`);
-  await expect(page.getByTestId("session-code")).toHaveText(legacy);
+  await expect(await revealSessionCode(page)).toHaveText(legacy);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(await connection(page)).toBeNull();
 
@@ -238,7 +238,7 @@ test("opens a legacy session without auto-joining, then accepts a room code from
   await field.fill(` ${target.toLowerCase()}:d `);
   await field.press("Enter");
   await expect.poll(() => connection(page)).toMatchObject({ session: target, room: 3, wantsText: true });
-  await expect(page.getByTestId("session-code")).toHaveText(target);
+  await expect(await revealSessionCode(page)).toHaveText(target);
 });
 
 test("dismissing an invitation does not open chat", async ({ page }) => {
@@ -251,14 +251,14 @@ test("dismissing an invitation does not open chat", async ({ page }) => {
   expect(await connection(page)).toBeNull();
   await expect(page).toHaveURL(new RegExp(`[?]s=${session}$`));
   await page.reload();
-  await expect(page.getByTestId("session-code")).toHaveText(session);
+  await expect(await revealSessionCode(page)).toHaveText(session);
   await expect(panel).toHaveCount(0);
 });
 
 test("a URL missing a valid session never prompts to join a generated room", async ({ page }) => {
   await useFlatConsole(page);
   await page.goto("/?s=!&r=B");
-  await expect(page.getByTestId("session-code")).toHaveText(/^[A-HJ-NP-Z2-9]{16}$/);
+  await expect(await revealSessionCode(page)).toHaveText(/^[A-HJ-NP-Z2-9]{16}$/);
   await expect(page).toHaveURL(/\?s=[A-HJ-NP-Z2-9]{16}$/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(await connection(page)).toBeNull();
@@ -330,4 +330,41 @@ test("shows a full-room message and can retry when a seat opens", async ({ page,
   } finally {
     members.forEach((member) => member.close());
   }
+});
+
+test("copies the private session code without revealing it", async ({ page }) => {
+  const session = newSession();
+  await useFlatConsole(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: {
+      writeText: async (text: string) => {
+        if (document.body.dataset.clipboardBlocked) throw new DOMException("Clipboard blocked", "NotAllowedError");
+        document.body.dataset.clipboard = text;
+      },
+    } });
+  });
+  await page.goto(`/?s=${session}`);
+  await openConsoleMenu(page);
+  const controls = page.locator(".session");
+  const code = controls.getByTestId("session-code");
+  const visibility = controls.getByRole("button", { name: "Show private session code" });
+  await expect(visibility).toHaveAttribute("aria-pressed", "false");
+  await expect(code).toHaveCount(0);
+  await controls.getByRole("button", { name: "Copy code", exact: true }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-clipboard", session);
+  await expect(controls.getByRole("status")).toHaveText("Code copied.");
+  await expect(code).toHaveCount(0);
+  await page.evaluate(() => { document.body.dataset.clipboardBlocked = "true"; });
+  await controls.getByRole("button", { name: "Copy code", exact: true }).click();
+  await expect(controls.getByRole("status")).toHaveText("Couldn’t copy the code.");
+  await expect(code).toHaveCount(0);
+  await visibility.click();
+  await expect(visibility).toHaveAttribute("aria-pressed", "true");
+  await expect(code).toHaveText(session);
+  await visibility.click();
+  await expect(code).toHaveCount(0);
+  await page.reload();
+  await openConsoleMenu(page);
+  await expect(visibility).toHaveAttribute("aria-pressed", "false");
+  await expect(code).toHaveCount(0);
 });
