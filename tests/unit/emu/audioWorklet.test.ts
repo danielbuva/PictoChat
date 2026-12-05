@@ -27,6 +27,26 @@ describe("emulator audio", () => {
     expect(consumed / out.length).toBeCloseTo(48_000 / 44_100, 1);
   });
 
+  it("fades through underruns instead of stepping, so a starving emulator does not buzz", () => {
+    const p = new EmuAudioProcessor(48_000);
+    const out: number[] = [];
+    // A DC-offset tone fed in bursts that are too small, so playback keeps starving and re-priming.
+    for (let burst = 0; burst < 6; burst++) {
+      const samples = new Float32Array(3200 * 2).fill(0.5);
+      p.push(samples, 48_000);
+      for (let q = 0; q < 30; q++) {
+        const L = new Float32Array(128), R = new Float32Array(128);
+        p.process([], [[L, R]]);
+        out.push(...L);
+      }
+    }
+    expect(p.stats().underruns).toBeGreaterThan(1);
+    let jump = 0;
+    for (let i = 1; i < out.length; i++) jump = Math.max(jump, Math.abs(out[i] - out[i - 1]));
+    expect(jump).toBeLessThan(0.01);
+    expect(Math.max(...out)).toBeCloseTo(0.5, 2);
+  });
+
   it("plays on the main thread where AudioWorklet is missing (plain-HTTP LAN pages)", async () => {
     let script: { onaudioprocess: ((e: unknown) => void) | null; connected: boolean } | null = null;
     const gain = { value: 1 };

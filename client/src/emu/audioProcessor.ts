@@ -34,10 +34,17 @@ export class EmuAudioProcessor {
   private overflows = 0;
   private starvedFrames = 0;
   private volume = 1;
+  /** Declick envelope: underruns fade the last frame out and playback fades back in. */
+  private gain = 0;
+  private lastL = 0;
+  private lastR = 0;
+  private readonly fade: number;
 
   constructor(private readonly sampleRate: number) {
     this.srcRate = sampleRate;
     this.target = 0.06 * sampleRate;
+    // ~4 ms ramps: inaudible as a fade, but no step for the speaker to click on.
+    this.fade = 1 / (0.004 * sampleRate);
   }
 
   control(message: AudioControl) {
@@ -51,6 +58,7 @@ export class EmuAudioProcessor {
     if (message.flush) {
       this.r = this.w = this.n = this.pos = 0;
       this.primed = false;
+      this.gain = this.lastL = this.lastR = 0;
     }
   }
 
@@ -86,8 +94,7 @@ export class EmuAudioProcessor {
     const [left, right = left] = outputs[0];
     this.quanta++;
     if (!this.primed) {
-      left.fill(0);
-      if (right !== left) right.fill(0);
+      for (let i = 0; i < left.length; i++) this.release(left, right, i);
       return true;
     }
 
@@ -98,7 +105,9 @@ export class EmuAudioProcessor {
     let starved = false;
     for (let i = 0; i < left.length; i++) {
       if (this.n < 2) {
-        left[i] = right[i] = 0;
+        // Starved: fade the held frame out instead of stepping to zero, which
+        // repeats as a buzz while the emulator falls behind and re-primes.
+        this.release(left, right, i);
         starved = true;
         this.starvedFrames++;
         continue;
@@ -106,8 +115,11 @@ export class EmuAudioProcessor {
       const a = this.r;
       const b = (this.r + 1) % this.cap;
       const t = this.pos;
-      left[i] = (this.buf[a * 2] * (1 - t) + this.buf[b * 2] * t) * this.volume;
-      right[i] = (this.buf[a * 2 + 1] * (1 - t) + this.buf[b * 2 + 1] * t) * this.volume;
+      this.lastL = (this.buf[a * 2] * (1 - t) + this.buf[b * 2] * t) * this.volume;
+      this.lastR = (this.buf[a * 2 + 1] * (1 - t) + this.buf[b * 2 + 1] * t) * this.volume;
+      this.gain = Math.min(1, this.gain + this.fade);
+      left[i] = this.lastL * this.gain;
+      right[i] = this.lastR * this.gain;
       this.pos += step;
       // Downsampling can consume two source frames per output frame.
       while (this.pos >= 1) {
@@ -121,5 +133,12 @@ export class EmuAudioProcessor {
       this.primed = false;
     }
     return true;
+  }
+
+  /** Output the last frame while fading it to silence. */
+  private release(left: Float32Array, right: Float32Array, i: number) {
+    this.gain = Math.max(0, this.gain - this.fade);
+    left[i] = this.lastL * this.gain;
+    if (right !== left) right[i] = this.lastR * this.gain;
   }
 }
