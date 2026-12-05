@@ -21,7 +21,6 @@ test("live reduced motion settles the base while the physical lid and orbit stil
   await useLowGraphics(page);
   await page.goto("/?s=SWAY");
   await expect(page.locator(".startup-scene.live .stage canvas")).toBeVisible({ timeout: 45_000 });
-  await page.getByRole("button", { name: "Inspect", exact: true }).click();
 
   const rest = await centerScreens(page);
   await page.mouse.move(rest.top.x, rest.top.y);
@@ -31,7 +30,7 @@ test("live reduced motion settles the base while the physical lid and orbit stil
   await expect.poll(baseTravel).toBeGreaterThan(0.1);
   await page.emulateMedia({ reducedMotion: "reduce" });
 
-  // The camera stays still in Inspect while the pointer holds the lid. Only
+  // The camera stays still while the pointer holds the lid. Only
   // the upper LCD should travel as the user continues this same physical drag.
   let lastTop = (await centerScreens(page)).top.y;
   for (const offset of [90, 115, 135]) {

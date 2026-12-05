@@ -36,8 +36,10 @@ export default function PublicRoomPanel({ discovery, close }: { discovery: Disco
   const title = discovery.rooms.find(({ id }) => id === room)?.name;
   const busy = pending !== undefined;
   const joining = view.status === "joining";
+  const sessionBusy = busy || joining;
   const consented = ageConfirmed && accepted;
-  const waitSeconds = Math.max(0, Math.ceil(((view.postAfter ?? 0) - now) / 1000));
+  const postAfter = view.postAfter ?? 0;
+  const waitSeconds = Math.max(0, Math.ceil((postAfter - now) / 1000));
   const postingPaused = waitSeconds > 0;
   const typing = compose === "text";
   const preferred = new Map(view.preferences.map((setting) => [setting.targetGuestId, setting]));
@@ -59,16 +61,16 @@ export default function PublicRoomPanel({ discovery, close }: { discovery: Disco
     if (session.lastReportAck) setReport(undefined);
   }, [session.lastReportAck]);
   useEffect(() => {
-    if (!view.postAfter || view.postAfter <= Date.now()) return;
+    if (postAfter <= Date.now()) return;
     function tick() {
       const time = Date.now();
       setNow(time);
-      if (time >= view.postAfter!) window.clearInterval(timer);
+      if (time >= postAfter) window.clearInterval(timer);
     }
     const timer = window.setInterval(tick, 1000);
     tick();
     return () => window.clearInterval(timer);
-  }, [view.postAfter]);
+  }, [postAfter]);
 
   function dismiss() {
     session.leave();
@@ -80,14 +82,8 @@ export default function PublicRoomPanel({ discovery, close }: { discovery: Disco
     event.preventDefault();
     if (!consented || !turnstileToken || !idle) return;
     const clean = sanitizeNickname(nickname);
-    if (!clean) {
-      setJoinError("Choose a public nickname of 1 to 10 characters.");
-      return;
-    }
-    if (!publicNicknameAllowed(clean)) {
-      setJoinError("Choose a nickname without links, slurs or staff titles.");
-      return;
-    }
+    if (!clean) return setJoinError("Choose a public nickname of 1 to 10 characters.");
+    if (!publicNicknameAllowed(clean)) return setJoinError("Choose a nickname without links, slurs or staff titles.");
     setJoinError("");
     session.join(room, clean, discovery.rulesVersion, turnstileToken);
     setTurnstileToken("");
@@ -159,7 +155,7 @@ export default function PublicRoomPanel({ discovery, close }: { discovery: Disco
 
     {(joinError || session.problem) && <p className="public-feedback" role="alert">{joinError || session.problem}</p>}
     {session.status && <p className="public-feedback" role="status">{session.status}</p>}
-    <GuestDataControls credential={session.credential} disabled={busy || joining}
+    <GuestDataControls credential={session.credential} disabled={sessionBusy}
       disconnected={() => {
         session.finishDeletion();
         setNickname("");
@@ -168,7 +164,7 @@ export default function PublicRoomPanel({ discovery, close }: { discovery: Disco
         setTurnstileToken("");
         setJoinError("");
       }} />
-    {session.credential && <PublicAppealEntry credential={session.credential} disabled={busy || joining} />}
+    {session.credential && <PublicAppealEntry credential={session.credential} disabled={sessionBusy} />}
     {connected && <>
       {report && <form className="public-report" aria-labelledby="public-report-heading" onSubmit={(event) => {
         event.preventDefault();

@@ -1,7 +1,6 @@
 import { useRoom } from "./environments/preference";
 import { PRODUCT_NAME } from "./brand";
 import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
-import type { CameraMode } from "./hardware/Stage";
 import { loadSceneModules } from "./hardware/sceneImports";
 import { noteFeedbackError } from "./feedback/recentErrors";
 import { system } from "./os/System";
@@ -90,6 +89,7 @@ async function prepareScene(speculative: boolean) {
       }} /> : null;
   }
 
+  const initialCamera = { fov: FOV, position: [0, 30, 20] as [number, number, number], near: 0.5, far: 400 };
   return function ConsoleScene(props: SceneProps) {
     const graphics = useGraphics((s) => s.effective);
     // WebGL context attributes are immutable. Keep the current game and camera alive.
@@ -100,7 +100,7 @@ async function prepareScene(speculative: boolean) {
         frameloop="never"
         shadows={graphics.shadows === "dynamic"}
         dpr={[1, graphics.dpr]}
-        camera={{ fov: FOV, position: [0, 30, 20], near: 0.5, far: 400 }}
+        camera={initialCamera}
         gl={{ antialias, powerPreference: "high-performance" }}
       >
         <Suspense fallback={null}>
@@ -128,7 +128,7 @@ function StartupScene({ canRender, ...props }: Omit<ComponentProps<PreparedScene
   const [spec, setSpec] = useState<ReturnType<typeof startupPosterSpec>>();
   const [poster, setPoster] = useState<{ key: string; url: string }>();
   const [prepared, setPrepared] = useState<{ scene: PreparedScene } | { error: Error }>();
-  const { mode, lidOpen } = props;
+  const { lidOpen } = props;
   useEffect(() => {
     if (!canRender) return;
     let active = true;
@@ -141,12 +141,12 @@ function StartupScene({ canRender, ...props }: Omit<ComponentProps<PreparedScene
     return () => { active = false; };
   }, [canRender]);
   useLayoutEffect(() => {
-    if (!mayShowPoster || !keepPoster || mode !== "play") {
+    if (!mayShowPoster || !keepPoster) {
       setSpec(undefined);
       return;
     }
     const measure = () => {
-      const next = startupPosterSpec(hardware, orientation, theme, lidOpen, mode);
+      const next = startupPosterSpec(hardware, orientation, theme, lidOpen);
       setSpec((previous) => previous?.key === next.key ? previous : next);
     };
     // The first observer delivery measures the mounted HUD after layout.
@@ -157,7 +157,7 @@ function StartupScene({ canRender, ...props }: Omit<ComponentProps<PreparedScene
       observer.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [mayShowPoster, hardware, keepPoster, lidOpen, mode, orientation, theme]);
+  }, [mayShowPoster, hardware, keepPoster, lidOpen, orientation, theme]);
   const liveRef = useRef(false);
   const storedPosterKey = useRef<string | null | undefined>(undefined);
   useLayoutEffect(() => {
@@ -188,13 +188,13 @@ function StartupScene({ canRender, ...props }: Omit<ComponentProps<PreparedScene
       releaseStartupPoster();
       setLive(true);
     }
-    if (quality !== "final" || !canShowPoster || system.power !== "off" || system.cartridge || shown !== hardware || mode !== "play") return;
+    if (quality !== "final" || !canShowPoster || system.power !== "off" || system.cartridge || shown !== hardware) return;
     // Capture is opportunistic. Skip it if IndexedDB has not confirmed a miss yet.
     if (storedPosterKey.current === undefined) return;
     const graphics = useGraphics.getState().effective;
     if (graphics.shadows !== PROFILES.high.shadows || graphics.reflections !== PROFILES.high.reflections ||
       graphics.anisotropy !== PROFILES.high.anisotropy || !canvas.getContext("webgl2")?.getContextAttributes()?.antialias) return;
-    const current = startupPosterSpec(hardware, orientation, theme, lidOpen, mode);
+    const current = startupPosterSpec(hardware, orientation, theme, lidOpen);
     if (storedPosterKey.current === current.key) return;
     if (canvas.width === Math.floor(current.width * current.dpr) && canvas.height === Math.floor(current.height * current.dpr)) {
       saveStartupPoster(canvas, current.key);
@@ -288,7 +288,6 @@ export default function App({ initialWebGL }: { initialWebGL?: boolean }) {
   const view = useStore((s) => s.view);
   useThemeDocument(useThemeMode());
   const setView = useStore((s) => s.setView);
-  const [mode, setMode] = useState<CameraMode>("play");
   const [viewKey, setViewKey] = useState(0);
   const [lidOpen, setLidOpen] = useState(true);
   const [webgl, setWebGL] = useState(initialWebGL);
@@ -350,14 +349,14 @@ export default function App({ initialWebGL }: { initialWebGL?: boolean }) {
         <FlatView />
       ) : (
         <SceneBoundary onError={() => setWebGL(false)}>
-          <StartupScene canRender={webgl === true} mode={mode} viewKey={viewKey} lidOpen={lidOpen}
+          <StartupScene canRender={webgl === true} viewKey={viewKey} lidOpen={lidOpen}
             onLidToggle={() => setLidOpen((o) => !o)} cartridgeShelf={cartridgeShelf} />
         </SceneBoundary>
       )}
       <People />
       <Scrapbook />
       <Games physical={{ get current() { return flat ? null : shelfControls.current; } } as React.RefObject<InsertRequest | null>} />
-      <Hud mode={mode} setMode={(m) => { setMode(m); if (m === "play") setViewKey((k) => k + 1); }} lidOpen={lidOpen} setLidOpen={setLidOpen} webgl={webgl === true} />
+      <Hud focusCamera={() => setViewKey(key => key + 1)} lidOpen={lidOpen} setLidOpen={setLidOpen} webgl={webgl === true} />
       {waitingUpdate && <p className="offline-update" role="status">Update ready. Close each {PRODUCT_NAME} tab or app window, then reopen.</p>}
     </div>
   );

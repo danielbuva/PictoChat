@@ -1,3 +1,4 @@
+import { useCameraLock } from "./cameraLock";
 import { willLidOpen, type LidDrag } from "./lidGrab";
 import { hasRoomLighting, useRoom, type Room } from "../environments/preference";
 import { registerPhotoSource } from "../photography/source";
@@ -38,7 +39,6 @@ import { posterLayout } from "./posterLayout";
 
 export { FOV } from "./playPose";
 
-export type CameraMode = "play" | "inspect";
 
 const TABLE_Y = BASE_BOTTOM;
 
@@ -160,9 +160,8 @@ function GroundShadows({ dims, floor, palette, dynamic }: { dims?: ClamshellDime
 }
 
 /** The 3D scene: console, lighting, camera rig and the screen-input bridge. */
-export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTexture, cartridgeShelf, viewKey = 0, hardware: hw, model, preview, detail, presentWarmFrame }: {
-  mode: CameraMode;
-  /** Bumped by the Play button: drop any manual camera move and glide back to the framed view. */
+export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTexture, cartridgeShelf, viewKey = 0, hardware: hw, model, preview, detail, presentWarmFrame }: {
+  /** Bumped by the Focus button: drop any manual camera move and glide back to the framed view. */
   viewKey?: number;
   lidOpen: boolean;
   onLidToggle(): void;
@@ -272,8 +271,8 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
   const drag = useRef<number | null>(null);
   const backlight = useRef(0);
   const [volume, setVol] = useState(getVolume);
-  const latest = useRef({ lidOpen, mode, onLidToggle });
-  latest.current = { lidOpen, mode, onLidToggle };
+  const latest = useRef({ lidOpen, onLidToggle });
+  latest.current = { lidOpen, onLidToggle };
 
   // ---- framing ----------------------------------------------------------
   const [initialPose] = useState(() => computePlayPose(size.width, size.height, posterLayout(hw.model).insets, poseDims, flatterLid, lidOpen, orientation));
@@ -306,8 +305,11 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
     swapTime.current = 0;
   }, [hw.model, maxOpening]);
   const snapped = useRef(false);
-  // Set once the player moves the camera themselves (right-drag, pan, wheel); play mode then stops framing.
+  // Manual camera gestures pause framing until Focus or a console orientation change.
   const userCamera = useRef(false);
+  const touchOrbit = useRef(false);
+  const canOrbit = () => grabs.current === 0 && !touchOrbit.current && !useCameraLock.getState().locked;
+  const syncOrbit = () => { if (controls.current) controls.current.enabled = canOrbit(); };
   useEffect(() => {
     // Right and middle drags belong to the camera. R3F listens on the canvas's parent, so
     // stopping them at the canvas keeps them off the console's buttons, lid and switches
@@ -319,9 +321,11 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
     canvas.addEventListener("pointerdown", cameraOnly);
     return () => canvas.removeEventListener("pointerdown", cameraOnly);
   }, [gl]);
-  useEffect(() => twoFingerCamera(gl.domElement, camera, () => controls.current, () => {
-    userCamera.current = true;
-  }, () => grabs.current === 0, (first, event) => {
+  useEffect(() => twoFingerCamera(gl.domElement, camera, () => controls.current, (active) => {
+    touchOrbit.current = active;
+    if (active) userCamera.current = true;
+    syncOrbit();
+  }, () => useCameraLock.getState().locked, (first, event) => {
     if (selectPointer.current !== first || !system.awake || !system.heldButtons.has("SELECT") || !isDSiModel(system.displayedModel)) return false;
     const hit = frontmostVisible(pointerRay(gl.domElement, camera, event.clientX, event.clientY), scene);
     if (!hit) return false;
@@ -331,6 +335,27 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
   useLayoutEffect(() => {
     userCamera.current = false;
   }, [viewKey, hw.model, orientation]);
+  useLayoutEffect(() => {
+    function applyLock() {
+      const ctl = controls.current;
+      if (!ctl) return;
+      syncOrbit();
+      if (!useCameraLock.getState().locked) return;
+      userCamera.current = true;
+      // Clear the orbit damping while keeping the visible camera and target.
+      const position = camera.position.clone();
+      const target = ctl.target.clone();
+      ctl.enableDamping = false;
+      ctl.update();
+      camera.position.copy(position);
+      ctl.target.copy(target);
+      ctl.update();
+      camera.updateMatrixWorld();
+      ctl.enableDamping = true;
+    }
+    applyLock();
+    return useCameraLock.subscribe(applyLock);
+  }, [camera]);
   useEffect(() => {
     const ctl = controls.current;
     if (!ctl) return;
@@ -443,7 +468,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
     }
     system.setLid(lid.current > 0.35);
     if (modelGroup.current) {
-      moveConsole(modelGroup.current, controls.current, mode === "inspect", lid.current,
+      moveConsole(modelGroup.current, controls.current, userCamera.current, lid.current,
         atTable + 0.82 * (1 - swapTime.current) ** 3, dims?.width ?? W, dims?.depth ?? DEPTH, dt, reducedMotion);
     }
 
@@ -456,9 +481,9 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
         : backlight.current + remaining * Math.min(1, dt * (remaining > 0 ? 9 : 5));
     }
 
-    // ---- camera: in play mode, glide to the framed pose (spherical, so it never cuts through the console) ----
+    // Glide around the console to the framed pose after Focus.
     const ctl = controls.current;
-    if (ctl && latest.current.mode === "play" && !userCamera.current && (!snapped.current || !interacting)) {
+    if (ctl && !userCamera.current && (!snapped.current || !interacting)) {
       const goal = pose.current;
       const tgt: THREE.Vector3 = ctl.target;
       const settled = tgt.distanceToSquared(goal.target) < MOTION_EPSILON ** 2 &&
@@ -488,7 +513,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
   const onGrab = (active: boolean) => {
     if (active) primeHardwareAudio();
     grabs.current += active ? 1 : -1;
-    if (controls.current) controls.current.enabled = grabs.current === 0;
+    syncOrbit();
   };
 
   const onVolume = (v: number) => {
@@ -582,13 +607,10 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
         // On the canvas itself (drei's default is its parent), so the right/middle-button filter
         // above can keep those drags from R3F's handlers without hiding them from the camera.
         domElement={gl.domElement}
-        enabled={!cartridgeGrab.current}
-        // Right-drag (a two-finger click-and-drag on a Mac trackpad) pans: camera and focus move
-        // together. Shift+right-drag orbits instead (OrbitControls swaps pan for rotate under a
-        // modifier) and middle-drag orbits, everywhere. Left-drag orbits only in Inspect, so in Play
-        // it stays free for the buttons, lid and stylus. The wheel and pinch zoom.
-        mouseButtons={{ LEFT: mode === "inspect" ? THREE.MOUSE.ROTATE : (null as never), MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.PAN }}
-        touches={{ ONE: mode === "inspect" ? THREE.TOUCH.ROTATE : (null as never), TWO: mode === "inspect" ? THREE.TOUCH.DOLLY_PAN : (null as never) }}
+        enabled={canOrbit()}
+        // Right-drag pans. Left-drag and middle-drag orbit unless hardware owns the pointer.
+        mouseButtons={{ LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.PAN }}
+        touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
         screenSpacePanning
         enableDamping
         dampingFactor={0.12}
@@ -601,7 +623,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
 }
 
 /**
- * Two fingers move the camera on a touch screen, in Play and Inspect: drag to orbit,
+ * Two fingers move the unlocked camera on a touch screen: drag to orbit,
  * pinch to zoom. On a tablet the console fills the view, so the first finger almost always
  * lands on the lid, a button or the touch screen; the second finger cancels whatever the first
  * one started and takes over. Registered in the capture phase before the touch bridge, so the
@@ -612,8 +634,8 @@ function twoFingerCamera(
   canvas: HTMLCanvasElement,
   camera: THREE.Camera,
   controls: () => any,
-  onMove: () => void,
-  canRestore: () => boolean,
+  orbiting: (active: boolean) => void,
+  locked: () => boolean,
   brightnessChord: (firstPointer: number, second: PointerEvent) => boolean,
 ) {
   const down = new Map<number, { x: number; y: number }>();
@@ -629,7 +651,7 @@ function twoFingerCamera(
   };
 
   const onDown = (e: PointerEvent) => {
-    if (e.pointerType !== "touch" || !e.isTrusted) return;
+    if (e.pointerType !== "touch" || !e.isTrusted || locked()) return;
     if (gesture || spent.size || down.size >= 2) {
       e.stopImmediatePropagation();
       spent.add(e.pointerId);
@@ -644,10 +666,8 @@ function twoFingerCamera(
     e.preventDefault();
     for (const id of down.keys()) spent.add(id);
     canvas.dispatchEvent(new PointerEvent("pointercancel", { pointerId: first, pointerType: "touch", bubbles: true }));
-    const ctl = controls();
-    if (ctl) ctl.enabled = false;
     gesture = measure();
-    onMove();
+    orbiting(true);
   };
 
   const onPointerMove = (e: PointerEvent) => {
@@ -655,7 +675,7 @@ function twoFingerCamera(
     if (down.has(e.pointerId)) down.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (!spent.has(e.pointerId)) return;
     e.stopImmediatePropagation();
-    if (!gesture || down.size < 2) return;
+    if (!gesture || down.size < 2 || locked()) return;
     const now = measure();
     const ctl = controls();
     const target: THREE.Vector3 = ctl?.target ?? new THREE.Vector3();
@@ -677,8 +697,7 @@ function twoFingerCamera(
     spent.delete(e.pointerId);
     if (gesture) {
       gesture = null;
-      const ctl = controls();
-      if (ctl) ctl.enabled = canRestore();
+      orbiting(false);
     }
   };
 
@@ -687,8 +706,7 @@ function twoFingerCamera(
     spent.clear();
     if (gesture) {
       gesture = null;
-      const ctl = controls();
-      if (ctl) ctl.enabled = canRestore();
+      orbiting(false);
     }
   };
   const opts = { capture: true };

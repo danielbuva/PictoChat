@@ -24,7 +24,6 @@ for (const engine of [chromium, webkit]) {
     });
     await page.goto(url);
     await page.waitForFunction(() => window.__scene?.rendered, undefined, { timeout: 60_000 });
-    await page.getByRole("button", { name: "Inspect", exact: true }).click();
     const position = async (control) => page.evaluate(control => {
       const { model, camera, controls, gl } = window.__scene;
       const nodes = [];
@@ -42,6 +41,7 @@ for (const engine of [chromium, webkit]) {
       side.transformDirection(model.matrixWorld);
       const eye = point.clone().addScaledVector(side, 18);
       eye.y += 0.15; eye.z += 1;
+      controls.dispatchEvent({ type: "start" });
       controls.target.copy(point);
       camera.position.copy(eye); controls.update(); camera.updateMatrixWorld();
       const p = point.project(camera), rect = gl.domElement.getBoundingClientRect();

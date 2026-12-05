@@ -104,7 +104,6 @@ for (const [model, label, distance] of [["lite", "DS Lite", 8.85], ["phat", "Ori
     }, model);
     await page.goto("/?s=TWLDRAG");
     await expect(page.locator(".startup-scene.live")).toBeAttached({ timeout: 40_000 });
-    await page.getByRole("button", { name: "Inspect", exact: true }).click();
     const [seated, midpoint, withdrawn] = await page.evaluate(({ name, distance, rear }) => {
       const { model, camera, controls, gl } = (window as any).__scene;
       const stylus = model.getObjectByName(name);

@@ -1,6 +1,6 @@
 import { useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { PRODUCT_NAME } from "../brand";
-import type { CameraMode } from "../hardware/Stage";
+import { useCameraLock } from "../hardware/cameraLock";
 import { Feedback } from "../feedback/Feedback";
 import { noteFeedbackError } from "../feedback/recentErrors";
 import { MODEL_NAMES, MODEL_SHELLS, isCustomShell } from "../hardware/palettes";
@@ -39,18 +39,17 @@ function moveRadio(event: KeyboardEvent<HTMLSpanElement>, index: number, count: 
  * Kept small and physical-feeling; the console itself is the interface.
  */
 export function Hud({
-  mode,
-  setMode,
+  focusCamera,
   lidOpen,
   setLidOpen,
   webgl,
 }: {
-  mode: CameraMode;
-  setMode(m: CameraMode): void;
+  focusCamera(): void;
   lidOpen: boolean;
   setLidOpen(o: boolean): void;
   webgl: boolean;
 }) {
+  const { locked: cameraLocked, toggle: toggleCameraLock } = useCameraLock();
   const view = useStore((s) => s.view);
   const setView = useStore((s) => s.setView);
   const orientation = useStore((s) => s.orientation);
@@ -96,12 +95,8 @@ export function Hud({
       <div className="hud">
         {view === "3d" && (
           <>
-            <button className={mode === "play" ? "on" : ""} onClick={() => setMode("play")} title="Play view (also resets the camera). Right-drag (two-finger click-drag on a trackpad) to move the camera, Shift+right-drag or middle-drag to look around, scroll or pinch to zoom.">
-              Play
-            </button>
-            <button className={mode === "inspect" ? "on" : ""} onClick={() => setMode("inspect")} title="Rotate and zoom the console">
-              Inspect
-            </button>
+            <button type="button" onClick={focusCamera} title="Return the camera to the screens">Focus</button>
+            <button type="button" className={cameraLocked ? "on" : ""} aria-pressed={cameraLocked} onClick={toggleCameraLock}>Lock camera</button>
             <button onClick={() => setLidOpen(!lidOpen)} title="Open or close the lid">
               {lidOpen ? "Close lid" : "Open lid"}
             </button>

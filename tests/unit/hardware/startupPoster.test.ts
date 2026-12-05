@@ -16,7 +16,7 @@ it("invalidates the saved frame when only the geometry revision changes", () => 
   vi.stubGlobal("innerWidth", 1100);
   vi.stubGlobal("devicePixelRatio", 1);
   vi.stubGlobal("document", { querySelector: () => null, querySelectorAll: () => [] });
-  const key = () => startupPosterSpec(hardware, "normal", "light", true, "play").key;
+  const key = () => startupPosterSpec(hardware, "normal", "light", true).key;
   vi.stubGlobal("__GEOMETRY_SOURCE__", "previous");
   const previous = key();
   vi.stubGlobal("__GEOMETRY_SOURCE__", "current");
@@ -36,7 +36,7 @@ it("uses a centre crop with enough HUD clearance and whole-pixel alignment", () 
     querySelector: () => null,
     querySelectorAll: () => [hud, footer].map(r => ({ getBoundingClientRect: () => r })),
   });
-  const url = () => startupPosterSpec(hardware, "normal", "light", true, "play").stock;
+  const url = () => startupPosterSpec(hardware, "normal", "light", true).stock;
   vi.stubGlobal("innerWidth", 800);
   expect(url()).toMatch(/lite-860x600\.webp$/);
   vi.stubGlobal("innerWidth", 801);
@@ -62,7 +62,7 @@ it("uses the same authored desktop insets for a nearby HUD and the live camera",
     querySelector: () => null,
     querySelectorAll: () => [hud, footer].map(r => ({ getBoundingClientRect: () => r })),
   });
-  const getSpec = () => startupPosterSpec(hardware, "normal", "light", true, "play");
+  const getSpec = () => startupPosterSpec(hardware, "normal", "light", true);
   expect(posterLayout("lite").insets).toEqual({ top: 124, bottom: 29, side: 14 });
   const padded = getSpec();
   expect(padded.stock).toMatch(/lite-860x600-wk\.webp$/);

@@ -12,11 +12,11 @@ interface OrbitAngles {
 export function useConsoleSway() {
   const motion = useRef<{ azimuth: number; polar: number; lid: number; orbiting: boolean } | null>(null);
 
-  return (console: Group, orbit: OrbitAngles | null, inspect: boolean, lid: number,
+  return (console: Group, orbit: OrbitAngles | null, manualOrbit: boolean, lid: number,
     tableY: number, width: number, depth: number, dt: number, reduced: boolean) => {
     const azimuth = orbit?.getAzimuthalAngle() ?? 0;
     const polar = orbit?.getPolarAngle() ?? 0;
-    const orbiting = inspect && !!orbit?.enabled;
+    const orbiting = manualOrbit && !!orbit?.enabled;
     const previous = motion.current;
     const orbitMoved = previous?.orbiting && orbiting && !reduced;
     const azimuthTravel = orbitMoved ? azimuth - previous.azimuth : 0;

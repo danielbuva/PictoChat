@@ -92,7 +92,6 @@ try {
     if (system.power === "off") system.powerOn();
     system.launch("menu");
   }, { freezeClock: values["freeze-clock"], gpu: values.gpu });
-  await page.getByRole("button", { name: "Inspect" }).click();
 
   for (const model of models) {
     const selector = page.getByLabel("Console model");
@@ -142,7 +141,7 @@ try {
     if (names.includes("book")) {
       if ((await lidButton.textContent()) === "Open lid") await lidButton.click();
       await page.getByTestId("orientation-book-right").click();
-      await page.getByRole("button", { name: "Play", exact: true }).click();
+      await page.getByRole("button", { name: "Focus", exact: true }).click();
       await page.waitForFunction(() => {
         const scene = window.__scene;
         if (!scene?.controls || !scene.model?.parent) return false;
@@ -158,7 +157,6 @@ try {
       writeFileSync(join(outDir, model + "-book.png"), Buffer.from(png, "base64"));
       console.log(model + "-book");
       await page.getByTestId("orientation-normal").click();
-      await page.getByRole("button", { name: "Inspect" }).click();
     }
   }
   if (cameraPath && !replay) writeFileSync(cameraPath, JSON.stringify(cameras, null, 2) + "\n");

@@ -21,8 +21,8 @@ const gzipAsync = promisify(gzip);
 
 async function compressGzip(source: Buffer) {
   const normal = await gzipAsync(source, { level: 9 });
-  // The main scripts can compress better when zlib starts blocks more often.
-  if (source.length < 64 * 1024) return normal;
+  // Larger scripts can compress better when zlib starts blocks more often.
+  if (source.length < 16 * 1024) return normal;
   const smallerBlocks = await gzipAsync(source, { level: 9, memLevel: 6 });
   return smallerBlocks.length < normal.length ? smallerBlocks : normal;
 }

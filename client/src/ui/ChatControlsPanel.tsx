@@ -9,6 +9,13 @@ const TOOLS = [
   ["copy", "Copy visible drawing"], ["clear", "Clear drawing"],
 ] as const;
 
+type SendResult = ReturnType<PictureChatApp["sendTextMessage"] | PictureChatApp["sendDescribedDrawing"]>;
+const SEND_ERRORS: Partial<Record<SendResult, string>> = {
+  full: "Shorten the message to fit on the drawing pad.",
+  empty: "Add ink to the drawing pad before sending.",
+  unavailable: "Rejoin the room to send your message.",
+};
+
 export default function ChatControlsPanel({ app, net, close }: {
   app: PictureChatApp; net: ChatNet; close(): void;
 }) {
@@ -66,11 +73,9 @@ export default function ChatControlsPanel({ app, net, close }: {
     const clean = sanitizeDrawingDescription(text);
     if (clean === null) return setError(`Enter up to ${DRAWING_DESCRIPTION_MAX} characters.`);
     if (isText && !clean) return setError("Enter a message to send.");
-    const result = isText ? app.sendTextMessage(clean) :
-      app.sendDescribedDrawing(clean);
-    if (result === "full") return setError("The message does not fit on the drawing pad. Shorten it and try again.");
-    if (result === "empty") return setError("Add ink to the drawing pad before sending.");
-    if (result === "unavailable") return setError("The message could not be queued. Rejoin the room and try again.");
+    const result = isText ? app.sendTextMessage(clean) : app.sendDescribedDrawing(clean);
+    const message = SEND_ERRORS[result];
+    if (message) return setError(message);
     setText("");
     setError("");
     setStatus(net.status === "online" ? "Message queued." : "Message queued for when the connection returns.");

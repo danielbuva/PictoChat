@@ -24,6 +24,8 @@ test("only the bezel above the LCD grips the lid, and the drag follows the viewi
   await expect(page.locator(".startup-scene.live .stage canvas")).toBeVisible({ timeout: 40_000 });
   await page.waitForFunction(() => (window as any).__dualscreen?.projectScreens?.());
 
+  const lock = page.getByRole("button", { name: "Lock camera", exact: true });
+  await lock.click();
   const initial = await screenPoints(page);
   await page.mouse.move(initial.lcd.x, initial.lcd.y);
   await page.mouse.down();
@@ -39,19 +41,16 @@ test("only the bezel above the LCD grips the lid, and the drag follows the viewi
   await expect.poll(async () => (await screenPoints(page)).lcd.y).toBeCloseTo(initial.lcd.y, 0);
   await page.mouse.up();
 
-  await page.getByRole("button", { name: "Inspect", exact: true }).click();
+  await lock.click();
   for (const side of [-1, 1]) {
     if (side === 1) {
-      await page.getByRole("button", { name: "Play", exact: true }).click();
+      await page.getByRole("button", { name: "Focus", exact: true }).click();
       await expect.poll(async () => (await screenPoints(page)).lcd.x).toBeCloseTo(initial.lcd.x, 0);
-      await page.getByRole("button", { name: "Inspect", exact: true }).click();
     }
     await page.mouse.move(500, 640);
     await page.mouse.down({ button: "middle" });
     await page.mouse.move(500 - side * 150, 640, { steps: 8 });
     await page.mouse.up({ button: "middle" });
-    // Wait until the orbit moves visibly. The following horizontal drag
-    // checks that the hinge actually responds to each side view.
     await expect.poll(async () => Math.abs((await screenPoints(page)).lcd.x - initial.lcd.x)).toBeGreaterThan(50);
     // Wait for orbit damping to settle before starting the next gesture.
     await expect.poll(async () => {

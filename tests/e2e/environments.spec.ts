@@ -97,7 +97,6 @@ test("None exposes the underside and restores the floor orbit limit when you lea
   await page.reload();
   await expect(await openScenes()).toHaveValue("none");
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Inspect", exact: true }).click();
   await expect.poll(() => bottomScreenWinding(page)).toBeGreaterThan(0);
 
   // Drag on the empty scene. From below, the LCD corners wind in reverse.

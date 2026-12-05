@@ -142,7 +142,7 @@ test("physical cartridge seating emits once after travel and stays silent on res
 
 for (const model of ["dsi", "dsixl"] as const) {
   test(`${model} SELECT and the physical rocker adjust five backlight steps without changing volume`, async ({ page }) => {
-    test.skip(process.env.VITE_SCENE_HOOK !== "1", "Positions the Inspect camera at the real left-side buttons.");
+    test.skip(process.env.VITE_SCENE_HOOK !== "1", "Positions the camera at the physical left-side buttons.");
     test.setTimeout(90_000);
     await page.addInitScript(model => {
       if (localStorage.getItem("dualscreen:v1")) return;
@@ -153,7 +153,6 @@ for (const model of ["dsi", "dsixl"] as const) {
     await page.waitForFunction(() => (window as any).__scene?.rendered);
     await page.getByTestId("power-on").click();
     await page.waitForFunction(() => (window as any).__dualscreen.system.awake);
-    await page.getByRole("button", { name: "Inspect", exact: true }).click();
     const rocker = await page.evaluate(() => {
       const firmware = (window as any).__dualscreen.app;
       const receive = firmware.button.bind(firmware);
@@ -163,6 +162,7 @@ for (const model of ["dsi", "dsixl"] as const) {
         receive(key, down, cancelled);
       };
       const { model, camera, controls, gl } = (window as any).__scene;
+      controls.dispatchEvent({ type: "start" });
       const caps = model.getObjectsByProperty("isMesh", true).filter((mesh: any) => /^volume-(up|down)$/.test(mesh.userData.control));
       const centers = caps.map((mesh: any) => {
         mesh.geometry.computeBoundingBox();
@@ -227,10 +227,10 @@ test.describe("two-finger DSi hardware controls", () => {
     await page.goto("/?s=TOUCHCHORD");
     await page.waitForFunction(() => (window as any).__scene?.rendered);
     await page.getByTestId("power-on").tap();
-    await page.getByRole("button", { name: "Inspect", exact: true }).tap();
     const pts = await page.evaluate(() => {
       const { model, camera, controls, gl } = (window as any).__scene;
-      // A left-front Inspect angle exposes the face SELECT and the left-side rocker together.
+      // A left-front angle exposes the face SELECT and the left-side rocker together.
+      controls.dispatchEvent({ type: "start" });
       const d = camera.position.distanceTo(controls.target);
       camera.position.set(-0.507, 0.616, 0.604).normalize().multiplyScalar(d).add(controls.target);
       controls.update();
@@ -298,5 +298,16 @@ test.describe("two-finger DSi hardware controls", () => {
     await contact("touchMove", 2, { x: pts.lcd.x + 30, y: pts.lcd.y });
     expect(await position()).not.toEqual(beforeOrbit);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+
+    const lock = page.getByRole("button", { name: "Lock camera", exact: true });
+    await lock.tap();
+    await expect(lock).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(state).toEqual([false, 2, false]);
+    const locked = await position();
+    await contact("touchStart", 1, { x: 80, y: 200 });
+    await contact("touchStart", 2, { x: 130, y: 200 });
+    await contact("touchMove", 2, { x: 170, y: 230 });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    expect(await position()).toEqual(locked);
   });
 });

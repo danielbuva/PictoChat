@@ -179,8 +179,8 @@ test("page controls isolate a running homebrew game and preserve independently h
 test("a controller with no spare button reaches the 3D HUD using the right stick", async ({ page }) => {
   test.setTimeout(90_000);
   await setup(page, true);
-  const inspect = page.getByRole("button", { name: "Inspect", exact: true });
-  await expect(inspect).toBeVisible();
+  const lock = page.getByRole("button", { name: "Lock camera", exact: true });
+  await expect(lock).toBeVisible();
   // The HUD can paint before the 3D frame loop starts polling controllers.
   await expect(page.locator(".startup-scene.live .stage canvas")).toBeVisible({ timeout: 60_000 });
   await page.evaluate(() => { (window as any).testPad.connected = true; });
@@ -189,17 +189,17 @@ test("a controller with no spare button reaches the 3D HUD using the right stick
   await press(page, 1);
   await expect(page.getByTestId("power-on")).toHaveCount(0);
   await page.evaluate(() => { (window as any).testPad.axes[3] = -1; });
-  await expect(page.getByRole("button", { name: "Play", exact: true })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Focus", exact: true })).toBeFocused();
   await page.evaluate(async () => {
     const pad = (window as any).testPad;
     pad.axes[3] = 0;
     for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
     pad.axes[1] = 1;
   });
-  await expect(inspect).toBeFocused();
+  await expect(lock).toBeFocused();
   await page.evaluate(() => { (window as any).testPad.axes[1] = 0; });
   await press(page, 1);
-  await expect(inspect).toHaveClass("on");
+  await expect(lock).toHaveAttribute("aria-pressed", "true");
   await press(page, 0);
   await expect(page.locator("html")).not.toHaveAttribute("data-controller-navigation", "");
 });

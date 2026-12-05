@@ -52,7 +52,6 @@ test("reduced motion keeps fitted accessories still through orbit, lid and model
   await useLowGraphics(page);
   await page.goto("/?s=CORDS");
   await expect(page.locator(".startup-scene.live .stage canvas")).toBeVisible({ timeout: 40_000 });
-  await page.getByRole("button", { name: "Inspect", exact: true }).click();
   const accessories = page.getByRole("button", { name: "Accessories", exact: true });
   await accessories.click();
   await page.getByRole("combobox", { name: "Wrist strap" }).selectOption("blue");
