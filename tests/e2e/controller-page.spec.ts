@@ -62,7 +62,7 @@ test("controller powers on, adjusts a native dialog, restores focus and preserve
   expect(await page.evaluate(() => performance.getEntriesByType("resource").some(r => r.name.includes("/controllerPage-")))).toBe(false);
   await powerOn(page);
   await press(page, 10);
-  const system = page.getByRole("button", { name: "System controls" });
+  const system = page.getByRole("button", { name: "System controls", exact: true });
   await focusWithPad(page, system);
   await press(page, 11);
   const dialog = page.getByRole("dialog", { name: "System controls" });

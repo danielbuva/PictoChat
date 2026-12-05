@@ -581,7 +581,7 @@
       "reason": "Public discovery checks the Turnstile site key before offering the opt-in room dialog. The build measured 858 B Brotli and 985 B gzip."
     },
     "lazy/src/publicRooms/PublicRoomPanel.tsx": {
-      "br": 6639,
+      "br": 6677,
       "gzip": 7548,
       "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest measured size across the private, feedback/analytics and public packages."
     },
@@ -607,9 +607,9 @@
       "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest measured size across the private, feedback/analytics and public packages."
     },
     "lazy/src/ui/InvitePanel.tsx": {
-      "br": 2249,
+      "br": 2263,
       "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest measured size across the private, feedback/analytics and public packages.",
-      "gzip": 2575
+      "gzip": 2592
     },
     "worker/src/hardware/models/dsiUnderside.tsx": {
       "br": 4272,

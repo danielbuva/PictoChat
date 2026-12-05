@@ -119,7 +119,7 @@ for (const outcome of ["denied", "rejected", "unavailable", "granted"] as const)
       return;
     }
 
-    await expect(games.getByRole("status")).toContainText("Keep a backup to restore it.");
+    await expect(games.getByRole("status").filter({ hasText: "Keep a backup" })).toContainText("Keep a backup to restore it.");
     if (outcome === "denied") {
       await backup.scrollIntoViewIfNeeded();
       await expect(backup).toBeInViewport({ ratio: 1 });

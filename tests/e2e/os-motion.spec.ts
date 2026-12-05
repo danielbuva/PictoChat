@@ -30,6 +30,8 @@ test("Settings keeps both LCDs aligned when Back reverses a page push", async ({
       system.button(button, true);
       system.button(button, false);
     };
+    // A slow runner can pause the clock mid power-on; settle before the baseline.
+    for (let i = 0; i < 4; i++) system.frame(0.5, performance.now());
     const root = capture();
     press("A");
     system.frame(0.033, performance.now());
