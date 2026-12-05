@@ -1,0 +1,204 @@
+{
+  "scope": "Headless macOS desktop rehearsals of two default production packages on one loopback origin.",
+  "environment": {
+    "macOS": "27.2.1 (26B131)",
+    "node": "22.23.5",
+    "playwright": "1.65.1",
+    "viewportCssPixels": [
+      1100,
+      760
+    ]
+  },
+  "builds": [
+    {
+      "revision": "6af4573664d03f34abc2dec3b34afb45d59d4536",
+      "serviceWorker": "213c79fc5619ce29eb3d3d5c",
+      "indexSha256": "cdc8a97cb2815ee8b792056a0863b651e6be93a0a660ddc520f207b176096ba5",
+      "entry": "assets/index-CE_TK9_Y.js"
+    },
+    {
+      "revision": "68f094c9d98c423f999c27908a02ca864f402e93",
+      "serviceWorker": "27d7dd13c734b6dcfb7608f6",
+      "indexSha256": "9c29590e5569ae492399786837fa25404f2c3e7ecb035da1b157a4649e7b0df6",
+      "entry": "assets/index-Zghk4l41.js"
+    }
+  ],
+  "procedure": [
+    "Import a repository homebrew fixture into the older release. Use the console's Power and bottom screen to launch it and use trusted keyboard input to commit two saves.",
+    "Serve the other release from the same origin. Verify that both current tabs show the waiting update, the older game continues to run, and the waiting worker contains the complete played core group.",
+    "Stop the origin and close every app tab. Open the bare URL in a new offline tab and verify the active worker, its release shell and the core fingerprints. Purge Chromium's HTTP cache before each reopen. For WebKit, use no-store origin headers throughout the rehearsal.",
+    "Verify the two saved generations before launching the game. Boot the card through the same console inputs and commit one more save offline. Repeat in reverse on the same browser context."
+  ],
+  "verification": {
+    "releaseShellAndCoreMatchTheServedRelease": true,
+    "oldGameContinuedWhileTheNewWorkerWaited": true,
+    "bothSavedGenerationsMatchedBeforeEachOfflineLaunch": true,
+    "newPreviousGenerationMatchedPriorCurrentGeneration": true,
+    "freshOfflineTabsServedByExpectedWorkerWithOriginStopped": true,
+    "threeDimensionalAssetsOrUnplayedCoreInCache": false,
+    "externalHttpOrWebSocketTrafficObserved": false
+  },
+  "runs": {
+    "chromium": {
+      "browser": "159.0.8154.6",
+      "httpCacheHandling": "CDP HTTP cache purge before each offline reopen",
+      "playedCore": "simd",
+      "cachedFilesPerRelease": 18,
+      "coreAndRuntimeFilesPerRelease": 10,
+      "baselineSaves": {
+        "current": {
+          "generation": 2,
+          "counter": 2
+        },
+        "previous": {
+          "generation": 1,
+          "counter": 1
+        },
+        "records": 2
+      },
+      "transitions": [
+        {
+          "direction": "deploy",
+          "fromServiceWorker": "213c79fc5619ce29eb3d3d5c",
+          "toServiceWorker": "27d7dd13c734b6dcfb7608f6",
+          "cachedReleasesWhileWaiting": 2,
+          "cachedReleasesAfterActivation": 1,
+          "beforeGameLaunch": {
+            "current": {
+              "generation": 2,
+              "counter": 2
+            },
+            "previous": {
+              "generation": 1,
+              "counter": 1
+            },
+            "records": 2
+          },
+          "counterShownByGameAfterLaunch": 2,
+          "afterOfflinePlay": {
+            "current": {
+              "generation": 3,
+              "counter": 3
+            },
+            "previous": {
+              "generation": 2,
+              "counter": 2
+            },
+            "records": 2
+          }
+        },
+        {
+          "direction": "rollback",
+          "fromServiceWorker": "27d7dd13c734b6dcfb7608f6",
+          "toServiceWorker": "213c79fc5619ce29eb3d3d5c",
+          "cachedReleasesWhileWaiting": 2,
+          "cachedReleasesAfterActivation": 1,
+          "beforeGameLaunch": {
+            "current": {
+              "generation": 3,
+              "counter": 3
+            },
+            "previous": {
+              "generation": 2,
+              "counter": 2
+            },
+            "records": 2
+          },
+          "counterShownByGameAfterLaunch": 3,
+          "afterOfflinePlay": {
+            "current": {
+              "generation": 4,
+              "counter": 4
+            },
+            "previous": {
+              "generation": 3,
+              "counter": 3
+            },
+            "records": 2
+          }
+        }
+      ]
+    },
+    "webkit": {
+      "browser": "27.2",
+      "httpCacheHandling": "no-store on origin responses throughout fixture",
+      "playedCore": "simd",
+      "cachedFilesPerRelease": 18,
+      "coreAndRuntimeFilesPerRelease": 10,
+      "baselineSaves": {
+        "current": {
+          "generation": 2,
+          "counter": 2
+        },
+        "previous": {
+          "generation": 1,
+          "counter": 1
+        },
+        "records": 2
+      },
+      "transitions": [
+        {
+          "direction": "deploy",
+          "fromServiceWorker": "213c79fc5619ce29eb3d3d5c",
+          "toServiceWorker": "27d7dd13c734b6dcfb7608f6",
+          "cachedReleasesWhileWaiting": 2,
+          "cachedReleasesAfterActivation": 1,
+          "beforeGameLaunch": {
+            "current": {
+              "generation": 2,
+              "counter": 2
+            },
+            "previous": {
+              "generation": 1,
+              "counter": 1
+            },
+            "records": 2
+          },
+          "counterShownByGameAfterLaunch": 2,
+          "afterOfflinePlay": {
+            "current": {
+              "generation": 3,
+              "counter": 3
+            },
+            "previous": {
+              "generation": 2,
+              "counter": 2
+            },
+            "records": 2
+          }
+        },
+        {
+          "direction": "rollback",
+          "fromServiceWorker": "27d7dd13c734b6dcfb7608f6",
+          "toServiceWorker": "213c79fc5619ce29eb3d3d5c",
+          "cachedReleasesWhileWaiting": 2,
+          "cachedReleasesAfterActivation": 1,
+          "beforeGameLaunch": {
+            "current": {
+              "generation": 3,
+              "counter": 3
+            },
+            "previous": {
+              "generation": 2,
+              "counter": 2
+            },
+            "records": 2
+          },
+          "counterShownByGameAfterLaunch": 3,
+          "afterOfflinePlay": {
+            "current": {
+              "generation": 4,
+              "counter": 4
+            },
+            "previous": {
+              "generation": 3,
+              "counter": 3
+            },
+            "records": 2
+          }
+        }
+      ]
+    }
+  },
+  "remainingScope": "Physical installation, mobile lifecycle and hosted rollback are recorded separately."
+}

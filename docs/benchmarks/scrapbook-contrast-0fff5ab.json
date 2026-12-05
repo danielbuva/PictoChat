@@ -1,0 +1,977 @@
+{
+  "revision": "0fff5abdc31d35e83bd345a605a38ce737113c7a",
+  "scope": "Local desktop Chromium and WebKit, all three themes",
+  "viewports": {
+    "desktop": [
+      1280,
+      800
+    ],
+    "mobile": [
+      320,
+      568
+    ]
+  },
+  "method": "Compare screenshots with the label painted and with only the label paint suppressed. Pair its computed foreground with each observed composited backdrop under changed glyph pixels.",
+  "samples": [
+    {
+      "sample": "chromium-dark-desktop",
+      "state": "off",
+      "foreground": [
+        232,
+        230,
+        225
+      ],
+      "paintedBackdrops": [
+        [
+          [
+            40,
+            40,
+            43
+          ],
+          220
+        ],
+        [
+          [
+            40,
+            40,
+            44
+          ],
+          172
+        ]
+      ],
+      "exposedGlyphPixels": 392,
+      "minimum": 11.77,
+      "maximum": 11.79
+    },
+    {
+      "sample": "chromium-dark-desktop",
+      "state": "games-more",
+      "foreground": [
+        232,
+        230,
+        225
+      ],
+      "paintedBackdrops": [
+        [
+          [
+            40,
+            40,
+            43
+          ],
+          220
+        ],
+        [
+          [
+            40,
+            40,
+            44
+          ],
+          172
+        ]
+      ],
+      "exposedGlyphPixels": 392,
+      "minimum": 11.77,
+      "maximum": 11.79
+    },
+    {
+      "sample": "chromium-dark-mobile",
+      "state": "off",
+      "foreground": [
+        232,
+        230,
+        225
+      ],
+      "paintedBackdrops": [
+        [
+          [
+            40,
+            40,
+            44
+          ],
+          364
+        ]
+      ],
+      "exposedGlyphPixels": 364,
+      "minimum": 11.77,
+      "maximum": 11.77
+    },
+    {
+      "sample": "chromium-dark-mobile",
+      "state": "games-more",
+      "foreground": [
+        232,
+        230,
+        225
+      ],
+      "paintedBackdrops": [
+        [
+          [
+            39,
+            39,
+            43
+          ],
+          181
+        ],
+        [
+          [
+            40,
+            40,
+            43
+          ],
+          63
+        ],
+        [
+          [
+            38,
+            38,
+            42
+          ],
+          55
+        ],
+        [
+          [
+            39,
+            39,
+            42
+          ],
+          36
+        ],
+        [
+          [
+            40,
+            40,
+            44
+          ],
+          23
+        ],
+        [
+          [
+            37,
+            37,
+            41
+          ],
+          5
+        ]
+      ],
+      "exposedGlyphPixels": 363,
+      "minimum": 11.77,
+      "maximum": 12.24
+    },
+    {
+      "sample": "chromium-light-desktop",
+      "state": "off",
+      "foreground": [
+        47,
+        47,
+        47
+      ],
+      "paintedBackdrops": [
+        [
+          [
+            192,
+            192,
+            192
+          ],
+          216
+        ],
+        [
+          [
+            244,
+            244,
+            242
+          ],
+          171
+        ],
+        [
+          [
+            193,
+            193,
+            194
+          ],
+          1
+        ],
+        [
+          [
+            198,
+            198,
+            199
+          ],
+          1
+        ],
+        [
+          [
+            204,
+            204,
+            204
+          ],
+          1
+        ],
+        [
+          [
+            216,
+            216,
+            215
+          ],
+          1
+        ],
+        [
+          [
+            231,
+            231,
+            230
+          ],
+          1
+        ]
+      ],
+      "exposedGlyphPixels": 392,
+      "minimum": 7.36,
+      "maximum": 12.16
+    },
+    {
+      "sample": "chromium-light-desktop",
+      "state": "games-more",
+      "foreground": [
+        47,
+        47,
+        47
+      ],
+      "paintedBackdrops": [
+        [
+          [
+            192,
+            192,
+            192
+          ],
+          216
+        ],
+        [
+          [
+            244,
+            244,
+            242
+          ],
+          171
+        ],
+        [
+          [
+            193,
+            193,
+            194
+          ],
+          1
+        ],
+        [
+          [
+            198,
+            198,
+            199
+          ],
+          1
+        ],
+        [
+          [
+            204,
+            204,
+            204
+          ],
+          1
+        ],
+        [
+          [
+            216,
+            216,
+            215
+          ],
+          1
+        ],
+        [
+          [
+            231,
+            231,
+            230
+          ],
+          1
+        ]
+      ],
+      "exposedGlyphPixels": 392,
+      "minimum": 7.36,
+      "maximum": 12.16
+    },
+    {
+      "sample": "chromium-light-mobile",
+      "state": "off",
+      "foreground": [
+        47,
+        47,
+        47
+      ],
+      "paintedBackdrops": [
+        [
+          [
+            244,
+            244,
+            242
+          ],
+          364
+        ]
+      ],
+      "exposedGlyphPixels": 364,
+      "minimum": 12.16,
+      "maximum": 12.16
+    },
+    {
+      "sample": "chromium-light-mobile",
+      "state": "games-more",
+      "foreground": [
+        47,
+        47,
+        47
+      ],
+      "paintedBackdrops": [
+        [
+          [
+            243,
+            243,
+            241
+          ],
+          158
+        ],
+        [
+          [
+            244,
+            244,
+            242
+          ],
+          102
+        ],
+        [
+          [
+            242,
+            242,
+            240
+          ],
+          79
+        ],
+        [
+          [
+            241,
+            241,
+            239
+          ],
+          24
+        ]
+      ],
+      "exposedGlyphPixels": 363,
+      "minimum": 11.84,
+      "maximum": 12.16
+    },
+    {
+      "sample": "chromium-oled-desktop",
+      "state": "off",
+      "foreground": [
+        232,
+        230,
+        225
+      ],
+      "paintedBackdrops": [
+        [
+          [
+            23,
+            23,
+            24
+          ],
+          217
+        ],
+        [
+          [
+            19,
+            19,
+            20
+          ],
+          171
+        ],
+        [
+          [
+            22,
+            22,
+            24
+          ],
+          1
+        ],
+        [
+          [
+            22,
+            22,
+            23
+          ],
+          1
+        ],
+        [
+          [
+            21,
+            21,
+            22
+          ],
+          1
+        ],
+        [
+          [
+            20,
+            20,
+            21
+          ],
+          1
+        ]
+      ],
+      "exposedGlyphPixels": 392,
+      "minimum": 14.36,
+      "maximum": 14.89
+    },
+    {
+      "sample": "chromium-oled-desktop",
+      "state": "games-more",
+      "foreground": [
+        232,
+        230,
+        225
+      ],
+      "paintedBackdrops": [
+        [
+          [
+            23,
+            23,
+            24
+          ],
+          217
+        ],
+        [
+          [
+            19,
+            19,
+            20
+          ],
+          171
+        ],
+        [
+          [
+            22,
+            22,
+            24
+          ],
+          1
+        ],
+        [
+          [
+            22,
+            22,
+            23
+          ],
+          1
+        ],
+        [
+          [
+            21,
+            21,
+            22
+          ],
+          1
+        ],
+        [
+          [
+            20,
+            20,
+            21
+          ],
+          1
+        ]
+      ],
+      "exposedGlyphPixels": 392,
+      "minimum": 14.36,
+      "maximum": 14.89
+    },
+    {
+      "sample": "chromium-oled-mobile",
+      "state": "off",
+      "foreground": [
+        232,
+        230,
+        225
+      ],
+      "paintedBackdrops": [
+        [
+          [
+            19,
+            19,
+            20
+          ],
+          364
+        ]
+      ],
+      "exposedGlyphPixels": 364,
+      "minimum": 14.89,
+      "maximum": 14.89
+    },
+    {
+      "sample": "chromium-oled-mobile",
+      "state": "games-more",
+      "foreground": [
+        232,
+        230,
+        225
+      ],
+      "paintedBackdrops": [
+        [
+          [
+            18,
+            18,
+            19
+          ],
+          247
+        ],
+        [
+          [
+            19,
+            19,
+            20
+          ],
+          102
+        ],
+        [
+          [
+            17,
+            17,
+            18
+          ],
+          14
+        ]
+      ],
+      "exposedGlyphPixels": 363,
+      "minimum": 14.89,
+      "maximum": 15.13
+    },
+    {
+      "sample": "webkit-dark-desktop",
+      "state": "off",
+      "foreground": [
+        232,
+        230,
+        225
+      ],
+      "paintedBackdrops": [
+        [
+          [
+            40,
+            40,
+            43
+          ],
+          239
+        ],
+        [
+          [
+            40,
+            40,
+            44
+          ],
+          180
+        ]
+      ],
+      "exposedGlyphPixels": 419,
+      "minimum": 11.77,
+      "maximum": 11.79
+    },
+    {
+      "sample": "webkit-dark-desktop",
+      "state": "games-more",
+      "foreground": [
+        232,
+        230,
+        225
+      ],
+      "paintedBackdrops": [
+        [
+          [
+            40,
+            40,
+            43
+          ],
+          239
+        ],
+        [
+          [
+            40,
+            40,
+            44
+          ],
+          180
+        ]
+      ],
+      "exposedGlyphPixels": 419,
+      "minimum": 11.77,
+      "maximum": 11.79
+    },
+    {
+      "sample": "webkit-dark-mobile",
+      "state": "off",
+      "foreground": [
+        232,
+        230,
+        225
+      ],
+      "paintedBackdrops": [
+        [
+          [
+            40,
+            40,
+            44
+          ],
+          356
+        ]
+      ],
+      "exposedGlyphPixels": 356,
+      "minimum": 11.77,
+      "maximum": 11.77
+    },
+    {
+      "sample": "webkit-dark-mobile",
+      "state": "games-more",
+      "foreground": [
+        232,
+        230,
+        225
+      ],
+      "paintedBackdrops": [
+        [
+          [
+            40,
+            40,
+            44
+          ],
+          186
+        ],
+        [
+          [
+            39,
+            39,
+            43
+          ],
+          123
+        ],
+        [
+          [
+            40,
+            40,
+            43
+          ],
+          49
+        ],
+        [
+          [
+            38,
+            38,
+            42
+          ],
+          9
+        ]
+      ],
+      "exposedGlyphPixels": 367,
+      "minimum": 11.77,
+      "maximum": 12.09
+    },
+    {
+      "sample": "webkit-light-desktop",
+      "state": "off",
+      "foreground": [
+        47,
+        47,
+        47
+      ],
+      "paintedBackdrops": [
+        [
+          [
+            192,
+            192,
+            192
+          ],
+          222
+        ],
+        [
+          [
+            244,
+            244,
+            242
+          ],
+          171
+        ],
+        [
+          [
+            193,
+            193,
+            193
+          ],
+          1
+        ],
+        [
+          [
+            196,
+            196,
+            197
+          ],
+          1
+        ],
+        [
+          [
+            204,
+            204,
+            203
+          ],
+          1
+        ]
+      ],
+      "exposedGlyphPixels": 396,
+      "minimum": 7.36,
+      "maximum": 12.16
+    },
+    {
+      "sample": "webkit-light-desktop",
+      "state": "games-more",
+      "foreground": [
+        47,
+        47,
+        47
+      ],
+      "paintedBackdrops": [
+        [
+          [
+            192,
+            192,
+            192
+          ],
+          222
+        ],
+        [
+          [
+            244,
+            244,
+            242
+          ],
+          171
+        ],
+        [
+          [
+            193,
+            193,
+            193
+          ],
+          1
+        ],
+        [
+          [
+            196,
+            196,
+            197
+          ],
+          1
+        ],
+        [
+          [
+            204,
+            204,
+            203
+          ],
+          1
+        ]
+      ],
+      "exposedGlyphPixels": 396,
+      "minimum": 7.36,
+      "maximum": 12.16
+    },
+    {
+      "sample": "webkit-light-mobile",
+      "state": "off",
+      "foreground": [
+        47,
+        47,
+        47
+      ],
+      "paintedBackdrops": [
+        [
+          [
+            244,
+            244,
+            242
+          ],
+          330
+        ]
+      ],
+      "exposedGlyphPixels": 330,
+      "minimum": 12.16,
+      "maximum": 12.16
+    },
+    {
+      "sample": "webkit-light-mobile",
+      "state": "games-more",
+      "foreground": [
+        47,
+        47,
+        47
+      ],
+      "paintedBackdrops": [
+        [
+          [
+            244,
+            244,
+            242
+          ],
+          179
+        ],
+        [
+          [
+            243,
+            243,
+            241
+          ],
+          139
+        ],
+        [
+          [
+            242,
+            242,
+            240
+          ],
+          26
+        ]
+      ],
+      "exposedGlyphPixels": 344,
+      "minimum": 11.94,
+      "maximum": 12.16
+    },
+    {
+      "sample": "webkit-oled-desktop",
+      "state": "off",
+      "foreground": [
+        232,
+        230,
+        225
+      ],
+      "paintedBackdrops": [
+        [
+          [
+            23,
+            23,
+            24
+          ],
+          238
+        ],
+        [
+          [
+            19,
+            19,
+            20
+          ],
+          180
+        ],
+        [
+          [
+            22,
+            22,
+            23
+          ],
+          1
+        ]
+      ],
+      "exposedGlyphPixels": 419,
+      "minimum": 14.36,
+      "maximum": 14.89
+    },
+    {
+      "sample": "webkit-oled-desktop",
+      "state": "games-more",
+      "foreground": [
+        232,
+        230,
+        225
+      ],
+      "paintedBackdrops": [
+        [
+          [
+            23,
+            23,
+            24
+          ],
+          238
+        ],
+        [
+          [
+            19,
+            19,
+            20
+          ],
+          180
+        ],
+        [
+          [
+            22,
+            22,
+            23
+          ],
+          1
+        ]
+      ],
+      "exposedGlyphPixels": 419,
+      "minimum": 14.36,
+      "maximum": 14.89
+    },
+    {
+      "sample": "webkit-oled-mobile",
+      "state": "off",
+      "foreground": [
+        232,
+        230,
+        225
+      ],
+      "paintedBackdrops": [
+        [
+          [
+            19,
+            19,
+            20
+          ],
+          356
+        ]
+      ],
+      "exposedGlyphPixels": 356,
+      "minimum": 14.89,
+      "maximum": 14.89
+    },
+    {
+      "sample": "webkit-oled-mobile",
+      "state": "games-more",
+      "foreground": [
+        232,
+        230,
+        225
+      ],
+      "paintedBackdrops": [
+        [
+          [
+            19,
+            19,
+            20
+          ],
+          286
+        ],
+        [
+          [
+            18,
+            18,
+            19
+          ],
+          81
+        ]
+      ],
+      "exposedGlyphPixels": 367,
+      "minimum": 14.89,
+      "maximum": 15.01
+    }
+  ]
+}

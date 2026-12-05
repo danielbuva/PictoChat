@@ -1,0 +1,1247 @@
+{
+  "kind": "Headless desktop simulation",
+  "outcome": "budget exceeded",
+  "referenceRevision": "e58d1f61ea792cecf193e50bde9ce0cbc37ca8fe",
+  "candidateRevision": "063ec21066a65dec4004efb9931c1e2fda78e47a",
+  "referenceIndexSha256": "6076758b859a7440ebc22de70a508ed603174b33081db3272da654b9c5d92fe9",
+  "candidateIndexSha256": "1111c460401d1d678187a03e60c66d065198e185107cfc7b2224b339449bd7ef",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "browser": "159.0.8154.6",
+  "runner": {
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "logicalCores": 4,
+    "platform": "linux",
+    "release": "7.0.0-1018-aws",
+    "architecture": "x64",
+    "memoryBytes": 16463388672,
+    "node": "v22.23.5"
+  },
+  "settings": {
+    "viewport": {
+      "width": 800,
+      "height": 600
+    },
+    "deviceScaleFactor": 1,
+    "downloadMbps": 25,
+    "rttMs": 30,
+    "cpu": 1,
+    "durationMs": 3000,
+    "workload": {
+      "minRenders": 20,
+      "maxDurationMs": 40000
+    },
+    "observation": {
+      "variantTimeoutMs": 180000,
+      "comparisonTimeoutMs": 2100000
+    }
+  },
+  "pairs": [
+    {
+      "reference": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 376,
+          "firstConsoleMs": 5476.3,
+          "finalModelMs": 5476.3
+        },
+        "warm": {
+          "fcpMs": 108,
+          "firstConsoleMs": 128,
+          "finalModelMs": 1814.5
+        },
+        "modelSwitch": {
+          "firstVisualMs": 1235.5000000000236,
+          "finalMs": 1268.800000000023
+        },
+        "memory": {
+          "jsHeapBytes": 11379228,
+          "backingStorageBytes": 17977699,
+          "geometryBytes": 15556873
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 866.6000000000058,
+          "gameplayP50Ms": 316.6999999999971,
+          "idleP95Ms": 16.700000000000728,
+          "drawingP95Ms": 2483.2000000000007,
+          "gameplayP95Ms": 2216.600000000006
+        },
+        "drawingWorkload": {
+          "elapsedMs": 20265.9,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 20
+          },
+          "drawsPerFrame": 73,
+          "trianglesPerFrame": 278886
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 10532.900000000009,
+          "renders": 20,
+          "uploads": {
+            "top": 19,
+            "bottom": 19
+          }
+        },
+        "core": {
+          "unthrottledFps": 44.93260109835247
+        }
+      },
+      "candidate": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 252,
+          "firstConsoleMs": 348,
+          "finalModelMs": 5407.4
+        },
+        "warm": {
+          "fcpMs": 108,
+          "firstConsoleMs": 124,
+          "finalModelMs": 1310.4
+        },
+        "modelSwitch": {
+          "firstVisualMs": 1077.599999999953,
+          "finalMs": 1094.2999999999538
+        },
+        "memory": {
+          "jsHeapBytes": 11519268,
+          "backingStorageBytes": 18083186,
+          "geometryBytes": 15630225
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 866.8000000000029,
+          "gameplayP50Ms": 366.6000000000058,
+          "idleP95Ms": 16.700000000000728,
+          "drawingP95Ms": 1616.6000000000022,
+          "gameplayP95Ms": 2266.7000000000116
+        },
+        "drawingWorkload": {
+          "elapsedMs": 20499.2,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 20
+          },
+          "drawsPerFrame": 74,
+          "trianglesPerFrame": 282160
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 9466.300000000003,
+          "renders": 20,
+          "uploads": {
+            "top": 19,
+            "bottom": 19
+          }
+        },
+        "core": {
+          "unthrottledFps": 42.14508528572507
+        }
+      }
+    },
+    {
+      "candidate": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 248,
+          "firstConsoleMs": 348,
+          "finalModelMs": 5489.4
+        },
+        "warm": {
+          "fcpMs": 112,
+          "firstConsoleMs": 148,
+          "finalModelMs": 1990.2
+        },
+        "modelSwitch": {
+          "firstVisualMs": 1066.0000000000236,
+          "finalMs": 1182.600000000023
+        },
+        "memory": {
+          "jsHeapBytes": 11527928,
+          "backingStorageBytes": 18083187,
+          "geometryBytes": 15630225
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 866.5,
+          "gameplayP50Ms": 216.60000000000582,
+          "idleP95Ms": 16.700000000000728,
+          "drawingP95Ms": 1650,
+          "gameplayP95Ms": 1733.199999999997
+        },
+        "drawingWorkload": {
+          "elapsedMs": 20632.6,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 19
+          },
+          "drawsPerFrame": 74,
+          "trianglesPerFrame": 282160
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 8366.400000000009,
+          "renders": 20,
+          "uploads": {
+            "top": 20,
+            "bottom": 20
+          }
+        },
+        "core": {
+          "unthrottledFps": 44.08060453400402
+        }
+      },
+      "reference": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 268,
+          "firstConsoleMs": 1861,
+          "finalModelMs": 5377.4
+        },
+        "warm": {
+          "fcpMs": 112,
+          "firstConsoleMs": 128,
+          "finalModelMs": 1530.4
+        },
+        "modelSwitch": {
+          "firstVisualMs": 1131.2000000000235,
+          "finalMs": 1231.300000000023
+        },
+        "memory": {
+          "jsHeapBytes": 11394700,
+          "backingStorageBytes": 17977699,
+          "geometryBytes": 15556873
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 866.5999999999985,
+          "gameplayP50Ms": 300,
+          "idleP95Ms": 16.799999999999272,
+          "drawingP95Ms": 1699.9000000000015,
+          "gameplayP95Ms": 1066.5999999999913
+        },
+        "drawingWorkload": {
+          "elapsedMs": 19665.8,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 20
+          },
+          "drawsPerFrame": 73,
+          "trianglesPerFrame": 278886
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 8216.300000000003,
+          "renders": 20,
+          "uploads": {
+            "top": 20,
+            "bottom": 20
+          }
+        },
+        "core": {
+          "unthrottledFps": 44.30379746835443
+        }
+      }
+    },
+    {
+      "reference": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 264,
+          "firstConsoleMs": 2229.9,
+          "finalModelMs": 5346.4
+        },
+        "warm": {
+          "fcpMs": 116,
+          "firstConsoleMs": 136,
+          "finalModelMs": 1355.2
+        },
+        "modelSwitch": {
+          "firstVisualMs": 1011.6999999999534,
+          "finalMs": 1111.6999999999534
+        },
+        "memory": {
+          "jsHeapBytes": 11388144,
+          "backingStorageBytes": 17977698,
+          "geometryBytes": 15556873
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 900,
+          "gameplayP50Ms": 399.8999999999942,
+          "idleP95Ms": 16.700000000000728,
+          "drawingP95Ms": 2466.5,
+          "gameplayP95Ms": 1183.3999999999942
+        },
+        "drawingWorkload": {
+          "elapsedMs": 22032.4,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 20
+          },
+          "drawsPerFrame": 73,
+          "trianglesPerFrame": 278886
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 10566.300000000003,
+          "renders": 20,
+          "uploads": {
+            "top": 20,
+            "bottom": 20
+          }
+        },
+        "core": {
+          "unthrottledFps": 44.426762151051676
+        }
+      },
+      "candidate": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 252,
+          "firstConsoleMs": 344,
+          "finalModelMs": 5389.4
+        },
+        "warm": {
+          "fcpMs": 108,
+          "firstConsoleMs": 124,
+          "finalModelMs": 1343.6
+        },
+        "modelSwitch": {
+          "firstVisualMs": 947.0999999998139,
+          "finalMs": 1063.899999999814
+        },
+        "memory": {
+          "jsHeapBytes": 11541780,
+          "backingStorageBytes": 18083187,
+          "geometryBytes": 15630225
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 849.9000000000015,
+          "gameplayP50Ms": 300,
+          "idleP95Ms": 16.700000000000728,
+          "drawingP95Ms": 1633.3999999999978,
+          "gameplayP95Ms": 1016.5999999999913
+        },
+        "drawingWorkload": {
+          "elapsedMs": 20449.1,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 19
+          },
+          "drawsPerFrame": 74,
+          "trianglesPerFrame": 282160
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 8116.300000000003,
+          "renders": 20,
+          "uploads": {
+            "top": 19,
+            "bottom": 19
+          }
+        },
+        "core": {
+          "unthrottledFps": 45.38978895404628
+        }
+      }
+    },
+    {
+      "candidate": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 248,
+          "firstConsoleMs": 344,
+          "finalModelMs": 5388
+        },
+        "warm": {
+          "fcpMs": 108,
+          "firstConsoleMs": 156,
+          "finalModelMs": 1352.5
+        },
+        "modelSwitch": {
+          "firstVisualMs": 1039.1000000000931,
+          "finalMs": 1155.7000000000935
+        },
+        "memory": {
+          "jsHeapBytes": 11524348,
+          "backingStorageBytes": 18083187,
+          "geometryBytes": 15630225
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 850,
+          "gameplayP50Ms": 300,
+          "idleP95Ms": 16.799999999999272,
+          "drawingP95Ms": 1649.9000000000015,
+          "gameplayP95Ms": 2216.5
+        },
+        "drawingWorkload": {
+          "elapsedMs": 19982.5,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 20
+          },
+          "drawsPerFrame": 74,
+          "trianglesPerFrame": 282160
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 10882.899999999994,
+          "renders": 20,
+          "uploads": {
+            "top": 19,
+            "bottom": 19
+          }
+        },
+        "core": {
+          "unthrottledFps": 44.94905773456888
+        }
+      },
+      "reference": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 264,
+          "firstConsoleMs": 2174.5,
+          "finalModelMs": 5357.7
+        },
+        "warm": {
+          "fcpMs": 104,
+          "firstConsoleMs": 120,
+          "finalModelMs": 1758.5
+        },
+        "modelSwitch": {
+          "firstVisualMs": 1190.7000000000462,
+          "finalMs": 1274.0000000000464
+        },
+        "memory": {
+          "jsHeapBytes": 11400856,
+          "backingStorageBytes": 17977699,
+          "geometryBytes": 15556873
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 899.9999999999982,
+          "gameplayP50Ms": 283.3999999999942,
+          "idleP95Ms": 16.700000000000728,
+          "drawingP95Ms": 1716.5999999999985,
+          "gameplayP95Ms": 1166.5
+        },
+        "drawingWorkload": {
+          "elapsedMs": 20449.1,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 19
+          },
+          "drawsPerFrame": 73,
+          "trianglesPerFrame": 278886
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 7899.700000000012,
+          "renders": 20,
+          "uploads": {
+            "top": 19,
+            "bottom": 19
+          }
+        },
+        "core": {
+          "unthrottledFps": 45.24736334298237
+        }
+      }
+    },
+    {
+      "reference": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 260,
+          "firstConsoleMs": 1992.4,
+          "finalModelMs": 5308.9
+        },
+        "warm": {
+          "fcpMs": 104,
+          "firstConsoleMs": 120,
+          "finalModelMs": 1808.3
+        },
+        "modelSwitch": {
+          "firstVisualMs": 1041.599999999953,
+          "finalMs": 1124.8999999999533
+        },
+        "memory": {
+          "jsHeapBytes": 11396520,
+          "backingStorageBytes": 17977699,
+          "geometryBytes": 15556873
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 850,
+          "gameplayP50Ms": 116.80000000000291,
+          "idleP95Ms": 16.700000000000728,
+          "drawingP95Ms": 2449.9000000000015,
+          "gameplayP95Ms": 1100
+        },
+        "drawingWorkload": {
+          "elapsedMs": 20715.799999999996,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 19
+          },
+          "drawsPerFrame": 73,
+          "trianglesPerFrame": 278886
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 8233,
+          "renders": 20,
+          "uploads": {
+            "top": 19,
+            "bottom": 19
+          }
+        },
+        "core": {
+          "unthrottledFps": 43.56791273114544
+        }
+      },
+      "candidate": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 252,
+          "firstConsoleMs": 344,
+          "finalModelMs": 5337.2
+        },
+        "warm": {
+          "fcpMs": 112,
+          "firstConsoleMs": 144,
+          "finalModelMs": 1487.2
+        },
+        "modelSwitch": {
+          "firstVisualMs": 1177.400000000186,
+          "finalMs": 1260.8000000001866
+        },
+        "memory": {
+          "jsHeapBytes": 11537156,
+          "backingStorageBytes": 18083193,
+          "geometryBytes": 15630225
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 883.2999999999993,
+          "gameplayP50Ms": 316.6999999999971,
+          "idleP95Ms": 16.700000000000728,
+          "drawingP95Ms": 1616.6000000000022,
+          "gameplayP95Ms": 1083.300000000003
+        },
+        "drawingWorkload": {
+          "elapsedMs": 21782.5,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 19
+          },
+          "drawsPerFrame": 74,
+          "trianglesPerFrame": 282160
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 9116.300000000003,
+          "renders": 20,
+          "uploads": {
+            "top": 20,
+            "bottom": 20
+          }
+        },
+        "core": {
+          "unthrottledFps": 44.88181123042446
+        }
+      }
+    },
+    {
+      "candidate": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 252,
+          "firstConsoleMs": 352,
+          "finalModelMs": 5298.8
+        },
+        "warm": {
+          "fcpMs": 108,
+          "firstConsoleMs": 124,
+          "finalModelMs": 1678.3
+        },
+        "modelSwitch": {
+          "firstVisualMs": 1186.599999999953,
+          "finalMs": 1269.7999999999538
+        },
+        "memory": {
+          "jsHeapBytes": 11525116,
+          "backingStorageBytes": 18083185,
+          "geometryBytes": 15630225
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 866.6000000000022,
+          "gameplayP50Ms": 350,
+          "idleP95Ms": 16.700000000000728,
+          "drawingP95Ms": 2383.2000000000007,
+          "gameplayP95Ms": 1566.5999999999913
+        },
+        "drawingWorkload": {
+          "elapsedMs": 22565.700000000004,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 19
+          },
+          "drawsPerFrame": 74,
+          "trianglesPerFrame": 282160
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 8966.299999999996,
+          "renders": 20,
+          "uploads": {
+            "top": 18,
+            "bottom": 18
+          }
+        },
+        "core": {
+          "unthrottledFps": 45.2130292729599
+        }
+      },
+      "reference": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 240,
+          "firstConsoleMs": 1968.5,
+          "finalModelMs": 5268.4
+        },
+        "warm": {
+          "fcpMs": 104,
+          "firstConsoleMs": 124,
+          "finalModelMs": 1762.1
+        },
+        "modelSwitch": {
+          "firstVisualMs": 1101.1999999999998,
+          "finalMs": 1217.8000000000002
+        },
+        "memory": {
+          "jsHeapBytes": 11381604,
+          "backingStorageBytes": 17977698,
+          "geometryBytes": 15556873
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 850.0999999999985,
+          "gameplayP50Ms": 283.3000000000029,
+          "idleP95Ms": 16.700000000000728,
+          "drawingP95Ms": 1700,
+          "gameplayP95Ms": 1199.8999999999942
+        },
+        "drawingWorkload": {
+          "elapsedMs": 22365.699999999997,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 20
+          },
+          "drawsPerFrame": 73,
+          "trianglesPerFrame": 278886
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 7266.300000000003,
+          "renders": 20,
+          "uploads": {
+            "top": 20,
+            "bottom": 20
+          }
+        },
+        "core": {
+          "unthrottledFps": 43.675346590344425
+        }
+      }
+    },
+    {
+      "reference": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 264,
+          "firstConsoleMs": 2242.5,
+          "finalModelMs": 5309.1
+        },
+        "warm": {
+          "fcpMs": 100,
+          "firstConsoleMs": 108,
+          "finalModelMs": 1717.7
+        },
+        "modelSwitch": {
+          "firstVisualMs": 1155.0000000000928,
+          "finalMs": 1238.4000000000933
+        },
+        "memory": {
+          "jsHeapBytes": 11377400,
+          "backingStorageBytes": 17977698,
+          "geometryBytes": 15556873
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 916.6000000000022,
+          "gameplayP50Ms": 399.90000000000873,
+          "idleP95Ms": 16.700000000000728,
+          "drawingP95Ms": 1699.9000000000015,
+          "gameplayP95Ms": 2166.600000000006
+        },
+        "drawingWorkload": {
+          "elapsedMs": 20415.800000000003,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 20
+          },
+          "drawsPerFrame": 73,
+          "trianglesPerFrame": 278886
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 10649.599999999991,
+          "renders": 20,
+          "uploads": {
+            "top": 19,
+            "bottom": 19
+          }
+        },
+        "core": {
+          "unthrottledFps": 44.559723330670295
+        }
+      },
+      "candidate": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 252,
+          "firstConsoleMs": 336,
+          "finalModelMs": 5349.3
+        },
+        "warm": {
+          "fcpMs": 112,
+          "firstConsoleMs": 128,
+          "finalModelMs": 1505.8
+        },
+        "modelSwitch": {
+          "firstVisualMs": 1112.800000000093,
+          "finalMs": 1196.1000000000931
+        },
+        "memory": {
+          "jsHeapBytes": 11534584,
+          "backingStorageBytes": 18083186,
+          "geometryBytes": 15630225
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 833.2999999999993,
+          "gameplayP50Ms": 100,
+          "idleP95Ms": 16.700000000000728,
+          "drawingP95Ms": 2366.5,
+          "gameplayP95Ms": 2133.300000000003
+        },
+        "drawingWorkload": {
+          "elapsedMs": 20199.2,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 19
+          },
+          "drawsPerFrame": 74,
+          "trianglesPerFrame": 282160
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 10249.599999999999,
+          "renders": 20,
+          "uploads": {
+            "top": 18,
+            "bottom": 18
+          }
+        },
+        "core": {
+          "unthrottledFps": 44.98800319914969
+        }
+      }
+    },
+    {
+      "candidate": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 248,
+          "firstConsoleMs": 336,
+          "finalModelMs": 5297.5
+        },
+        "warm": {
+          "fcpMs": 108,
+          "firstConsoleMs": 124,
+          "finalModelMs": 1310.9
+        },
+        "modelSwitch": {
+          "firstVisualMs": 1068.3999999999533,
+          "finalMs": 1185.1999999999534
+        },
+        "memory": {
+          "jsHeapBytes": 11525032,
+          "backingStorageBytes": 18083187,
+          "geometryBytes": 15630225
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 866.7000000000044,
+          "gameplayP50Ms": 250,
+          "idleP95Ms": 16.700000000000728,
+          "drawingP95Ms": 2383.2000000000007,
+          "gameplayP95Ms": 1083.199999999997
+        },
+        "drawingWorkload": {
+          "elapsedMs": 21799.2,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 20
+          },
+          "drawsPerFrame": 74,
+          "trianglesPerFrame": 282160
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 7449.699999999997,
+          "renders": 20,
+          "uploads": {
+            "top": 20,
+            "bottom": 20
+          }
+        },
+        "core": {
+          "unthrottledFps": 43.894652833201
+        }
+      },
+      "reference": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 264,
+          "firstConsoleMs": 2276.1,
+          "finalModelMs": 5275.9
+        },
+        "warm": {
+          "fcpMs": 104,
+          "firstConsoleMs": 136,
+          "finalModelMs": 1452.4
+        },
+        "modelSwitch": {
+          "firstVisualMs": 1101.300000000093,
+          "finalMs": 1234.7000000000935
+        },
+        "memory": {
+          "jsHeapBytes": 11404928,
+          "backingStorageBytes": 17977698,
+          "geometryBytes": 15556873
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 849.9000000000015,
+          "gameplayP50Ms": 300,
+          "idleP95Ms": 16.799999999999272,
+          "drawingP95Ms": 1683.4000000000015,
+          "gameplayP95Ms": 1183.199999999997
+        },
+        "drawingWorkload": {
+          "elapsedMs": 19815.9,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 19
+          },
+          "drawsPerFrame": 73,
+          "trianglesPerFrame": 278886
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 8366.300000000003,
+          "renders": 20,
+          "uploads": {
+            "top": 20,
+            "bottom": 20
+          }
+        },
+        "core": {
+          "unthrottledFps": 44.466567114650736
+        }
+      }
+    },
+    {
+      "reference": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 260,
+          "firstConsoleMs": 2156.3,
+          "finalModelMs": 5239.4
+        },
+        "warm": {
+          "fcpMs": 104,
+          "firstConsoleMs": 128,
+          "finalModelMs": 1448.4
+        },
+        "modelSwitch": {
+          "firstVisualMs": 1083.1999999997206,
+          "finalMs": 1166.5999999997202
+        },
+        "memory": {
+          "jsHeapBytes": 11389436,
+          "backingStorageBytes": 17977698,
+          "geometryBytes": 15556873
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 866.6000000000022,
+          "gameplayP50Ms": 283.3000000000029,
+          "idleP95Ms": 16.700000000000728,
+          "drawingP95Ms": 1633.4000000000015,
+          "gameplayP95Ms": 1066.5999999999913
+        },
+        "drawingWorkload": {
+          "elapsedMs": 20032.6,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 20
+          },
+          "drawsPerFrame": 73,
+          "trianglesPerFrame": 278886
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 8116.399999999994,
+          "renders": 20,
+          "uploads": {
+            "top": 20,
+            "bottom": 20
+          }
+        },
+        "core": {
+          "unthrottledFps": 45.84717607973422
+        }
+      },
+      "candidate": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 248,
+          "firstConsoleMs": 340,
+          "finalModelMs": 5365.1
+        },
+        "warm": {
+          "fcpMs": 108,
+          "firstConsoleMs": 148,
+          "finalModelMs": 1626.7
+        },
+        "modelSwitch": {
+          "firstVisualMs": 1028.3000000001866,
+          "finalMs": 1144.900000000186
+        },
+        "memory": {
+          "jsHeapBytes": 11529968,
+          "backingStorageBytes": 18083187,
+          "geometryBytes": 15630225
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 1583.199999999997,
+          "gameplayP50Ms": 300,
+          "idleP95Ms": 16.700000000000728,
+          "drawingP95Ms": 1616.5999999999985,
+          "gameplayP95Ms": 1083.300000000003
+        },
+        "drawingWorkload": {
+          "elapsedMs": 21015.800000000003,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 19
+          },
+          "drawsPerFrame": 74,
+          "trianglesPerFrame": 282160
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 8366.399999999994,
+          "renders": 20,
+          "uploads": {
+            "top": 20,
+            "bottom": 20
+          }
+        },
+        "core": {
+          "unthrottledFps": 45.63776275025958
+        }
+      }
+    },
+    {
+      "candidate": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 248,
+          "firstConsoleMs": 344,
+          "finalModelMs": 5421.4
+        },
+        "warm": {
+          "fcpMs": 112,
+          "firstConsoleMs": 132,
+          "finalModelMs": 1750.3
+        },
+        "modelSwitch": {
+          "firstVisualMs": 1141.300000000093,
+          "finalMs": 1224.6000000000931
+        },
+        "memory": {
+          "jsHeapBytes": 11532756,
+          "backingStorageBytes": 18083187,
+          "geometryBytes": 15630225
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 850,
+          "gameplayP50Ms": 383.3000000000029,
+          "idleP95Ms": 16.700000000000728,
+          "drawingP95Ms": 2116.5999999999985,
+          "gameplayP95Ms": 1150
+        },
+        "drawingWorkload": {
+          "elapsedMs": 21132.5,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 20
+          },
+          "drawsPerFrame": 74,
+          "trianglesPerFrame": 282160
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 8866.300000000003,
+          "renders": 20,
+          "uploads": {
+            "top": 20,
+            "bottom": 20
+          }
+        },
+        "core": {
+          "unthrottledFps": 44.28462025105992
+        }
+      },
+      "reference": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 260,
+          "firstConsoleMs": 2137.8,
+          "finalModelMs": 5304.4
+        },
+        "warm": {
+          "fcpMs": 108,
+          "firstConsoleMs": 124,
+          "finalModelMs": 1779.2
+        },
+        "modelSwitch": {
+          "firstVisualMs": 1179.0999999999067,
+          "finalMs": 1279.199999999907
+        },
+        "memory": {
+          "jsHeapBytes": 11377684,
+          "backingStorageBytes": 17977699,
+          "geometryBytes": 15556873
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 866.6000000000022,
+          "gameplayP50Ms": 316.6000000000058,
+          "idleP95Ms": 16.700000000000728,
+          "drawingP95Ms": 2499.899999999998,
+          "gameplayP95Ms": 1049.8999999999942
+        },
+        "drawingWorkload": {
+          "elapsedMs": 22615.700000000004,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 19
+          },
+          "drawsPerFrame": 73,
+          "trianglesPerFrame": 278886
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 7616.300000000003,
+          "renders": 20,
+          "uploads": {
+            "top": 20,
+            "bottom": 20
+          }
+        },
+        "core": {
+          "unthrottledFps": 45.056983832495426
+        }
+      }
+    }
+  ],
+  "results": [
+    {
+      "name": "cold.fcpMs",
+      "referenceMedian": 264,
+      "candidateMedian": 250,
+      "regressionPercent": -4.615384615384615,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 0,
+      "probability": 1
+    },
+    {
+      "name": "cold.firstConsoleMs",
+      "referenceMedian": 2165.4,
+      "candidateMedian": 344,
+      "regressionPercent": -84.20626050685277,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 0,
+      "probability": 1
+    },
+    {
+      "name": "cold.finalModelMs",
+      "referenceMedian": 5309,
+      "candidateMedian": 5376.55,
+      "regressionPercent": 0.6671078835405946,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 0,
+      "probability": 1
+    },
+    {
+      "name": "warm.fcpMs",
+      "referenceMedian": 104,
+      "candidateMedian": 108,
+      "regressionPercent": 3.8461538461538463,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 2,
+      "probability": 0.9892578125
+    },
+    {
+      "name": "warm.firstConsoleMs",
+      "referenceMedian": 126,
+      "candidateMedian": 130,
+      "regressionPercent": 11.038306451612904,
+      "limitPercent": 5,
+      "exceeded": true,
+      "result": "inconclusive",
+      "pairsOverLimit": 6,
+      "probability": 0.376953125
+    },
+    {
+      "name": "warm.finalModelMs",
+      "referenceMedian": 1738.1,
+      "candidateMedian": 1496.5,
+      "regressionPercent": -7.249092207413629,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 2,
+      "probability": 0.9892578125
+    },
+    {
+      "name": "modelSwitch.firstVisualMs",
+      "referenceMedian": 1116.2500000000582,
+      "candidateMedian": 1072.9999999999532,
+      "regressionPercent": -4.36099787704038,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 2,
+      "probability": 0.9892578125
+    },
+    {
+      "name": "modelSwitch.finalMs",
+      "referenceMedian": 1233.0000000000582,
+      "candidateMedian": 1183.8999999999883,
+      "regressionPercent": -3.9821201813179266,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 1,
+      "probability": 0.9990234375
+    },
+    {
+      "name": "memory.jsHeapBytes",
+      "referenceMedian": 11388790,
+      "candidateMedian": 11528948,
+      "regressionPercent": 1.2339530316098477,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 0,
+      "probability": 1
+    },
+    {
+      "name": "memory.backingStorageBytes",
+      "referenceMedian": 17977698.5,
+      "candidateMedian": 18083187,
+      "regressionPercent": 0.5867714379568668,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 0,
+      "probability": 1
+    },
+    {
+      "name": "memory.geometryBytes",
+      "referenceMedian": 15556873,
+      "candidateMedian": 15630225,
+      "regressionPercent": 0.47150863801485043,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 0,
+      "probability": 1
+    },
+    {
+      "name": "frames.idleP50Ms",
+      "referenceMedian": 16.69999999999891,
+      "candidateMedian": 16.69999999999891,
+      "regressionPercent": 0,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 0,
+      "probability": 1
+    },
+    {
+      "name": "frames.drawingP50Ms",
+      "referenceMedian": 866.6000000000022,
+      "candidateMedian": 866.5500000000011,
+      "regressionPercent": 0.0057696745902690565,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 1,
+      "probability": 0.9990234375
+    },
+    {
+      "name": "frames.gameplayP50Ms",
+      "referenceMedian": 300,
+      "candidateMedian": 300,
+      "regressionPercent": 5.87612823062056,
+      "limitPercent": 5,
+      "exceeded": true,
+      "result": "inconclusive",
+      "pairsOverLimit": 6,
+      "probability": 0.376953125
+    },
+    {
+      "name": "core.unthrottledFps",
+      "referenceMedian": 44.51314522266051,
+      "candidateMedian": 44.91543448249667,
+      "regressionPercent": 0.48027109692582914,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 1,
+      "probability": 0.9990234375
+    }
+  ]
+}

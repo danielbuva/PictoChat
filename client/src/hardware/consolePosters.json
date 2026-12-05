@@ -1,0 +1,82 @@
+[
+  {
+    "width": 1100,
+    "height": 760,
+    "suffix": "",
+    "insets": {
+      "top": 56,
+      "bottom": 28,
+      "side": 14
+    },
+    "minWidth": {
+      "lite": 733,
+      "phat": 708,
+      "dsi": 746,
+      "dsixl": 718
+    }
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "suffix": "",
+    "insets": {
+      "top": 56,
+      "bottom": 28,
+      "side": 14
+    },
+    "minWidth": {
+      "lite": 881,
+      "phat": 850,
+      "dsi": 896,
+      "dsixl": 863
+    }
+  },
+  {
+    "width": 390,
+    "height": 635,
+    "suffix": "",
+    "insets": {
+      "top": 92,
+      "bottom": 28,
+      "side": 14
+    },
+    "minWidth": {
+      "lite": 305,
+      "phat": 330,
+      "dsi": 319,
+      "dsixl": 329
+    }
+  },
+  {
+    "width": 860,
+    "height": 600,
+    "suffix": "",
+    "insets": {
+      "top": 126,
+      "bottom": 28,
+      "side": 14
+    },
+    "minWidth": {
+      "lite": 485,
+      "phat": 480,
+      "dsi": 493,
+      "dsixl": 480
+    }
+  },
+  {
+    "width": 1280,
+    "height": 720,
+    "suffix": "",
+    "insets": {
+      "top": 56,
+      "bottom": 28,
+      "side": 14
+    },
+    "minWidth": {
+      "lite": 691,
+      "phat": 667,
+      "dsi": 703,
+      "dsixl": 677
+    }
+  }
+]

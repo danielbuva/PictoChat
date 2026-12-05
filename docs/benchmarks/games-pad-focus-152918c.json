@@ -1,0 +1,177 @@
+{
+  "reference": "6af4573664d03f34abc2dec3b34afb45d59d4536",
+  "candidate": "152918cd07967843d903efd62b31fd9574a2d8fb",
+  "scope": "Trusted desktop Chromium and WebKit Tab and reverse Tab with Games open and a repository homebrew card imported in an opt-in production build.",
+  "results": [
+    {
+      "browser": "chromium",
+      "viewport": [
+        320,
+        256
+      ],
+      "fullyOccludedPadsBefore": [
+        "B",
+        "Down",
+        "Right",
+        "Start",
+        "Y"
+      ],
+      "fullyOccludedPadsAfter": []
+    },
+    {
+      "browser": "chromium",
+      "viewport": [
+        320,
+        568
+      ],
+      "fullyOccludedPadsBefore": [
+        "B",
+        "Down",
+        "Right",
+        "Select",
+        "Start",
+        "Up",
+        "X",
+        "Y"
+      ],
+      "fullyOccludedPadsAfter": []
+    },
+    {
+      "browser": "chromium",
+      "viewport": [
+        568,
+        280
+      ],
+      "fullyOccludedPadsBefore": [
+        "L shoulder",
+        "Select",
+        "Start",
+        "Up"
+      ],
+      "fullyOccludedPadsAfter": []
+    },
+    {
+      "browser": "chromium",
+      "viewport": [
+        1280,
+        800
+      ],
+      "fullyOccludedPadsBefore": [],
+      "fullyOccludedPadsAfter": []
+    },
+    {
+      "browser": "webkit",
+      "viewport": [
+        320,
+        256
+      ],
+      "fullyOccludedPadsBefore": [
+        "B",
+        "Down",
+        "Right",
+        "Start",
+        "Y"
+      ],
+      "fullyOccludedPadsAfter": []
+    },
+    {
+      "browser": "webkit",
+      "viewport": [
+        320,
+        568
+      ],
+      "fullyOccludedPadsBefore": [
+        "B",
+        "Down",
+        "Right",
+        "Select",
+        "Start",
+        "Up",
+        "X",
+        "Y"
+      ],
+      "fullyOccludedPadsAfter": []
+    },
+    {
+      "browser": "webkit",
+      "viewport": [
+        568,
+        280
+      ],
+      "fullyOccludedPadsBefore": [
+        "L shoulder",
+        "Select",
+        "Start",
+        "Up"
+      ],
+      "fullyOccludedPadsAfter": []
+    },
+    {
+      "browser": "webkit",
+      "viewport": [
+        1280,
+        800
+      ],
+      "fullyOccludedPadsBefore": [],
+      "fullyOccludedPadsAfter": []
+    }
+  ],
+  "chromiumCompactReverseFocusB": {
+    "before": {
+      "target": "B",
+      "cls": "pad pad-b",
+      "rect": [
+        240,
+        51.96875,
+        36,
+        36
+      ],
+      "games": [
+        12,
+        8,
+        288,
+        136
+      ],
+      "hits": [
+        "games",
+        "games",
+        "games",
+        "games",
+        "games",
+        "games",
+        "games",
+        "games",
+        "games"
+      ],
+      "focus": true,
+      "fullyCovered": true,
+      "direction": "Shift+Tab",
+      "escape": 1
+    },
+    "after": {
+      "target": "B",
+      "cls": "pad pad-b",
+      "rect": [
+        240,
+        51.96875,
+        36,
+        36
+      ],
+      "games": null,
+      "hits": [
+        "face",
+        "self",
+        "face",
+        "self",
+        "self",
+        "self",
+        "face",
+        "self",
+        "face"
+      ],
+      "focus": true,
+      "fullyCovered": false,
+      "direction": "Shift+Tab"
+    }
+  }
+}

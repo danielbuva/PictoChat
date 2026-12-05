@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Privacy · DualScreen Space</title>
+    <link rel="stylesheet" href="/legal/legal.css">
+  </head>
+  <body>
+    <main>
+      <nav aria-label="Project information">
+        <a href="/">DualScreen Space</a>
+        <a href="/legal/terms.html">Terms and community rules</a>
+        <a href="/licenses/index.html">Licences</a>
+      </nav>
+      <h1>Privacy</h1>
+      <p>DualScreen Space is independently developed and operated by Daniel Valdecantos. Unofficial. Not affiliated with or endorsed by Nintendo. You can use it without an account. The app uses no advertising trackers.</p>
+
+      <h2>On your device</h2>
+      <p>Your browser stores your console settings and profile. Imported game files, their names and identifying hashes stay on your device, along with saves, backups, game artwork and your scrapbook. The offline app caches its own software and graphics so you can reopen it with a poor connection.</p>
+      <p>You can delete individual game cards and saved drawings in the app. Clearing the browser's site data removes this site's local storage, including the library and saves. Export anything you want to keep first.</p>
+
+      <h2>In a private room</h2>
+      <p>The relay sends your nickname, profile message, colour and chat drawings with their text or descriptions to other members of your room. On models that show a birthday greeting, the relay receives a birthday flag. Your saved birth month and day stay in the browser. Use a nickname and keep addresses, phone numbers, passwords and other personal details out of chat.</p>
+      <p>The relay keeps a temporary replay buffer of up to 64 recent drawings per room so a returning connection can catch up. The hosted relay uses Cloudflare Durable Object storage to keep that buffer and the state needed to reconnect. The buffer is removed from active replay when the room expires. Cloudflare’s SQLite recovery history can include an earlier copy of room data from the previous 30 days. Recipients can save or copy drawings they receive. HTTPS protects the connection in transit, and the relay can read messages to deliver them. <a href="https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/#pitr-point-in-time-recovery-api">Cloudflare SQLite recovery</a></p>
+      <p>Your browser keeps a separate private safety credential for each invitation. The relay shares an invitation-specific alias with participants. Active blocks stop drawings in both directions between recognized aliases. Older clients and newly cleared site data can appear as a new guest. Your browser saves your mutes and blocks until you remove them or erase device data. Device backups exclude these records.</p>
+      <p>To limit repeated connections, the browser generates a random identifier and sends it to the relay across private invitations. The Worker uses it for rate limiting and removes it before forwarding to the room. Erasing device data clears the identifier.</p>
+
+      <h2>Hosting and private abuse reports</h2>
+      <p>Cloudflare Workers hosts the private service. Cloudflare processes network information such as IP addresses and requested URLs to deliver and protect the service. <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a></p>
+      <p>The private release is configured to disable routine Worker invocation logs and remove query strings from URLs in Worker telemetry. DualScreen Space writes structured abuse reports to Workers Logs. A report can contain its time, the reporter and reported seat identifiers, the reported nickname, the room and optional message reference, and an opaque session reference. Reports exclude raw invitation links, codes and query strings, connection credentials, drawing contents, game data and raw network addresses. Cloudflare Workers Logs can retain collected reports for up to seven days. The operator verifies the deployed logging settings and retention before launch. <a href="https://developers.cloudflare.com/workers/observability/logs/workers-logs/#limits">Cloudflare Workers Logs limits</a></p>
+
+      <h2>Reliability and visit counts</h2>
+      <p>In production, the app samples 5% of page loads and can send one report if an unexpected client error occurs. The app sends an error category and allowlisted stack locations with line and column numbers, plus the browser family, console model and graphics preset. The Worker adds a fixed error message and the deployed build identifier. Free-form error text, full URLs, IP addresses, game data, game names, file names, hashes and user content are excluded. Rate limits cap intake, and records expire in Cloudflare Workers KV after 30 days. <a href="https://developers.cloudflare.com/kv/api/write-key-value-pairs/#expiring-keys">Cloudflare KV expiration</a></p>
+      <p>The production site uses cookieless Cloudflare Web Analytics to help count visits. Its beacon runs on a dedicated page that receives a fixed URL with no invitation or app referrer. The count excludes the contents of your console, drawings, profile and game library. Preview builds do not load it. <a href="https://developers.cloudflare.com/web-analytics/about/">Cloudflare Web Analytics</a></p>
+
+      <h2 id="public-rooms">In a public room</h2>
+      <p>Public rooms ask you to confirm that you are at least 13. We ask for a confirmation and a chosen nickname. Cloudflare Turnstile evaluates connection and browser signals to check for automated access. <a href="https://www.cloudflare.com/turnstile-privacy-policy/">Cloudflare Turnstile privacy notice</a></p>
+      <p>Our relay shares your chosen name, colour and messages with eligible people in the room. Your room history clears when you leave. Convex keeps up to 64 recent messages per public room for live delivery and reports. Unreported messages expire after five minutes or sooner when the room buffer fills. Other people in the room may keep their own copies.</p>
+      <p>Your browser stores a random public guest credential. Convex keeps a digest of that credential, the guest identifier, name, room lease, preferences and moderation activity. The guest credential record and preferences expire after 90 days without a join. The relay derives a keyed network group from the connection address for abuse prevention and sends the group identifier to Convex. Active restrictions can retain that group until the restriction expires. Cloudflare processes the original address to deliver and protect the service. Convex does not receive the original address from the relay.</p>
+      <p>Automated moderation filters names and keyboard text, limits activity, and may hide reported messages or restrict access. The operator reviews serious reports and appeals. The review record may contain a reported message, report reasons and identifiers, names, times, appeal text and the action taken. The normal case and appeal retention period is 30 days. Operator alert emails carry case references or counts. Evidence selected for legal preservation stays in restricted storage with an access log and has no automatic expiry. The operator reviews how long a hold remains legally necessary. Protected backups follow a separate recovery schedule.</p>
+      <p>In Device Data, you can request deletion of your public guest identity and contributions. Pseudonymous report and decision records may remain during the ordinary case retention period. A narrow record may remain to enforce an active penalty or a legal hold. Contact the operator for safety, copyright, appeal or privacy requests. <a href="/legal/copyright.html">Copyright notices</a></p>
+
+      <h2>Feedback</h2>
+      <p>Feedback can prepare a text report on your device for you to copy or download. In production you can also confirm sending it as an issue in the public GitHub tracker. GitHub publishes the report text and any diagnostic snapshot you explicitly include. The previewed diagnostics contain coarse browser, graphics, build and error categories. Leave private messages, codes, personal information and game information out of reports.</p>
+      <p>The Worker uses a shared network bucket to limit submissions and sends no connection address to Convex or GitHub. Convex keeps a deduplication receipt for seven days. The receipt excludes the description and diagnostics. Public issue content remains visible under GitHub’s policies. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a></p>
+
+      <h2>Questions</h2>
+      <p>For privacy or safety requests, email the operator at <a href="mailto:privacy@dualscreen.space">privacy@dualscreen.space</a>.</p>
+      <p>See the <a href="https://github.com/danielbuva/dualscreen-space">DualScreen Space project on GitHub</a> for general project questions. The issue tracker is public. Keep private messages, personal information and game data out of issues.</p>
+    </main>
+  </body>
+</html>

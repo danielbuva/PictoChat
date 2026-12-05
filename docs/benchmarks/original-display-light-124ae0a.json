@@ -1,0 +1,71 @@
+{
+  "build": "124ae0a800713625119b1b504152afac4669ab3e",
+  "scope": "Local Chromium and desktop WebKit with instrumented High model. Trusted pointer and keyboard input in the original DS firmware.",
+  "samples": {
+    "chromium": {
+      "unlit": {
+        "awake": true,
+        "brightness": 0,
+        "light": 0.42,
+        "material": [
+          [
+            "bottom",
+            0.4477504407012409
+          ],
+          [
+            "top",
+            0.4477504407012409
+          ]
+        ]
+      },
+      "lit": {
+        "awake": true,
+        "brightness": 1,
+        "light": 1,
+        "material": [
+          [
+            "bottom",
+            0.9915640010939671
+          ],
+          [
+            "top",
+            0.9915640010939671
+          ]
+        ]
+      }
+    },
+    "webkit": {
+      "unlit": {
+        "awake": true,
+        "brightness": 0,
+        "light": 0.42,
+        "material": [
+          [
+            "bottom",
+            0.44524462031704726
+          ],
+          [
+            "top",
+            0.44524462031704726
+          ]
+        ]
+      },
+      "lit": {
+        "awake": true,
+        "brightness": 1,
+        "light": 1,
+        "material": [
+          [
+            "bottom",
+            0.9893664785357154
+          ],
+          [
+            "top",
+            0.9893664785357154
+          ]
+        ]
+      }
+    }
+  },
+  "appearance": "Simulated ambient LCD intensity with the display light off. Physical luminance is unmeasured."
+}

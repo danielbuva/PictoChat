@@ -1,0 +1,1575 @@
+{
+  "scope": "Local production-protocol relay comparison on one Mac. No deployment, hosted request or owner traffic.",
+  "source": {
+    "nodeCommit": "75832eda8962f5458e7942ad418ad23ab653dbda",
+    "nodeServerBundleSha256": "3fef52bfafbbbd4ae21b5b003c5d52b8b8c97238e4bfe0cf7c04f372f30f66c9",
+    "workerBase": "b6918f0175052e103972960128d3d04429b3e75f",
+    "workerRelaySnapshotSha256": "c2339493fdb2c2a56b3d608755ed0135ddcc486ba6b793433f9a367d81d51961",
+    "workerVersions": {
+      "wrangler": "4.171.0",
+      "workerd": "2026-12-01"
+    }
+  },
+  "commands": {
+    "nodeFixture": "MAX_CONN_PER_IP=512 PORT=9202 ALLOWED_ORIGINS=http://127.0.0.1:9202 node server/dist/main.js",
+    "nodeBenchmark": "node scripts/benchmark-private-relay.mjs http://127.0.0.1:9202 --revision=75832ed --server-pid=<Node PID>",
+    "workerFixture": "npx --no-install wrangler dev --local --env test --ip 127.0.0.1 --port 9204 --persist-to <isolated-directory>",
+    "workerBenchmark": "node scripts/benchmark-private-relay.mjs http://127.0.0.1:9204 --keepalive=fixed --server-pid=<workerd listener PID>",
+    "naturalHibernation": "node scripts/benchmark-private-relay.mjs http://127.0.0.1:9204 --keepalive=fixed --verify-hibernation",
+    "spanQueryEndpoint": "POST /cdn-cgi/local/explorer/api/local/observability/query",
+    "handlerSpanQuery": "SELECT count(*), sum(duration_ms) FROM spans WHERE name = 'hibernatableWebSocket' AND start_ms BETWEEN <drawingEpochMs.start> AND <drawingEpochMs.end>",
+    "drawingSqlQuery": "SELECT sum(json_extract(attributes, '$.\"cloudflare.durable_object.response.rows_read\"')), sum(json_extract(attributes, '$.\"cloudflare.durable_object.response.rows_written\"')) FROM spans WHERE name = 'durable_object_storage_exec' AND trace_id IN (SELECT trace_id FROM spans WHERE name = 'hibernatableWebSocket' AND start_ms BETWEEN <drawingEpochMs.start> AND <drawingEpochMs.end>)"
+  },
+  "method": [
+    "Each sample connects 32 four-person rooms and one 16-person room under fresh 16-character synthetic invite IDs. The two fixtures use enlarged admission limits only for local measurement.",
+    "A rotating sender in every room submits one deterministic drawing per burst. The room send order alternates, and a 750 ms pause follows each fully acknowledged and delivered burst. The workload neither saturates the relay nor exceeds four drawings per sender in any ten-second window.",
+    "Delivery latency runs from the sender's client process enqueue to the recipient's receive callback on the same monotonic clock. It excludes the sender's echo and separately records ACK and complete fan-out timings.",
+    "Bytes are text application frames and exclude WebSocket framing, TCP/IP, TLS, HTTP upgrades and WebSocket protocol ping/pong. Tests run over loopback without browser paint, Internet RTT or cross-region edge transit.",
+    "Node samples start separate processes with zero sessions and connections, each stopping at zero connections. Workerd samples use a single frozen relay source and separate fresh rooms. The earlier attempt on a live-editing Worker observed a reload and a 1006 disconnect after upgrades and contributes no latency sample.",
+    "CPU measurements are local process accounting for the client and the service listener with before/after RSS snapshots. Workerd trace duration is per event span, can overlap across objects, and excludes inter-event pacing. Local trace CPU and metered wall fields were zero, so they are not estimates of hosted billable duration."
+  ],
+  "node": {
+    "median": {
+      "peerDeliveryMs": {
+        "small": {
+          "p50": 4.433,
+          "p95": 8.641,
+          "p99": 9.625,
+          "max": 10.237
+        },
+        "full": {
+          "p50": 3.807,
+          "p95": 8.906,
+          "p99": 9.628,
+          "max": 9.659
+        }
+      },
+      "keepaliveP95Ms": 3.327,
+      "setupMs": 44.902,
+      "drawingPhaseWallMs": 11442.339,
+      "drawingsPerSecond": 46.144,
+      "clientProcessCpuMs": 307.597,
+      "serviceListenerProcessCpuMs": 250
+    },
+    "samples": [
+      {
+        "target": {
+          "origin": "http://127.0.0.1:9202",
+          "revision": "75832eda8962f5458e7942ad418ad23ab653dbda",
+          "keepalive": "json"
+        },
+        "machine": {
+          "hostOS": "darwin 27.2.0",
+          "cpu": "Apple M2 Pro",
+          "logicalCPUs": 12,
+          "node": "v22.23.5"
+        },
+        "workload": {
+          "inviteIds": 33,
+          "smallRooms": 32,
+          "smallRoomMembers": 4,
+          "fullRoomMembers": 16,
+          "openSockets": 144,
+          "rounds": 16,
+          "pauseBetweenCompletedRoundsMs": 750,
+          "sentDrawings": 528,
+          "senderLimit": {
+            "drawings": 6,
+            "windowMs": 10000,
+            "maxObserved": 4
+          },
+          "payload": {
+            "width": 228,
+            "height": 80,
+            "encodedBytes": 1458,
+            "base64Bytes": 1944
+          }
+        },
+        "wallMs": {
+          "setup": 44.902,
+          "drawings": 11383.465
+        },
+        "drawingsPerSecond": 46.383,
+        "latencyMs": {
+          "small": {
+            "deliveries": {
+              "count": 1536,
+              "p50": 2.868,
+              "p95": 7.681,
+              "p99": 8.652,
+              "max": 9.227
+            },
+            "echoes": {
+              "count": 512,
+              "p50": 2.856,
+              "p95": 7.724,
+              "p99": 8.593,
+              "max": 9.137
+            },
+            "acknowledgements": {
+              "count": 512,
+              "p50": 2.885,
+              "p95": 7.744,
+              "p99": 8.637,
+              "max": 9.252
+            },
+            "completeFanout": {
+              "count": 512,
+              "p50": 2.902,
+              "p95": 7.724,
+              "p99": 8.652,
+              "max": 9.227
+            }
+          },
+          "full": {
+            "deliveries": {
+              "count": 240,
+              "p50": 2.934,
+              "p95": 8.906,
+              "p99": 9.162,
+              "max": 9.247
+            },
+            "echoes": {
+              "count": 16,
+              "p50": 2.899,
+              "p95": 8.851,
+              "p99": 8.851,
+              "max": 8.851
+            },
+            "acknowledgements": {
+              "count": 16,
+              "p50": 2.955,
+              "p95": 9.277,
+              "p99": 9.277,
+              "max": 9.277
+            },
+            "completeFanout": {
+              "count": 16,
+              "p50": 2.96,
+              "p95": 9.247,
+              "p99": 9.247,
+              "max": 9.247
+            }
+          },
+          "keepalive": {
+            "count": 144,
+            "p50": 3.122,
+            "p95": 3.714,
+            "p99": 3.727,
+            "max": 3.727
+          }
+        },
+        "applicationTraffic": {
+          "setup": {
+            "inFrames": 1193,
+            "inBytes": 133655,
+            "outFrames": 288,
+            "outBytes": 32412,
+            "incoming": {
+              "welcome": {
+                "frames": 144,
+                "bytes": 31409
+              },
+              "counts": {
+                "frames": 608,
+                "bytes": 20145
+              },
+              "joined": {
+                "frames": 144,
+                "bytes": 45450
+              },
+              "member_join": {
+                "frames": 297,
+                "bytes": 36651
+              }
+            },
+            "outgoing": {
+              "hello": {
+                "frames": 144,
+                "bytes": 29388
+              },
+              "join": {
+                "frames": 144,
+                "bytes": 3024
+              }
+            }
+          },
+          "drawings": {
+            "inFrames": 2863,
+            "inBytes": 4954474,
+            "outFrames": 528,
+            "outBytes": 1056000,
+            "incoming": {
+              "member_join": {
+                "frames": 15,
+                "bytes": 1875
+              },
+              "counts": {
+                "frames": 16,
+                "bytes": 544
+              },
+              "message": {
+                "frames": 2304,
+                "bytes": 4931760
+              },
+              "ack": {
+                "frames": 528,
+                "bytes": 20295
+              }
+            },
+            "outgoing": {
+              "send": {
+                "frames": 528,
+                "bytes": 1056000
+              }
+            }
+          },
+          "keepalive": {
+            "inFrames": 144,
+            "inBytes": 2592,
+            "outFrames": 144,
+            "outBytes": 2592,
+            "incoming": {
+              "pong": {
+                "frames": 144,
+                "bytes": 2592
+              }
+            },
+            "outgoing": {
+              "ping": {
+                "frames": 144,
+                "bytes": 2592
+              }
+            }
+          }
+        },
+        "drawingCPU": {
+          "clientUserMs": 165.569,
+          "clientSystemMs": 34.06,
+          "clientEventLoopP95Ms": 12.075,
+          "service": {
+            "processCpuMs": 180,
+            "residentKiBBefore": 75968,
+            "residentKiBAfter": 79872
+          }
+        }
+      },
+      {
+        "target": {
+          "origin": "http://127.0.0.1:9202",
+          "revision": "75832eda8962f5458e7942ad418ad23ab653dbda",
+          "keepalive": "json"
+        },
+        "machine": {
+          "hostOS": "darwin 27.2.0",
+          "cpu": "Apple M2 Pro",
+          "logicalCPUs": 12,
+          "node": "v22.23.5"
+        },
+        "workload": {
+          "inviteIds": 33,
+          "smallRooms": 32,
+          "smallRoomMembers": 4,
+          "fullRoomMembers": 16,
+          "openSockets": 144,
+          "rounds": 16,
+          "pauseBetweenCompletedRoundsMs": 750,
+          "sentDrawings": 528,
+          "senderLimit": {
+            "drawings": 6,
+            "windowMs": 10000,
+            "maxObserved": 4
+          },
+          "payload": {
+            "width": 228,
+            "height": 80,
+            "encodedBytes": 1458,
+            "base64Bytes": 1944
+          }
+        },
+        "wallMs": {
+          "setup": 43.885,
+          "drawings": 11443.933
+        },
+        "drawingsPerSecond": 46.138,
+        "latencyMs": {
+          "small": {
+            "deliveries": {
+              "count": 1536,
+              "p50": 4.668,
+              "p95": 8.641,
+              "p99": 9.625,
+              "max": 10.237
+            },
+            "echoes": {
+              "count": 512,
+              "p50": 4.699,
+              "p95": 8.615,
+              "p99": 9.584,
+              "max": 10.182
+            },
+            "acknowledgements": {
+              "count": 512,
+              "p50": 4.731,
+              "p95": 8.705,
+              "p99": 9.605,
+              "max": 10.252
+            },
+            "completeFanout": {
+              "count": 512,
+              "p50": 4.726,
+              "p95": 8.684,
+              "p99": 9.636,
+              "max": 10.237
+            }
+          },
+          "full": {
+            "deliveries": {
+              "count": 240,
+              "p50": 4.501,
+              "p95": 9.444,
+              "p99": 9.628,
+              "max": 9.659
+            },
+            "echoes": {
+              "count": 16,
+              "p50": 4.234,
+              "p95": 9.498,
+              "p99": 9.498,
+              "max": 9.498
+            },
+            "acknowledgements": {
+              "count": 16,
+              "p50": 4.245,
+              "p95": 9.672,
+              "p99": 9.672,
+              "max": 9.672
+            },
+            "completeFanout": {
+              "count": 16,
+              "p50": 4.569,
+              "p95": 9.659,
+              "p99": 9.659,
+              "max": 9.659
+            }
+          },
+          "keepalive": {
+            "count": 144,
+            "p50": 3.139,
+            "p95": 3.327,
+            "p99": 3.363,
+            "max": 3.365
+          }
+        },
+        "applicationTraffic": {
+          "setup": {
+            "inFrames": 1361,
+            "inBytes": 140335,
+            "outFrames": 288,
+            "outBytes": 32412,
+            "incoming": {
+              "welcome": {
+                "frames": 144,
+                "bytes": 31404
+              },
+              "joined": {
+                "frames": 144,
+                "bytes": 45450
+              },
+              "counts": {
+                "frames": 764,
+                "bytes": 25324
+              },
+              "member_join": {
+                "frames": 309,
+                "bytes": 38157
+              }
+            },
+            "outgoing": {
+              "hello": {
+                "frames": 144,
+                "bytes": 29388
+              },
+              "join": {
+                "frames": 144,
+                "bytes": 3024
+              }
+            }
+          },
+          "drawings": {
+            "inFrames": 2839,
+            "inBytes": 4952556,
+            "outFrames": 528,
+            "outBytes": 1056000,
+            "incoming": {
+              "counts": {
+                "frames": 4,
+                "bytes": 132
+              },
+              "member_join": {
+                "frames": 3,
+                "bytes": 369
+              },
+              "message": {
+                "frames": 2304,
+                "bytes": 4931760
+              },
+              "ack": {
+                "frames": 528,
+                "bytes": 20295
+              }
+            },
+            "outgoing": {
+              "send": {
+                "frames": 528,
+                "bytes": 1056000
+              }
+            }
+          },
+          "keepalive": {
+            "inFrames": 144,
+            "inBytes": 2592,
+            "outFrames": 144,
+            "outBytes": 2592,
+            "incoming": {
+              "pong": {
+                "frames": 144,
+                "bytes": 2592
+              }
+            },
+            "outgoing": {
+              "ping": {
+                "frames": 144,
+                "bytes": 2592
+              }
+            }
+          }
+        },
+        "drawingCPU": {
+          "clientUserMs": 279.832,
+          "clientSystemMs": 51.862,
+          "clientEventLoopP95Ms": 12.083,
+          "service": {
+            "processCpuMs": 270,
+            "residentKiBBefore": 76896,
+            "residentKiBAfter": 79712
+          }
+        }
+      },
+      {
+        "target": {
+          "origin": "http://127.0.0.1:9202",
+          "revision": "75832eda8962f5458e7942ad418ad23ab653dbda",
+          "keepalive": "json"
+        },
+        "machine": {
+          "hostOS": "darwin 27.2.0",
+          "cpu": "Apple M2 Pro",
+          "logicalCPUs": 12,
+          "node": "v22.23.5"
+        },
+        "workload": {
+          "inviteIds": 33,
+          "smallRooms": 32,
+          "smallRoomMembers": 4,
+          "fullRoomMembers": 16,
+          "openSockets": 144,
+          "rounds": 16,
+          "pauseBetweenCompletedRoundsMs": 750,
+          "sentDrawings": 528,
+          "senderLimit": {
+            "drawings": 6,
+            "windowMs": 10000,
+            "maxObserved": 4
+          },
+          "payload": {
+            "width": 228,
+            "height": 80,
+            "encodedBytes": 1458,
+            "base64Bytes": 1944
+          }
+        },
+        "wallMs": {
+          "setup": 45.385,
+          "drawings": 11442.339
+        },
+        "drawingsPerSecond": 46.144,
+        "latencyMs": {
+          "small": {
+            "deliveries": {
+              "count": 1536,
+              "p50": 4.433,
+              "p95": 21.408,
+              "p99": 22.044,
+              "max": 22.212
+            },
+            "echoes": {
+              "count": 512,
+              "p50": 4.49,
+              "p95": 21.393,
+              "p99": 22.017,
+              "max": 22.189
+            },
+            "acknowledgements": {
+              "count": 512,
+              "p50": 4.51,
+              "p95": 21.432,
+              "p99": 22.038,
+              "max": 22.223
+            },
+            "completeFanout": {
+              "count": 512,
+              "p50": 4.49,
+              "p95": 21.423,
+              "p99": 22.045,
+              "max": 22.212
+            }
+          },
+          "full": {
+            "deliveries": {
+              "count": 240,
+              "p50": 3.807,
+              "p95": 8.491,
+              "p99": 21.546,
+              "max": 21.635
+            },
+            "echoes": {
+              "count": 16,
+              "p50": 3.618,
+              "p95": 21.559,
+              "p99": 21.559,
+              "max": 21.559
+            },
+            "acknowledgements": {
+              "count": 16,
+              "p50": 3.629,
+              "p95": 21.567,
+              "p99": 21.567,
+              "max": 21.567
+            },
+            "completeFanout": {
+              "count": 16,
+              "p50": 3.807,
+              "p95": 21.635,
+              "p99": 21.635,
+              "max": 21.635
+            }
+          },
+          "keepalive": {
+            "count": 144,
+            "p50": 2.993,
+            "p95": 3.278,
+            "p99": 3.295,
+            "max": 3.3
+          }
+        },
+        "applicationTraffic": {
+          "setup": {
+            "inFrames": 1362,
+            "inBytes": 140368,
+            "outFrames": 288,
+            "outBytes": 32412,
+            "incoming": {
+              "welcome": {
+                "frames": 144,
+                "bytes": 31404
+              },
+              "counts": {
+                "frames": 765,
+                "bytes": 25357
+              },
+              "joined": {
+                "frames": 144,
+                "bytes": 45450
+              },
+              "member_join": {
+                "frames": 309,
+                "bytes": 38157
+              }
+            },
+            "outgoing": {
+              "hello": {
+                "frames": 144,
+                "bytes": 29388
+              },
+              "join": {
+                "frames": 144,
+                "bytes": 3024
+              }
+            }
+          },
+          "drawings": {
+            "inFrames": 2838,
+            "inBytes": 4952523,
+            "outFrames": 528,
+            "outBytes": 1056000,
+            "incoming": {
+              "member_join": {
+                "frames": 3,
+                "bytes": 369
+              },
+              "counts": {
+                "frames": 3,
+                "bytes": 99
+              },
+              "message": {
+                "frames": 2304,
+                "bytes": 4931760
+              },
+              "ack": {
+                "frames": 528,
+                "bytes": 20295
+              }
+            },
+            "outgoing": {
+              "send": {
+                "frames": 528,
+                "bytes": 1056000
+              }
+            }
+          },
+          "keepalive": {
+            "inFrames": 144,
+            "inBytes": 2592,
+            "outFrames": 144,
+            "outBytes": 2592,
+            "incoming": {
+              "pong": {
+                "frames": 144,
+                "bytes": 2592
+              }
+            },
+            "outgoing": {
+              "ping": {
+                "frames": 144,
+                "bytes": 2592
+              }
+            }
+          }
+        },
+        "drawingCPU": {
+          "clientUserMs": 262.179,
+          "clientSystemMs": 45.418,
+          "clientEventLoopP95Ms": 12.091,
+          "service": {
+            "processCpuMs": 250,
+            "residentKiBBefore": 77152,
+            "residentKiBAfter": 80592
+          }
+        }
+      }
+    ]
+  },
+  "worker": {
+    "median": {
+      "peerDeliveryMs": {
+        "small": {
+          "p50": 16.033,
+          "p95": 20.236,
+          "p99": 21.038,
+          "max": 21.537
+        },
+        "full": {
+          "p50": 5.297,
+          "p95": 21.563,
+          "p99": 21.767,
+          "max": 21.809
+        }
+      },
+      "keepaliveP95Ms": 7.78,
+      "setupMs": 312.486,
+      "drawingPhaseWallMs": 11591.407,
+      "drawingsPerSecond": 45.551,
+      "clientProcessCpuMs": 289.628,
+      "serviceListenerProcessCpuMs": 110
+    },
+    "samples": [
+      {
+        "target": {
+          "origin": "http://127.0.0.1:9204",
+          "revision": "b6918f0+c2339493fdb2",
+          "keepalive": "fixed"
+        },
+        "machine": {
+          "hostOS": "darwin 27.2.0",
+          "cpu": "Apple M2 Pro",
+          "logicalCPUs": 12,
+          "node": "v22.23.5"
+        },
+        "workload": {
+          "inviteIds": 33,
+          "smallRooms": 32,
+          "smallRoomMembers": 4,
+          "fullRoomMembers": 16,
+          "openSockets": 144,
+          "rounds": 16,
+          "pauseBetweenCompletedRoundsMs": 750,
+          "sentDrawings": 528,
+          "senderLimit": {
+            "drawings": 6,
+            "windowMs": 10000,
+            "maxObserved": 4
+          },
+          "payload": {
+            "width": 228,
+            "height": 80,
+            "encodedBytes": 1458,
+            "base64Bytes": 1944
+          }
+        },
+        "wallMs": {
+          "setup": 286.697,
+          "drawings": 11590.189
+        },
+        "drawingEpochMs": {
+          "start": 1796377691722,
+          "end": 1796377703313
+        },
+        "drawingsPerSecond": 45.556,
+        "latencyMs": {
+          "small": {
+            "deliveries": {
+              "count": 1536,
+              "p50": 15.688,
+              "p95": 20.236,
+              "p99": 21.038,
+              "max": 21.537
+            },
+            "echoes": {
+              "count": 512,
+              "p50": 15.687,
+              "p95": 20.209,
+              "p99": 20.999,
+              "max": 21.408
+            },
+            "acknowledgements": {
+              "count": 512,
+              "p50": 18.465,
+              "p95": 23.06,
+              "p99": 23.816,
+              "max": 24.175
+            },
+            "completeFanout": {
+              "count": 512,
+              "p50": 15.73,
+              "p95": 20.296,
+              "p99": 21.052,
+              "max": 21.537
+            }
+          },
+          "full": {
+            "deliveries": {
+              "count": 240,
+              "p50": 5.297,
+              "p95": 21.563,
+              "p99": 21.767,
+              "max": 21.809
+            },
+            "echoes": {
+              "count": 16,
+              "p50": 5.329,
+              "p95": 21.652,
+              "p99": 21.652,
+              "max": 21.652
+            },
+            "acknowledgements": {
+              "count": 16,
+              "p50": 5.341,
+              "p95": 22.619,
+              "p99": 22.619,
+              "max": 22.619
+            },
+            "completeFanout": {
+              "count": 16,
+              "p50": 5.329,
+              "p95": 21.809,
+              "p99": 21.809,
+              "max": 21.809
+            }
+          },
+          "keepalive": {
+            "count": 144,
+            "p50": 6.842,
+            "p95": 9.285,
+            "p99": 9.347,
+            "max": 9.359
+          }
+        },
+        "applicationTraffic": {
+          "setup": {
+            "inFrames": 1337,
+            "inBytes": 141297,
+            "outFrames": 288,
+            "outBytes": 32412,
+            "incoming": {
+              "welcome": {
+                "frames": 144,
+                "bytes": 34284
+              },
+              "joined": {
+                "frames": 144,
+                "bytes": 45550
+              },
+              "counts": {
+                "frames": 752,
+                "bytes": 24912
+              },
+              "member_join": {
+                "frames": 297,
+                "bytes": 36551
+              }
+            },
+            "outgoing": {
+              "hello": {
+                "frames": 144,
+                "bytes": 29388
+              },
+              "join": {
+                "frames": 144,
+                "bytes": 3024
+              }
+            }
+          },
+          "drawings": {
+            "inFrames": 2863,
+            "inBytes": 4954474,
+            "outFrames": 528,
+            "outBytes": 1056000,
+            "incoming": {
+              "counts": {
+                "frames": 16,
+                "bytes": 544
+              },
+              "member_join": {
+                "frames": 15,
+                "bytes": 1875
+              },
+              "message": {
+                "frames": 2304,
+                "bytes": 4931760
+              },
+              "ack": {
+                "frames": 528,
+                "bytes": 20295
+              }
+            },
+            "outgoing": {
+              "send": {
+                "frames": 528,
+                "bytes": 1056000
+              }
+            }
+          },
+          "keepalive": {
+            "inFrames": 144,
+            "inBytes": 1008,
+            "outFrames": 144,
+            "outBytes": 1008,
+            "incoming": {
+              "pc-pong": {
+                "frames": 144,
+                "bytes": 1008
+              }
+            },
+            "outgoing": {
+              "pc-ping": {
+                "frames": 144,
+                "bytes": 1008
+              }
+            }
+          }
+        },
+        "drawingCPU": {
+          "clientUserMs": 236.735,
+          "clientSystemMs": 49.886,
+          "clientEventLoopP95Ms": 12.091,
+          "service": {
+            "processCpuMs": 100,
+            "residentKiBBefore": 144512,
+            "residentKiBAfter": 144608
+          }
+        }
+      },
+      {
+        "target": {
+          "origin": "http://127.0.0.1:9204",
+          "revision": "b6918f0+c2339493fdb2",
+          "keepalive": "fixed"
+        },
+        "machine": {
+          "hostOS": "darwin 27.2.0",
+          "cpu": "Apple M2 Pro",
+          "logicalCPUs": 12,
+          "node": "v22.23.5"
+        },
+        "workload": {
+          "inviteIds": 33,
+          "smallRooms": 32,
+          "smallRoomMembers": 4,
+          "fullRoomMembers": 16,
+          "openSockets": 144,
+          "rounds": 16,
+          "pauseBetweenCompletedRoundsMs": 750,
+          "sentDrawings": 528,
+          "senderLimit": {
+            "drawings": 6,
+            "windowMs": 10000,
+            "maxObserved": 4
+          },
+          "payload": {
+            "width": 228,
+            "height": 80,
+            "encodedBytes": 1458,
+            "base64Bytes": 1944
+          }
+        },
+        "wallMs": {
+          "setup": 312.486,
+          "drawings": 11599.943
+        },
+        "drawingEpochMs": {
+          "start": 1796377703887,
+          "end": 1796377715487
+        },
+        "drawingsPerSecond": 45.517,
+        "latencyMs": {
+          "small": {
+            "deliveries": {
+              "count": 1536,
+              "p50": 16.357,
+              "p95": 21.446,
+              "p99": 22.017,
+              "max": 22.121
+            },
+            "echoes": {
+              "count": 512,
+              "p50": 16.305,
+              "p95": 21.46,
+              "p99": 21.975,
+              "max": 22.074
+            },
+            "acknowledgements": {
+              "count": 512,
+              "p50": 19.445,
+              "p95": 23.598,
+              "p99": 24.415,
+              "max": 24.901
+            },
+            "completeFanout": {
+              "count": 512,
+              "p50": 16.39,
+              "p95": 21.484,
+              "p99": 22.033,
+              "max": 22.121
+            }
+          },
+          "full": {
+            "deliveries": {
+              "count": 240,
+              "p50": 5.756,
+              "p95": 22.052,
+              "p99": 22.387,
+              "max": 22.434
+            },
+            "echoes": {
+              "count": 16,
+              "p50": 5.536,
+              "p95": 22.065,
+              "p99": 22.065,
+              "max": 22.065
+            },
+            "acknowledgements": {
+              "count": 16,
+              "p50": 5.548,
+              "p95": 23.247,
+              "p99": 23.247,
+              "max": 23.247
+            },
+            "completeFanout": {
+              "count": 16,
+              "p50": 5.756,
+              "p95": 22.434,
+              "p99": 22.434,
+              "max": 22.434
+            }
+          },
+          "keepalive": {
+            "count": 144,
+            "p50": 6.271,
+            "p95": 6.332,
+            "p99": 6.343,
+            "max": 6.349
+          }
+        },
+        "applicationTraffic": {
+          "setup": {
+            "inFrames": 1329,
+            "inBytes": 141033,
+            "outFrames": 288,
+            "outBytes": 32412,
+            "incoming": {
+              "welcome": {
+                "frames": 144,
+                "bytes": 34284
+              },
+              "joined": {
+                "frames": 144,
+                "bytes": 45504
+              },
+              "counts": {
+                "frames": 744,
+                "bytes": 24648
+              },
+              "member_join": {
+                "frames": 297,
+                "bytes": 36597
+              }
+            },
+            "outgoing": {
+              "hello": {
+                "frames": 144,
+                "bytes": 29388
+              },
+              "join": {
+                "frames": 144,
+                "bytes": 3024
+              }
+            }
+          },
+          "drawings": {
+            "inFrames": 2863,
+            "inBytes": 4954474,
+            "outFrames": 528,
+            "outBytes": 1056000,
+            "incoming": {
+              "counts": {
+                "frames": 16,
+                "bytes": 544
+              },
+              "member_join": {
+                "frames": 15,
+                "bytes": 1875
+              },
+              "message": {
+                "frames": 2304,
+                "bytes": 4931760
+              },
+              "ack": {
+                "frames": 528,
+                "bytes": 20295
+              }
+            },
+            "outgoing": {
+              "send": {
+                "frames": 528,
+                "bytes": 1056000
+              }
+            }
+          },
+          "keepalive": {
+            "inFrames": 144,
+            "inBytes": 1008,
+            "outFrames": 144,
+            "outBytes": 1008,
+            "incoming": {
+              "pc-pong": {
+                "frames": 144,
+                "bytes": 1008
+              }
+            },
+            "outgoing": {
+              "pc-ping": {
+                "frames": 144,
+                "bytes": 1008
+              }
+            }
+          }
+        },
+        "drawingCPU": {
+          "clientUserMs": 243.841,
+          "clientSystemMs": 50.647,
+          "clientEventLoopP95Ms": 12.091,
+          "service": {
+            "processCpuMs": 110,
+            "residentKiBBefore": 151792,
+            "residentKiBAfter": 151808
+          }
+        }
+      },
+      {
+        "target": {
+          "origin": "http://127.0.0.1:9204",
+          "revision": "b6918f0+c2339493fdb2",
+          "keepalive": "fixed"
+        },
+        "machine": {
+          "hostOS": "darwin 27.2.0",
+          "cpu": "Apple M2 Pro",
+          "logicalCPUs": 12,
+          "node": "v22.23.5"
+        },
+        "workload": {
+          "inviteIds": 33,
+          "smallRooms": 32,
+          "smallRoomMembers": 4,
+          "fullRoomMembers": 16,
+          "openSockets": 144,
+          "rounds": 16,
+          "pauseBetweenCompletedRoundsMs": 750,
+          "sentDrawings": 528,
+          "senderLimit": {
+            "drawings": 6,
+            "windowMs": 10000,
+            "maxObserved": 4
+          },
+          "payload": {
+            "width": 228,
+            "height": 80,
+            "encodedBytes": 1458,
+            "base64Bytes": 1944
+          }
+        },
+        "wallMs": {
+          "setup": 316.491,
+          "drawings": 11591.407
+        },
+        "drawingEpochMs": {
+          "start": 1796377716065,
+          "end": 1796377727656
+        },
+        "drawingsPerSecond": 45.551,
+        "latencyMs": {
+          "small": {
+            "deliveries": {
+              "count": 1536,
+              "p50": 16.033,
+              "p95": 19.449,
+              "p99": 20.053,
+              "max": 20.285
+            },
+            "echoes": {
+              "count": 512,
+              "p50": 16.002,
+              "p95": 19.466,
+              "p99": 20.09,
+              "max": 20.253
+            },
+            "acknowledgements": {
+              "count": 512,
+              "p50": 19.416,
+              "p95": 22.026,
+              "p99": 22.655,
+              "max": 23.11
+            },
+            "completeFanout": {
+              "count": 512,
+              "p50": 16.109,
+              "p95": 19.485,
+              "p99": 20.09,
+              "max": 20.285
+            }
+          },
+          "full": {
+            "deliveries": {
+              "count": 240,
+              "p50": 4.718,
+              "p95": 19.098,
+              "p99": 19.332,
+              "max": 19.376
+            },
+            "echoes": {
+              "count": 16,
+              "p50": 4.247,
+              "p95": 19.026,
+              "p99": 19.026,
+              "max": 19.026
+            },
+            "acknowledgements": {
+              "count": 16,
+              "p50": 4.265,
+              "p95": 20.074,
+              "p99": 20.074,
+              "max": 20.074
+            },
+            "completeFanout": {
+              "count": 16,
+              "p50": 4.718,
+              "p95": 19.376,
+              "p99": 19.376,
+              "max": 19.376
+            }
+          },
+          "keepalive": {
+            "count": 144,
+            "p50": 7.681,
+            "p95": 7.78,
+            "p99": 7.787,
+            "max": 7.792
+          }
+        },
+        "applicationTraffic": {
+          "setup": {
+            "inFrames": 1328,
+            "inBytes": 141000,
+            "outFrames": 288,
+            "outBytes": 32412,
+            "incoming": {
+              "welcome": {
+                "frames": 144,
+                "bytes": 34284
+              },
+              "joined": {
+                "frames": 144,
+                "bytes": 45504
+              },
+              "counts": {
+                "frames": 743,
+                "bytes": 24615
+              },
+              "member_join": {
+                "frames": 297,
+                "bytes": 36597
+              }
+            },
+            "outgoing": {
+              "hello": {
+                "frames": 144,
+                "bytes": 29388
+              },
+              "join": {
+                "frames": 144,
+                "bytes": 3024
+              }
+            }
+          },
+          "drawings": {
+            "inFrames": 2863,
+            "inBytes": 4954474,
+            "outFrames": 528,
+            "outBytes": 1056000,
+            "incoming": {
+              "counts": {
+                "frames": 16,
+                "bytes": 544
+              },
+              "member_join": {
+                "frames": 15,
+                "bytes": 1875
+              },
+              "message": {
+                "frames": 2304,
+                "bytes": 4931760
+              },
+              "ack": {
+                "frames": 528,
+                "bytes": 20295
+              }
+            },
+            "outgoing": {
+              "send": {
+                "frames": 528,
+                "bytes": 1056000
+              }
+            }
+          },
+          "keepalive": {
+            "inFrames": 144,
+            "inBytes": 1008,
+            "outFrames": 144,
+            "outBytes": 1008,
+            "incoming": {
+              "pc-pong": {
+                "frames": 144,
+                "bytes": 1008
+              }
+            },
+            "outgoing": {
+              "pc-ping": {
+                "frames": 144,
+                "bytes": 1008
+              }
+            }
+          }
+        },
+        "drawingCPU": {
+          "clientUserMs": 239.554,
+          "clientSystemMs": 50.074,
+          "clientEventLoopP95Ms": 12.091,
+          "service": {
+            "processCpuMs": 120,
+            "residentKiBBefore": 157808,
+            "residentKiBAfter": 157872
+          }
+        }
+      }
+    ],
+    "localDrawingSpans": [
+      {
+        "drawingEpochMs": {
+          "start": 1796377691722,
+          "end": 1796377703313
+        },
+        "expectedDrawingHandlers": 528,
+        "handlers": {
+          "count": 528,
+          "spanMs": 8676,
+          "cpuMs": 0,
+          "wallMs": 0,
+          "maxWallMs": 0
+        },
+        "storage": [
+          {
+            "operation": "durable_object_storage_deleteAlarm",
+            "count": 33,
+            "spanMs": 0,
+            "rowsRead": null,
+            "rowsWritten": null
+          },
+          {
+            "operation": "durable_object_storage_exec",
+            "count": 1587,
+            "spanMs": 31,
+            "rowsRead": 1026,
+            "rowsWritten": 3174
+          },
+          {
+            "operation": "durable_object_storage_getAlarm",
+            "count": 33,
+            "spanMs": 0,
+            "rowsRead": null,
+            "rowsWritten": null
+          },
+          {
+            "operation": "durable_object_storage_kv_get",
+            "count": 33,
+            "spanMs": 0,
+            "rowsRead": null,
+            "rowsWritten": null
+          },
+          {
+            "operation": "durable_object_storage_kv_put",
+            "count": 33,
+            "spanMs": 1,
+            "rowsRead": null,
+            "rowsWritten": null
+          },
+          {
+            "operation": "durable_object_storage_setAlarm",
+            "count": 127,
+            "spanMs": 2,
+            "rowsRead": null,
+            "rowsWritten": null
+          }
+        ]
+      },
+      {
+        "drawingEpochMs": {
+          "start": 1796377703887,
+          "end": 1796377715487
+        },
+        "expectedDrawingHandlers": 528,
+        "handlers": {
+          "count": 528,
+          "spanMs": 8646,
+          "cpuMs": 0,
+          "wallMs": 0,
+          "maxWallMs": 0
+        },
+        "storage": [
+          {
+            "operation": "durable_object_storage_deleteAlarm",
+            "count": 34,
+            "spanMs": 0,
+            "rowsRead": null,
+            "rowsWritten": null
+          },
+          {
+            "operation": "durable_object_storage_exec",
+            "count": 1587,
+            "spanMs": 23,
+            "rowsRead": 1026,
+            "rowsWritten": 3174
+          },
+          {
+            "operation": "durable_object_storage_getAlarm",
+            "count": 33,
+            "spanMs": 0,
+            "rowsRead": null,
+            "rowsWritten": null
+          },
+          {
+            "operation": "durable_object_storage_kv_get",
+            "count": 33,
+            "spanMs": 0,
+            "rowsRead": null,
+            "rowsWritten": null
+          },
+          {
+            "operation": "durable_object_storage_kv_put",
+            "count": 33,
+            "spanMs": 2,
+            "rowsRead": null,
+            "rowsWritten": null
+          },
+          {
+            "operation": "durable_object_storage_setAlarm",
+            "count": 128,
+            "spanMs": 3,
+            "rowsRead": null,
+            "rowsWritten": null
+          }
+        ]
+      },
+      {
+        "drawingEpochMs": {
+          "start": 1796377716065,
+          "end": 1796377727656
+        },
+        "expectedDrawingHandlers": 528,
+        "handlers": {
+          "count": 528,
+          "spanMs": 8830,
+          "cpuMs": 0,
+          "wallMs": 0,
+          "maxWallMs": 0
+        },
+        "storage": [
+          {
+            "operation": "durable_object_storage_deleteAlarm",
+            "count": 34,
+            "spanMs": 0,
+            "rowsRead": null,
+            "rowsWritten": null
+          },
+          {
+            "operation": "durable_object_storage_exec",
+            "count": 1587,
+            "spanMs": 26,
+            "rowsRead": 1026,
+            "rowsWritten": 3174
+          },
+          {
+            "operation": "durable_object_storage_getAlarm",
+            "count": 33,
+            "spanMs": 0,
+            "rowsRead": null,
+            "rowsWritten": null
+          },
+          {
+            "operation": "durable_object_storage_kv_get",
+            "count": 33,
+            "spanMs": 0,
+            "rowsRead": null,
+            "rowsWritten": null
+          },
+          {
+            "operation": "durable_object_storage_kv_put",
+            "count": 33,
+            "spanMs": 2,
+            "rowsRead": null,
+            "rowsWritten": null
+          },
+          {
+            "operation": "durable_object_storage_setAlarm",
+            "count": 129,
+            "spanMs": 2,
+            "rowsRead": null,
+            "rowsWritten": null
+          }
+        ]
+      }
+    ],
+    "localNaturalHibernation": {
+      "target": {
+        "origin": "http://127.0.0.1:9204",
+        "revision": "b6918f0+c2339493fdb2",
+        "keepalive": "fixed"
+      },
+      "idleMs": 15001.106,
+      "socketsBefore": 2,
+      "socketsAfter": 2,
+      "instanceReplaced": true,
+      "lastAutoResponseToConstructorMs": 108,
+      "drawingSequence": [
+        1,
+        2
+      ],
+      "fixedReplyMs": [
+        1.749,
+        1.747
+      ]
+    }
+  },
+  "forecast": {
+    "inputs": {
+      "sessionStartsPerVisit": 1,
+      "minutesConnectedPerVisit": 12,
+      "drawingsPerVisit": 5,
+      "typicalMembersPerRoom": 4,
+      "helloJoinAndOptionalExplicitLeaveFramesPerVisit": 3,
+      "keepaliveIntervalSeconds": 15
+    },
+    "observedWorkerActivity": {
+      "sendFrameBytes": 2000.0,
+      "deliveryFrameBytes": 2140.5208333333335,
+      "ackFrameBytes": 38.4375,
+      "workerDrawingHandlerSpanMsPerDraw": 16.431818181818183,
+      "workerSqlRowsReadPerDraw": 1.9431818181818181,
+      "workerSqlRowsWrittenPerDraw": 6.011363636363637
+    },
+    "visitCases": [
+      {
+        "visits": 1000,
+        "websocketUpgrades": 1000,
+        "drawings": 5000,
+        "inboundApplicationFramesExcludingKeepalive": 8000,
+        "fixedKeepaliveRequests": 48000,
+        "drawingJsonBytesAcrossBothDirections": 53002604,
+        "doRequestsWithUpgradeAndInboundEquivalent": 1400,
+        "doRequestsIfFixedPingsAlsoCountAsInbound": 3800,
+        "estimatedDrawingSqlRowsRead": 9716,
+        "estimatedDrawingSqlRowsWritten": 30057,
+        "projectedDrawingHandlerSpanSeconds": 82.159,
+        "projectedWholePacedBurstRoomSeconds": 3622.315
+      },
+      {
+        "visits": 30000,
+        "websocketUpgrades": 30000,
+        "drawings": 150000,
+        "inboundApplicationFramesExcludingKeepalive": 240000,
+        "fixedKeepaliveRequests": 1440000,
+        "drawingJsonBytesAcrossBothDirections": 1590078125,
+        "doRequestsWithUpgradeAndInboundEquivalent": 42000,
+        "doRequestsIfFixedPingsAlsoCountAsInbound": 114000,
+        "estimatedDrawingSqlRowsRead": 291477,
+        "estimatedDrawingSqlRowsWritten": 901705,
+        "projectedDrawingHandlerSpanSeconds": 2464.773,
+        "projectedWholePacedBurstRoomSeconds": 108669.441
+      },
+      {
+        "visits": 300000,
+        "websocketUpgrades": 300000,
+        "drawings": 1500000,
+        "inboundApplicationFramesExcludingKeepalive": 2400000,
+        "fixedKeepaliveRequests": 14400000,
+        "drawingJsonBytesAcrossBothDirections": 15900781250,
+        "doRequestsWithUpgradeAndInboundEquivalent": 420000,
+        "doRequestsIfFixedPingsAlsoCountAsInbound": 1140000,
+        "estimatedDrawingSqlRowsRead": 2914773,
+        "estimatedDrawingSqlRowsWritten": 9017045,
+        "projectedDrawingHandlerSpanSeconds": 24647.727,
+        "projectedWholePacedBurstRoomSeconds": 1086694.406
+      }
+    ],
+    "interpretation": [
+      "The two request scenarios count one Durable Object upgrade per visit plus one request equivalent per twenty inbound messages, with a sensitivity case that includes fixed keepalive frames. Close callbacks, alarms, extra reconnects and other application operations are outside these projections.",
+      "The load run measures SQLite rows for drawing-correlated SQL execution. Admission, KV, alarm, teardown and retention cleanup rows are additional.",
+      "The span projection sums traced drawing handlers only. The full paced-burst projection uses the measured 16-draw room wall window, scaled to 20 drawings in a four-person session and counted as continuously active. This intentionally includes all pacing gaps within the burst.",
+      "The natural hibernation probe retained both connections and advanced the sequence from one to two. Fixed replies preceded the replacement constructor, separating quiet open-socket time from active event work. Hosted usage and charges await an owner preview."
+    ],
+    "references": [
+      "https://developers.cloudflare.com/durable-objects/platform/pricing/",
+      "https://developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle/"
+    ]
+  }
+}

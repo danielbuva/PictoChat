@@ -1,0 +1,318 @@
+{
+  "date": "2026-12-03",
+  "platform": "macOS headless desktop simulation, Chromium and SwiftShader, loopback",
+  "referenceRevision": "e58d1f61ea792cecf193e50bde9ce0cbc37ca8fe",
+  "candidateRevision": "d5e2aa549da1b8cc10b5650d1e8ae46b7c81e353",
+  "settings": {
+    "viewport": {
+      "width": 800,
+      "height": 600
+    },
+    "deviceScaleFactor": 1,
+    "downloadMbps": 25,
+    "rttMs": 30
+  },
+  "browser": "159.0.8154.6",
+  "samples": [
+    {
+      "reference": {
+        "cold": {
+          "fcpMs": 1260,
+          "firstConsoleMs": 7290.6,
+          "firstConsoleSource": "preview",
+          "posterMs": null,
+          "firstLiveMs": 7290.6,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 9123.9,
+          "source": "preview",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "warm": {
+          "fcpMs": 108,
+          "firstConsoleMs": 120,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 120,
+          "firstLiveMs": 4825.2,
+          "firstLiveQuality": "final",
+          "finalModelMs": 4825.2,
+          "source": "saved-poster",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+        }
+      },
+      "candidate": {
+        "cold": {
+          "fcpMs": 268,
+          "firstConsoleMs": 336,
+          "firstConsoleSource": "stock-poster",
+          "posterMs": 336,
+          "firstLiveMs": 4786.8,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 6120,
+          "source": "stock-poster",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "warm": {
+          "fcpMs": 108,
+          "firstConsoleMs": 120,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 120,
+          "firstLiveMs": 4443.5,
+          "firstLiveQuality": "final",
+          "finalModelMs": 4443.5,
+          "source": "saved-poster",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+        }
+      }
+    },
+    {
+      "candidate": {
+        "cold": {
+          "fcpMs": 268,
+          "firstConsoleMs": 336,
+          "firstConsoleSource": "stock-poster",
+          "posterMs": 336,
+          "firstLiveMs": 4758.5,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 6091.8,
+          "source": "stock-poster",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "warm": {
+          "fcpMs": 104,
+          "firstConsoleMs": 120,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 120,
+          "firstLiveMs": 4490.4,
+          "firstLiveQuality": "final",
+          "finalModelMs": 4490.4,
+          "source": "saved-poster",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+        }
+      },
+      "reference": {
+        "cold": {
+          "fcpMs": 280,
+          "firstConsoleMs": 5157.6,
+          "firstConsoleSource": "preview",
+          "posterMs": null,
+          "firstLiveMs": 5157.6,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 6557.6,
+          "source": "preview",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "warm": {
+          "fcpMs": 100,
+          "firstConsoleMs": 116,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 116,
+          "firstLiveMs": 4787.1,
+          "firstLiveQuality": "final",
+          "finalModelMs": 4787.1,
+          "source": "saved-poster",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+        }
+      }
+    },
+    {
+      "reference": {
+        "cold": {
+          "fcpMs": 280,
+          "firstConsoleMs": 5108.9,
+          "firstConsoleSource": "preview",
+          "posterMs": null,
+          "firstLiveMs": 5108.9,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 6492.2,
+          "source": "preview",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "warm": {
+          "fcpMs": 112,
+          "firstConsoleMs": 124,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 124,
+          "firstLiveMs": 4894,
+          "firstLiveQuality": "final",
+          "finalModelMs": 4894,
+          "source": "saved-poster",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+        }
+      },
+      "candidate": {
+        "cold": {
+          "fcpMs": 272,
+          "firstConsoleMs": 336,
+          "firstConsoleSource": "stock-poster",
+          "posterMs": 336,
+          "firstLiveMs": 4874.1,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 6190.6,
+          "source": "stock-poster",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "warm": {
+          "fcpMs": 108,
+          "firstConsoleMs": 116,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 116,
+          "firstLiveMs": 4489.9,
+          "firstLiveQuality": "final",
+          "finalModelMs": 4489.9,
+          "source": "saved-poster",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+        }
+      }
+    },
+    {
+      "candidate": {
+        "cold": {
+          "fcpMs": 264,
+          "firstConsoleMs": 336,
+          "firstConsoleSource": "stock-poster",
+          "posterMs": 336,
+          "firstLiveMs": 4873.4,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 6223.3,
+          "source": "stock-poster",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "warm": {
+          "fcpMs": 104,
+          "firstConsoleMs": 116,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 116,
+          "firstLiveMs": 4555.6,
+          "firstLiveQuality": "final",
+          "finalModelMs": 4555.6,
+          "source": "saved-poster",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+        }
+      },
+      "reference": {
+        "cold": {
+          "fcpMs": 280,
+          "firstConsoleMs": 5210.1,
+          "firstConsoleSource": "preview",
+          "posterMs": null,
+          "firstLiveMs": 5210.1,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 6626.7,
+          "source": "preview",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "warm": {
+          "fcpMs": 108,
+          "firstConsoleMs": 120,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 120,
+          "firstLiveMs": 4940.9,
+          "firstLiveQuality": "final",
+          "finalModelMs": 4940.9,
+          "source": "saved-poster",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+        }
+      }
+    },
+    {
+      "reference": {
+        "cold": {
+          "fcpMs": 276,
+          "firstConsoleMs": 5207.8,
+          "firstConsoleSource": "preview",
+          "posterMs": null,
+          "firstLiveMs": 5207.8,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 6624.4,
+          "source": "preview",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "warm": {
+          "fcpMs": 104,
+          "firstConsoleMs": 116,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 116,
+          "firstLiveMs": 4887.3,
+          "firstLiveQuality": "final",
+          "finalModelMs": 4887.3,
+          "source": "saved-poster",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+        }
+      },
+      "candidate": {
+        "cold": {
+          "fcpMs": 264,
+          "firstConsoleMs": 336,
+          "firstConsoleSource": "stock-poster",
+          "posterMs": 336,
+          "firstLiveMs": 4888.8,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 6238.7,
+          "source": "stock-poster",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "warm": {
+          "fcpMs": 112,
+          "firstConsoleMs": 120,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 120,
+          "firstLiveMs": 4560.2,
+          "firstLiveQuality": "final",
+          "finalModelMs": 4560.2,
+          "source": "saved-poster",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+        }
+      }
+    },
+    {
+      "candidate": {
+        "cold": {
+          "fcpMs": 264,
+          "firstConsoleMs": 332,
+          "firstConsoleSource": "stock-poster",
+          "posterMs": 332,
+          "firstLiveMs": 4854.5,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 6204.4,
+          "source": "stock-poster",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "warm": {
+          "fcpMs": 108,
+          "firstConsoleMs": 124,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 124,
+          "firstLiveMs": 4577.1,
+          "firstLiveQuality": "final",
+          "finalModelMs": 4577.1,
+          "source": "saved-poster",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+        }
+      },
+      "reference": {
+        "cold": {
+          "fcpMs": 272,
+          "firstConsoleMs": 5239.2,
+          "firstConsoleSource": "preview",
+          "posterMs": null,
+          "firstLiveMs": 5239.2,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 6672.5,
+          "source": "preview",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "warm": {
+          "fcpMs": 104,
+          "firstConsoleMs": 116,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 116,
+          "firstLiveMs": 4889.1,
+          "firstLiveQuality": "final",
+          "finalModelMs": 4889.1,
+          "source": "saved-poster",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+        }
+      }
+    }
+  ]
+}

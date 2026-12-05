@@ -1,0 +1,4287 @@
+{
+  "kind": "Headless desktop simulation",
+  "outcome": "passed",
+  "referenceRevision": "e58d1f61ea792cecf193e50bde9ce0cbc37ca8fe",
+  "candidateRevision": "929f53a857c74d51bd25a0387071e26a81c39bcb",
+  "referenceIndexSha256": "6076758b859a7440ebc22de70a508ed603174b33081db3272da654b9c5d92fe9",
+  "candidateIndexSha256": "35d05214340c9cce2e2dc0bca5fcbafc1cd4054ed0c58cf79b1e1fd7d08e5b0c",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "browser": "159.0.8154.6",
+  "runner": {
+    "cpu": "AMD EPYC 9V45 96-Core Processor",
+    "logicalCores": 4,
+    "platform": "linux",
+    "release": "7.0.0-1020-azure",
+    "architecture": "x64",
+    "memoryBytes": 16759427072,
+    "node": "v22.23.5"
+  },
+  "settings": {
+    "viewport": {
+      "width": 800,
+      "height": 600
+    },
+    "deviceScaleFactor": 1,
+    "downloadMbps": 25,
+    "rttMs": 30,
+    "cpu": 1,
+    "durationMs": 3000,
+    "workload": {
+      "minRenders": 20,
+      "maxDurationMs": 40000
+    },
+    "observation": {
+      "variantTimeoutMs": 180000,
+      "comparisonTimeoutMs": 2100000
+    }
+  },
+  "pairs": [
+    {
+      "reference": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 284,
+          "firstConsoleMs": 1332.3,
+          "firstConsoleSource": "preview",
+          "posterMs": null,
+          "firstLiveMs": 1332.3,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 5048.8
+        },
+        "warm": {
+          "fcpMs": 112,
+          "firstConsoleMs": 144,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 144,
+          "firstLiveMs": 1223.3,
+          "firstLiveQuality": "final",
+          "finalModelMs": 1223.3
+        },
+        "modelSwitch": {
+          "firstVisualMs": 947.6999999999989,
+          "finalMs": 980.9999999999982
+        },
+        "memory": {
+          "jsHeapBytes": 11253656,
+          "backingStorageBytes": 17977698,
+          "geometryBytes": 15556873
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 683.3000000000029,
+          "gameplayP50Ms": 216.59999999999854,
+          "idleP95Ms": 16.799999999999272,
+          "drawingP95Ms": 2666.5,
+          "gameplayP95Ms": 783.3000000000029
+        },
+        "drawingWorkload": {
+          "elapsedMs": 17699.3,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 20
+          },
+          "drawsPerFrame": 73,
+          "trianglesPerFrame": 278886,
+          "trace": {
+            "animationFrames": [
+              {
+                "intervalMs": 650,
+                "renders": 2,
+                "topUploads": 0,
+                "bottomUploads": 2
+              },
+              {
+                "intervalMs": 699.8999999999996,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 83.39999999999964,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 733.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 2033.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 2666.5,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 683.3000000000029,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1349.8999999999978,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1333.4000000000015,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1333.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 683.2000000000007,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 683.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 683.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1316.7000000000007,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 549.9000000000015,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 183.29999999999927,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 683.3999999999978,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 683.3000000000029,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.5999999999985,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              }
+            ],
+            "renderIntervalsMs": [
+              663.1999999999971,
+              687.3000000000029,
+              86.69999999999709,
+              734.5,
+              2024.6000000000058,
+              2674,
+              691.6000000000058,
+              1337.0999999999913,
+              1342.6000000000058,
+              1335.199999999997,
+              669.1000000000058,
+              688.5999999999913,
+              685.9000000000087,
+              1309.5999999999913,
+              550.1000000000058,
+              195.09999999999127,
+              675.3000000000029,
+              677.9000000000087,
+              675.6999999999971
+            ]
+          }
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 6449.700000000004,
+          "renders": 20,
+          "uploads": {
+            "top": 20,
+            "bottom": 20
+          },
+          "drawsPerFrame": 77,
+          "trianglesPerFrame": 282584,
+          "trace": {
+            "animationFrames": [
+              {
+                "intervalMs": 633.3000000000029,
+                "renders": 2,
+                "topUploads": 2,
+                "bottomUploads": 2
+              },
+              {
+                "intervalMs": 216.59999999999854,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 66.69999999999709,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 783.3000000000029,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 83.30000000000291,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 66.69999999999709,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 533.3000000000029,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 383.29999999999563,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 633.3000000000029,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 216.59999999999854,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 83.30000000000291,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.6999999999971,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 216.59999999999854,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 33.400000000001455,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 650,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 283.3000000000029,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 33.299999999995634,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 116.70000000000437,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 750,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              }
+            ],
+            "renderIntervalsMs": [
+              638.1999999999971,
+              214.3000000000029,
+              78.19999999999709,
+              781,
+              74.40000000000873,
+              79.59999999999127,
+              531.1000000000058,
+              381.6999999999971,
+              631.6999999999971,
+              220.60000000000582,
+              82.80000000000291,
+              657.7999999999884,
+              212,
+              41,
+              645,
+              289,
+              33.40000000000873,
+              112,
+              756.6999999999971
+            ]
+          }
+        },
+        "core": {
+          "unthrottledFps": 53.63269929044949
+        }
+      },
+      "candidate": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 244,
+          "firstConsoleMs": 324,
+          "firstConsoleSource": "stock-poster",
+          "posterMs": 324,
+          "firstLiveMs": 1803.5,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 4353.4
+        },
+        "warm": {
+          "fcpMs": 100,
+          "firstConsoleMs": 124,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 124,
+          "firstLiveMs": 1225.8,
+          "firstLiveQuality": "final",
+          "finalModelMs": 1225.8
+        },
+        "modelSwitch": {
+          "firstVisualMs": 936.1000000000113,
+          "finalMs": 1002.800000000012
+        },
+        "memory": {
+          "jsHeapBytes": 11458668,
+          "backingStorageBytes": 17984819,
+          "geometryBytes": 15526005
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 683.2999999999993,
+          "gameplayP50Ms": 266.59999999999854,
+          "idleP95Ms": 16.799999999999272,
+          "drawingP95Ms": 1300.1000000000022,
+          "gameplayP95Ms": 783.3000000000029
+        },
+        "drawingWorkload": {
+          "elapsedMs": 17516,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 20
+          },
+          "drawsPerFrame": 74,
+          "trianglesPerFrame": 282160,
+          "trace": {
+            "animationFrames": [
+              {
+                "intervalMs": 633.3000000000011,
+                "renders": 2,
+                "topUploads": 0,
+                "bottomUploads": 2
+              },
+              {
+                "intervalMs": 633.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 66.70000000000073,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1283.199999999999,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1300.1000000000022,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1299.8999999999978,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1283.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1283.2000000000007,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1283.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1300,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1283.2000000000007,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 650,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1283.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.6000000000022,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 650,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 650,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 633.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 683.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 650,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              }
+            ],
+            "renderIntervalsMs": [
+              641.5,
+              622.6999999999825,
+              76.89999999999418,
+              1286.5,
+              1300.2000000000116,
+              1295.7999999999884,
+              1286.5,
+              1282.5,
+              1287,
+              1286.2000000000116,
+              1282.3999999999942,
+              658.6000000000058,
+              1275.8999999999942,
+              674.3999999999942,
+              653.2000000000116,
+              646.5,
+              627.6000000000058,
+              690,
+              645.8999999999942
+            ]
+          }
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 6416.4000000000015,
+          "renders": 20,
+          "uploads": {
+            "top": 20,
+            "bottom": 20
+          },
+          "drawsPerFrame": 78,
+          "trianglesPerFrame": 285858,
+          "trace": {
+            "animationFrames": [
+              {
+                "intervalMs": 749.9000000000015,
+                "renders": 2,
+                "topUploads": 2,
+                "bottomUploads": 2
+              },
+              {
+                "intervalMs": 250,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 600,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 266.70000000000437,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 649.8999999999942,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 183.40000000000146,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 83.30000000000291,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 566.6999999999971,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 266.59999999999854,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 83.30000000000291,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 783.3000000000029,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 50,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 83.39999999999418,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 66.60000000000582,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 516.6999999999971,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 349.90000000000146,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 533.4000000000015,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 266.59999999999854,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 66.69999999999709,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              }
+            ],
+            "renderIntervalsMs": [
+              738.3000000000175,
+              251.69999999998254,
+              605.5,
+              273.80000000001746,
+              641.7999999999884,
+              184.10000000000582,
+              79.70000000001164,
+              569.3999999999942,
+              273.69999999998254,
+              73.60000000000582,
+              790.8000000000175,
+              46.89999999999418,
+              85.19999999998254,
+              58.20000000001164,
+              516.6000000000058,
+              349.79999999998836,
+              539.8999999999942,
+              264,
+              74.5
+            ]
+          }
+        },
+        "core": {
+          "unthrottledFps": 53.14908317831528
+        }
+      }
+    },
+    {
+      "candidate": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 244,
+          "firstConsoleMs": 328,
+          "firstConsoleSource": "stock-poster",
+          "posterMs": 328,
+          "firstLiveMs": 1905.2,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 4271.8
+        },
+        "warm": {
+          "fcpMs": 100,
+          "firstConsoleMs": 120,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 120,
+          "firstLiveMs": 1159.8,
+          "firstLiveQuality": "final",
+          "finalModelMs": 1159.8
+        },
+        "modelSwitch": {
+          "firstVisualMs": 954.0999999999885,
+          "finalMs": 1037.3999999999887
+        },
+        "memory": {
+          "jsHeapBytes": 11462544,
+          "backingStorageBytes": 17984819,
+          "geometryBytes": 15526005
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 666.7000000000007,
+          "gameplayP50Ms": 216.6999999999971,
+          "idleP95Ms": 16.700000000000728,
+          "drawingP95Ms": 1916.5999999999985,
+          "gameplayP95Ms": 816.6999999999971
+        },
+        "drawingWorkload": {
+          "elapsedMs": 16232.699999999999,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 19
+          },
+          "drawsPerFrame": 74,
+          "trianglesPerFrame": 282160,
+          "trace": {
+            "animationFrames": [
+              {
+                "intervalMs": 616.6000000000004,
+                "renders": 2,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 33.29999999999927,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 16.700000000000728,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 650,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1283.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1283.2000000000007,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1300.0999999999985,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 649.9000000000015,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1916.5999999999985,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1283.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1283.2000000000007,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1266.6000000000022,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 633.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 66.70000000000073,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1266.5999999999985,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 633.4000000000015,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.5999999999985,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.7000000000007,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 716.5999999999985,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              }
+            ],
+            "renderIntervalsMs": [
+              626.3999999999942,
+              36.39999999999418,
+              10.89999999999418,
+              649.1000000000058,
+              1290.7000000000116,
+              1282.5,
+              1285.6000000000058,
+              662.5999999999767,
+              1917,
+              1283.8000000000175,
+              1278.7999999999884,
+              1272.6999999999825,
+              631.1000000000349,
+              55.59999999997672,
+              1281.100000000035,
+              633.3999999999651,
+              660.5,
+              659.2999999999884,
+              714.8000000000466
+            ]
+          }
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 6233.0999999999985,
+          "renders": 20,
+          "uploads": {
+            "top": 17,
+            "bottom": 17
+          },
+          "drawsPerFrame": 78,
+          "trianglesPerFrame": 285858,
+          "trace": {
+            "animationFrames": [
+              {
+                "intervalMs": 816.6999999999971,
+                "renders": 2,
+                "topUploads": 2,
+                "bottomUploads": 2
+              },
+              {
+                "intervalMs": 83.30000000000291,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 600,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 216.59999999999854,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 16.69999999999709,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 683.3000000000029,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 266.6999999999971,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 616.6000000000058,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 216.6999999999971,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 66.69999999999709,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 616.6000000000058,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 266.6999999999971,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 16.599999999998545,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 0
+              },
+              {
+                "intervalMs": 816.5999999999985,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 33.400000000001455,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 0
+              },
+              {
+                "intervalMs": 50,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 33.30000000000291,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 0
+              },
+              {
+                "intervalMs": 600,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 216.59999999999854,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              }
+            ],
+            "renderIntervalsMs": [
+              807.7999999999884,
+              85.20000000001164,
+              590.7999999999884,
+              220.29999999998836,
+              21.20000000001164,
+              675.8999999999651,
+              272.1000000000349,
+              614,
+              222.79999999998836,
+              72.20000000001164,
+              605.5,
+              273.29999999998836,
+              5.400000000023283,
+              823.5999999999767,
+              41.09999999997672,
+              37.70000000001164,
+              35,
+              611.2999999999884,
+              217.40000000002328
+            ]
+          }
+        },
+        "core": {
+          "unthrottledFps": 51.79282868525896
+        }
+      },
+      "reference": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 252,
+          "firstConsoleMs": 1701.1,
+          "firstConsoleSource": "preview",
+          "posterMs": null,
+          "firstLiveMs": 1701.1,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 4350.9
+        },
+        "warm": {
+          "fcpMs": 96,
+          "firstConsoleMs": 112,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 112,
+          "firstLiveMs": 1419.7,
+          "firstLiveQuality": "final",
+          "finalModelMs": 1419.7
+        },
+        "modelSwitch": {
+          "firstVisualMs": 928.6000000000231,
+          "finalMs": 995.3000000000229
+        },
+        "memory": {
+          "jsHeapBytes": 11395524,
+          "backingStorageBytes": 17977698,
+          "geometryBytes": 15556873
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 866.6000000000022,
+          "gameplayP50Ms": 283.3000000000029,
+          "idleP95Ms": 16.799999999999272,
+          "drawingP95Ms": 1999.8999999999978,
+          "gameplayP95Ms": 816.7000000000044
+        },
+        "drawingWorkload": {
+          "elapsedMs": 17166,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 20
+          },
+          "drawsPerFrame": 73,
+          "trianglesPerFrame": 278886,
+          "trace": {
+            "animationFrames": [
+              {
+                "intervalMs": 66.60000000000036,
+                "renders": 2,
+                "topUploads": 0,
+                "bottomUploads": 2
+              },
+              {
+                "intervalMs": 533.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 900,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 16.600000000000364,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 700.1000000000004,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1333.2000000000007,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1866.5999999999985,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 866.6000000000022,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1999.8999999999978,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 916.7000000000007,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1133.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1350,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1349.9000000000015,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1283.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 699.9000000000015,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 66.59999999999854,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 700,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 683.4000000000015,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 700,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              }
+            ],
+            "renderIntervalsMs": [
+              59.5,
+              538.7999999999884,
+              908.3999999999651,
+              2.7000000000116415,
+              705.6000000000349,
+              1343,
+              1864.7999999999884,
+              855.8999999999651,
+              2006.7000000000116,
+              919.7999999999884,
+              1136.3000000000466,
+              1346.7999999999884,
+              1347.7000000000116,
+              1281.2999999999884,
+              700.3999999999651,
+              62.70000000001164,
+              694.4000000000233,
+              688.7999999999884,
+              693.7999999999884
+            ]
+          }
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 5999.800000000003,
+          "renders": 20,
+          "uploads": {
+            "top": 20,
+            "bottom": 20
+          },
+          "drawsPerFrame": 77,
+          "trianglesPerFrame": 282584,
+          "trace": {
+            "animationFrames": [
+              {
+                "intervalMs": 283.40000000000146,
+                "renders": 2,
+                "topUploads": 2,
+                "bottomUploads": 2
+              },
+              {
+                "intervalMs": 83.30000000000291,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 683.3999999999942,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 183.20000000000437,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 66.69999999999709,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 816.7000000000044,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 116.59999999999854,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 550,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 316.6999999999971,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 83.20000000000437,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 633.2999999999956,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 216.70000000000437,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 83.29999999999563,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 633.4000000000015,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 283.3000000000029,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 16.599999999998545,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 566.6999999999971,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 316.59999999999854,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 66.70000000000437,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              }
+            ],
+            "renderIntervalsMs": [
+              283.70000000001164,
+              81.09999999997672,
+              674.0999999999767,
+              190.70000000001164,
+              76.60000000003492,
+              811,
+              113.69999999995343,
+              556.4000000000233,
+              306.4000000000233,
+              90.69999999995343,
+              633,
+              220.90000000002328,
+              86.5,
+              624.7000000000116,
+              284.29999999998836,
+              19.29999999998836,
+              555.2000000000116,
+              329,
+              68.59999999997672
+            ]
+          }
+        },
+        "core": {
+          "unthrottledFps": 53.57024023424461
+        }
+      }
+    },
+    {
+      "reference": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 252,
+          "firstConsoleMs": 1854.2,
+          "firstConsoleSource": "preview",
+          "posterMs": null,
+          "firstLiveMs": 1854.2,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 4320.8
+        },
+        "warm": {
+          "fcpMs": 96,
+          "firstConsoleMs": 112,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 112,
+          "firstLiveMs": 1267.8,
+          "firstLiveQuality": "final",
+          "finalModelMs": 1267.8
+        },
+        "modelSwitch": {
+          "firstVisualMs": 975.6999999999534,
+          "finalMs": 1075.599999999953
+        },
+        "memory": {
+          "jsHeapBytes": 11395136,
+          "backingStorageBytes": 17977699,
+          "geometryBytes": 15556873
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 700,
+          "gameplayP50Ms": 233.39999999999418,
+          "idleP95Ms": 16.700000000000728,
+          "drawingP95Ms": 1933.2999999999993,
+          "gameplayP95Ms": 899.9000000000015
+        },
+        "drawingWorkload": {
+          "elapsedMs": 17999.199999999997,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 20
+          },
+          "drawsPerFrame": 73,
+          "trianglesPerFrame": 278886,
+          "trace": {
+            "animationFrames": [
+              {
+                "intervalMs": 49.899999999999636,
+                "renders": 2,
+                "topUploads": 0,
+                "bottomUploads": 2
+              },
+              {
+                "intervalMs": 683.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 633.4000000000015,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1366.5999999999985,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1299.9000000000015,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1333.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1316.5,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 700,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1933.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1316.6000000000022,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1299.8999999999978,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.7999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1299.9000000000015,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 299.90000000000146,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1083.3999999999978,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 683.2000000000007,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 700,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 650,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 683.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              }
+            ],
+            "renderIntervalsMs": [
+              47.90000000002328,
+              684,
+              644.2999999999884,
+              1352.7000000000116,
+              1312.0999999999767,
+              1321.100000000035,
+              1319.5999999999767,
+              695.6000000000349,
+              1943.5,
+              1316.6999999999534,
+              1302.7000000000116,
+              669.4000000000233,
+              1296.2999999999884,
+              291.5999999999767,
+              1096.4000000000233,
+              679,
+              700.2000000000116,
+              649.5,
+              671.8999999999651
+            ]
+          }
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 6349.800000000003,
+          "renders": 20,
+          "uploads": {
+            "top": 18,
+            "bottom": 18
+          },
+          "drawsPerFrame": 77,
+          "trianglesPerFrame": 282584,
+          "trace": {
+            "animationFrames": [
+              {
+                "intervalMs": 83.30000000000291,
+                "renders": 2,
+                "topUploads": 2,
+                "bottomUploads": 2
+              },
+              {
+                "intervalMs": 800,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 33.299999999995634,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 0
+              },
+              {
+                "intervalMs": 50,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 33.400000000001455,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 899.9000000000015,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 16.69999999999709,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 0
+              },
+              {
+                "intervalMs": 650,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 233.3000000000029,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 566.5999999999985,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 266.6999999999971,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 83.30000000000291,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 633.3000000000029,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 233.39999999999418,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 66.60000000000582,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 650,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 266.59999999999854,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 33.400000000001455,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 750,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              }
+            ],
+            "renderIntervalsMs": [
+              81.40000000002328,
+              805.5,
+              30.5,
+              43.399999999965075,
+              45.600000000034925,
+              893.5,
+              12.699999999953434,
+              659,
+              235,
+              568.8000000000466,
+              266.69999999995343,
+              80,
+              627,
+              229.10000000003492,
+              78,
+              639.7000000000116,
+              272.5,
+              33.59999999997672,
+              743.0999999999767
+            ]
+          }
+        },
+        "core": {
+          "unthrottledFps": 52.92238050858802
+        }
+      },
+      "candidate": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 248,
+          "firstConsoleMs": 328,
+          "firstConsoleSource": "stock-poster",
+          "posterMs": 328,
+          "firstLiveMs": 1891.9,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 4291.7
+        },
+        "warm": {
+          "fcpMs": 104,
+          "firstConsoleMs": 104,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 104,
+          "firstLiveMs": 1078.9,
+          "firstLiveQuality": "final",
+          "finalModelMs": 1078.9
+        },
+        "modelSwitch": {
+          "firstVisualMs": 857.199999999988,
+          "finalMs": 940.5999999999885
+        },
+        "memory": {
+          "jsHeapBytes": 11493508,
+          "backingStorageBytes": 17984819,
+          "geometryBytes": 15526005
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 833.2999999999993,
+          "gameplayP50Ms": 283.40000000000146,
+          "idleP95Ms": 16.700000000000728,
+          "drawingP95Ms": 1316.6000000000022,
+          "gameplayP95Ms": 733.4000000000015
+        },
+        "drawingWorkload": {
+          "elapsedMs": 16782.7,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 19
+          },
+          "drawsPerFrame": 74,
+          "trianglesPerFrame": 282160,
+          "trace": {
+            "animationFrames": [
+              {
+                "intervalMs": 583.2999999999993,
+                "renders": 2,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 16.700000000000728,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 33.29999999999927,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.7000000000007,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1083.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 833.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1316.6000000000022,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1283.2000000000007,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1283.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1266.5999999999985,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1300,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1283.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.6000000000022,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1283.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1283.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 616.6000000000022,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.6999999999971,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.6000000000022,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 650,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              }
+            ],
+            "renderIntervalsMs": [
+              599.5999999999767,
+              4.100000000034925,
+              38.70000000001164,
+              661.1999999999534,
+              1090.8000000000466,
+              833.3999999999651,
+              1308.5,
+              1290.5,
+              1277.9000000000233,
+              1273.2999999999884,
+              1289.2999999999884,
+              1286.2999999999884,
+              666.5,
+              1285.5,
+              1279.8000000000466,
+              628.6999999999534,
+              653.6000000000349,
+              667.1000000000349,
+              656.0999999999767
+            ]
+          }
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 6266.4000000000015,
+          "renders": 20,
+          "uploads": {
+            "top": 20,
+            "bottom": 20
+          },
+          "drawsPerFrame": 78,
+          "trianglesPerFrame": 285858,
+          "trace": {
+            "animationFrames": [
+              {
+                "intervalMs": 616.5999999999985,
+                "renders": 2,
+                "topUploads": 2,
+                "bottomUploads": 2
+              },
+              {
+                "intervalMs": 283.3000000000029,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 100,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 733.4000000000015,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 83.29999999999563,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 600,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 283.3000000000029,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 16.69999999999709,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 649.9000000000015,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 250,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 550,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 283.40000000000146,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 83.29999999999563,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 33.30000000000291,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 483.40000000000146,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 349.90000000000146,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 499.8999999999942,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 300.1000000000058,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 66.59999999999854,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              }
+            ],
+            "renderIntervalsMs": [
+              630.6999999999534,
+              271.20000000006985,
+              97.5,
+              747,
+              75.39999999990687,
+              598.5,
+              285.60000000009313,
+              9.099999999976717,
+              653.1999999999534,
+              255.80000000004657,
+              547.5999999999767,
+              284,
+              80.40000000002328,
+              42.90000000002328,
+              474.29999999993015,
+              361.30000000004657,
+              483.29999999993015,
+              306.5,
+              76.30000000004657
+            ]
+          }
+        },
+        "core": {
+          "unthrottledFps": 52.93295159464801
+        }
+      }
+    },
+    {
+      "candidate": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 248,
+          "firstConsoleMs": 340,
+          "firstConsoleSource": "stock-poster",
+          "posterMs": 340,
+          "firstLiveMs": 1868.3,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 4284.9
+        },
+        "warm": {
+          "fcpMs": 104,
+          "firstConsoleMs": 136,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 136,
+          "firstLiveMs": 1031.4,
+          "firstLiveQuality": "final",
+          "finalModelMs": 1031.4
+        },
+        "modelSwitch": {
+          "firstVisualMs": 861.1000000000695,
+          "finalMs": 944.4000000000697
+        },
+        "memory": {
+          "jsHeapBytes": 11469080,
+          "backingStorageBytes": 17984818,
+          "geometryBytes": 15526005
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 683.4000000000015,
+          "gameplayP50Ms": 233.3000000000029,
+          "idleP95Ms": 16.700000000000728,
+          "drawingP95Ms": 1300,
+          "gameplayP95Ms": 833.4000000000015
+        },
+        "drawingWorkload": {
+          "elapsedMs": 16999.399999999998,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 20
+          },
+          "drawsPerFrame": 74,
+          "trianglesPerFrame": 282160,
+          "trace": {
+            "animationFrames": [
+              {
+                "intervalMs": 650,
+                "renders": 2,
+                "topUploads": 0,
+                "bottomUploads": 2
+              },
+              {
+                "intervalMs": 650.0999999999985,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 16.600000000000364,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.7000000000007,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 683.1999999999989,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1300,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1300,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1283.2000000000007,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1299.9000000000015,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1283.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1300,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.5999999999985,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1300,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1283.2000000000007,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 683.4000000000015,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 633.1999999999971,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 683.4000000000015,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.5999999999985,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 650,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              }
+            ],
+            "renderIntervalsMs": [
+              647.3000000000466,
+              659.2999999999302,
+              5.400000000023283,
+              666.4000000000233,
+              684.5999999999767,
+              1298.9000000000233,
+              1301.6999999999534,
+              1298.4000000000233,
+              1286.4000000000233,
+              1292.5,
+              1299.6999999999534,
+              668.5,
+              1292.4000000000233,
+              1292.5,
+              671.2000000000698,
+              631.0999999999767,
+              688.9000000000233,
+              664.8999999999069,
+              651
+            ]
+          }
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 6599.700000000004,
+          "renders": 20,
+          "uploads": {
+            "top": 18,
+            "bottom": 18
+          },
+          "drawsPerFrame": 78,
+          "trianglesPerFrame": 285858,
+          "trace": {
+            "animationFrames": [
+              {
+                "intervalMs": 833.4000000000015,
+                "renders": 2,
+                "topUploads": 2,
+                "bottomUploads": 2
+              },
+              {
+                "intervalMs": 233.1999999999971,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 550,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 300,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 66.70000000000437,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 833.1999999999971,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 83.40000000000146,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 600,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 233.3000000000029,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 83.29999999999563,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 650,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 250,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.5999999999985,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 183.40000000000146,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 66.59999999999854,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 50,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 0
+              },
+              {
+                "intervalMs": 816.6000000000058,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 66.69999999999709,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 33.30000000000291,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 0
+              }
+            ],
+            "renderIntervalsMs": [
+              829.6999999999534,
+              231.40000000002328,
+              560.5999999999767,
+              300.5,
+              61,
+              835.5999999999767,
+              77.09999999997672,
+              607.5,
+              230.90000000002328,
+              81,
+              646,
+              262.20000000006985,
+              667.2999999999302,
+              183.20000000006985,
+              64.39999999990687,
+              45.40000000002328,
+              810.7000000000698,
+              79.29999999993015,
+              20.70000000006985
+            ]
+          }
+        },
+        "core": {
+          "unthrottledFps": 52.71009448035803
+        }
+      },
+      "reference": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 252,
+          "firstConsoleMs": 1927.1,
+          "firstConsoleSource": "preview",
+          "posterMs": null,
+          "firstLiveMs": 1927.1,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 4343.7
+        },
+        "warm": {
+          "fcpMs": 92,
+          "firstConsoleMs": 112,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 112,
+          "firstLiveMs": 1398.7,
+          "firstLiveQuality": "final",
+          "finalModelMs": 1398.7
+        },
+        "modelSwitch": {
+          "firstVisualMs": 827.2999999999765,
+          "finalMs": 910.5999999999767
+        },
+        "memory": {
+          "jsHeapBytes": 11403772,
+          "backingStorageBytes": 17977699,
+          "geometryBytes": 15556873
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 683.3999999999978,
+          "gameplayP50Ms": 233.29999999999563,
+          "idleP95Ms": 16.799999999999272,
+          "drawingP95Ms": 1966.6000000000004,
+          "gameplayP95Ms": 916.5999999999985
+        },
+        "drawingWorkload": {
+          "elapsedMs": 16816,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 19
+          },
+          "drawsPerFrame": 73,
+          "trianglesPerFrame": 278886,
+          "trace": {
+            "animationFrames": [
+              {
+                "intervalMs": 183.39999999999964,
+                "renders": 2,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 33.30000000000109,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 16.69999999999891,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 899.8999999999996,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 483.3000000000011,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1966.6000000000004,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1316.5999999999985,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1316.6000000000022,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1316.5999999999985,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1316.7000000000007,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1299.8999999999978,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1316.6000000000022,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 683.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1333.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 650,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 649.9000000000015,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 683.3999999999978,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.6000000000022,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 683.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              }
+            ],
+            "renderIntervalsMs": [
+              175.09999999997672,
+              47.300000000046566,
+              6.699999999953434,
+              902.8000000000466,
+              475.5,
+              1973.0999999999767,
+              1312.0999999999767,
+              1317.4000000000233,
+              1318.1999999999534,
+              1311.7000000000698,
+              1312.5999999999767,
+              1308.6999999999534,
+              692.2000000000698,
+              1324.5,
+              659.4000000000233,
+              637.8999999999069,
+              692,
+              668.5,
+              681.3000000000466
+            ]
+          }
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 6583,
+          "renders": 20,
+          "uploads": {
+            "top": 20,
+            "bottom": 20
+          },
+          "drawsPerFrame": 77,
+          "trianglesPerFrame": 282584,
+          "trace": {
+            "animationFrames": [
+              {
+                "intervalMs": 533.3000000000029,
+                "renders": 2,
+                "topUploads": 2,
+                "bottomUploads": 2
+              },
+              {
+                "intervalMs": 266.6999999999971,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 66.60000000000582,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 916.5999999999985,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 83.29999999999563,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 733.4000000000015,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 100,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 616.5999999999985,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 216.70000000000437,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 83.29999999999563,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 649.9000000000015,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 266.70000000000437,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 833.2999999999956,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 16.700000000004366,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 66.69999999999709,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 633.3000000000029,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 233.29999999999563,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 83.30000000000291,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 183.29999999999563,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              }
+            ],
+            "renderIntervalsMs": [
+              527.5,
+              271.5999999999767,
+              67.79999999993015,
+              905.2000000000698,
+              88.19999999995343,
+              746.5,
+              81.30000000004657,
+              616.5999999999767,
+              224.30000000004657,
+              81.69999999995343,
+              655.5,
+              258.19999999995343,
+              831.2000000000698,
+              28.099999999976717,
+              57.90000000002328,
+              634.6999999999534,
+              237.09999999997672,
+              88,
+              180.60000000009313
+            ]
+          }
+        },
+        "core": {
+          "unthrottledFps": 50.82549911968828
+        }
+      }
+    },
+    {
+      "reference": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 252,
+          "firstConsoleMs": 1444.3,
+          "firstConsoleSource": "preview",
+          "posterMs": null,
+          "firstLiveMs": 1444.3,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 4344.2
+        },
+        "warm": {
+          "fcpMs": 96,
+          "firstConsoleMs": 100,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 100,
+          "firstLiveMs": 1379.4,
+          "firstLiveQuality": "final",
+          "finalModelMs": 1379.4
+        },
+        "modelSwitch": {
+          "firstVisualMs": 826.1999999999998,
+          "finalMs": 909.5
+        },
+        "memory": {
+          "jsHeapBytes": 11388920,
+          "backingStorageBytes": 17977698,
+          "geometryBytes": 15556873
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 700,
+          "gameplayP50Ms": 250,
+          "idleP95Ms": 16.700000000000728,
+          "drawingP95Ms": 1983.199999999999,
+          "gameplayP95Ms": 883.3000000000029
+        },
+        "drawingWorkload": {
+          "elapsedMs": 18049.2,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 20
+          },
+          "drawsPerFrame": 73,
+          "trianglesPerFrame": 278886,
+          "trace": {
+            "animationFrames": [
+              {
+                "intervalMs": 33.30000000000109,
+                "renders": 2,
+                "topUploads": 0,
+                "bottomUploads": 2
+              },
+              {
+                "intervalMs": 650,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 700,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1983.199999999999,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1333.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1333.300000000003,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1316.5999999999985,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1333.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1333.2000000000007,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.7000000000007,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1333.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1266.5999999999985,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 733.2000000000007,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.7000000000007,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 683.4000000000015,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 633.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 699.8999999999978,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 683.3000000000029,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.5999999999985,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              }
+            ],
+            "renderIntervalsMs": [
+              42,
+              638.6000000000931,
+              695,
+              1995.5,
+              1334.0999999999767,
+              1320,
+              1326.7999999999302,
+              1329.3000000000466,
+              1332,
+              669.3000000000466,
+              1327.5999999999767,
+              1271.4000000000233,
+              735.2999999999302,
+              668.5999999999767,
+              677.2000000000698,
+              641.6999999999534,
+              691.5,
+              688.7000000000698,
+              665.5
+            ]
+          }
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 6466.4000000000015,
+          "renders": 20,
+          "uploads": {
+            "top": 19,
+            "bottom": 19
+          },
+          "drawsPerFrame": 77,
+          "trianglesPerFrame": 282584,
+          "trace": {
+            "animationFrames": [
+              {
+                "intervalMs": 599.9000000000015,
+                "renders": 2,
+                "topUploads": 2,
+                "bottomUploads": 2
+              },
+              {
+                "intervalMs": 250,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 883.3000000000029,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 33.299999999995634,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 0
+              },
+              {
+                "intervalMs": 83.40000000000146,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 633.3000000000029,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 233.29999999999563,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 66.59999999999854,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 850,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 83.30000000000291,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 366.6999999999971,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 500,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 66.70000000000437,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 549.9000000000015,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 300,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 83.29999999999563,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 566.7000000000044,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 216.6999999999971,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 100,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              }
+            ],
+            "renderIntervalsMs": [
+              616.5999999999767,
+              237.5,
+              885.5,
+              44.40000000002328,
+              72.19999999995343,
+              643.0999999999767,
+              222.70000000006985,
+              62.199999999953434,
+              852,
+              86.09999999997672,
+              361.70000000006985,
+              518.2999999999302,
+              54.20000000006985,
+              556.7999999999302,
+              298.9000000000233,
+              85.59999999997672,
+              563.4000000000233,
+              220,
+              86.19999999995343
+            ]
+          }
+        },
+        "core": {
+          "unthrottledFps": 52.547558866568295
+        }
+      },
+      "candidate": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 240,
+          "firstConsoleMs": 340,
+          "firstConsoleSource": "stock-poster",
+          "posterMs": 340,
+          "firstLiveMs": 1885.2,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 4251.8
+        },
+        "warm": {
+          "fcpMs": 100,
+          "firstConsoleMs": 116,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 116,
+          "firstLiveMs": 1323.2,
+          "firstLiveQuality": "final",
+          "finalModelMs": 1323.2
+        },
+        "modelSwitch": {
+          "firstVisualMs": 922,
+          "finalMs": 1005.3999999999996
+        },
+        "memory": {
+          "jsHeapBytes": 11492556,
+          "backingStorageBytes": 17984818,
+          "geometryBytes": 15526005
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 683.3999999999978,
+          "gameplayP50Ms": 250.10000000000582,
+          "idleP95Ms": 16.700000000000728,
+          "drawingP95Ms": 1300,
+          "gameplayP95Ms": 933.2999999999956
+        },
+        "drawingWorkload": {
+          "elapsedMs": 16416.1,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 20
+          },
+          "drawsPerFrame": 74,
+          "trianglesPerFrame": 282160,
+          "trace": {
+            "animationFrames": [
+              {
+                "intervalMs": 16.700000000000728,
+                "renders": 2,
+                "topUploads": 0,
+                "bottomUploads": 2
+              },
+              {
+                "intervalMs": 649.8999999999996,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 633.3999999999996,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 700,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.5999999999985,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1300,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1299.9000000000015,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1283.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1299.9000000000015,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 683.3999999999978,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1299.9000000000015,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1299.9000000000015,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1300,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1116.5999999999985,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 216.59999999999854,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 633.4000000000015,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 683.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.6000000000022,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.6999999999971,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              }
+            ],
+            "renderIntervalsMs": [
+              9,
+              648.3000000000466,
+              632.6999999999534,
+              698.3000000000466,
+              664.5999999999767,
+              1303,
+              1293.7000000000698,
+              1298.0999999999767,
+              1300.5999999999767,
+              679.5999999999767,
+              1296.4000000000233,
+              1302.5,
+              1297.9000000000233,
+              1113.5999999999767,
+              211.30000000004657,
+              650.0999999999767,
+              668.9000000000233,
+              665.7999999999302,
+              673.8000000000466
+            ]
+          }
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 7349.699999999997,
+          "renders": 20,
+          "uploads": {
+            "top": 19,
+            "bottom": 19
+          },
+          "drawsPerFrame": 78,
+          "trianglesPerFrame": 285858,
+          "trace": {
+            "animationFrames": [
+              {
+                "intervalMs": 933.2999999999956,
+                "renders": 2,
+                "topUploads": 2,
+                "bottomUploads": 2
+              },
+              {
+                "intervalMs": 833.3000000000029,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 66.69999999999709,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.6000000000058,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 250,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 616.5999999999985,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 233.40000000000146,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 66.69999999999709,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 600,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 249.90000000000146,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 83.40000000000146,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 649.8999999999942,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 250.10000000000582,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 833.1999999999971,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 83.30000000000291,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 33.39999999999418,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 0
+              },
+              {
+                "intervalMs": 533.3000000000029,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 283.3000000000029,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 83.29999999999563,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              }
+            ],
+            "renderIntervalsMs": [
+              928.0999999999767,
+              830.0999999999767,
+              79,
+              666.4000000000233,
+              243.59999999997672,
+              625.6999999999534,
+              216.70000000006985,
+              79,
+              602.6999999999534,
+              240.40000000002328,
+              90.19999999995343,
+              641.3000000000466,
+              255.19999999995343,
+              836.4000000000233,
+              82.5,
+              22.099999999976717,
+              549.7000000000698,
+              277.19999999995343,
+              82
+            ]
+          }
+        },
+        "core": {
+          "unthrottledFps": 51.877223903428956
+        }
+      }
+    },
+    {
+      "candidate": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 244,
+          "firstConsoleMs": 324,
+          "firstConsoleSource": "stock-poster",
+          "posterMs": 324,
+          "firstLiveMs": 1670.2,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 4320.1
+        },
+        "warm": {
+          "fcpMs": 100,
+          "firstConsoleMs": 108,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 108,
+          "firstLiveMs": 1214.4,
+          "firstLiveQuality": "final",
+          "finalModelMs": 1214.4
+        },
+        "modelSwitch": {
+          "firstVisualMs": 926.9999999999764,
+          "finalMs": 1010.2999999999765
+        },
+        "memory": {
+          "jsHeapBytes": 11451376,
+          "backingStorageBytes": 17984818,
+          "geometryBytes": 15526005
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 666.7000000000007,
+          "gameplayP50Ms": 266.59999999999854,
+          "idleP95Ms": 16.700000000000728,
+          "drawingP95Ms": 1933.300000000003,
+          "gameplayP95Ms": 850
+        },
+        "drawingWorkload": {
+          "elapsedMs": 17532.6,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 20
+          },
+          "drawsPerFrame": 74,
+          "trianglesPerFrame": 282160,
+          "trace": {
+            "animationFrames": [
+              {
+                "intervalMs": 633.2999999999993,
+                "renders": 2,
+                "topUploads": 0,
+                "bottomUploads": 2
+              },
+              {
+                "intervalMs": 33.30000000000109,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 650,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.6000000000004,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1283.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1283.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1283.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1933.300000000003,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1283.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1283.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1283.2000000000007,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.5999999999985,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1283.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 683.3000000000029,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 633.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.7000000000007,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 649.8999999999978,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.7000000000007,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.5999999999985,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              }
+            ],
+            "renderIntervalsMs": [
+              634.7000000000698,
+              31.79999999993015,
+              636.5,
+              668.3000000000466,
+              1287.7999999999302,
+              1286.9000000000233,
+              1282.2000000000698,
+              1927.3999999999069,
+              1282.5,
+              1285.8000000000466,
+              1281.4000000000233,
+              676.0999999999767,
+              1283.4000000000233,
+              670.2999999999302,
+              633.3000000000466,
+              667.0999999999767,
+              652.0999999999767,
+              672.4000000000233,
+              665.4000000000233
+            ]
+          }
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 7199.5999999999985,
+          "renders": 20,
+          "uploads": {
+            "top": 20,
+            "bottom": 20
+          },
+          "drawsPerFrame": 78,
+          "trianglesPerFrame": 285858,
+          "trace": {
+            "animationFrames": [
+              {
+                "intervalMs": 66.59999999999854,
+                "renders": 2,
+                "topUploads": 2,
+                "bottomUploads": 2
+              },
+              {
+                "intervalMs": 833.3000000000029,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 83.29999999999563,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 616.7000000000044,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 266.59999999999854,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 650,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 183.29999999999563,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 83.30000000000291,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 850,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 66.69999999999709,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 83.30000000000291,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 783.3000000000029,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 183.39999999999418,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 666.6000000000058,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 66.59999999999854,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 816.6999999999971,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 83.30000000000291,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 466.59999999999854,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 350,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              }
+            ],
+            "renderIntervalsMs": [
+              73.5,
+              826,
+              85,
+              614.8000000000466,
+              273.5999999999767,
+              639.0999999999767,
+              185.90000000002328,
+              80,
+              847.3000000000466,
+              75.79999999993015,
+              84.80000000004657,
+              782.5999999999767,
+              183.5,
+              660.4000000000233,
+              68.69999999995343,
+              823.2000000000698,
+              72.39999999990687,
+              477,
+              351.9000000000233
+            ]
+          }
+        },
+        "core": {
+          "unthrottledFps": 52.75381552753816
+        }
+      },
+      "reference": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "cold": {
+          "fcpMs": 256,
+          "firstConsoleMs": 1959.4,
+          "firstConsoleSource": "preview",
+          "posterMs": null,
+          "firstLiveMs": 1959.4,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 4392.6
+        },
+        "warm": {
+          "fcpMs": 96,
+          "firstConsoleMs": 116,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 116,
+          "firstLiveMs": 1305.2,
+          "firstLiveQuality": "final",
+          "finalModelMs": 1305.2
+        },
+        "modelSwitch": {
+          "firstVisualMs": 973.8999999999533,
+          "finalMs": 1073.8999999999533
+        },
+        "memory": {
+          "jsHeapBytes": 11393576,
+          "backingStorageBytes": 17977698,
+          "geometryBytes": 15556873
+        },
+        "frames": {
+          "idleP50Ms": 16.69999999999891,
+          "drawingP50Ms": 699.8999999999978,
+          "gameplayP50Ms": 316.6999999999971,
+          "idleP95Ms": 16.700000000000728,
+          "drawingP95Ms": 1999.9000000000015,
+          "gameplayP95Ms": 783.3000000000029
+        },
+        "drawingWorkload": {
+          "elapsedMs": 16849.300000000003,
+          "renders": 20,
+          "uploads": {
+            "top": 0,
+            "bottom": 19
+          },
+          "drawsPerFrame": 73,
+          "trianglesPerFrame": 278886,
+          "trace": {
+            "animationFrames": [
+              {
+                "intervalMs": 16.600000000000364,
+                "renders": 2,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 500,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 216.70000000000073,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 699.8999999999996,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1316.699999999999,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1349.9000000000015,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1350,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 683.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1999.9000000000015,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1333.199999999997,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1333.300000000003,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1083.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 266.7000000000007,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 1333.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 699.8999999999978,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 650,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 683.3000000000029,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 650,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 683.2999999999993,
+                "renders": 1,
+                "topUploads": 0,
+                "bottomUploads": 1
+              }
+            ],
+            "renderIntervalsMs": [
+              30.400000000023283,
+              496,
+              219.69999999995343,
+              688.3000000000466,
+              1330,
+              1338.0999999999767,
+              1353.1999999999534,
+              689.5,
+              1989.9000000000233,
+              1338.0999999999767,
+              1339.1000000000931,
+              1075.2999999999302,
+              267.4000000000233,
+              1340.6999999999534,
+              691.7000000000698,
+              651.5,
+              680.6999999999534,
+              648.3000000000466,
+              685.9000000000233
+            ]
+          }
+        },
+        "gameplayWorkload": {
+          "elapsedMs": 7216.4000000000015,
+          "renders": 20,
+          "uploads": {
+            "top": 20,
+            "bottom": 20
+          },
+          "drawsPerFrame": 77,
+          "trianglesPerFrame": 282584,
+          "trace": {
+            "animationFrames": [
+              {
+                "intervalMs": 783.3000000000029,
+                "renders": 2,
+                "topUploads": 2,
+                "bottomUploads": 2
+              },
+              {
+                "intervalMs": 83.40000000000146,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 566.5,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 300,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 433.40000000000146,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 550,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 633.1999999999971,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 216.6999999999971,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 83.40000000000146,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 649.9000000000015,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 200.09999999999854,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 66.5,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 633.4000000000015,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 283.3000000000029,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 550,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 316.6999999999971,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 83.30000000000291,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 566.5999999999985,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              },
+              {
+                "intervalMs": 216.6999999999971,
+                "renders": 1,
+                "topUploads": 1,
+                "bottomUploads": 1
+              }
+            ],
+            "renderIntervalsMs": [
+              781.6000000000931,
+              86,
+              552.3999999999069,
+              310.60000000009313,
+              427.5,
+              555.3999999999069,
+              629.5,
+              220.80000000004657,
+              82.10000000009313,
+              651.3999999999069,
+              189.80000000004657,
+              81.19999999995343,
+              626.1000000000931,
+              291.0999999998603,
+              546,
+              308.69999999995343,
+              82.4000000001397,
+              567.3999999999069,
+              226.69999999995343
+            ]
+          }
+        },
+        "core": {
+          "unthrottledFps": 51.127120613523864
+        }
+      }
+    }
+  ],
+  "results": [
+    {
+      "name": "cold.fcpMs",
+      "referenceMedian": 252,
+      "candidateMedian": 244,
+      "regressionPercent": -3.931051587301587,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 0,
+      "probability": 1
+    },
+    {
+      "name": "cold.firstConsoleMs",
+      "referenceMedian": 1777.65,
+      "candidateMedian": 328,
+      "regressionPercent": -81.514394541678,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 0,
+      "probability": 1
+    },
+    {
+      "name": "cold.finalModelMs",
+      "referenceMedian": 4347.549999999999,
+      "candidateMedian": 4288.299999999999,
+      "regressionPercent": -1.7342588912572774,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 0,
+      "probability": 1
+    },
+    {
+      "name": "warm.fcpMs",
+      "referenceMedian": 96,
+      "candidateMedian": 100,
+      "regressionPercent": 4.166666666666667,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 2,
+      "probability": 0.890625
+    },
+    {
+      "name": "warm.firstConsoleMs",
+      "referenceMedian": 112,
+      "candidateMedian": 118,
+      "regressionPercent": 0.12315270935960632,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 3,
+      "probability": 0.65625
+    },
+    {
+      "name": "warm.finalModelMs",
+      "referenceMedian": 1342.3000000000002,
+      "candidateMedian": 1187.1,
+      "regressionPercent": -10.928307351370417,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 0,
+      "probability": 1
+    },
+    {
+      "name": "modelSwitch.firstVisualMs",
+      "referenceMedian": 938.150000000011,
+      "candidateMedian": 924.4999999999882,
+      "regressionPercent": 0.7610266564394575,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 1,
+      "probability": 0.984375
+    },
+    {
+      "name": "modelSwitch.finalMs",
+      "referenceMedian": 988.1500000000106,
+      "candidateMedian": 1004.1000000000058,
+      "regressionPercent": 2.967030285287845,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 1,
+      "probability": 0.984375
+    },
+    {
+      "name": "memory.jsHeapBytes",
+      "referenceMedian": 11394356,
+      "candidateMedian": 11465812,
+      "regressionPercent": 0.7257031336548516,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 0,
+      "probability": 1
+    },
+    {
+      "name": "memory.backingStorageBytes",
+      "referenceMedian": 17977698,
+      "candidateMedian": 17984818.5,
+      "regressionPercent": 0.039604625686781476,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 0,
+      "probability": 1
+    },
+    {
+      "name": "memory.geometryBytes",
+      "referenceMedian": 15556873,
+      "candidateMedian": 15526005,
+      "regressionPercent": -0.1984203380717963,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 0,
+      "probability": 1
+    },
+    {
+      "name": "frames.idleP50Ms",
+      "referenceMedian": 16.69999999999891,
+      "candidateMedian": 16.69999999999891,
+      "regressionPercent": 0,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 0,
+      "probability": 1
+    },
+    {
+      "name": "frames.drawingP50Ms",
+      "referenceMedian": 699.9499999999989,
+      "candidateMedian": 683.3499999999985,
+      "regressionPercent": -1.1857142857147078,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 1,
+      "probability": 0.984375
+    },
+    {
+      "name": "frames.gameplayP50Ms",
+      "referenceMedian": 241.6999999999971,
+      "candidateMedian": 258.3500000000022,
+      "regressionPercent": 0.02000000000272351,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 2,
+      "probability": 0.890625
+    },
+    {
+      "name": "core.unthrottledFps",
+      "referenceMedian": 52.73496968757816,
+      "candidateMedian": 52.731955003948094,
+      "regressionPercent": 0.44087203170270756,
+      "limitPercent": 5,
+      "exceeded": false,
+      "result": "within limit",
+      "pairsOverLimit": 0,
+      "probability": 1
+    }
+  ]
+}

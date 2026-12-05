@@ -1,0 +1,1487 @@
+{
+  "generated": "2026-12-01T19:52:02.244Z",
+  "seconds": 6,
+  "environment": {
+    "machine": {
+      "cpu": "Apple M2 Pro",
+      "logicalCores": 12,
+      "memoryGiB": 16,
+      "os": "macOS 26.6.2",
+      "arch": "arm64"
+    },
+    "node": "v26.11.0",
+    "note": "Desktop, headless Chromium driven by Playwright. NOT mobile performance.",
+    "cores": {
+      "melonds": {
+        "wasmBytes": 1279846,
+        "sha256": "52f08246196e06c471f43e15cc6ee4d058c70a35c5d1fd5079164c9195233f77"
+      },
+      "melonds-simd": {
+        "wasmBytes": 1302896,
+        "sha256": "aab9767c4eb3d594f43a5e2ba8f5d72f3d4382f5ca553d9efa857116ef98a2e6"
+      },
+      "melonds-libretro": {
+        "wasmBytes": 1369476,
+        "sha256": "55dee7e667c9640747e38c58debe1ce150a44413c598bb65edab4333fc80c925"
+      },
+      "desmume2015": {
+        "wasmBytes": 1636060,
+        "sha256": "d714e254a917132bd778ff754205c6223603f306d9632c0d1a31003495a6e92e"
+      },
+      "desmume": {
+        "wasmBytes": 2019689,
+        "sha256": "29d1e65136ca972ce5e463d7c63749a54c2363da8dd20376cd3508d8885384a8"
+      }
+    },
+    "fixtures": {
+      "dual-screen-input": "d0a166aeb8fedea6f0095cc78037eaed186286c9dd09f1940bdaefdf85c876aa",
+      "stress-3d": "8408c05f2806fe6e92c859456e14723a81a7d23fedd19fa5447bc3c1e0a3a535"
+    },
+    "browser_swiftshader": {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "headless": true,
+      "args": [
+        "--use-gl=angle",
+        "--use-angle=swiftshader",
+        "--enable-unsafe-swiftshader"
+      ],
+      "webglRenderer": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "vendor": "Google Inc. (Google)"
+      }
+    },
+    "browser_metal": {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "headless": true,
+      "args": [
+        "--use-angle=metal",
+        "--enable-gpu",
+        "--ignore-gpu-blocklist"
+      ],
+      "webglRenderer": {
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+        "vendor": "Google Inc. (Apple)"
+      }
+    }
+  },
+  "runs": [
+    {
+      "gpu": "swiftshader",
+      "config": "cpu4x-worker",
+      "workloadKind": "synthetic",
+      "workload": "stress-3d",
+      "core": "melonds",
+      "cpuThrottle": 4,
+      "dpr": 1,
+      "view": "standalone",
+      "romBytes": 107008,
+      "initMs": 28.900000035762787,
+      "loadMs": 41.19999998807907,
+      "mode": "worker",
+      "sampleRate": 48000,
+      "unthrottled": {
+        "seconds": 6.003399999976158,
+        "frames": 512,
+        "emulatedFps": 85.10213918836918,
+        "speedVsHardware": 1.4224918419948682,
+        "coreMs": {
+          "p50": 11.800000190734863,
+          "p95": 12.100000381469727,
+          "p99": 12.199999809265137,
+          "max": 12.399999618530273
+        },
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "presented": 512,
+        "main": {
+          "longTaskSupported": true,
+          "longTasks": 0,
+          "longTaskMs": 0,
+          "raf": {
+            "n": 359,
+            "p50": 16.699999999999818,
+            "p95": 16.700000000000728,
+            "p99": 16.800000000000182,
+            "max": 16.80000000000109
+          },
+          "rafOver50ms": 0,
+          "present": {
+            "n": 510,
+            "p50": 11.700000047683716,
+            "p95": 12.400000035762787,
+            "p99": 12.699999988079071,
+            "max": 13
+          },
+          "eventLoopLag": {
+            "n": 575,
+            "p50": 0.3999999761581421,
+            "p95": 1,
+            "p99": 1.100000023841858,
+            "max": 1.2000000476837158
+          }
+        },
+        "audio": {
+          "underruns": 0,
+          "quanta": 2256,
+          "overflows": 95616,
+          "starvedFrames": 0,
+          "fill": 682.6666666666666
+        }
+      },
+      "throttled": {
+        "seconds": 6.005099999964237,
+        "frames": 360,
+        "emulatedFps": 59.79669124998765,
+        "speedVsHardware": 0.9995084294310954,
+        "coreMs": {
+          "p50": 11.800000190734863,
+          "p95": 12.199999809265137,
+          "p99": 12.199999809265137,
+          "max": 12.300000190734863
+        },
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "presented": 181,
+        "main": {
+          "longTaskSupported": true,
+          "longTasks": 0,
+          "longTaskMs": 0,
+          "raf": {
+            "n": 360,
+            "p50": 16.69999999999891,
+            "p95": 16.799999999999272,
+            "p99": 16.80000000000109,
+            "max": 16.80000000000109
+          },
+          "rafOver50ms": 0,
+          "present": {
+            "n": 179,
+            "p50": 33.10000002384186,
+            "p95": 37.59999996423721,
+            "p99": 38.90000003576279,
+            "max": 46.19999998807907
+          },
+          "eventLoopLag": {
+            "n": 577,
+            "p50": 0.3999999761581421,
+            "p95": 1,
+            "p99": 1.100000023841858,
+            "max": 1.2000000476837158
+          }
+        },
+        "audio": {
+          "underruns": 0,
+          "quanta": 2258,
+          "overflows": 0,
+          "starvedFrames": 0,
+          "fill": 631.4166666666666
+        }
+      },
+      "memory": {
+        "wasmBytes": 67108864,
+        "method": "performance.memory (main-thread JS heap) + wasm memory",
+        "jsHeapUsed": 10000000
+      }
+    },
+    {
+      "gpu": "swiftshader",
+      "config": "cpu4x-worker",
+      "workloadKind": "synthetic",
+      "workload": "stress-3d",
+      "core": "desmume2015",
+      "cpuThrottle": 4,
+      "dpr": 1,
+      "view": "standalone",
+      "romBytes": 107008,
+      "initMs": 22,
+      "loadMs": 14.100000023841858,
+      "mode": "worker",
+      "sampleRate": 44100,
+      "unthrottled": {
+        "seconds": 6.0035,
+        "frames": 570,
+        "emulatedFps": 94.74104115455403,
+        "speedVsHardware": 1.5836071740353128,
+        "coreMs": {
+          "p50": 10.5,
+          "p95": 10.899999618530273,
+          "p99": 11,
+          "max": 11.199999809265137
+        },
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "presented": 570,
+        "main": {
+          "longTaskSupported": true,
+          "longTasks": 0,
+          "longTaskMs": 0,
+          "raf": {
+            "n": 359,
+            "p50": 16.699999999999818,
+            "p95": 16.799999999999727,
+            "p99": 16.800000000000182,
+            "max": 16.800000000000182
+          },
+          "rafOver50ms": 0,
+          "present": {
+            "n": 567,
+            "p50": 10.599999964237213,
+            "p95": 11.199999988079071,
+            "p99": 11.5,
+            "max": 11.599999964237213
+          },
+          "eventLoopLag": {
+            "n": 576,
+            "p50": 0.3999999761581421,
+            "p95": 1,
+            "p99": 1.100000023841858,
+            "max": 1.2000000476837158
+          }
+        },
+        "audio": {
+          "underruns": 0,
+          "quanta": 2256,
+          "overflows": 129112,
+          "starvedFrames": 0,
+          "fill": 682.6666666666666
+        }
+      },
+      "throttled": {
+        "seconds": 6.004300000011921,
+        "frames": 360,
+        "emulatedFps": 59.85634477218997,
+        "speedVsHardware": 1.000505544773769,
+        "coreMs": {
+          "p50": 10.600000381469727,
+          "p95": 10.899999618530273,
+          "p99": 11.100000381469727,
+          "max": 11.399999618530273
+        },
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "presented": 360,
+        "main": {
+          "longTaskSupported": true,
+          "longTasks": 0,
+          "longTaskMs": 0,
+          "raf": {
+            "n": 360,
+            "p50": 16.69999999999891,
+            "p95": 16.799999999999272,
+            "p99": 16.80000000000109,
+            "max": 16.80000000000109
+          },
+          "rafOver50ms": 0,
+          "present": {
+            "n": 358,
+            "p50": 16.600000023841858,
+            "p95": 19.19999998807907,
+            "p99": 20.099999964237213,
+            "max": 20.30000001192093
+          },
+          "eventLoopLag": {
+            "n": 577,
+            "p50": 0.30000001192092896,
+            "p95": 1,
+            "p99": 1.100000023841858,
+            "max": 1.2000000476837158
+          }
+        },
+        "audio": {
+          "underruns": 0,
+          "quanta": 2254,
+          "overflows": 0,
+          "starvedFrames": 0,
+          "fill": 629.25
+        }
+      },
+      "memory": {
+        "wasmBytes": 130809856,
+        "method": "performance.memory (main-thread JS heap) + wasm memory",
+        "jsHeapUsed": 10000000
+      }
+    },
+    {
+      "gpu": "swiftshader",
+      "config": "scene-cpu4x",
+      "workloadKind": "synthetic",
+      "workload": "stress-3d",
+      "core": "melonds",
+      "cpuThrottle": 4,
+      "dpr": 1,
+      "view": "3d",
+      "romBytes": 107008,
+      "initMs": 37,
+      "loadMs": 164.80000001192093,
+      "mode": "main",
+      "sampleRate": 48000,
+      "unthrottled": {
+        "seconds": 6.0535,
+        "frames": 118,
+        "emulatedFps": 19.486095515010383,
+        "speedVsHardware": 0.3257122813456064,
+        "coreMs": {
+          "p50": 49.29999923706055,
+          "p95": 50.5,
+          "p99": 51.5,
+          "max": 51.599998474121094
+        },
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "presented": 118,
+        "main": {
+          "longTaskSupported": true,
+          "longTasks": 40,
+          "longTaskMs": 2006,
+          "raf": {
+            "n": 35,
+            "p50": 116.80000000000109,
+            "p95": 466.60000000000036,
+            "p99": 649.8999999999996,
+            "max": 649.8999999999996
+          },
+          "rafOver50ms": 35,
+          "present": {
+            "n": 117,
+            "p50": 50.39999997615814,
+            "p95": 55.69999998807907,
+            "p99": 62.90000003576279,
+            "max": 74.79999995231628
+          },
+          "eventLoopLag": {
+            "n": 59,
+            "p50": 93.10000002384186,
+            "p95": 96.89999997615814,
+            "p99": 114.69999998807907,
+            "max": 114.69999998807907
+          }
+        },
+        "audio": {
+          "underruns": 24,
+          "quanta": 2270,
+          "overflows": 0,
+          "starvedFrames": 1842,
+          "fill": 16.729166666666668
+        }
+      },
+      "throttled": {
+        "seconds": 6.016,
+        "frames": 117,
+        "emulatedFps": 19.447168525467173,
+        "speedVsHardware": 0.3250616123308585,
+        "coreMs": {
+          "p50": 48.70000076293945,
+          "p95": 49.900001525878906,
+          "p99": 50.099998474121094,
+          "max": 50.400001525878906
+        },
+        "paceDropped": 243,
+        "displayDropped": 0,
+        "presented": 39,
+        "main": {
+          "longTaskSupported": true,
+          "longTasks": 39,
+          "longTaskMs": 5714,
+          "raf": {
+            "n": 43,
+            "p50": 133.29999999999927,
+            "p95": 216.70000000000073,
+            "p99": 483.40000000000146,
+            "max": 483.40000000000146
+          },
+          "rafOver50ms": 38,
+          "present": {
+            "n": 38,
+            "p50": 151.80000001192093,
+            "p95": 164.60000002384186,
+            "p99": 176.60000002384186,
+            "max": 176.60000002384186
+          },
+          "eventLoopLag": {
+            "n": 47,
+            "p50": 141.10000002384186,
+            "p95": 145,
+            "p99": 163.80000001192093,
+            "max": 163.80000001192093
+          }
+        },
+        "audio": {
+          "underruns": 24,
+          "quanta": 2256,
+          "overflows": 0,
+          "starvedFrames": 1806,
+          "fill": 16.75
+        }
+      },
+      "memory": {
+        "wasmBytes": 67108864,
+        "method": "performance.memory (main-thread JS heap) + wasm memory",
+        "jsHeapUsed": 47400000
+      }
+    },
+    {
+      "gpu": "swiftshader",
+      "config": "scene-cpu4x",
+      "workloadKind": "synthetic",
+      "workload": "stress-3d",
+      "core": "desmume2015",
+      "cpuThrottle": 4,
+      "dpr": 1,
+      "view": "3d",
+      "romBytes": 107008,
+      "initMs": 63.80000001192093,
+      "loadMs": 61.60000002384186,
+      "mode": "main",
+      "sampleRate": 44100,
+      "unthrottled": {
+        "seconds": 6.046199999988079,
+        "frames": 131,
+        "emulatedFps": 21.66005291005291,
+        "speedVsHardware": 0.3620502240669693,
+        "coreMs": {
+          "p50": 44.29999923706055,
+          "p95": 45.20000076293945,
+          "p99": 46.099998474121094,
+          "max": 46.70000076293945
+        },
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "presented": 131,
+        "main": {
+          "longTaskSupported": true,
+          "longTasks": 0,
+          "longTaskMs": 0,
+          "raf": {
+            "n": 40,
+            "p50": 133.20000000000073,
+            "p95": 516.6000000000004,
+            "p99": 616.5999999999995,
+            "max": 616.5999999999995
+          },
+          "rafOver50ms": 40,
+          "present": {
+            "n": 130,
+            "p50": 45.30000001192093,
+            "p95": 48.80000001192093,
+            "p99": 50.10000002384186,
+            "max": 69.10000002384186
+          },
+          "eventLoopLag": {
+            "n": 65,
+            "p50": 82.70000004768372,
+            "p95": 84.60000002384186,
+            "p99": 103.60000002384186,
+            "max": 103.60000002384186
+          }
+        },
+        "audio": {
+          "underruns": 27,
+          "quanta": 2268,
+          "overflows": 0,
+          "starvedFrames": 2357,
+          "fill": 15.333333333333332
+        }
+      },
+      "throttled": {
+        "seconds": 6.080800000011921,
+        "frames": 129,
+        "emulatedFps": 21.213616181549085,
+        "speedVsHardware": 0.35458798386572227,
+        "coreMs": {
+          "p50": 43.79999923706055,
+          "p95": 44.79999923706055,
+          "p99": 45.099998474121094,
+          "max": 45.29999923706055
+        },
+        "paceDropped": 236,
+        "displayDropped": 0,
+        "presented": 43,
+        "main": {
+          "longTaskSupported": true,
+          "longTasks": 43,
+          "longTaskMs": 5652,
+          "raf": {
+            "n": 45,
+            "p50": 116.70000000000073,
+            "p95": 150.10000000000218,
+            "p99": 483.39999999999964,
+            "max": 483.39999999999964
+          },
+          "rafOver50ms": 45,
+          "present": {
+            "n": 42,
+            "p50": 139,
+            "p95": 148.80000001192093,
+            "p99": 159.4000000357628,
+            "max": 159.4000000357628
+          },
+          "eventLoopLag": {
+            "n": 58,
+            "p50": 126.60000002384186,
+            "p95": 135.30000001192093,
+            "p99": 148.69999998807907,
+            "max": 148.69999998807907
+          }
+        },
+        "audio": {
+          "underruns": 26,
+          "quanta": 2280,
+          "overflows": 0,
+          "starvedFrames": 2300,
+          "fill": 56.354166666666664
+        }
+      },
+      "memory": {
+        "wasmBytes": 130809856,
+        "method": "performance.memory (main-thread JS heap) + wasm memory",
+        "jsHeapUsed": 47400000
+      }
+    },
+    {
+      "gpu": "swiftshader",
+      "config": "scene-cpu4x-worker",
+      "workloadKind": "synthetic",
+      "workload": "stress-3d",
+      "core": "melonds",
+      "cpuThrottle": 4,
+      "dpr": 1,
+      "view": "3d",
+      "romBytes": 107008,
+      "initMs": 24.80000001192093,
+      "loadMs": 40.700000047683716,
+      "mode": "worker",
+      "sampleRate": 48000,
+      "unthrottled": {
+        "seconds": 6.004899999976158,
+        "frames": 495,
+        "emulatedFps": 82.32711306224215,
+        "speedVsHardware": 1.3761069677321796,
+        "coreMs": {
+          "p50": 11.899999618530273,
+          "p95": 13.199999809265137,
+          "p99": 15.800000190734863,
+          "max": 16.899999618530273
+        },
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "presented": 495,
+        "main": {
+          "longTaskSupported": true,
+          "longTasks": 0,
+          "longTaskMs": 0,
+          "raf": {
+            "n": 39,
+            "p50": 133.3000000000011,
+            "p95": 166.70000000000073,
+            "p99": 516.7000000000007,
+            "max": 516.7000000000007
+          },
+          "rafOver50ms": 39,
+          "present": {
+            "n": 493,
+            "p50": 12,
+            "p95": 13.600000023841858,
+            "p99": 16.100000023841858,
+            "max": 26.900000035762787
+          },
+          "eventLoopLag": {
+            "n": 570,
+            "p50": 0.3999999761581421,
+            "p95": 1,
+            "p99": 3.300000011920929,
+            "max": 24.19999998807907
+          }
+        },
+        "audio": {
+          "underruns": 0,
+          "quanta": 2254,
+          "overflows": 81833,
+          "starvedFrames": 0,
+          "fill": 682.6666666666666
+        }
+      },
+      "throttled": {
+        "seconds": 6.007,
+        "frames": 360,
+        "emulatedFps": 59.74508762589212,
+        "speedVsHardware": 0.9986458690419754,
+        "coreMs": {
+          "p50": 12,
+          "p95": 13.800000190734863,
+          "p99": 16,
+          "max": 17.5
+        },
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "presented": 180,
+        "main": {
+          "longTaskSupported": true,
+          "longTasks": 0,
+          "longTaskMs": 0,
+          "raf": {
+            "n": 39,
+            "p50": 133.29999999999927,
+            "p95": 500,
+            "p99": 516.6000000000022,
+            "max": 516.6000000000022
+          },
+          "rafOver50ms": 39,
+          "present": {
+            "n": 178,
+            "p50": 33.30000001192093,
+            "p95": 37.40000003576279,
+            "p99": 45.69999998807907,
+            "max": 57.39999997615814
+          },
+          "eventLoopLag": {
+            "n": 570,
+            "p50": 0.3999999761581421,
+            "p95": 1,
+            "p99": 3.100000023841858,
+            "max": 25.19999998807907
+          }
+        },
+        "audio": {
+          "underruns": 0,
+          "quanta": 2260,
+          "overflows": 0,
+          "starvedFrames": 0,
+          "fill": 615.9791666666666
+        }
+      },
+      "memory": {
+        "wasmBytes": 67108864,
+        "method": "performance.memory (main-thread JS heap) + wasm memory",
+        "jsHeapUsed": 44700000
+      }
+    },
+    {
+      "gpu": "swiftshader",
+      "config": "scene-cpu4x-worker",
+      "workloadKind": "synthetic",
+      "workload": "stress-3d",
+      "core": "desmume2015",
+      "cpuThrottle": 4,
+      "dpr": 1,
+      "view": "3d",
+      "romBytes": 107008,
+      "initMs": 109.80000001192093,
+      "loadMs": 14.400000035762787,
+      "mode": "worker",
+      "sampleRate": 44100,
+      "unthrottled": {
+        "seconds": 6,
+        "frames": 556,
+        "emulatedFps": 92.31433362611011,
+        "speedVsHardware": 1.5430444843656885,
+        "coreMs": {
+          "p50": 10.600000381469727,
+          "p95": 11.699999809265137,
+          "p99": 13.699999809265137,
+          "max": 16
+        },
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "presented": 556,
+        "main": {
+          "longTaskSupported": true,
+          "longTasks": 0,
+          "longTaskMs": 0,
+          "raf": {
+            "n": 34,
+            "p50": 133.39999999999964,
+            "p95": 366.7000000000007,
+            "p99": 516.6000000000004,
+            "max": 516.6000000000004
+          },
+          "rafOver50ms": 34,
+          "present": {
+            "n": 553,
+            "p50": 10.699999988079071,
+            "p95": 12.300000011920929,
+            "p99": 14.300000011920929,
+            "max": 32.10000002384186
+          },
+          "eventLoopLag": {
+            "n": 570,
+            "p50": 0.3999999761581421,
+            "p95": 1.100000023841858,
+            "p99": 4.399999976158142,
+            "max": 21
+          }
+        },
+        "audio": {
+          "underruns": 0,
+          "quanta": 2260,
+          "overflows": 117047,
+          "starvedFrames": 0,
+          "fill": 677.75
+        }
+      },
+      "throttled": {
+        "seconds": 6.003,
+        "frames": 360,
+        "emulatedFps": 59.83147467988939,
+        "speedVsHardware": 1.0000898383797272,
+        "coreMs": {
+          "p50": 10.600000381469727,
+          "p95": 11.600000381469727,
+          "p99": 13.800000190734863,
+          "max": 15.899999618530273
+        },
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "presented": 180,
+        "main": {
+          "longTaskSupported": true,
+          "longTasks": 0,
+          "longTaskMs": 0,
+          "raf": {
+            "n": 42,
+            "p50": 133.29999999999927,
+            "p95": 150,
+            "p99": 483.39999999999964,
+            "max": 483.39999999999964
+          },
+          "rafOver50ms": 42,
+          "present": {
+            "n": 178,
+            "p50": 33.19999998807907,
+            "p95": 38.19999998807907,
+            "p99": 40.90000003576279,
+            "max": 41
+          },
+          "eventLoopLag": {
+            "n": 572,
+            "p50": 0.3999999761581421,
+            "p95": 1.0999999642372131,
+            "p99": 2.399999976158142,
+            "max": 24.200000047683716
+          }
+        },
+        "audio": {
+          "underruns": 0,
+          "quanta": 2256,
+          "overflows": 0,
+          "starvedFrames": 0,
+          "fill": 624.3333333333333
+        }
+      },
+      "memory": {
+        "wasmBytes": 130809856,
+        "method": "performance.memory (main-thread JS heap) + wasm memory",
+        "jsHeapUsed": 44700000
+      }
+    },
+    {
+      "gpu": "metal",
+      "config": "cpu4x-worker",
+      "workloadKind": "synthetic",
+      "workload": "stress-3d",
+      "core": "melonds",
+      "cpuThrottle": 4,
+      "dpr": 1,
+      "view": "standalone",
+      "romBytes": 107008,
+      "initMs": 23.700000047683716,
+      "loadMs": 39.200000047683716,
+      "mode": "worker",
+      "sampleRate": 48000,
+      "unthrottled": {
+        "seconds": 6.004100000023842,
+        "frames": 509,
+        "emulatedFps": 84.56132772980781,
+        "speedVsHardware": 1.4134521175508319,
+        "coreMs": {
+          "p50": 11.800000190734863,
+          "p95": 12.100000381469727,
+          "p99": 12.199999809265137,
+          "max": 12.5
+        },
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "presented": 509,
+        "main": {
+          "longTaskSupported": true,
+          "longTasks": 0,
+          "longTaskMs": 0,
+          "raf": {
+            "n": 360,
+            "p50": 16.699999999999818,
+            "p95": 16.700000000000728,
+            "p99": 16.800000000000182,
+            "max": 16.800000000000182
+          },
+          "rafOver50ms": 0,
+          "present": {
+            "n": 506,
+            "p50": 11.800000011920929,
+            "p95": 12.600000023841858,
+            "p99": 12.800000011920929,
+            "max": 12.900000035762787
+          },
+          "eventLoopLag": {
+            "n": 577,
+            "p50": 0.30000001192092896,
+            "p95": 1,
+            "p99": 1.100000023841858,
+            "max": 1.300000011920929
+          }
+        },
+        "audio": {
+          "underruns": 0,
+          "quanta": 2258,
+          "overflows": 93140,
+          "starvedFrames": 0,
+          "fill": 682.6666666666666
+        }
+      },
+      "throttled": {
+        "seconds": 6.004399999976158,
+        "frames": 359,
+        "emulatedFps": 59.76161939018385,
+        "speedVsHardware": 0.9989221993441635,
+        "coreMs": {
+          "p50": 11.800000190734863,
+          "p95": 12.100000381469727,
+          "p99": 12.300000190734863,
+          "max": 12.600000381469727
+        },
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "presented": 181,
+        "main": {
+          "longTaskSupported": true,
+          "longTasks": 0,
+          "longTaskMs": 0,
+          "raf": {
+            "n": 360,
+            "p50": 16.69999999999891,
+            "p95": 16.700000000000728,
+            "p99": 16.80000000000109,
+            "max": 16.80000000000109
+          },
+          "rafOver50ms": 0,
+          "present": {
+            "n": 180,
+            "p50": 33.200000047683716,
+            "p95": 37.39999997615814,
+            "p99": 39.09999996423721,
+            "max": 39.5
+          },
+          "eventLoopLag": {
+            "n": 577,
+            "p50": 0.3999999761581421,
+            "p95": 0.9000000357627869,
+            "p99": 1.100000023841858,
+            "max": 1.2000000476837158
+          }
+        },
+        "audio": {
+          "underruns": 0,
+          "quanta": 2252,
+          "overflows": 0,
+          "starvedFrames": 0,
+          "fill": 630.75
+        }
+      },
+      "memory": {
+        "wasmBytes": 67108864,
+        "method": "performance.memory (main-thread JS heap) + wasm memory",
+        "jsHeapUsed": 10000000
+      }
+    },
+    {
+      "gpu": "metal",
+      "config": "cpu4x-worker",
+      "workloadKind": "synthetic",
+      "workload": "stress-3d",
+      "core": "desmume2015",
+      "cpuThrottle": 4,
+      "dpr": 1,
+      "view": "standalone",
+      "romBytes": 107008,
+      "initMs": 22.30000001192093,
+      "loadMs": 14,
+      "mode": "worker",
+      "sampleRate": 44100,
+      "unthrottled": {
+        "seconds": 6.000100000023842,
+        "frames": 564,
+        "emulatedFps": 93.67214748380668,
+        "speedVsHardware": 1.5657404959341605,
+        "coreMs": {
+          "p50": 10.600000381469727,
+          "p95": 10.899999618530273,
+          "p99": 11.100000381469727,
+          "max": 11.199999809265137
+        },
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "presented": 564,
+        "main": {
+          "longTaskSupported": true,
+          "longTasks": 0,
+          "longTaskMs": 0,
+          "raf": {
+            "n": 359,
+            "p50": 16.699999999999818,
+            "p95": 16.799999999999727,
+            "p99": 16.800000000000182,
+            "max": 16.80000000000109
+          },
+          "rafOver50ms": 0,
+          "present": {
+            "n": 561,
+            "p50": 10.699999988079071,
+            "p95": 11.300000011920929,
+            "p99": 11.5,
+            "max": 11.800000011920929
+          },
+          "eventLoopLag": {
+            "n": 576,
+            "p50": 0.3999999761581421,
+            "p95": 1,
+            "p99": 1.100000023841858,
+            "max": 1.300000011920929
+          }
+        },
+        "audio": {
+          "underruns": 0,
+          "quanta": 2258,
+          "overflows": 124046,
+          "starvedFrames": 0,
+          "fill": 682.6666666666666
+        }
+      },
+      "throttled": {
+        "seconds": 6.009099999964238,
+        "frames": 360,
+        "emulatedFps": 59.8215324279002,
+        "speedVsHardware": 0.9999236525178844,
+        "coreMs": {
+          "p50": 10.600000381469727,
+          "p95": 10.899999618530273,
+          "p99": 11,
+          "max": 11.300000190734863
+        },
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "presented": 360,
+        "main": {
+          "longTaskSupported": true,
+          "longTasks": 0,
+          "longTaskMs": 0,
+          "raf": {
+            "n": 360,
+            "p50": 16.69999999999891,
+            "p95": 16.799999999999272,
+            "p99": 16.80000000000109,
+            "max": 16.80000000000109
+          },
+          "rafOver50ms": 0,
+          "present": {
+            "n": 358,
+            "p50": 16.600000023841858,
+            "p95": 19.19999998807907,
+            "p99": 20.30000001192093,
+            "max": 20.80000001192093
+          },
+          "eventLoopLag": {
+            "n": 577,
+            "p50": 0.3999999761581421,
+            "p95": 1,
+            "p99": 1.100000023841858,
+            "max": 1.2999999523162842
+          }
+        },
+        "audio": {
+          "underruns": 0,
+          "quanta": 2256,
+          "overflows": 0,
+          "starvedFrames": 0,
+          "fill": 624.3333333333333
+        }
+      },
+      "memory": {
+        "wasmBytes": 130809856,
+        "method": "performance.memory (main-thread JS heap) + wasm memory",
+        "jsHeapUsed": 10000000
+      }
+    },
+    {
+      "gpu": "metal",
+      "config": "scene-cpu4x",
+      "workloadKind": "synthetic",
+      "workload": "stress-3d",
+      "core": "melonds",
+      "cpuThrottle": 4,
+      "dpr": 1,
+      "view": "3d",
+      "romBytes": 107008,
+      "initMs": 49.5,
+      "loadMs": 164,
+      "mode": "main",
+      "sampleRate": 48000,
+      "unthrottled": {
+        "seconds": 6.069,
+        "frames": 117,
+        "emulatedFps": 19.267188143268836,
+        "speedVsHardware": 0.3220532199703614,
+        "coreMs": {
+          "p50": 48.79999923706055,
+          "p95": 50.099998474121094,
+          "p99": 52.20000076293945,
+          "max": 52.70000076293945
+        },
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "presented": 117,
+        "main": {
+          "longTaskSupported": true,
+          "longTasks": 17,
+          "longTaskMs": 856,
+          "raf": {
+            "n": 116,
+            "p50": 50,
+            "p95": 66.69999999999891,
+            "p99": 66.70000000000027,
+            "max": 83.30000000000018
+          },
+          "rafOver50ms": 27,
+          "present": {
+            "n": 116,
+            "p50": 51.19999998807907,
+            "p95": 55.200000047683716,
+            "p99": 74.69999998807907,
+            "max": 75
+          },
+          "eventLoopLag": {
+            "n": 59,
+            "p50": 92.40000003576279,
+            "p95": 98.5,
+            "p99": 115.10000002384186,
+            "max": 115.10000002384186
+          }
+        },
+        "audio": {
+          "underruns": 23,
+          "quanta": 2278,
+          "overflows": 0,
+          "starvedFrames": 1731,
+          "fill": 61.5625
+        }
+      },
+      "throttled": {
+        "seconds": 6.105600000023842,
+        "frames": 120,
+        "emulatedFps": 19.654088050237718,
+        "speedVsHardware": 0.3285202954937347,
+        "coreMs": {
+          "p50": 47.79999923706055,
+          "p95": 50.20000076293945,
+          "p99": 50.70000076293945,
+          "max": 50.79999923706055
+        },
+        "paceDropped": 245,
+        "displayDropped": 0,
+        "presented": 40,
+        "main": {
+          "longTaskSupported": true,
+          "longTasks": 40,
+          "longTaskMs": 5766,
+          "raf": {
+            "n": 88,
+            "p50": 16.700000000000728,
+            "p95": 133.40000000000146,
+            "p99": 150,
+            "max": 150
+          },
+          "rafOver50ms": 39,
+          "present": {
+            "n": 39,
+            "p50": 150.9000000357628,
+            "p95": 168.89999997615814,
+            "p99": 173.19999998807907,
+            "max": 173.19999998807907
+          },
+          "eventLoopLag": {
+            "n": 43,
+            "p50": 140.30000001192093,
+            "p95": 146.80000001192093,
+            "p99": 164.70000004768372,
+            "max": 164.70000004768372
+          }
+        },
+        "audio": {
+          "underruns": 24,
+          "quanta": 2290,
+          "overflows": 0,
+          "starvedFrames": 1806,
+          "fill": 33.4375
+        }
+      },
+      "memory": {
+        "wasmBytes": 67108864,
+        "method": "performance.memory (main-thread JS heap) + wasm memory",
+        "jsHeapUsed": 47400000
+      }
+    },
+    {
+      "gpu": "metal",
+      "config": "scene-cpu4x",
+      "workloadKind": "synthetic",
+      "workload": "stress-3d",
+      "core": "desmume2015",
+      "cpuThrottle": 4,
+      "dpr": 1,
+      "view": "3d",
+      "romBytes": 107008,
+      "initMs": 64.10000002384186,
+      "loadMs": 61,
+      "mode": "main",
+      "sampleRate": 44100,
+      "unthrottled": {
+        "seconds": 6.086800000011921,
+        "frames": 131,
+        "emulatedFps": 21.517386376617825,
+        "speedVsHardware": 0.3596655368913873,
+        "coreMs": {
+          "p50": 43.400001525878906,
+          "p95": 45.70000076293945,
+          "p99": 46.20000076293945,
+          "max": 46.29999923706055
+        },
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "presented": 131,
+        "main": {
+          "longTaskSupported": true,
+          "longTasks": 0,
+          "longTaskMs": 0,
+          "raf": {
+            "n": 130,
+            "p50": 50,
+            "p95": 50.100000000000364,
+            "p99": 66.60000000000036,
+            "max": 66.69999999999982
+          },
+          "rafOver50ms": 14,
+          "present": {
+            "n": 130,
+            "p50": 46,
+            "p95": 49.10000002384186,
+            "p99": 66.80000001192093,
+            "max": 69.40000003576279
+          },
+          "eventLoopLag": {
+            "n": 66,
+            "p50": 81.69999998807907,
+            "p95": 87.60000002384186,
+            "p99": 104.30000001192093,
+            "max": 104.30000001192093
+          }
+        },
+        "audio": {
+          "underruns": 26,
+          "quanta": 2282,
+          "overflows": 0,
+          "starvedFrames": 2268,
+          "fill": 30.645833333333336
+        }
+      },
+      "throttled": {
+        "seconds": 6.079100000023842,
+        "frames": 135,
+        "emulatedFps": 22.20394736842105,
+        "speedVsHardware": 0.37114148120002893,
+        "coreMs": {
+          "p50": 42.400001525878906,
+          "p95": 44.20000076293945,
+          "p99": 45,
+          "max": 46.099998474121094
+        },
+        "paceDropped": 229,
+        "displayDropped": 0,
+        "presented": 45,
+        "main": {
+          "longTaskSupported": true,
+          "longTasks": 45,
+          "longTaskMs": 5747,
+          "raf": {
+            "n": 94,
+            "p50": 33.29999999999927,
+            "p95": 116.79999999999927,
+            "p99": 133.39999999999964,
+            "max": 133.39999999999964
+          },
+          "rafOver50ms": 44,
+          "present": {
+            "n": 44,
+            "p50": 134.10000002384186,
+            "p95": 142.10000002384186,
+            "p99": 157.39999997615814,
+            "max": 157.39999997615814
+          },
+          "eventLoopLag": {
+            "n": 47,
+            "p50": 123.30000001192093,
+            "p95": 130.80000001192093,
+            "p99": 148.5,
+            "max": 148.5
+          }
+        },
+        "audio": {
+          "underruns": 27,
+          "quanta": 2280,
+          "overflows": 0,
+          "starvedFrames": 2288,
+          "fill": 45.95833333333333
+        }
+      },
+      "memory": {
+        "wasmBytes": 130809856,
+        "method": "performance.memory (main-thread JS heap) + wasm memory",
+        "jsHeapUsed": 47400000
+      }
+    },
+    {
+      "gpu": "metal",
+      "config": "scene-cpu4x-worker",
+      "workloadKind": "synthetic",
+      "workload": "stress-3d",
+      "core": "melonds",
+      "cpuThrottle": 4,
+      "dpr": 1,
+      "view": "3d",
+      "romBytes": 107008,
+      "initMs": 21.899999976158142,
+      "loadMs": 41.09999996423721,
+      "mode": "worker",
+      "sampleRate": 48000,
+      "unthrottled": {
+        "seconds": 6.001599999964237,
+        "frames": 506,
+        "emulatedFps": 84.17760476501978,
+        "speedVsHardware": 1.4070381449738456,
+        "coreMs": {
+          "p50": 11.800000190734863,
+          "p95": 12.199999809265137,
+          "p99": 12.399999618530273,
+          "max": 14
+        },
+        "paceDropped": 0,
+        "displayDropped": 1,
+        "presented": 505,
+        "main": {
+          "longTaskSupported": true,
+          "longTasks": 0,
+          "longTaskMs": 0,
+          "raf": {
+            "n": 359,
+            "p50": 16.699999999999818,
+            "p95": 16.700000000000728,
+            "p99": 16.800000000000182,
+            "max": 16.80000000000109
+          },
+          "rafOver50ms": 0,
+          "present": {
+            "n": 503,
+            "p50": 11.899999976158142,
+            "p95": 12.800000011920929,
+            "p99": 14,
+            "max": 30.80000001192093
+          },
+          "eventLoopLag": {
+            "n": 568,
+            "p50": 0.40000003576278687,
+            "p95": 1.300000011920929,
+            "p99": 2.199999988079071,
+            "max": 22.69999998807907
+          }
+        },
+        "audio": {
+          "underruns": 0,
+          "quanta": 2254,
+          "overflows": 90777,
+          "starvedFrames": 0,
+          "fill": 682.6666666666666
+        }
+      },
+      "throttled": {
+        "seconds": 6.005099999964237,
+        "frames": 360,
+        "emulatedFps": 59.76194823974914,
+        "speedVsHardware": 0.9989276961016871,
+        "coreMs": {
+          "p50": 11.899999618530273,
+          "p95": 12.300000190734863,
+          "p99": 12.399999618530273,
+          "max": 12.600000381469727
+        },
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "presented": 180,
+        "main": {
+          "longTaskSupported": true,
+          "longTasks": 0,
+          "longTaskMs": 0,
+          "raf": {
+            "n": 360,
+            "p50": 16.69999999999891,
+            "p95": 16.700000000000728,
+            "p99": 16.80000000000109,
+            "max": 16.80000000000109
+          },
+          "rafOver50ms": 0,
+          "present": {
+            "n": 178,
+            "p50": 33.30000001192093,
+            "p95": 37.19999998807907,
+            "p99": 39.69999998807907,
+            "max": 52.89999997615814
+          },
+          "eventLoopLag": {
+            "n": 567,
+            "p50": 0.40000003576278687,
+            "p95": 1.399999976158142,
+            "p99": 2.300000011920929,
+            "max": 16.80000001192093
+          }
+        },
+        "audio": {
+          "underruns": 0,
+          "quanta": 2258,
+          "overflows": 0,
+          "starvedFrames": 0,
+          "fill": 632.6875
+        }
+      },
+      "memory": {
+        "wasmBytes": 67108864,
+        "method": "performance.memory (main-thread JS heap) + wasm memory",
+        "jsHeapUsed": 50400000
+      }
+    },
+    {
+      "gpu": "metal",
+      "config": "scene-cpu4x-worker",
+      "workloadKind": "synthetic",
+      "workload": "stress-3d",
+      "core": "desmume2015",
+      "cpuThrottle": 4,
+      "dpr": 1,
+      "view": "3d",
+      "romBytes": 107008,
+      "initMs": 23.600000023841858,
+      "loadMs": 14.5,
+      "mode": "worker",
+      "sampleRate": 44100,
+      "unthrottled": {
+        "seconds": 6.001,
+        "frames": 562,
+        "emulatedFps": 93.46260664272047,
+        "speedVsHardware": 1.5622379971738167,
+        "coreMs": {
+          "p50": 10.600000381469727,
+          "p95": 11,
+          "p99": 11.199999809265137,
+          "max": 11.5
+        },
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "presented": 562,
+        "main": {
+          "longTaskSupported": true,
+          "longTasks": 0,
+          "longTaskMs": 0,
+          "raf": {
+            "n": 359,
+            "p50": 16.699999999999818,
+            "p95": 16.700000000000728,
+            "p99": 16.800000000000182,
+            "max": 16.80000000000109
+          },
+          "rafOver50ms": 0,
+          "present": {
+            "n": 559,
+            "p50": 10.699999988079071,
+            "p95": 11.699999988079071,
+            "p99": 12.599999964237213,
+            "max": 30.099999964237213
+          },
+          "eventLoopLag": {
+            "n": 566,
+            "p50": 0.5,
+            "p95": 1.5,
+            "p99": 2.300000011920929,
+            "max": 16.30000001192093
+          }
+        },
+        "audio": {
+          "underruns": 0,
+          "quanta": 2254,
+          "overflows": 122990,
+          "starvedFrames": 0,
+          "fill": 682.6666666666666
+        }
+      },
+      "throttled": {
+        "seconds": 6.005800000011921,
+        "frames": 360,
+        "emulatedFps": 59.86629860003115,
+        "speedVsHardware": 1.0006719241272815,
+        "coreMs": {
+          "p50": 10.600000381469727,
+          "p95": 10.899999618530273,
+          "p99": 11.100000381469727,
+          "max": 11.5
+        },
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "presented": 360,
+        "main": {
+          "longTaskSupported": true,
+          "longTasks": 0,
+          "longTaskMs": 0,
+          "raf": {
+            "n": 359,
+            "p50": 16.69999999999891,
+            "p95": 16.799999999999272,
+            "p99": 16.80000000000109,
+            "max": 16.80000000000109
+          },
+          "rafOver50ms": 0,
+          "present": {
+            "n": 358,
+            "p50": 16.600000023841858,
+            "p95": 19.399999976158142,
+            "p99": 21,
+            "max": 33.5
+          },
+          "eventLoopLag": {
+            "n": 571,
+            "p50": 0.3999999761581421,
+            "p95": 1.0999999642372131,
+            "p99": 2.199999988079071,
+            "max": 15.800000011920929
+          }
+        },
+        "audio": {
+          "underruns": 0,
+          "quanta": 2256,
+          "overflows": 0,
+          "starvedFrames": 0,
+          "fill": 623.7916666666666
+        }
+      },
+      "memory": {
+        "wasmBytes": 130809856,
+        "method": "performance.memory (main-thread JS heap) + wasm memory",
+        "jsHeapUsed": 53500000
+      }
+    }
+  ]
+}

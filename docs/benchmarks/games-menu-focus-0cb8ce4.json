@@ -1,0 +1,47 @@
+{
+  "viewport": [
+    320,
+    256
+  ],
+  "verification": "Playwright desktop Chromium and WebKit",
+  "beforeRevision": "95a48a8",
+  "afterRevision": "0cb8ce4",
+  "results": {
+    "baseline": {
+      "chromium": {
+        "hittable": true,
+        "target": "Keep my library",
+        "x": 25,
+        "y": 54,
+        "width": 87.65625,
+        "height": 15
+      },
+      "webkit": {
+        "hittable": false,
+        "target": "Export save",
+        "x": 196.703125,
+        "y": 46,
+        "width": 85.078125,
+        "height": 15
+      }
+    },
+    "fixed": {
+      "chromium": {
+        "hittable": true,
+        "target": "Keep my library",
+        "x": 25,
+        "y": 114,
+        "width": 87.65625,
+        "height": 15
+      },
+      "webkit": {
+        "hittable": true,
+        "target": "Keep my library",
+        "x": 196.703125,
+        "y": 121,
+        "width": 85.078125,
+        "height": 15
+      }
+    }
+  }
+}

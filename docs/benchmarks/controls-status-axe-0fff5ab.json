@@ -1,0 +1,82 @@
+{
+  "build": "0fff5abdc31d35e83bd345a605a38ce737113c7a",
+  "scope": "Local desktop automation on the default build in both Light and Dark themes",
+  "axe": "4.11.0",
+  "tags": [
+    "wcag2a",
+    "wcag2aa",
+    "wcag21a",
+    "wcag21aa",
+    "wcag22aa"
+  ],
+  "matrix": {
+    "viewports": [
+      [
+        1280,
+        800
+      ],
+      [
+        320,
+        568
+      ]
+    ],
+    "scans": 60,
+    "violations": 0,
+    "reviews": {
+      "color-contrast": 42
+    },
+    "engines": {
+      "chromium": {
+        "scans": 30,
+        "contrastReviews": 21
+      },
+      "webkit": {
+        "scans": 30,
+        "contrastReviews": 21
+      }
+    },
+    "states": [
+      "3D graphics with Advanced expanded",
+      "3D photography controls",
+      "Controller and keyboard mappings",
+      "Feedback with diagnostic preview, simulated preparation",
+      "Flat shell, powered off",
+      "Games with an imported card and More expanded",
+      "Incoming private invitation",
+      "Private invitations with QR code",
+      "System controls"
+    ]
+  },
+  "shortControls": {
+    "viewports": [
+      [
+        320,
+        256
+      ]
+    ],
+    "scans": 18,
+    "violations": 0,
+    "reviews": {
+      "color-contrast": 18
+    },
+    "engines": {
+      "chromium": {
+        "scans": 6,
+        "contrastReviews": 6
+      },
+      "firefox": {
+        "scans": 6,
+        "contrastReviews": 6
+      },
+      "webkit": {
+        "scans": 6,
+        "contrastReviews": 6
+      }
+    },
+    "states": [
+      "Bindings shown",
+      "Capturing a key",
+      "Rebound a key"
+    ]
+  }
+}

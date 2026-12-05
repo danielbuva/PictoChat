@@ -1,0 +1,18 @@
+.console-config-panel {
+  width: min(390px, calc(100vw - 24px)); max-height: calc(100dvh - 40px);
+  margin: auto; padding: 18px; overflow: auto; color: var(--ink); background: var(--panel);
+  border: 1px solid var(--chip-border); border-radius: 14px; box-shadow: 0 8px 26px var(--shadow);
+}
+.console-config-panel::backdrop { background: rgba(18,17,16,.45); }
+.console-config-panel header, .console-config-panel form, .console-config-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.console-config-panel header { justify-content: space-between; }
+.console-config-panel h2 { margin: 0; font-size: 1.25rem; }
+.console-config-panel fieldset { padding: 0; margin: 0; border: none; min-width: 0; }
+.console-config-panel form { margin: 12px 0; }
+.console-config-panel label { display: grid; gap: 4px; width: 100%; font-size: 13px; }
+.console-config-panel section { border-top: 1px solid var(--rule); padding-top: 14px; margin-top: 14px; }
+.console-config-panel p { font-size: 13px; overflow-wrap: anywhere; }
+.hud .console-config-panel :is(input, select, button) {
+  font: inherit; color: var(--ink); background: var(--panel-button); border: 1px solid var(--chip-border);
+  border-radius: 7px; padding: 6px 9px; min-height: 36px; max-width: 100%;
+}

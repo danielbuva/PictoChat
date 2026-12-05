@@ -1,0 +1,221 @@
+{
+  "kind": "Local desktop loopback deploy and rollback",
+  "events": [
+    {
+      "event": "builds",
+      "origin": "http://127.0.0.1:9140",
+      "versions": [
+        {
+          "revision": "f9a2403",
+          "id": "96f0189b8a9ef4c2175d4cae",
+          "indexSha": "c6ce3b6c8df79bdb6018f3383c61b0ce2433cc398b48a41856129ac148503d5e",
+          "entry": "assets/index-DV_nkrex.js"
+        },
+        {
+          "revision": "ad412ee",
+          "id": "ddfe778c716402c88f82af44",
+          "indexSha": "e5d7fa4b486ab09fbf18a326303e8f99aa9767fe3a33e8b2726b24773e3999a0",
+          "entry": "assets/index-B9X9hQjV.js"
+        }
+      ]
+    },
+    {
+      "event": "initial",
+      "engine": "chromium",
+      "version": "f9a2403",
+      "cached": [
+        {
+          "id": "96f0189b8a9ef4c2175d4cae",
+          "files": 11
+        }
+      ],
+      "offline": {
+        "verifiedEntryAndCss": 2,
+        "requested": 3,
+        "cached": [
+          {
+            "id": "96f0189b8a9ef4c2175d4cae",
+            "files": 11
+          }
+        ],
+        "viaWorker": true
+      },
+      "chat": {
+        "bidirectional": true,
+        "messages": 2,
+        "realPointer": true
+      }
+    },
+    {
+      "event": "transition",
+      "engine": "chromium",
+      "from": "f9a2403",
+      "to": "ad412ee",
+      "staged": [
+        {
+          "id": "96f0189b8a9ef4c2175d4cae",
+          "files": 15
+        },
+        {
+          "id": "ddfe778c716402c88f82af44",
+          "files": 11
+        }
+      ],
+      "oldHeld": {
+        "verifiedEntryAndCss": 2,
+        "requested": 3
+      },
+      "offline": {
+        "verifiedEntryAndCss": 2,
+        "requested": 3,
+        "cached": [
+          {
+            "id": "ddfe778c716402c88f82af44",
+            "files": 11
+          }
+        ],
+        "viaWorker": true
+      },
+      "chat": {
+        "bidirectional": true,
+        "messages": 2,
+        "realPointer": true
+      }
+    },
+    {
+      "event": "transition",
+      "engine": "chromium",
+      "from": "ad412ee",
+      "to": "f9a2403",
+      "staged": [
+        {
+          "id": "ddfe778c716402c88f82af44",
+          "files": 15
+        },
+        {
+          "id": "96f0189b8a9ef4c2175d4cae",
+          "files": 11
+        }
+      ],
+      "oldHeld": {
+        "verifiedEntryAndCss": 2,
+        "requested": 3
+      },
+      "offline": {
+        "verifiedEntryAndCss": 2,
+        "requested": 3,
+        "cached": [
+          {
+            "id": "96f0189b8a9ef4c2175d4cae",
+            "files": 11
+          }
+        ],
+        "viaWorker": true
+      },
+      "chat": {
+        "bidirectional": true,
+        "messages": 2,
+        "realPointer": true
+      }
+    },
+    {
+      "event": "initial",
+      "engine": "webkit",
+      "version": "f9a2403",
+      "cached": [
+        {
+          "id": "96f0189b8a9ef4c2175d4cae",
+          "files": 11
+        }
+      ],
+      "offline": {
+        "verifiedEntryAndCss": 2,
+        "requested": 3,
+        "cached": [
+          {
+            "id": "96f0189b8a9ef4c2175d4cae",
+            "files": 11
+          }
+        ],
+        "viaWorker": true
+      },
+      "chat": {
+        "bidirectional": true,
+        "messages": 2,
+        "realPointer": true
+      }
+    },
+    {
+      "event": "transition",
+      "engine": "webkit",
+      "from": "f9a2403",
+      "to": "ad412ee",
+      "staged": [
+        {
+          "id": "96f0189b8a9ef4c2175d4cae",
+          "files": 15
+        },
+        {
+          "id": "ddfe778c716402c88f82af44",
+          "files": 11
+        }
+      ],
+      "oldHeld": {
+        "verifiedEntryAndCss": 2,
+        "requested": 3
+      },
+      "offline": {
+        "verifiedEntryAndCss": 2,
+        "requested": 3,
+        "cached": [
+          {
+            "id": "ddfe778c716402c88f82af44",
+            "files": 11
+          }
+        ],
+        "viaWorker": true
+      },
+      "chat": {
+        "bidirectional": true,
+        "messages": 2,
+        "realPointer": true
+      }
+    },
+    {
+      "event": "transition",
+      "engine": "webkit",
+      "from": "ad412ee",
+      "to": "f9a2403",
+      "staged": [
+        {
+          "id": "ddfe778c716402c88f82af44",
+          "files": 15
+        },
+        {
+          "id": "96f0189b8a9ef4c2175d4cae",
+          "files": 11
+        }
+      ],
+      "oldHeld": {
+        "verifiedEntryAndCss": 2,
+        "requested": 3
+      },
+      "offline": {
+        "verifiedEntryAndCss": 2,
+        "requested": 3,
+        "cached": [
+          {
+            "id": "96f0189b8a9ef4c2175d4cae",
+            "files": 11
+          }
+        ],
+        "viaWorker": true
+      },
+      "chat": {
+        "bidirectional": true,
+        "messages": 2,
+        "realPointer": true
+      }
+    }
+  ]
+}

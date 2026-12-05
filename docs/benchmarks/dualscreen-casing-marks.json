@@ -1,0 +1,39 @@
+{
+  "reference": "de9bcadf5e687c6c9f60e21afdd55620e3139195",
+  "scene": "High detail with the stock shells. Chromium Metal at 1100 × 760, frozen clock, same exported camera poses and crop before and after. Counts are changed RGB pixels.",
+  "changedPixels": {
+    "dsi": {
+      "innerTop": 0,
+      "outerBottom": 2851,
+      "outerTop": 0
+    },
+    "dsixl": {
+      "innerTop": 0,
+      "outerBottom": 4781,
+      "outerTop": 0
+    },
+    "lite": {
+      "innerTop": 0,
+      "outerBottom": 1891,
+      "outerTop": 0
+    },
+    "phat": {
+      "innerTop": 0,
+      "outerBottom": 2385,
+      "outerTop": 0
+    }
+  },
+  "meshes": "All eight High and Low mesh files matched the reference SHA-256. Marks use the existing model canvas textures and materials.",
+  "posters": {
+    "unchangedWebPs": 40,
+    "freshGeneratorMatches": 36,
+    "retainedWideWebKitMatches": 4,
+    "method": "Regenerated with the stock capture tool in Chromium Metal and desktop WebKit. At 1440 × 900 the current WebKit HUD matches the Chromium framing. For the four retained WebKit alternatives, replayed the recorded HUD insets (top 52, bottom 29, side 14 px) and compared encoded bytes."
+  },
+  "webKit": "Inspected fixed outer-lid and underside captures for all four models in desktop WebKit. The four underside prints are legible.",
+  "downloadBudgets": {
+    "private": "111 groups passed",
+    "publicRoomsOptIn": "113 groups passed",
+    "githubFeedbackOptIn": "All model, mesh, poster and first-view groups passed. The hashed FeedbackPanel gzip was 4,986 B against 4,985 B; InvitePanel Brotli was 2,242 B against 2,241 B."
+  }
+}

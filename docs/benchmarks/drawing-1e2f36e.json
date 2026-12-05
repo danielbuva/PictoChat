@@ -1,0 +1,256 @@
+{
+  "reference": "e58d1f6",
+  "candidate": "1e2f36e",
+  "machine": "Apple M2 Pro, 12 logical cores, macOS 27.2, Chromium 159, Node 22.23.5",
+  "workload": "Original DS, fixed High, private PictoChat Room A. Gate frameSample with 3000 ms and 20 minimum renders, 800 \u00d7 600 DPR 1, reduced motion. Same loopback origin 9011, service worker blocked, 30 ms RTT / 25 Mbps down.",
+  "cpuAccounting": "Host ps %CPU sampled near one-second intervals during the stroke; 100% = one core. externalAll includes externalBrowser. ownBrowser counts the probe browser and its subprocesses.",
+  "metal": [
+    {
+      "build": "ref",
+      "p50Ms": 16.7,
+      "p95Ms": 16.8,
+      "renders": 182,
+      "screenUploads": {
+        "top": 0,
+        "bottom": 182
+      },
+      "shadowUpdates": 0,
+      "drawsPerFrame": 73,
+      "trianglesPerFrame": 278886,
+      "submitP50Ms": 0.5
+    },
+    {
+      "build": "cur",
+      "p50Ms": 16.7,
+      "p95Ms": 16.7,
+      "renders": 182,
+      "screenUploads": {
+        "top": 0,
+        "bottom": 182
+      },
+      "shadowUpdates": 0,
+      "drawsPerFrame": 73,
+      "trianglesPerFrame": 281872,
+      "submitP50Ms": 0.5
+    },
+    {
+      "build": "cur",
+      "p50Ms": 16.7,
+      "p95Ms": 16.7,
+      "renders": 181,
+      "screenUploads": {
+        "top": 0,
+        "bottom": 180
+      },
+      "shadowUpdates": 0,
+      "drawsPerFrame": 73,
+      "trianglesPerFrame": 281872,
+      "submitP50Ms": 0.6
+    },
+    {
+      "build": "ref",
+      "p50Ms": 16.7,
+      "p95Ms": 16.7,
+      "renders": 182,
+      "screenUploads": {
+        "top": 0,
+        "bottom": 181
+      },
+      "shadowUpdates": 0,
+      "drawsPerFrame": 73,
+      "trianglesPerFrame": 278886,
+      "submitP50Ms": 0.4
+    }
+  ],
+  "swiftShaderExploratory": [
+    {
+      "build": "ref",
+      "p50Ms": 283.3,
+      "p95Ms": 300,
+      "renders": 20,
+      "screenUploads": {
+        "top": 0,
+        "bottom": 19
+      },
+      "shadowUpdates": 0,
+      "drawsPerFrame": 73,
+      "trianglesPerFrame": 278886,
+      "submitP50Ms": 0.5,
+      "processCpuPercent": {
+        "externalBrowser": 0,
+        "externalAll": 159,
+        "ownBrowser": 957
+      }
+    },
+    {
+      "build": "cur",
+      "p50Ms": 366.6,
+      "p95Ms": 400,
+      "renders": 20,
+      "screenUploads": {
+        "top": 0,
+        "bottom": 20
+      },
+      "shadowUpdates": 0,
+      "drawsPerFrame": 73,
+      "trianglesPerFrame": 281872,
+      "submitP50Ms": 0.6,
+      "processCpuPercent": {
+        "externalBrowser": 0,
+        "externalAll": 259,
+        "ownBrowser": 883
+      }
+    },
+    {
+      "build": "cur",
+      "p50Ms": 366.7,
+      "p95Ms": 633.3,
+      "renders": 20,
+      "screenUploads": {
+        "top": 0,
+        "bottom": 19
+      },
+      "shadowUpdates": 0,
+      "drawsPerFrame": 73,
+      "trianglesPerFrame": 281872,
+      "submitP50Ms": 0.5,
+      "processCpuPercent": {
+        "externalBrowser": 0,
+        "externalAll": 333,
+        "ownBrowser": 803
+      }
+    },
+    {
+      "build": "ref",
+      "p50Ms": 316.6,
+      "p95Ms": 350,
+      "renders": 20,
+      "screenUploads": {
+        "top": 0,
+        "bottom": 20
+      },
+      "shadowUpdates": 0,
+      "drawsPerFrame": 73,
+      "trianglesPerFrame": 278886,
+      "submitP50Ms": 0.6,
+      "processCpuPercent": {
+        "externalBrowser": 73,
+        "externalAll": 289,
+        "ownBrowser": 851
+      }
+    },
+    {
+      "build": "ref",
+      "p50Ms": 300,
+      "p95Ms": 333.4,
+      "renders": 20,
+      "screenUploads": {
+        "top": 0,
+        "bottom": 19
+      },
+      "shadowUpdates": 0,
+      "drawsPerFrame": 73,
+      "trianglesPerFrame": 278886,
+      "submitP50Ms": 0.5,
+      "processCpuPercent": {
+        "externalBrowser": 19,
+        "externalAll": 83,
+        "ownBrowser": 1022
+      }
+    },
+    {
+      "build": "cur",
+      "p50Ms": 400,
+      "p95Ms": 450,
+      "renders": 20,
+      "screenUploads": {
+        "top": 0,
+        "bottom": 19
+      },
+      "shadowUpdates": 0,
+      "drawsPerFrame": 73,
+      "trianglesPerFrame": 281872,
+      "submitP50Ms": 0.5,
+      "processCpuPercent": {
+        "externalBrowser": 435,
+        "externalAll": 473,
+        "ownBrowser": 681
+      }
+    }
+  ],
+  "swiftShaderQuiet": [
+    {
+      "build": "cur",
+      "p50Ms": 283.4,
+      "p95Ms": 300.1,
+      "renders": 20,
+      "screenUploads": {
+        "top": 0,
+        "bottom": 20
+      },
+      "shadowUpdates": 0,
+      "drawsPerFrame": 73,
+      "trianglesPerFrame": 281872,
+      "submitP50Ms": 0.6,
+      "processCpuPercent": {
+        "externalBrowser": 0,
+        "externalAll": 34,
+        "ownBrowser": 1041
+      }
+    },
+    {
+      "build": "ref",
+      "p50Ms": 300,
+      "p95Ms": 316.7,
+      "renders": 20,
+      "screenUploads": {
+        "top": 0,
+        "bottom": 20
+      },
+      "shadowUpdates": 0,
+      "drawsPerFrame": 73,
+      "trianglesPerFrame": 278886,
+      "submitP50Ms": 0.6,
+      "processCpuPercent": {
+        "externalBrowser": 0,
+        "externalAll": 15,
+        "ownBrowser": 1074
+      }
+    }
+  ],
+  "sameCandidateSwiftShader": {
+    "alone": {
+      "p50Ms": 283.4,
+      "p95Ms": 300,
+      "renders": 20,
+      "screenUploads": {
+        "top": 0,
+        "bottom": 19
+      },
+      "drawsPerFrame": 73,
+      "trianglesPerFrame": 281872
+    },
+    "loaded": {
+      "p50Ms": 383.3,
+      "p95Ms": 400,
+      "renders": 20,
+      "screenUploads": {
+        "top": 0,
+        "bottom": 20
+      },
+      "drawsPerFrame": 73,
+      "trianglesPerFrame": 281872
+    },
+    "recovery": {
+      "p50Ms": 283.3,
+      "p95Ms": 300,
+      "renders": 20,
+      "screenUploads": {
+        "top": 0,
+        "bottom": 20
+      },
+      "drawsPerFrame": 73,
+      "trianglesPerFrame": 281872
+    }
+  }
+}

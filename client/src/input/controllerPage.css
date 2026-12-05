@@ -1,0 +1,4 @@
+:root[data-controller-navigation] :focus { outline: 3px solid #287cbd; outline-offset: 2px; }
+.controller-hint { position: fixed; z-index: 12; inset-inline: 10px; bottom: max(15%, env(safe-area-inset-bottom)); width: fit-content;
+  max-width: min(410px, calc(100vw - 30px)); margin: auto; box-sizing: border-box; padding: 7px 10px;
+  border: 1px solid var(--chip-border); border-radius: 8px; background: var(--panel); color: var(--ink); font: 13px/1.4 system-ui; pointer-events: none; }

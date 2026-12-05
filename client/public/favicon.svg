@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" role="img" aria-label="DualScreen Space">
+  <style>
+    rect { fill: none; stroke: #2f2f2f; stroke-width: 1; }
+    @media (prefers-color-scheme: dark) { rect { stroke: #e8e6e1; } }
+  </style>
+  <rect x="4.5" y="0.5" width="6" height="6" rx="1.5"/>
+  <rect x="4.5" y="9.5" width="6" height="6" rx="1.5"/>
+</svg>

@@ -1,0 +1,54 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 8787
+    },
+    {
+      "name": "prebuilt",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "wrangler",
+        "dev",
+        "--local",
+        "--env",
+        "test",
+        "--port",
+        "8950",
+        "--inspector-port",
+        "0",
+        "--persist-to",
+        ".wrangler/preview",
+        "--show-interactive-dev-session=false"
+      ],
+      "port": 8950
+    },
+    {
+      "name": "lan",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "wrangler",
+        "dev",
+        "--local",
+        "--env",
+        "test",
+        "--ip",
+        "0.0.0.0",
+        "--port",
+        "8951",
+        "--inspector-port",
+        "0",
+        "--persist-to",
+        ".wrangler/preview-lan",
+        "--show-interactive-dev-session=false"
+      ],
+      "port": 8951
+    }
+  ]
+}

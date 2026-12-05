@@ -1,0 +1,672 @@
+{
+  "reference": "9da784aa628546db129a283f6eb231ae79221cc8",
+  "candidate": "68f094c9d98c423f999c27908a02ca864f402e93",
+  "scope": "Default production builds driven through firmware and PictoChat with trusted input and matched clocks and caret phase on local desktop Chromium and WebKit.",
+  "comparisons": 32,
+  "pixels": 1572864,
+  "changed": 0,
+  "browsers": {
+    "chromium": {
+      "version": "159.0.8154.6",
+      "states": {
+        "boot-warning": {
+          "wall_clock_utc": "2026-06-21T13:24:39.560000+00:00",
+          "state": {
+            "app": "boot",
+            "boot": 2.559000000000002,
+            "phase": false,
+            "now": 1782048279560,
+            "performance": 2561
+          },
+          "elapsed_before_after_ms": [
+            2561,
+            2560
+          ],
+          "top": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "972286cd9c78de008071b681030b30253f66481f6a636aa16a87be0526d0a85f",
+              "972286cd9c78de008071b681030b30253f66481f6a636aa16a87be0526d0a85f"
+            ]
+          },
+          "bottom": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "309bf94a84d12346b122742911b481e50cc604452d0f90ad85039fe35f7e5fa4",
+              "309bf94a84d12346b122742911b481e50cc604452d0f90ad85039fe35f7e5fa4"
+            ]
+          }
+        },
+        "firmware-home": {
+          "wall_clock_utc": "2026-06-21T13:24:40.680000+00:00",
+          "state": {
+            "app": "menu",
+            "menu": 0.7680000000000006,
+            "phase": false,
+            "now": 1782048280680,
+            "performance": 3681
+          },
+          "elapsed_before_after_ms": [
+            3681,
+            3680
+          ],
+          "top": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "3eb21be614c64faa1268b173d85953057b0a28f419a905a74db9eeb60fd16e23",
+              "3eb21be614c64faa1268b173d85953057b0a28f419a905a74db9eeb60fd16e23"
+            ]
+          },
+          "bottom": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "0b276ee03250bc66503f87748911c3420a4a08e6e4187d0c54160d8f5dcb2a13",
+              "0b276ee03250bc66503f87748911c3420a4a08e6e4187d0c54160d8f5dcb2a13"
+            ]
+          }
+        },
+        "pictochat-rooms": {
+          "wall_clock_utc": "2026-06-21T13:24:41.928000+00:00",
+          "state": {
+            "app": "pictochat",
+            "mode": "rooms",
+            "page": "roman",
+            "blink": false,
+            "typed": "",
+            "phase": false,
+            "entries": [],
+            "net": "online",
+            "room": null,
+            "now": 1782048281928,
+            "performance": 4929
+          },
+          "elapsed_before_after_ms": [
+            4929,
+            4928
+          ],
+          "top": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "49b9744817d7844f733b6cc2b5b51f5204da7117c92c1cb4bec84233e29a0d95",
+              "49b9744817d7844f733b6cc2b5b51f5204da7117c92c1cb4bec84233e29a0d95"
+            ]
+          },
+          "bottom": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "d79fb96e303e50dfd40ba081ea182122080d37a37818dc04fa26401cf42b3d96",
+              "d79fb96e303e50dfd40ba081ea182122080d37a37818dc04fa26401cf42b3d96"
+            ]
+          }
+        },
+        "roman-empty": {
+          "wall_clock_utc": "2026-06-21T13:24:42.056000+00:00",
+          "state": {
+            "app": "pictochat",
+            "mode": "chat",
+            "page": "roman",
+            "blink": true,
+            "typed": "",
+            "phase": false,
+            "entries": [
+              "notice"
+            ],
+            "net": "online",
+            "room": 0,
+            "now": 1782048282056,
+            "performance": 5057
+          },
+          "elapsed_before_after_ms": [
+            5057,
+            5056
+          ],
+          "top": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "a4a365016baa1a53b6b125c310bbe194f617cbc4f164bb798f04da71b1e911f5",
+              "a4a365016baa1a53b6b125c310bbe194f617cbc4f164bb798f04da71b1e911f5"
+            ]
+          },
+          "bottom": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "3d6c6639b894a58528ebe57771871002982080e63bec781db9db12c706c66d98",
+              "3d6c6639b894a58528ebe57771871002982080e63bec781db9db12c706c66d98"
+            ]
+          }
+        },
+        "accent": {
+          "wall_clock_utc": "2026-06-21T13:24:42.120000+00:00",
+          "state": {
+            "app": "pictochat",
+            "mode": "chat",
+            "page": "accent",
+            "blink": true,
+            "typed": "Caf\u00e9",
+            "phase": false,
+            "entries": [
+              "notice"
+            ],
+            "net": "online",
+            "room": 0,
+            "now": 1782048282120,
+            "performance": 5121
+          },
+          "elapsed_before_after_ms": [
+            5121,
+            5120
+          ],
+          "top": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "a4a365016baa1a53b6b125c310bbe194f617cbc4f164bb798f04da71b1e911f5",
+              "a4a365016baa1a53b6b125c310bbe194f617cbc4f164bb798f04da71b1e911f5"
+            ]
+          },
+          "bottom": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "8e0a6d76516997dfacc5fe4a68d7d672e3c62309b07b0e252b9a015b9edff38a",
+              "8e0a6d76516997dfacc5fe4a68d7d672e3c62309b07b0e252b9a015b9edff38a"
+            ]
+          }
+        },
+        "kana-dakuten": {
+          "wall_clock_utc": "2026-06-21T13:24:42.184000+00:00",
+          "state": {
+            "app": "pictochat",
+            "mode": "chat",
+            "page": "kana",
+            "blink": true,
+            "typed": "Caf\u00e9\u304c",
+            "phase": false,
+            "entries": [
+              "notice"
+            ],
+            "net": "online",
+            "room": 0,
+            "now": 1782048282184,
+            "performance": 5185
+          },
+          "elapsed_before_after_ms": [
+            5185,
+            5184
+          ],
+          "top": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "a4a365016baa1a53b6b125c310bbe194f617cbc4f164bb798f04da71b1e911f5",
+              "a4a365016baa1a53b6b125c310bbe194f617cbc4f164bb798f04da71b1e911f5"
+            ]
+          },
+          "bottom": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "00e0f12bcefa61d1cf383ec4af913b1badc3c7425b37bdf629fcee2063ceb222",
+              "00e0f12bcefa61d1cf383ec4af913b1badc3c7425b37bdf629fcee2063ceb222"
+            ]
+          }
+        },
+        "kana-caret-flipped": {
+          "wall_clock_utc": "2026-06-21T13:24:42.696000+00:00",
+          "state": {
+            "app": "pictochat",
+            "mode": "chat",
+            "page": "kana",
+            "blink": false,
+            "typed": "Caf\u00e9\u304c",
+            "phase": false,
+            "entries": [
+              "notice"
+            ],
+            "net": "online",
+            "room": 0,
+            "now": 1782048282696,
+            "performance": 5697
+          },
+          "elapsed_before_after_ms": [
+            5697,
+            5696
+          ],
+          "top": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "a4a365016baa1a53b6b125c310bbe194f617cbc4f164bb798f04da71b1e911f5",
+              "a4a365016baa1a53b6b125c310bbe194f617cbc4f164bb798f04da71b1e911f5"
+            ]
+          },
+          "bottom": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "20fb6d9ddef66841bbc35b43b0dcaa6155c9388d9debc4359d938a6cbd686248",
+              "20fb6d9ddef66841bbc35b43b0dcaa6155c9388d9debc4359d938a6cbd686248"
+            ]
+          }
+        },
+        "sent-echo": {
+          "wall_clock_utc": "2026-06-21T13:24:42.824000+00:00",
+          "state": {
+            "app": "pictochat",
+            "mode": "chat",
+            "page": "kana",
+            "blink": false,
+            "typed": "",
+            "phase": false,
+            "entries": [
+              "notice",
+              "msg"
+            ],
+            "net": "online",
+            "room": 0,
+            "now": 1782048282824,
+            "performance": 5825
+          },
+          "elapsed_before_after_ms": [
+            5825,
+            5824
+          ],
+          "top": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "ac8d3738feb046cb52604b693298906816586a803301ccf528feb82f2e41b81c",
+              "ac8d3738feb046cb52604b693298906816586a803301ccf528feb82f2e41b81c"
+            ]
+          },
+          "bottom": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "c120a9b66b9fe74f257256a7a08c3aaa1f5e5916f58235048d5696ebc912bd70",
+              "c120a9b66b9fe74f257256a7a08c3aaa1f5e5916f58235048d5696ebc912bd70"
+            ]
+          }
+        }
+      },
+      "presentation_check": "native LCD mirrored exactly to actual Flat front-buffer canvases at all 8 events per build",
+      "state_change_controls": [
+        {
+          "from": "kana-dakuten",
+          "to": "kana-caret-flipped",
+          "side": "bottom",
+          "changed": [
+            12,
+            12
+          ]
+        },
+        {
+          "from": "roman-empty",
+          "to": "accent",
+          "side": "bottom",
+          "changed": [
+            1391,
+            1391
+          ]
+        },
+        {
+          "from": "accent",
+          "to": "kana-dakuten",
+          "side": "bottom",
+          "changed": [
+            5536,
+            5536
+          ]
+        },
+        {
+          "from": "kana-caret-flipped",
+          "to": "sent-echo",
+          "side": "top",
+          "changed": [
+            6453,
+            6453
+          ]
+        }
+      ]
+    },
+    "webkit": {
+      "version": "27.2",
+      "states": {
+        "boot-warning": {
+          "wall_clock_utc": "2026-06-21T13:24:39.560000+00:00",
+          "state": {
+            "app": "boot",
+            "boot": 2.559000000000002,
+            "phase": false,
+            "now": 1782048279560,
+            "performance": 2561
+          },
+          "elapsed_before_after_ms": [
+            2561,
+            2561
+          ],
+          "top": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "972286cd9c78de008071b681030b30253f66481f6a636aa16a87be0526d0a85f",
+              "972286cd9c78de008071b681030b30253f66481f6a636aa16a87be0526d0a85f"
+            ]
+          },
+          "bottom": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "309bf94a84d12346b122742911b481e50cc604452d0f90ad85039fe35f7e5fa4",
+              "309bf94a84d12346b122742911b481e50cc604452d0f90ad85039fe35f7e5fa4"
+            ]
+          }
+        },
+        "firmware-home": {
+          "wall_clock_utc": "2026-06-21T13:24:40.680000+00:00",
+          "state": {
+            "app": "menu",
+            "menu": 0.7680000000000006,
+            "phase": false,
+            "now": 1782048280680,
+            "performance": 3681
+          },
+          "elapsed_before_after_ms": [
+            3681,
+            3681
+          ],
+          "top": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "3eb21be614c64faa1268b173d85953057b0a28f419a905a74db9eeb60fd16e23",
+              "3eb21be614c64faa1268b173d85953057b0a28f419a905a74db9eeb60fd16e23"
+            ]
+          },
+          "bottom": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "0b276ee03250bc66503f87748911c3420a4a08e6e4187d0c54160d8f5dcb2a13",
+              "0b276ee03250bc66503f87748911c3420a4a08e6e4187d0c54160d8f5dcb2a13"
+            ]
+          }
+        },
+        "pictochat-rooms": {
+          "wall_clock_utc": "2026-06-21T13:24:41.928000+00:00",
+          "state": {
+            "app": "pictochat",
+            "mode": "rooms",
+            "page": "roman",
+            "blink": false,
+            "typed": "",
+            "phase": false,
+            "entries": [],
+            "net": "online",
+            "room": null,
+            "now": 1782048281928,
+            "performance": 4929
+          },
+          "elapsed_before_after_ms": [
+            4929,
+            4929
+          ],
+          "top": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "27b4ee307041be6416aca252abf132e9d5ded12288d1bdad5d788c84dcc28abb",
+              "27b4ee307041be6416aca252abf132e9d5ded12288d1bdad5d788c84dcc28abb"
+            ]
+          },
+          "bottom": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "d79fb96e303e50dfd40ba081ea182122080d37a37818dc04fa26401cf42b3d96",
+              "d79fb96e303e50dfd40ba081ea182122080d37a37818dc04fa26401cf42b3d96"
+            ]
+          }
+        },
+        "roman-empty": {
+          "wall_clock_utc": "2026-06-21T13:24:42.056000+00:00",
+          "state": {
+            "app": "pictochat",
+            "mode": "chat",
+            "page": "roman",
+            "blink": true,
+            "typed": "",
+            "phase": false,
+            "entries": [
+              "notice"
+            ],
+            "net": "online",
+            "room": 0,
+            "now": 1782048282056,
+            "performance": 5057
+          },
+          "elapsed_before_after_ms": [
+            5057,
+            5057
+          ],
+          "top": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "a4a365016baa1a53b6b125c310bbe194f617cbc4f164bb798f04da71b1e911f5",
+              "a4a365016baa1a53b6b125c310bbe194f617cbc4f164bb798f04da71b1e911f5"
+            ]
+          },
+          "bottom": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "3d6c6639b894a58528ebe57771871002982080e63bec781db9db12c706c66d98",
+              "3d6c6639b894a58528ebe57771871002982080e63bec781db9db12c706c66d98"
+            ]
+          }
+        },
+        "accent": {
+          "wall_clock_utc": "2026-06-21T13:24:42.120000+00:00",
+          "state": {
+            "app": "pictochat",
+            "mode": "chat",
+            "page": "accent",
+            "blink": true,
+            "typed": "Caf\u00e9",
+            "phase": false,
+            "entries": [
+              "notice"
+            ],
+            "net": "online",
+            "room": 0,
+            "now": 1782048282120,
+            "performance": 5121
+          },
+          "elapsed_before_after_ms": [
+            5121,
+            5121
+          ],
+          "top": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "a4a365016baa1a53b6b125c310bbe194f617cbc4f164bb798f04da71b1e911f5",
+              "a4a365016baa1a53b6b125c310bbe194f617cbc4f164bb798f04da71b1e911f5"
+            ]
+          },
+          "bottom": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "8e0a6d76516997dfacc5fe4a68d7d672e3c62309b07b0e252b9a015b9edff38a",
+              "8e0a6d76516997dfacc5fe4a68d7d672e3c62309b07b0e252b9a015b9edff38a"
+            ]
+          }
+        },
+        "kana-dakuten": {
+          "wall_clock_utc": "2026-06-21T13:24:42.184000+00:00",
+          "state": {
+            "app": "pictochat",
+            "mode": "chat",
+            "page": "kana",
+            "blink": true,
+            "typed": "Caf\u00e9\u304c",
+            "phase": false,
+            "entries": [
+              "notice"
+            ],
+            "net": "online",
+            "room": 0,
+            "now": 1782048282184,
+            "performance": 5185
+          },
+          "elapsed_before_after_ms": [
+            5185,
+            5185
+          ],
+          "top": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "a4a365016baa1a53b6b125c310bbe194f617cbc4f164bb798f04da71b1e911f5",
+              "a4a365016baa1a53b6b125c310bbe194f617cbc4f164bb798f04da71b1e911f5"
+            ]
+          },
+          "bottom": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "00e0f12bcefa61d1cf383ec4af913b1badc3c7425b37bdf629fcee2063ceb222",
+              "00e0f12bcefa61d1cf383ec4af913b1badc3c7425b37bdf629fcee2063ceb222"
+            ]
+          }
+        },
+        "kana-caret-flipped": {
+          "wall_clock_utc": "2026-06-21T13:24:42.696000+00:00",
+          "state": {
+            "app": "pictochat",
+            "mode": "chat",
+            "page": "kana",
+            "blink": false,
+            "typed": "Caf\u00e9\u304c",
+            "phase": false,
+            "entries": [
+              "notice"
+            ],
+            "net": "online",
+            "room": 0,
+            "now": 1782048282696,
+            "performance": 5697
+          },
+          "elapsed_before_after_ms": [
+            5697,
+            5697
+          ],
+          "top": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "a4a365016baa1a53b6b125c310bbe194f617cbc4f164bb798f04da71b1e911f5",
+              "a4a365016baa1a53b6b125c310bbe194f617cbc4f164bb798f04da71b1e911f5"
+            ]
+          },
+          "bottom": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "20fb6d9ddef66841bbc35b43b0dcaa6155c9388d9debc4359d938a6cbd686248",
+              "20fb6d9ddef66841bbc35b43b0dcaa6155c9388d9debc4359d938a6cbd686248"
+            ]
+          }
+        },
+        "sent-echo": {
+          "wall_clock_utc": "2026-06-21T13:24:42.824000+00:00",
+          "state": {
+            "app": "pictochat",
+            "mode": "chat",
+            "page": "kana",
+            "blink": false,
+            "typed": "",
+            "phase": false,
+            "entries": [
+              "notice",
+              "msg"
+            ],
+            "net": "online",
+            "room": 0,
+            "now": 1782048282824,
+            "performance": 5825
+          },
+          "elapsed_before_after_ms": [
+            5825,
+            5825
+          ],
+          "top": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "ac8d3738feb046cb52604b693298906816586a803301ccf528feb82f2e41b81c",
+              "ac8d3738feb046cb52604b693298906816586a803301ccf528feb82f2e41b81c"
+            ]
+          },
+          "bottom": {
+            "pixels": 49152,
+            "changed": 0,
+            "sha256_raw_rgba": [
+              "c120a9b66b9fe74f257256a7a08c3aaa1f5e5916f58235048d5696ebc912bd70",
+              "c120a9b66b9fe74f257256a7a08c3aaa1f5e5916f58235048d5696ebc912bd70"
+            ]
+          }
+        }
+      },
+      "presentation_check": "native LCD mirrored exactly to actual Flat front-buffer canvases at all 8 events per build",
+      "state_change_controls": [
+        {
+          "from": "kana-dakuten",
+          "to": "kana-caret-flipped",
+          "side": "bottom",
+          "changed": [
+            12,
+            12
+          ]
+        },
+        {
+          "from": "roman-empty",
+          "to": "accent",
+          "side": "bottom",
+          "changed": [
+            1391,
+            1391
+          ]
+        },
+        {
+          "from": "accent",
+          "to": "kana-dakuten",
+          "side": "bottom",
+          "changed": [
+            5536,
+            5536
+          ]
+        },
+        {
+          "from": "kana-caret-flipped",
+          "to": "sent-echo",
+          "side": "top",
+          "changed": [
+            6453,
+            6453
+          ]
+        }
+      ]
+    }
+  }
+}

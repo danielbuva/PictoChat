@@ -1,0 +1,46 @@
+{
+  "reference": "8a07e7cceb4c9e8ce3832e3269c87f912f3d9f5d",
+  "scope": "In-memory opt-in production Vite builds without source maps",
+  "experiment": "Load the ROM header parser from the existing Games panel and asynchronous library import.",
+  "initialJavaScriptRequests": {
+    "reference": 2,
+    "trial": 2
+  },
+  "flatFirstView": {
+    "reference": {
+      "decoded": 434561,
+      "br": 122041,
+      "gzip": 143314
+    },
+    "trial": {
+      "decoded": 433306,
+      "br": 121689,
+      "gzip": 142795
+    }
+  },
+  "offlineShell": {
+    "reference": {
+      "decoded": 468601,
+      "br": 137576,
+      "gzip": 160078
+    },
+    "trial": {
+      "decoded": 468991,
+      "br": 138071,
+      "gzip": 160467
+    },
+    "limits": {
+      "br": 137824,
+      "gzip": 160090
+    }
+  },
+  "addedOfflineAsset": {
+    "path": "assets/nds-Bkvc9tiG.js",
+    "bytes": {
+      "decoded": 1489,
+      "br": 726,
+      "gzip": 827
+    }
+  },
+  "disposition": "Keep the current bundle. The trial exceeds both installed shell compression limits."
+}

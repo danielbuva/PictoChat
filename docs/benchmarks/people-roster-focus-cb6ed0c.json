@@ -1,0 +1,57 @@
+{
+  "baseline": "6af4573664d03f34abc2dec3b34afb45d59d4536",
+  "candidate": "cb6ed0c4836eeb6de7712398ab7af9d81e97fbab",
+  "regressionSource": "fba1341f3d675445544850fdf929440146a8782a",
+  "scope": "Real synthetic private sessions on loopback and trusted browser input in desktop Chromium, WebKit and Firefox.",
+  "fullRosterViewport": [
+    568,
+    280
+  ],
+  "before": {
+    "chromium": {
+      "panelVerticalBounds": [
+        -368,
+        202
+      ],
+      "guestRows": 15,
+      "fullyOffscreenRows": 10
+    },
+    "webkit": {
+      "panelVerticalBounds": [
+        -368,
+        202
+      ],
+      "guestRows": 15,
+      "fullyOffscreenRows": 10
+    }
+  },
+  "after": {
+    "panelVerticalBounds": [
+      8,
+      202
+    ],
+    "visibleOnKeyboardFocus": 45,
+    "wheelUsed": [
+      "first guest Mute",
+      "last guest Block",
+      "last guest Report"
+    ],
+    "firefoxNativeScrollTopAfterPageDown": 151.27
+  },
+  "otherViewportsExercised": [
+    [
+      320,
+      256
+    ],
+    [
+      320,
+      568
+    ]
+  ],
+  "pointerStrokeWithPanelOpen": true,
+  "tests": {
+    "passed": 15,
+    "failed": 0,
+    "skipped": 0
+  }
+}

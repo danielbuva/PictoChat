@@ -1,0 +1,84 @@
+{
+  "kind": "Single fresh-context headless desktop samples on an Apple M2 Pro",
+  "sourceRevision": "91f9c8b",
+  "runs": [
+    {
+      "browser": "chromium",
+      "version": "159.0.8154.6",
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "hostColorScheme": "light",
+      "fcpMs": 1028,
+      "firstVisibleMs": 1104,
+      "firstVisibleSource": "poster element timing",
+      "livePresentedMs": 7168.299999982119,
+      "lcdReadyMs": 7160.199999988079,
+      "powerPointerMs": 7187.0999999940395,
+      "firstLcdPointerMs": 26561.40000000596,
+      "firstLcdAcceptedMs": 31358.69999998808,
+      "setupCompleteMs": 36575.69999998808,
+      "roomJoinedMs": 40396.199951171875,
+      "roomVisibleMs": 40423.79999998212,
+      "drawingSentMs": 44855.199951171875,
+      "drawingEchoMs": 44906.199951171875,
+      "drawingRoundTripMs": 51,
+      "inkPixels": 32,
+      "graphicsDetail": "final",
+      "renderer": "SwiftShader forced in Chromium"
+    },
+    {
+      "browser": "webkit",
+      "version": "27.2",
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "hostColorScheme": "light",
+      "fcpMs": 107,
+      "firstVisibleMs": 174,
+      "firstVisibleSource": "poster decode plus two animation frames",
+      "livePresentedMs": 426,
+      "lcdReadyMs": 455,
+      "powerPointerMs": 494,
+      "firstLcdPointerMs": 2846,
+      "firstLcdAcceptedMs": 3622,
+      "setupCompleteMs": 4465,
+      "roomJoinedMs": 5091,
+      "roomVisibleMs": 5099,
+      "drawingSentMs": 5185,
+      "drawingEchoMs": 5188,
+      "drawingRoundTripMs": 3,
+      "inkPixels": 33,
+      "graphicsDetail": "final",
+      "renderer": "Playwright desktop WebKit default"
+    },
+    {
+      "browser": "chromium",
+      "version": "159.0.8154.6",
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "hostColorScheme": "light",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+      "fcpMs": 84,
+      "firstVisibleMs": 112,
+      "firstVisibleSource": "poster element timing",
+      "livePresentedMs": 358,
+      "lcdReadyMs": 355.09999999403954,
+      "powerPointerMs": 391.80000001192093,
+      "firstLcdPointerMs": 2841.2000000178814,
+      "firstLcdAcceptedMs": 3544.9000000059605,
+      "setupCompleteMs": 4205.5999999940395,
+      "roomJoinedMs": 4778.10009765625,
+      "roomVisibleMs": 4784.5,
+      "drawingSentMs": 5032.10009765625,
+      "drawingEchoMs": 5032.10009765625,
+      "drawingRoundTripMs": 0,
+      "inkPixels": 32,
+      "graphicsDetail": "final"
+    }
+  ]
+}

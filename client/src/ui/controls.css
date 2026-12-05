@@ -1,0 +1,51 @@
+.controls-panel {
+  position: fixed; margin: 0; box-sizing: border-box; color: var(--ink);
+  inset: auto max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) auto;
+  max-height: min(70vh, 520px);
+  width: min(340px, calc(100vw - 24px));
+  overflow: auto;
+}
+.controls-panel h2 { margin: 0; font-size: 1em; }
+.controls-body table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+.controls-body th { text-align: left; }
+.controls-body td, .controls-body th { padding: 3px; border-bottom: 1px solid var(--rule); }
+.controls-panel tr > :first-child { padding-left: 0; }
+.controls-panel tr > :last-child { padding-right: 0; }
+.controls-body select {
+  width: 100%; font: inherit; font-size: 12px; color: var(--ink); background: var(--panel-button);
+  border: 1px solid var(--chip-border); border-radius: 6px;
+}
+.controls-body td :is(button, select) { min-height: 24px; }
+.controls-body td button { overflow-wrap: anywhere; }
+.controls-notice { min-height: 2.6em; margin: 6px 0; font-size: 12px; }
+.controls-panel :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+@media (max-width: 372px) {
+  /* Reserve the native arrow and the widest option before wrapping the other columns. */
+  .controls-body select { min-width: max-content; }
+  .controls-body th { overflow-wrap: anywhere; }
+}
+
+@media (max-height: 360px) {
+  .controls-panel[open] {
+    --controls-top: max(8px, env(safe-area-inset-top));
+    --controls-bottom: max(8px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    inset-block: auto var(--controls-bottom);
+    max-height: calc(100dvh - var(--controls-top) - var(--controls-bottom));
+    overflow: hidden;
+    padding: 10px 0 4lh;
+  }
+  .controls-panel .games-head { flex: none; padding-inline: 12px; }
+  .controls-body { overflow: auto; padding: 4px 12px; scroll-padding-block: 4px; }
+  .controls-body :is(button, input, select) { scroll-margin-block: 4px; }
+  /* The dialog owns the notice position and reserves its space outside the scrolling bindings. */
+  .controls-panel[open] .controls-notice {
+    position: absolute;
+    inset: auto 12px 8px;
+    margin: 0;
+    min-height: 0;
+    overflow-wrap: anywhere;
+  }
+}

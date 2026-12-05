@@ -1,0 +1,2676 @@
+{
+  "sourceRevision": "43cd558",
+  "settings": {
+    "viewport": {
+      "width": 800,
+      "height": 600
+    },
+    "deviceScaleFactor": 1,
+    "downloadMbps": 25,
+    "rttMs": 30,
+    "cpu": 1,
+    "durationMs": 3000
+  },
+  "browser": "159.0.8154.6",
+  "sample": {
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+    "cold": {
+      "fcpMs": 276,
+      "firstConsoleMs": 312,
+      "firstConsoleSource": "stock-poster",
+      "posterMs": 312,
+      "firstLiveMs": 609,
+      "firstLiveQuality": "preview",
+      "finalModelMs": 809,
+      "diagnostics": {
+        "navigation": {
+          "startMs": 0,
+          "requestStartMs": 1.199999988079071,
+          "responseStartMs": 31.19999998807907,
+          "responseEndMs": 40,
+          "transferBytes": 1947,
+          "deliveryType": "",
+          "domInteractiveMs": 45.79999998211861,
+          "domContentLoadedMs": 223.09999999403954
+        },
+        "entryScript": {
+          "startMs": 41.099999994039536,
+          "requestStartMs": 44.19999998807907,
+          "responseStartMs": 74.19999998807907,
+          "responseEndMs": 204.5,
+          "transferBytes": 114900,
+          "deliveryType": ""
+        },
+        "posterLoadMs": 305,
+        "longTasks": [
+          {
+            "startMs": 426.69999998807907,
+            "durationMs": 104
+          }
+        ]
+      }
+    },
+    "warm": {
+      "fcpMs": 100,
+      "firstConsoleMs": 112,
+      "firstConsoleSource": "saved-poster",
+      "posterMs": 112,
+      "firstLiveMs": 359.7,
+      "firstLiveQuality": "final",
+      "finalModelMs": 359.7,
+      "diagnostics": {
+        "navigation": {
+          "startMs": 0,
+          "requestStartMs": 0.5,
+          "responseStartMs": 30.400000005960464,
+          "responseEndMs": 40.70000001788139,
+          "transferBytes": 1947,
+          "deliveryType": "",
+          "domInteractiveMs": 47.80000001192093,
+          "domContentLoadedMs": 72.30000001192093
+        },
+        "entryScript": {
+          "startMs": 42.10000002384186,
+          "requestStartMs": 42.5,
+          "responseStartMs": 42.60000002384186,
+          "responseEndMs": 44.5,
+          "transferBytes": 0,
+          "deliveryType": "cache"
+        },
+        "posterLoadMs": 95.30000001192093,
+        "longTasks": [
+          {
+            "startMs": 195.30000001192093,
+            "durationMs": 69
+          }
+        ]
+      }
+    },
+    "modelSwitch": {
+      "firstVisualMs": 245.69999999403956,
+      "finalMs": 462.3999999940395
+    },
+    "memory": {
+      "jsHeapBytes": 11411380,
+      "backingStorageBytes": 17985987,
+      "geometryBytes": 15526005
+    },
+    "frames": {
+      "idleP50Ms": 16.699999999999818,
+      "drawingP50Ms": 16.69999999999891,
+      "gameplayP50Ms": 16.69999999999891,
+      "idleP95Ms": 16.700000000000728,
+      "drawingP95Ms": 16.700000000000728,
+      "gameplayP95Ms": 16.700000000000728
+    },
+    "drawingWorkload": {
+      "elapsedMs": 3016.6000000000004,
+      "renders": 182,
+      "uploads": {
+        "top": 0,
+        "bottom": 181
+      },
+      "drawsPerFrame": 74,
+      "trianglesPerFrame": 282160,
+      "trace": {
+        "animationFrames": [
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 2,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.80000000000109,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.80000000000109,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.80000000000109,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.799999999999272,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.80000000000109,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.80000000000109,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 1
+          }
+        ],
+        "renderIntervalsMs": [
+          17.69999998807907,
+          15.099999994039536,
+          16.400000005960464,
+          15.700000017881393,
+          17.5,
+          16.69999998807907,
+          16.599999994039536,
+          17.30000001192093,
+          16.5,
+          16,
+          17.5,
+          15.5,
+          17.299999982118607,
+          16.600000023841858,
+          15.199999988079071,
+          18.80000001192093,
+          15.399999976158142,
+          17.900000005960464,
+          15.599999994039536,
+          16.400000005960464,
+          16.200000017881393,
+          16.799999982118607,
+          17.5,
+          16.900000005960464,
+          17.400000005960464,
+          16.599999994039536,
+          16.5,
+          15.300000011920929,
+          17.599999994039536,
+          17.19999998807907,
+          14,
+          19.400000005960464,
+          14.699999988079071,
+          17.200000017881393,
+          17.299999982118607,
+          14.900000005960464,
+          18.400000005960464,
+          17.80000001192093,
+          16.69999998807907,
+          16.30000001192093,
+          16.799999982118607,
+          16,
+          16.400000005960464,
+          16.69999998807907,
+          17.700000017881393,
+          15.799999982118607,
+          16.600000023841858,
+          16.19999998807907,
+          17.099999994039536,
+          17.5,
+          13.900000005960464,
+          17.5,
+          17.30000001192093,
+          17.099999994039536,
+          16.099999994039536,
+          17.19999998807907,
+          17.400000005960464,
+          16.900000005960464,
+          16.400000005960464,
+          16.69999998807907,
+          16.099999994039536,
+          16.600000023841858,
+          16.399999976158142,
+          16.900000005960464,
+          17.599999994039536,
+          15.300000011920929,
+          17.900000005960464,
+          15.900000005960464,
+          16.69999998807907,
+          16.30000001192093,
+          14.899999976158142,
+          18.400000005960464,
+          17.700000017881393,
+          15,
+          16.899999976158142,
+          16.900000005960464,
+          16,
+          17.80000001192093,
+          17.599999994039536,
+          16.5,
+          16.69999998807907,
+          15.800000011920929,
+          17.400000005960464,
+          16.19999998807907,
+          16.400000005960464,
+          16.400000005960464,
+          16.19999998807907,
+          17.700000017881393,
+          16.399999976158142,
+          16.700000017881393,
+          15.400000005960464,
+          17.19999998807907,
+          18,
+          16.900000005960464,
+          16,
+          16.400000005960464,
+          15.299999982118607,
+          18.099999994039536,
+          14.800000011920929,
+          18.599999994039536,
+          16.599999994039536,
+          15.700000017881393,
+          17.099999994039536,
+          16.400000005960464,
+          17,
+          16.69999998807907,
+          16.200000017881393,
+          18.299999982118607,
+          16.700000017881393,
+          16.69999998807907,
+          14.699999988079071,
+          18,
+          17.30000001192093,
+          15.699999988079071,
+          16.30000001192093,
+          17.30000001192093,
+          15.099999994039536,
+          17.099999994039536,
+          16.599999994039536,
+          16.5,
+          17.900000005960464,
+          16.69999998807907,
+          16.600000023841858,
+          15.799999982118607,
+          17.599999994039536,
+          16.700000017881393,
+          16.19999998807907,
+          16.30000001192093,
+          17.400000005960464,
+          16.399999976158142,
+          15.600000023841858,
+          17.399999976158142,
+          17,
+          17.400000005960464,
+          15.700000017881393,
+          16.19999998807907,
+          16.599999994039536,
+          17.700000017881393,
+          16.69999998807907,
+          17.80000001192093,
+          15.5,
+          15.199999988079071,
+          19,
+          15.300000011920929,
+          16.599999994039536,
+          17.599999994039536,
+          15.699999988079071,
+          16.900000005960464,
+          17.099999994039536,
+          16.700000017881393,
+          15.599999994039536,
+          17.400000005960464,
+          17.599999994039536,
+          16.80000001192093,
+          16.599999994039536,
+          16.599999994039536,
+          16.19999998807907,
+          17.100000023841858,
+          16.399999976158142,
+          15.600000023841858,
+          17.599999994039536,
+          16.5,
+          15.900000005960464,
+          17.69999998807907,
+          17,
+          15.699999988079071,
+          16.80000001192093,
+          16.900000005960464,
+          16.799999982118607,
+          17.30000001192093,
+          15.199999988079071,
+          18.100000023841858,
+          16.599999994039536,
+          16.599999994039536,
+          15.900000005960464,
+          16.69999998807907,
+          17,
+          16.700000017881393,
+          15.399999976158142,
+          16.900000005960464,
+          18.099999994039536
+        ]
+      }
+    },
+    "gameplayWorkload": {
+      "elapsedMs": 3016.6000000000004,
+      "renders": 182,
+      "uploads": {
+        "top": 164,
+        "bottom": 164
+      },
+      "drawsPerFrame": 78,
+      "trianglesPerFrame": 285858,
+      "trace": {
+        "animationFrames": [
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 2,
+            "topUploads": 2,
+            "bottomUploads": 2
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 0
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 0
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 0
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 0
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 0
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000000364,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999891,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 0
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999709,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 0
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999709,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 0
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999709,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999709,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 0
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999709,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 0
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.799999999999272,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999709,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 0
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.799999999999272,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999709,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.799999999999272,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999709,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.799999999999272,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.5,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.799999999999272,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 0
+          },
+          {
+            "intervalMs": 16.69999999999709,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999709,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999709,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.799999999999272,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999709,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999709,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 0
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.799999999999272,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999709,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999709,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 0
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999709,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999709,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999709,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 0
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999709,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.69999999999709,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 0
+          },
+          {
+            "intervalMs": 16.799999999999272,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.799999999999272,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 0
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 0,
+            "bottomUploads": 0
+          },
+          {
+            "intervalMs": 16.69999999999709,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.600000000002183,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.599999999998545,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          },
+          {
+            "intervalMs": 16.700000000000728,
+            "renders": 1,
+            "topUploads": 1,
+            "bottomUploads": 1
+          }
+        ],
+        "renderIntervalsMs": [
+          16.69999998807907,
+          14.900000005960464,
+          18.400000005960464,
+          16.69999998807907,
+          16.700000017881393,
+          16.19999998807907,
+          16.5,
+          17.30000001192093,
+          15.5,
+          16.799999982118607,
+          17.599999994039536,
+          16.700000017881393,
+          16.69999998807907,
+          15.800000011920929,
+          17.599999994039536,
+          16.599999994039536,
+          16.700000017881393,
+          16.599999994039536,
+          16.69999998807907,
+          16.599999994039536,
+          16.700000017881393,
+          14.900000005960464,
+          18.5,
+          16.599999994039536,
+          16.69999998807907,
+          16.599999994039536,
+          16.700000017881393,
+          16.69999998807907,
+          16.599999994039536,
+          16.100000023841858,
+          16.69999998807907,
+          16.099999994039536,
+          17.80000001192093,
+          15.099999994039536,
+          18.30000001192093,
+          16.599999994039536,
+          16.69999998807907,
+          16.700000017881393,
+          16.599999994039536,
+          16,
+          16.799999982118607,
+          15.400000005960464,
+          18.400000005960464,
+          16.900000005960464,
+          16.599999994039536,
+          14.900000005960464,
+          17.5,
+          17.5,
+          16.69999998807907,
+          16.200000017881393,
+          17.19999998807907,
+          15.599999994039536,
+          16.599999994039536,
+          17.700000017881393,
+          15.5,
+          17.799999982118607,
+          15,
+          18.100000023841858,
+          17,
+          16.599999994039536,
+          15.900000005960464,
+          17.5,
+          16.599999994039536,
+          14.900000005960464,
+          18.5,
+          16.599999994039536,
+          16.19999998807907,
+          16.5,
+          16.700000017881393,
+          16.5,
+          16.799999982118607,
+          17.400000005960464,
+          14.900000005960464,
+          17.299999982118607,
+          16.700000017881393,
+          16.599999994039536,
+          16.5,
+          16.30000001192093,
+          17.19999998807907,
+          17.69999998807907,
+          15.300000011920929,
+          16.30000001192093,
+          18.399999976158142,
+          15.700000017881393,
+          17.599999994039536,
+          16,
+          17,
+          15.199999988079071,
+          18.5,
+          16.700000017881393,
+          15.400000005960464,
+          17.899999976158142,
+          16.700000017881393,
+          15.599999994039536,
+          17.69999998807907,
+          16.700000017881393,
+          16.69999998807907,
+          16.599999994039536,
+          15.400000005960464,
+          17,
+          17.599999994039536,
+          14.800000011920929,
+          18.099999994039536,
+          17.099999994039536,
+          16.600000023841858,
+          16.799999982118607,
+          16.599999994039536,
+          16.700000017881393,
+          16.69999998807907,
+          16.599999994039536,
+          16.5,
+          16.80000001192093,
+          15.699999988079071,
+          16.900000005960464,
+          17.5,
+          15.200000017881393,
+          18.099999994039536,
+          15.5,
+          17.799999982118607,
+          16.700000017881393,
+          16.599999994039536,
+          15,
+          18.400000005960464,
+          16.599999994039536,
+          15.800000011920929,
+          17.5,
+          15.699999988079071,
+          17.19999998807907,
+          17.200000017881393,
+          16.599999994039536,
+          16.599999994039536,
+          16.099999994039536,
+          16.200000017881393,
+          15.900000005960464,
+          18.599999994039536,
+          16.599999994039536,
+          15.599999994039536,
+          17.700000017881393,
+          15.799999982118607,
+          16.599999994039536,
+          16.600000023841858,
+          16,
+          18.399999976158142,
+          16.200000017881393,
+          17.099999994039536,
+          15.5,
+          17.900000005960464,
+          16.599999994039536,
+          16.099999994039536,
+          16.599999994039536,
+          16.700000017881393,
+          15.299999982118607,
+          18.600000023841858,
+          16.69999998807907,
+          16.5,
+          16.80000001192093,
+          16.69999998807907,
+          15.699999988079071,
+          16.5,
+          16.900000005960464,
+          16.599999994039536,
+          17.400000005960464,
+          16.80000001192093,
+          16.900000005960464,
+          15.199999988079071,
+          18,
+          15.699999988079071,
+          17.700000017881393,
+          16.599999994039536,
+          15.599999994039536,
+          16.80000001192093,
+          17.599999994039536,
+          16.69999998807907,
+          16.100000023841858,
+          16.599999994039536,
+          15.199999988079071,
+          18.700000017881393,
+          16.099999994039536,
+          16.69999998807907,
+          16.80000001192093,
+          16.599999994039536
+        ]
+      }
+    },
+    "core": {
+      "unthrottledFps": 87.87112235370665
+    }
+  }
+}

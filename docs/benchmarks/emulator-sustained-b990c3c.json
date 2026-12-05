@@ -1,0 +1,312 @@
+{
+  "date": "2026-12-03",
+  "settings": {
+    "head": "b990c3c9db8e2b9aad9ae414ccbd128290f20cd7",
+    "browser": "159.0.8154.6",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+    "viewport": {
+      "width": 1100,
+      "height": 760
+    },
+    "profile": "High, desktop headless production",
+    "scenario": "local repository 3D homebrew",
+    "windows": 10,
+    "secondsPerWindow": 30
+  },
+  "samples": [
+    {
+      "windowIndex": 1,
+      "seconds": 30.015412875000003,
+      "fps": 59.837545727757714,
+      "phase": "running",
+      "visible": true,
+      "stats": {
+        "frames": 1796,
+        "drawn": 1602,
+        "presented": 1602,
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "coreMs": 20883.199999153614,
+        "wallMs": 30014.59999999404,
+        "p50": 11.600000381469727,
+        "p95": 12,
+        "p99": 12.199999809265137,
+        "max": 13.199999809265137,
+        "wasmBytes": 67108864,
+        "lastFrameMs": 11.199999988079071
+      },
+      "audio": {
+        "underruns": 0,
+        "quanta": 11258,
+        "overflows": 0,
+        "starvedFrames": 0,
+        "fill": 65.1875
+      }
+    },
+    {
+      "windowIndex": 2,
+      "seconds": 60.006707333,
+      "fps": 59.8159509202454,
+      "phase": "running",
+      "visible": true,
+      "stats": {
+        "frames": 1794,
+        "drawn": 1545,
+        "presented": 1545,
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "coreMs": 20759.099999189377,
+        "wallMs": 29992,
+        "p50": 11.600000381469727,
+        "p95": 12,
+        "p99": 12.100000381469727,
+        "max": 12.699999809265137,
+        "wasmBytes": 67108864,
+        "lastFrameMs": 11.699999988079071
+      },
+      "audio": {
+        "underruns": 0,
+        "quanta": 22504,
+        "overflows": 0,
+        "starvedFrames": 0,
+        "fill": 66.5625
+      }
+    },
+    {
+      "windowIndex": 3,
+      "seconds": 90.005422291,
+      "fps": 59.835726762380055,
+      "phase": "running",
+      "visible": true,
+      "stats": {
+        "frames": 1795,
+        "drawn": 1579,
+        "presented": 1579,
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "coreMs": 20731.19999986887,
+        "wallMs": 29998.80000001192,
+        "p50": 11.5,
+        "p95": 11.899999618530273,
+        "p99": 12.100000381469727,
+        "max": 12.699999809265137,
+        "wasmBytes": 67108864,
+        "lastFrameMs": 11.699999988079071
+      },
+      "audio": {
+        "underruns": 0,
+        "quanta": 33754,
+        "overflows": 0,
+        "starvedFrames": 0,
+        "fill": 70.39583333333334
+      }
+    },
+    {
+      "windowIndex": 4,
+      "seconds": 120.002096083,
+      "fps": 59.806379347166015,
+      "phase": "running",
+      "visible": true,
+      "stats": {
+        "frames": 1794,
+        "drawn": 1549,
+        "presented": 1549,
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "coreMs": 20797.100000858307,
+        "wallMs": 29996.79999998212,
+        "p50": 11.600000381469727,
+        "p95": 12,
+        "p99": 12.100000381469727,
+        "max": 12.699999809265137,
+        "wasmBytes": 67108864,
+        "lastFrameMs": 12
+      },
+      "audio": {
+        "underruns": 0,
+        "quanta": 45004,
+        "overflows": 0,
+        "starvedFrames": 0,
+        "fill": 57.520833333333336
+      }
+    },
+    {
+      "windowIndex": 5,
+      "seconds": 150.003118708,
+      "fps": 59.83133895536815,
+      "phase": "running",
+      "visible": true,
+      "stats": {
+        "frames": 1795,
+        "drawn": 1526,
+        "presented": 1526,
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "coreMs": 20794.000000715256,
+        "wallMs": 30001,
+        "p50": 11.600000381469727,
+        "p95": 12,
+        "p99": 12.100000381469727,
+        "max": 12.699999809265137,
+        "wasmBytes": 67108864,
+        "lastFrameMs": 11.699999988079071
+      },
+      "audio": {
+        "underruns": 0,
+        "quanta": 56254,
+        "overflows": 0,
+        "starvedFrames": 0,
+        "fill": 61.145833333333336
+      }
+    },
+    {
+      "windowIndex": 6,
+      "seconds": 180.00352004099997,
+      "fps": 59.8327350059595,
+      "phase": "running",
+      "visible": true,
+      "stats": {
+        "frames": 1795,
+        "drawn": 1521,
+        "presented": 1521,
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "coreMs": 20817.500000566244,
+        "wallMs": 30000.30000001192,
+        "p50": 11.600000381469727,
+        "p95": 12,
+        "p99": 12.100000381469727,
+        "max": 12.5,
+        "wasmBytes": 67108864,
+        "lastFrameMs": 11.5
+      },
+      "audio": {
+        "underruns": 0,
+        "quanta": 67504,
+        "overflows": 0,
+        "starvedFrames": 0,
+        "fill": 65
+      }
+    },
+    {
+      "windowIndex": 7,
+      "seconds": 210.020806083,
+      "fps": 59.83316009698858,
+      "phase": "running",
+      "visible": true,
+      "stats": {
+        "frames": 1796,
+        "drawn": 1526,
+        "presented": 1526,
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "coreMs": 20790.899999976158,
+        "wallMs": 30016.80000001192,
+        "p50": 11.600000381469727,
+        "p95": 12,
+        "p99": 12.100000381469727,
+        "max": 12.699999809265137,
+        "wasmBytes": 67108864,
+        "lastFrameMs": 11.599999994039536
+      },
+      "audio": {
+        "underruns": 0,
+        "quanta": 78760,
+        "overflows": 0,
+        "starvedFrames": 0,
+        "fill": 69.22916666666666
+      }
+    },
+    {
+      "windowIndex": 8,
+      "seconds": 240.01155295799998,
+      "fps": 59.81774593130484,
+      "phase": "running",
+      "visible": true,
+      "stats": {
+        "frames": 1794,
+        "drawn": 1520,
+        "presented": 1520,
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "coreMs": 20794.400000065565,
+        "wallMs": 29991.09999999404,
+        "p50": 11.600000381469727,
+        "p95": 12,
+        "p99": 12.100000381469727,
+        "max": 12.600000381469727,
+        "wasmBytes": 67108864,
+        "lastFrameMs": 11.699999988079071
+      },
+      "audio": {
+        "underruns": 0,
+        "quanta": 90006,
+        "overflows": 0,
+        "starvedFrames": 0,
+        "fill": 66.83333333333333
+      }
+    },
+    {
+      "windowIndex": 9,
+      "seconds": 270.013074208,
+      "fps": 59.83074066788062,
+      "phase": "running",
+      "visible": true,
+      "stats": {
+        "frames": 1795,
+        "drawn": 1524,
+        "presented": 1524,
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "coreMs": 20800.200000315905,
+        "wallMs": 30001.30000001192,
+        "p50": 11.600000381469727,
+        "p95": 12,
+        "p99": 12.100000381469727,
+        "max": 12.899999618530273,
+        "wasmBytes": 67108864,
+        "lastFrameMs": 11.800000011920929
+      },
+      "audio": {
+        "underruns": 0,
+        "quanta": 101258,
+        "overflows": 0,
+        "starvedFrames": 0,
+        "fill": 65.16666666666667
+      }
+    },
+    {
+      "windowIndex": 10,
+      "seconds": 300.013992791,
+      "fps": 59.831139524895974,
+      "phase": "running",
+      "visible": true,
+      "stats": {
+        "frames": 1795,
+        "drawn": 1544,
+        "presented": 1544,
+        "paceDropped": 0,
+        "displayDropped": 0,
+        "coreMs": 20775.099999666214,
+        "wallMs": 30001.09999999404,
+        "p50": 11.600000381469727,
+        "p95": 12,
+        "p99": 12.100000381469727,
+        "max": 12.399999618530273,
+        "wasmBytes": 67108864,
+        "lastFrameMs": 11.300000011920929
+      },
+      "audio": {
+        "underruns": 0,
+        "quanta": 112508,
+        "overflows": 0,
+        "starvedFrames": 0,
+        "fill": 68.58333333333333
+      }
+    }
+  ],
+  "completion": {
+    "elapsedMs": 300015.261416,
+    "pageErrors": 0
+  }
+}

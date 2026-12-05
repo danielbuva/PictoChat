@@ -1,0 +1,966 @@
+{
+  "settings": {
+    "viewport": {
+      "width": 800,
+      "height": 600
+    },
+    "deviceScaleFactor": 1,
+    "downloadMbps": 25,
+    "rttMs": 30
+  },
+  "browser": "159.0.8154.6",
+  "samples": [
+    {
+      "reference": {
+        "cold": {
+          "fcpMs": 304,
+          "firstConsoleMs": 380,
+          "firstConsoleSource": "stock-poster",
+          "posterMs": 380,
+          "firstLiveMs": 658.2,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 825,
+          "diagnostics": {
+            "navigation": {
+              "startMs": 0,
+              "requestStartMs": 3.800000011920929,
+              "responseStartMs": 34.19999998807907,
+              "responseEndMs": 48.19999998807907,
+              "transferBytes": 1947,
+              "deliveryType": "",
+              "domInteractiveMs": 74,
+              "domContentLoadedMs": 237.5
+            },
+            "entryScript": {
+              "startMs": 52.900000005960464,
+              "requestStartMs": 57.400000005960464,
+              "responseStartMs": 87.40000000596046,
+              "responseEndMs": 218.5,
+              "transferBytes": 114900,
+              "deliveryType": ""
+            },
+            "posterLoadMs": 367.90000000596046,
+            "longTasks": [
+              {
+                "startMs": 460.90000000596046,
+                "durationMs": 116
+              }
+            ]
+          },
+          "source": "stock-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        },
+        "warm": {
+          "fcpMs": 100,
+          "firstConsoleMs": 116,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 116,
+          "firstLiveMs": 360.5,
+          "firstLiveQuality": "final",
+          "finalModelMs": 360.5,
+          "diagnostics": {
+            "navigation": {
+              "startMs": 0,
+              "requestStartMs": 0.5999999940395355,
+              "responseStartMs": 30.599999994039536,
+              "responseEndMs": 41.30000001192093,
+              "transferBytes": 1947,
+              "deliveryType": "",
+              "domInteractiveMs": 49.400000005960464,
+              "domContentLoadedMs": 73.40000000596046
+            },
+            "entryScript": {
+              "startMs": 42.599999994039536,
+              "requestStartMs": 43,
+              "responseStartMs": 43.099999994039536,
+              "responseEndMs": 44.900000005960464,
+              "transferBytes": 0,
+              "deliveryType": "cache"
+            },
+            "posterLoadMs": 96,
+            "longTasks": [
+              {
+                "startMs": 197.40000000596046,
+                "durationMs": 68
+              }
+            ]
+          },
+          "source": "saved-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        }
+      },
+      "candidate": {
+        "cold": {
+          "fcpMs": 260,
+          "firstConsoleMs": 316,
+          "firstConsoleSource": "stock-poster",
+          "posterMs": 316,
+          "firstLiveMs": 610.9,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 827.6,
+          "diagnostics": {
+            "navigation": {
+              "startMs": 0,
+              "requestStartMs": 0.5999999940395355,
+              "responseStartMs": 30.700000017881393,
+              "responseEndMs": 41.80000001192093,
+              "transferBytes": 1941,
+              "deliveryType": "",
+              "domInteractiveMs": 48.20000001788139,
+              "domContentLoadedMs": 226.59999999403954
+            },
+            "entryScript": {
+              "startMs": 43.400000005960464,
+              "requestStartMs": 46,
+              "responseStartMs": 76.09999999403954,
+              "responseEndMs": 207.7000000178814,
+              "transferBytes": 115397,
+              "deliveryType": ""
+            },
+            "posterLoadMs": 308.59999999403954,
+            "longTasks": [
+              {
+                "startMs": 429.80000001192093,
+                "durationMs": 100
+              }
+            ]
+          },
+          "source": "stock-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        },
+        "warm": {
+          "fcpMs": 100,
+          "firstConsoleMs": 116,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 116,
+          "firstLiveMs": 360.1,
+          "firstLiveQuality": "final",
+          "finalModelMs": 360.1,
+          "diagnostics": {
+            "navigation": {
+              "startMs": 0,
+              "requestStartMs": 0.5,
+              "responseStartMs": 30.599999994039536,
+              "responseEndMs": 40.80000001192093,
+              "transferBytes": 1941,
+              "deliveryType": "",
+              "domInteractiveMs": 48,
+              "domContentLoadedMs": 72.09999999403954
+            },
+            "entryScript": {
+              "startMs": 42.30000001192093,
+              "requestStartMs": 42.69999998807907,
+              "responseStartMs": 42.69999998807907,
+              "responseEndMs": 44.80000001192093,
+              "transferBytes": 0,
+              "deliveryType": "cache"
+            },
+            "posterLoadMs": 95.69999998807907,
+            "longTasks": [
+              {
+                "startMs": 195.80000001192093,
+                "durationMs": 71
+              }
+            ]
+          },
+          "source": "saved-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        }
+      }
+    },
+    {
+      "candidate": {
+        "cold": {
+          "fcpMs": 264,
+          "firstConsoleMs": 328,
+          "firstConsoleSource": "stock-poster",
+          "posterMs": 328,
+          "firstLiveMs": 606,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 822.6,
+          "diagnostics": {
+            "navigation": {
+              "startMs": 0,
+              "requestStartMs": 0.7000000178813934,
+              "responseStartMs": 30.80000001192093,
+              "responseEndMs": 37.10000002384186,
+              "transferBytes": 1941,
+              "deliveryType": "",
+              "domInteractiveMs": 43.20000001788139,
+              "domContentLoadedMs": 225
+            },
+            "entryScript": {
+              "startMs": 38.5,
+              "requestStartMs": 41.20000001788139,
+              "responseStartMs": 71.2000000178814,
+              "responseEndMs": 204.5,
+              "transferBytes": 115397,
+              "deliveryType": ""
+            },
+            "posterLoadMs": 312,
+            "longTasks": [
+              {
+                "startMs": 423.40000000596046,
+                "durationMs": 101
+              }
+            ]
+          },
+          "source": "stock-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        },
+        "warm": {
+          "fcpMs": 100,
+          "firstConsoleMs": 116,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 116,
+          "firstLiveMs": 360.2,
+          "firstLiveQuality": "final",
+          "finalModelMs": 360.2,
+          "diagnostics": {
+            "navigation": {
+              "startMs": 0,
+              "requestStartMs": 0.4000000059604645,
+              "responseStartMs": 30.400000005960464,
+              "responseEndMs": 40.599999994039536,
+              "transferBytes": 1941,
+              "deliveryType": "",
+              "domInteractiveMs": 48.5,
+              "domContentLoadedMs": 73.69999998807907
+            },
+            "entryScript": {
+              "startMs": 42.5,
+              "requestStartMs": 43.099999994039536,
+              "responseStartMs": 43.29999998211861,
+              "responseEndMs": 45.900000005960464,
+              "transferBytes": 0,
+              "deliveryType": "cache"
+            },
+            "posterLoadMs": 93.90000000596046,
+            "longTasks": [
+              {
+                "startMs": 197,
+                "durationMs": 69
+              }
+            ]
+          },
+          "source": "saved-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        }
+      },
+      "reference": {
+        "cold": {
+          "fcpMs": 248,
+          "firstConsoleMs": 328,
+          "firstConsoleSource": "stock-poster",
+          "posterMs": 328,
+          "firstLiveMs": 620.3,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 837,
+          "diagnostics": {
+            "navigation": {
+              "startMs": 0,
+              "requestStartMs": 0.800000011920929,
+              "responseStartMs": 30.80000001192093,
+              "responseEndMs": 34.599999994039536,
+              "transferBytes": 1947,
+              "deliveryType": "",
+              "domInteractiveMs": 40.70000001788139,
+              "domContentLoadedMs": 220.5
+            },
+            "entryScript": {
+              "startMs": 36.099999994039536,
+              "requestStartMs": 38.599999994039536,
+              "responseStartMs": 68.59999999403954,
+              "responseEndMs": 200.2000000178814,
+              "transferBytes": 114900,
+              "deliveryType": ""
+            },
+            "posterLoadMs": 305.80000001192093,
+            "longTasks": [
+              {
+                "startMs": 422.59999999403954,
+                "durationMs": 100
+              }
+            ]
+          },
+          "source": "stock-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        },
+        "warm": {
+          "fcpMs": 100,
+          "firstConsoleMs": 116,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 116,
+          "firstLiveMs": 356.9,
+          "firstLiveQuality": "final",
+          "finalModelMs": 356.9,
+          "diagnostics": {
+            "navigation": {
+              "startMs": 0,
+              "requestStartMs": 0.5,
+              "responseStartMs": 30.599999994039536,
+              "responseEndMs": 37.400000005960464,
+              "transferBytes": 1947,
+              "deliveryType": "",
+              "domInteractiveMs": 45,
+              "domContentLoadedMs": 69.69999998807907
+            },
+            "entryScript": {
+              "startMs": 39.099999994039536,
+              "requestStartMs": 39.400000005960464,
+              "responseStartMs": 39.599999994039536,
+              "responseEndMs": 41.599999994039536,
+              "transferBytes": 0,
+              "deliveryType": "cache"
+            },
+            "posterLoadMs": 90.90000000596046,
+            "longTasks": [
+              {
+                "startMs": 193.7999999821186,
+                "durationMs": 69
+              }
+            ]
+          },
+          "source": "saved-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        }
+      }
+    },
+    {
+      "reference": {
+        "cold": {
+          "fcpMs": 268,
+          "firstConsoleMs": 332,
+          "firstConsoleSource": "stock-poster",
+          "posterMs": 332,
+          "firstLiveMs": 611,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 810.9,
+          "diagnostics": {
+            "navigation": {
+              "startMs": 0,
+              "requestStartMs": 0.800000011920929,
+              "responseStartMs": 30.80000001192093,
+              "responseEndMs": 41.80000001192093,
+              "transferBytes": 1947,
+              "deliveryType": "",
+              "domInteractiveMs": 47.80000001192093,
+              "domContentLoadedMs": 231.40000000596046
+            },
+            "entryScript": {
+              "startMs": 43.30000001192093,
+              "requestStartMs": 45.80000001192093,
+              "responseStartMs": 75.7000000178814,
+              "responseEndMs": 210.30000001192093,
+              "transferBytes": 114900,
+              "deliveryType": ""
+            },
+            "posterLoadMs": 315.40000000596046,
+            "longTasks": [
+              {
+                "startMs": 430.10000002384186,
+                "durationMs": 100
+              }
+            ]
+          },
+          "source": "stock-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        },
+        "warm": {
+          "fcpMs": 104,
+          "firstConsoleMs": 116,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 116,
+          "firstLiveMs": 361.4,
+          "firstLiveQuality": "final",
+          "finalModelMs": 361.4,
+          "diagnostics": {
+            "navigation": {
+              "startMs": 0,
+              "requestStartMs": 0.5,
+              "responseStartMs": 30.5,
+              "responseEndMs": 41.69999998807907,
+              "transferBytes": 1947,
+              "deliveryType": "",
+              "domInteractiveMs": 49.30000001192093,
+              "domContentLoadedMs": 74.19999998807907
+            },
+            "entryScript": {
+              "startMs": 43.5,
+              "requestStartMs": 43.900000005960464,
+              "responseStartMs": 44.099999994039536,
+              "responseEndMs": 46.099999994039536,
+              "transferBytes": 0,
+              "deliveryType": "cache"
+            },
+            "posterLoadMs": 95.19999998807907,
+            "longTasks": [
+              {
+                "startMs": 197,
+                "durationMs": 69
+              }
+            ]
+          },
+          "source": "saved-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        }
+      },
+      "candidate": {
+        "cold": {
+          "fcpMs": 256,
+          "firstConsoleMs": 332,
+          "firstConsoleSource": "stock-poster",
+          "posterMs": 332,
+          "firstLiveMs": 610.3,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 760.4,
+          "diagnostics": {
+            "navigation": {
+              "startMs": 0,
+              "requestStartMs": 0.7000000178813934,
+              "responseStartMs": 30.80000001192093,
+              "responseEndMs": 41.5,
+              "transferBytes": 1941,
+              "deliveryType": "",
+              "domInteractiveMs": 47.400000005960464,
+              "domContentLoadedMs": 228.09999999403954
+            },
+            "entryScript": {
+              "startMs": 42.70000001788139,
+              "requestStartMs": 45.30000001192093,
+              "responseStartMs": 75.30000001192093,
+              "responseEndMs": 207.7000000178814,
+              "transferBytes": 115397,
+              "deliveryType": ""
+            },
+            "posterLoadMs": 313.59999999403954,
+            "longTasks": [
+              {
+                "startMs": 412.59999999403954,
+                "durationMs": 101
+              }
+            ]
+          },
+          "source": "stock-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        },
+        "warm": {
+          "fcpMs": 100,
+          "firstConsoleMs": 116,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 116,
+          "firstLiveMs": 360.2,
+          "firstLiveQuality": "final",
+          "finalModelMs": 360.2,
+          "diagnostics": {
+            "navigation": {
+              "startMs": 0,
+              "requestStartMs": 0.5,
+              "responseStartMs": 30.5,
+              "responseEndMs": 40.79999998211861,
+              "transferBytes": 1941,
+              "deliveryType": "",
+              "domInteractiveMs": 48.099999994039536,
+              "domContentLoadedMs": 72.90000000596046
+            },
+            "entryScript": {
+              "startMs": 42.400000005960464,
+              "requestStartMs": 42.69999998807907,
+              "responseStartMs": 42.79999998211861,
+              "responseEndMs": 44.79999998211861,
+              "transferBytes": 0,
+              "deliveryType": "cache"
+            },
+            "posterLoadMs": 95.69999998807907,
+            "longTasks": [
+              {
+                "startMs": 197.09999999403954,
+                "durationMs": 71
+              }
+            ]
+          },
+          "source": "saved-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        }
+      }
+    },
+    {
+      "candidate": {
+        "cold": {
+          "fcpMs": 260,
+          "firstConsoleMs": 332,
+          "firstConsoleSource": "stock-poster",
+          "posterMs": 332,
+          "firstLiveMs": 607.8,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 824.4,
+          "diagnostics": {
+            "navigation": {
+              "startMs": 0,
+              "requestStartMs": 0.699999988079071,
+              "responseStartMs": 30.69999998807907,
+              "responseEndMs": 39,
+              "transferBytes": 1941,
+              "deliveryType": "",
+              "domInteractiveMs": 45.19999998807907,
+              "domContentLoadedMs": 221.89999997615814
+            },
+            "entryScript": {
+              "startMs": 40.29999998211861,
+              "requestStartMs": 42.89999997615814,
+              "responseStartMs": 72.89999997615814,
+              "responseEndMs": 200.89999997615814,
+              "transferBytes": 115397,
+              "deliveryType": ""
+            },
+            "posterLoadMs": 309.5,
+            "longTasks": [
+              {
+                "startMs": 426.09999999403954,
+                "durationMs": 99
+              }
+            ]
+          },
+          "source": "stock-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        },
+        "warm": {
+          "fcpMs": 92,
+          "firstConsoleMs": 96,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 96,
+          "firstLiveMs": 355.7,
+          "firstLiveQuality": "final",
+          "finalModelMs": 355.7,
+          "diagnostics": {
+            "navigation": {
+              "startMs": 0,
+              "requestStartMs": 0.4000000059604645,
+              "responseStartMs": 30.400000005960464,
+              "responseEndMs": 36.400000005960464,
+              "transferBytes": 1941,
+              "deliveryType": "",
+              "domInteractiveMs": 42.599999994039536,
+              "domContentLoadedMs": 64.40000000596046
+            },
+            "entryScript": {
+              "startMs": 37.900000005960464,
+              "requestStartMs": 38.30000001192093,
+              "responseStartMs": 38.400000005960464,
+              "responseEndMs": 40,
+              "transferBytes": 0,
+              "deliveryType": "cache"
+            },
+            "posterLoadMs": 91.19999998807907,
+            "longTasks": [
+              {
+                "startMs": 192.5,
+                "durationMs": 66
+              }
+            ]
+          },
+          "source": "saved-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        }
+      },
+      "reference": {
+        "cold": {
+          "fcpMs": 260,
+          "firstConsoleMs": 332,
+          "firstConsoleSource": "stock-poster",
+          "posterMs": 332,
+          "firstLiveMs": 627.8,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 811.1,
+          "diagnostics": {
+            "navigation": {
+              "startMs": 0,
+              "requestStartMs": 0.7999999821186066,
+              "responseStartMs": 30.799999982118607,
+              "responseEndMs": 42,
+              "transferBytes": 1947,
+              "deliveryType": "",
+              "domInteractiveMs": 48.19999998807907,
+              "domContentLoadedMs": 227.59999999403954
+            },
+            "entryScript": {
+              "startMs": 43.5,
+              "requestStartMs": 46,
+              "responseStartMs": 76,
+              "responseEndMs": 207.19999998807907,
+              "transferBytes": 114900,
+              "deliveryType": ""
+            },
+            "posterLoadMs": 316,
+            "longTasks": [
+              {
+                "startMs": 430.19999998807907,
+                "durationMs": 101
+              }
+            ]
+          },
+          "source": "stock-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        },
+        "warm": {
+          "fcpMs": 100,
+          "firstConsoleMs": 112,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 112,
+          "firstLiveMs": 357.6,
+          "firstLiveQuality": "final",
+          "finalModelMs": 357.6,
+          "diagnostics": {
+            "navigation": {
+              "startMs": 0,
+              "requestStartMs": 0.5,
+              "responseStartMs": 30.5,
+              "responseEndMs": 38,
+              "transferBytes": 1947,
+              "deliveryType": "",
+              "domInteractiveMs": 45.400000005960464,
+              "domContentLoadedMs": 69.5
+            },
+            "entryScript": {
+              "startMs": 39.69999998807907,
+              "requestStartMs": 40.099999994039536,
+              "responseStartMs": 40.19999998807907,
+              "responseEndMs": 42.099999994039536,
+              "transferBytes": 0,
+              "deliveryType": "cache"
+            },
+            "posterLoadMs": 92,
+            "longTasks": [
+              {
+                "startMs": 193.40000000596046,
+                "durationMs": 71
+              }
+            ]
+          },
+          "source": "saved-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        }
+      }
+    },
+    {
+      "reference": {
+        "cold": {
+          "fcpMs": 260,
+          "firstConsoleMs": 328,
+          "firstConsoleSource": "stock-poster",
+          "posterMs": 328,
+          "firstLiveMs": 592.4,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 775.8,
+          "diagnostics": {
+            "navigation": {
+              "startMs": 0,
+              "requestStartMs": 0.800000011920929,
+              "responseStartMs": 30.80000001192093,
+              "responseEndMs": 39.900000005960464,
+              "transferBytes": 1947,
+              "deliveryType": "",
+              "domInteractiveMs": 46.400000005960464,
+              "domContentLoadedMs": 227.5
+            },
+            "entryScript": {
+              "startMs": 41.5,
+              "requestStartMs": 44,
+              "responseStartMs": 74.09999999403954,
+              "responseEndMs": 205.40000000596046,
+              "transferBytes": 114900,
+              "deliveryType": ""
+            },
+            "posterLoadMs": 317.40000000596046,
+            "longTasks": [
+              {
+                "startMs": 411.40000000596046,
+                "durationMs": 101
+              }
+            ]
+          },
+          "source": "stock-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        },
+        "warm": {
+          "fcpMs": 100,
+          "firstConsoleMs": 116,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 116,
+          "firstLiveMs": 360.6,
+          "firstLiveQuality": "final",
+          "finalModelMs": 360.6,
+          "diagnostics": {
+            "navigation": {
+              "startMs": 0,
+              "requestStartMs": 0.6000000238418579,
+              "responseStartMs": 30.600000023841858,
+              "responseEndMs": 41.5,
+              "transferBytes": 1947,
+              "deliveryType": "",
+              "domInteractiveMs": 48.400000005960464,
+              "domContentLoadedMs": 72.7000000178814
+            },
+            "entryScript": {
+              "startMs": 42.900000005960464,
+              "requestStartMs": 43.20000001788139,
+              "responseStartMs": 43.400000005960464,
+              "responseEndMs": 45.30000001192093,
+              "transferBytes": 0,
+              "deliveryType": "cache"
+            },
+            "posterLoadMs": 95.2000000178814,
+            "longTasks": [
+              {
+                "startMs": 197.60000002384186,
+                "durationMs": 71
+              }
+            ]
+          },
+          "source": "saved-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        }
+      },
+      "candidate": {
+        "cold": {
+          "fcpMs": 252,
+          "firstConsoleMs": 324,
+          "firstConsoleSource": "stock-poster",
+          "posterMs": 324,
+          "firstLiveMs": 619.8,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 819.8,
+          "diagnostics": {
+            "navigation": {
+              "startMs": 0,
+              "requestStartMs": 0.800000011920929,
+              "responseStartMs": 30.80000001192093,
+              "responseEndMs": 34.19999998807907,
+              "transferBytes": 1941,
+              "deliveryType": "",
+              "domInteractiveMs": 40.099999994039536,
+              "domContentLoadedMs": 220.59999999403954
+            },
+            "entryScript": {
+              "startMs": 35.5,
+              "requestStartMs": 38,
+              "responseStartMs": 68,
+              "responseEndMs": 200.19999998807907,
+              "transferBytes": 115397,
+              "deliveryType": ""
+            },
+            "posterLoadMs": 306.80000001192093,
+            "longTasks": [
+              {
+                "startMs": 421.5,
+                "durationMs": 101
+              }
+            ]
+          },
+          "source": "stock-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        },
+        "warm": {
+          "fcpMs": 100,
+          "firstConsoleMs": 112,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 112,
+          "firstLiveMs": 357.9,
+          "firstLiveQuality": "final",
+          "finalModelMs": 357.9,
+          "diagnostics": {
+            "navigation": {
+              "startMs": 0,
+              "requestStartMs": 0.5,
+              "responseStartMs": 30.5,
+              "responseEndMs": 38.60000002384186,
+              "transferBytes": 1941,
+              "deliveryType": "",
+              "domInteractiveMs": 45.900000005960464,
+              "domContentLoadedMs": 71
+            },
+            "entryScript": {
+              "startMs": 39.900000005960464,
+              "requestStartMs": 40.30000001192093,
+              "responseStartMs": 40.400000005960464,
+              "responseEndMs": 42.30000001192093,
+              "transferBytes": 0,
+              "deliveryType": "cache"
+            },
+            "posterLoadMs": 91.7000000178814,
+            "longTasks": [
+              {
+                "startMs": 194.7000000178814,
+                "durationMs": 70
+              }
+            ]
+          },
+          "source": "saved-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        }
+      }
+    },
+    {
+      "candidate": {
+        "cold": {
+          "fcpMs": 256,
+          "firstConsoleMs": 328,
+          "firstConsoleSource": "stock-poster",
+          "posterMs": 328,
+          "firstLiveMs": 639.1,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 822.5,
+          "diagnostics": {
+            "navigation": {
+              "startMs": 0,
+              "requestStartMs": 0.7999999821186066,
+              "responseStartMs": 30.799999982118607,
+              "responseEndMs": 36.79999998211861,
+              "transferBytes": 1941,
+              "deliveryType": "",
+              "domInteractiveMs": 42.5,
+              "domContentLoadedMs": 224.19999998807907
+            },
+            "entryScript": {
+              "startMs": 37.89999997615814,
+              "requestStartMs": 40.5,
+              "responseStartMs": 70.59999999403954,
+              "responseEndMs": 202.69999998807907,
+              "transferBytes": 115397,
+              "deliveryType": ""
+            },
+            "posterLoadMs": 314.19999998807907,
+            "longTasks": [
+              {
+                "startMs": 442.69999998807907,
+                "durationMs": 101
+              }
+            ]
+          },
+          "source": "stock-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        },
+        "warm": {
+          "fcpMs": 96,
+          "firstConsoleMs": 112,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 112,
+          "firstLiveMs": 354.4,
+          "firstLiveQuality": "final",
+          "finalModelMs": 354.4,
+          "diagnostics": {
+            "navigation": {
+              "startMs": 0,
+              "requestStartMs": 0.5,
+              "responseStartMs": 30.600000023841858,
+              "responseEndMs": 35.20000001788139,
+              "transferBytes": 1941,
+              "deliveryType": "",
+              "domInteractiveMs": 42.10000002384186,
+              "domContentLoadedMs": 65.7000000178814
+            },
+            "entryScript": {
+              "startMs": 36.5,
+              "requestStartMs": 36.900000005960464,
+              "responseStartMs": 37,
+              "responseEndMs": 38.80000001192093,
+              "transferBytes": 0,
+              "deliveryType": "cache"
+            },
+            "posterLoadMs": 89.90000000596046,
+            "longTasks": [
+              {
+                "startMs": 190.80000001192093,
+                "durationMs": 70
+              }
+            ]
+          },
+          "source": "saved-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        }
+      },
+      "reference": {
+        "cold": {
+          "fcpMs": 268,
+          "firstConsoleMs": 332,
+          "firstConsoleSource": "stock-poster",
+          "posterMs": 332,
+          "firstLiveMs": 611,
+          "firstLiveQuality": "preview",
+          "finalModelMs": 827.7,
+          "diagnostics": {
+            "navigation": {
+              "startMs": 0,
+              "requestStartMs": 0.7000000178813934,
+              "responseStartMs": 30.80000001192093,
+              "responseEndMs": 41.900000005960464,
+              "transferBytes": 1947,
+              "deliveryType": "",
+              "domInteractiveMs": 48,
+              "domContentLoadedMs": 231.30000001192093
+            },
+            "entryScript": {
+              "startMs": 43.30000001192093,
+              "requestStartMs": 46.10000002384186,
+              "responseStartMs": 76,
+              "responseEndMs": 209.80000001192093,
+              "transferBytes": 114900,
+              "deliveryType": ""
+            },
+            "posterLoadMs": 316.40000000596046,
+            "longTasks": [
+              {
+                "startMs": 428.80000001192093,
+                "durationMs": 100
+              }
+            ]
+          },
+          "source": "stock-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        },
+        "warm": {
+          "fcpMs": 100,
+          "firstConsoleMs": 112,
+          "firstConsoleSource": "saved-poster",
+          "posterMs": 112,
+          "firstLiveMs": 358.6,
+          "firstLiveQuality": "final",
+          "finalModelMs": 358.6,
+          "diagnostics": {
+            "navigation": {
+              "startMs": 0,
+              "requestStartMs": 0.5,
+              "responseStartMs": 30.5,
+              "responseEndMs": 38.80000001192093,
+              "transferBytes": 1947,
+              "deliveryType": "",
+              "domInteractiveMs": 46.5,
+              "domContentLoadedMs": 71.80000001192093
+            },
+            "entryScript": {
+              "startMs": 40.80000001192093,
+              "requestStartMs": 41.10000002384186,
+              "responseStartMs": 41.20000001788139,
+              "responseEndMs": 43.10000002384186,
+              "transferBytes": 0,
+              "deliveryType": "cache"
+            },
+            "posterLoadMs": 93.30000001192093,
+            "longTasks": [
+              {
+                "startMs": 194.60000002384186,
+                "durationMs": 69
+              }
+            ]
+          },
+          "source": "saved-poster",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+        }
+      }
+    }
+  ],
+  "referenceRevision": "ad412eed5428ec932f853d7e000f7db8bf4f5971",
+  "candidateRevision": "30a2199a84ded9cf87ec621a0587ce64b5deaaf8",
+  "renderer": "ANGLE Metal on Apple M2 Pro",
+  "matchedServedCsp": true
+}

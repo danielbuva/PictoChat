@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  push:
+    branches: [main, preview]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.23.5"
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Cloudflare production build and download budgets
+        env:
+          VITE_PUBLIC_ROOMS: "false"
+          VITE_GITHUB_FEEDBACK: "false"
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          npm run build
+          node scripts/check-downloads.mjs
+      - name: Workers runtime tests
+        run: npm run test:worker
+      - name: Install the Playwright browser
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: End-to-end tests on the local Workers runtime
+        run: npm run test:e2e -- --project=${{ matrix.browser }} --workers=1
+        env:
+          CI: "1"
+          E2E_PORT: "8991"
+          E2E_PREBUILT: "1"
+          WRANGLER_SEND_METRICS: "false"
+      - name: Verify GitHub feedback and apex analytics with local fixtures
+        env:
+          CI: "1"
+          E2E_PORT: "8994"
+          E2E_PREBUILT: "1"
+          VITE_PUBLIC_ROOMS: "false"
+          VITE_GITHUB_FEEDBACK: "true"
+          VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN: "00000000000000000000000000000000"
+          WEB_ANALYTICS_E2E: "1"
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          npm run build -w client -- --manifest
+          node scripts/check-downloads.mjs
+          npm run test:e2e -- tests/e2e/feedback.spec.ts --grep 'GitHub feedback opt-in' --project=${{ matrix.browser }} --workers=1
+          npm run test:e2e -- tests/e2e/web-analytics.spec.ts --project=${{ matrix.browser }} --workers=1
+      - name: Verify profile lid gestures against the actual renderer
+        env:
+          CI: "1"
+          E2E_PORT: "8997"
+          E2E_PREBUILT: "1"
+          VITE_SCENE_HOOK: "1"
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          npm run build -w client -- --manifest
+          npm run test:e2e -- tests/e2e/lid-gesture.spec.ts --grep 'side profiles' --project=${{ matrix.browser }} --workers=1
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results-${{ matrix.browser }}
+          path: test-results/
+          retention-days: 7
+
+  public-rooms:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.23.5"
+          cache: npm
+      - name: Public production build and browser tests
+        run: node scripts/test-public-browser.mjs --install-browsers
+      - name: Upload public Playwright traces on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-public-results
+          path: test-results-public/
+          if-no-files-found: ignore
+          retention-days: 7

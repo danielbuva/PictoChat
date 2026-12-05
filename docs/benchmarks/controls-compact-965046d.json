@@ -1,0 +1,178 @@
+{
+  "build": "965046d9ddea81d3221bac8369e45fde11c0f735",
+  "viewport": [
+    320,
+    256
+  ],
+  "platform": "Desktop Chromium and WebKit on macOS",
+  "samples": {
+    "chromium-dark": {
+      "foreground": [
+        232,
+        230,
+        225
+      ],
+      "adjacentPanel": [
+        36,
+        36,
+        40
+      ],
+      "contrast": 12.4,
+      "source": "chromium-dark-capture.png",
+      "compact": {
+        "row": [
+          57.375,
+          73.609375,
+          131.015625
+        ],
+        "width": 128.015625,
+        "table": 262,
+        "panel": 288,
+        "chosen": 97.740234375,
+        "widest": 109.341796875,
+        "longest": "Bottom face button"
+      },
+      "fullyVisibleTabStops": 28
+    },
+    "chromium-light": {
+      "foreground": [
+        47,
+        47,
+        47
+      ],
+      "adjacentPanel": [
+        251,
+        250,
+        247
+      ],
+      "contrast": 12.83,
+      "source": "chromium-light-capture.png",
+      "compact": {
+        "row": [
+          57.375,
+          73.609375,
+          131.015625
+        ],
+        "width": 128.015625,
+        "table": 262,
+        "panel": 288,
+        "chosen": 97.740234375,
+        "widest": 109.341796875,
+        "longest": "Bottom face button"
+      },
+      "fullyVisibleTabStops": 28
+    },
+    "chromium-oled": {
+      "foreground": [
+        232,
+        230,
+        225
+      ],
+      "adjacentPanel": [
+        12,
+        12,
+        13
+      ],
+      "contrast": 15.68,
+      "source": "chromium-oled-capture.png",
+      "compact": {
+        "row": [
+          57.375,
+          73.609375,
+          131.015625
+        ],
+        "width": 128.015625,
+        "table": 262,
+        "panel": 288,
+        "chosen": 97.740234375,
+        "widest": 109.341796875,
+        "longest": "Bottom face button"
+      },
+      "fullyVisibleTabStops": 28
+    },
+    "webkit-dark": {
+      "foreground": [
+        232,
+        230,
+        225
+      ],
+      "adjacentPanel": [
+        36,
+        36,
+        40
+      ],
+      "contrast": 12.4,
+      "source": "webkit-dark-capture.png",
+      "compact": {
+        "row": [
+          53.765625,
+          67.25,
+          141
+        ],
+        "width": 138,
+        "table": 262,
+        "panel": 288,
+        "chosen": 94.59375,
+        "widest": 105.50390625,
+        "longest": "Bottom face button"
+      },
+      "fullyVisibleTabStops": 28
+    },
+    "webkit-light": {
+      "foreground": [
+        47,
+        47,
+        47
+      ],
+      "adjacentPanel": [
+        251,
+        250,
+        247
+      ],
+      "contrast": 12.83,
+      "source": "webkit-light-capture.png",
+      "compact": {
+        "row": [
+          53.765625,
+          67.25,
+          141
+        ],
+        "width": 138,
+        "table": 262,
+        "panel": 288,
+        "chosen": 94.59375,
+        "widest": 105.50390625,
+        "longest": "Bottom face button"
+      },
+      "fullyVisibleTabStops": 28
+    },
+    "webkit-oled": {
+      "foreground": [
+        232,
+        230,
+        225
+      ],
+      "adjacentPanel": [
+        12,
+        12,
+        13
+      ],
+      "contrast": 15.68,
+      "source": "webkit-oled-capture.png",
+      "compact": {
+        "row": [
+          53.765625,
+          67.25,
+          141
+        ],
+        "width": 138,
+        "table": 262,
+        "panel": 288,
+        "chosen": 94.59375,
+        "widest": 105.50390625,
+        "longest": "Bottom face button"
+      },
+      "fullyVisibleTabStops": 28
+    }
+  }
+}

@@ -1,0 +1,5116 @@
+{
+  "referenceRevision": "30a2199a84ded9cf87ec621a0587ce64b5deaaf8",
+  "candidateRevision": "95a48a8de2b4d3ea6fb38e4b945d5f1ebfafb4be",
+  "platform": "Headless Chromium on macOS, Apple M2 Pro",
+  "servedInlinePreloadCspVerified": true,
+  "metal": {
+    "settings": {
+      "viewport": {
+        "width": 800,
+        "height": 600
+      },
+      "deviceScaleFactor": 1,
+      "downloadMbps": 25,
+      "rttMs": 30
+    },
+    "browser": "159.0.8154.6",
+    "samples": [
+      {
+        "reference": {
+          "cold": {
+            "fcpMs": 304,
+            "firstConsoleMs": 376,
+            "firstConsoleSource": "stock-poster",
+            "posterMs": 376,
+            "firstLiveMs": 685.9,
+            "firstLiveQuality": "preview",
+            "finalModelMs": 869.2,
+            "diagnostics": {
+              "navigation": {
+                "startMs": 0,
+                "requestStartMs": 4,
+                "responseStartMs": 34.29999998211861,
+                "responseEndMs": 42.89999997615814,
+                "transferBytes": 1941,
+                "deliveryType": "",
+                "domInteractiveMs": 67.59999999403954,
+                "domContentLoadedMs": 235
+              },
+              "entryScript": {
+                "startMs": 46.19999998807907,
+                "requestStartMs": 50.5,
+                "responseStartMs": 80.59999999403954,
+                "responseEndMs": 212.39999997615814,
+                "transferBytes": 115397,
+                "deliveryType": ""
+              },
+              "posterLoadMs": 370.59999999403954,
+              "longTasks": [
+                {
+                  "startMs": 470.59999999403954,
+                  "durationMs": 117
+                }
+              ]
+            },
+            "source": "stock-poster",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+          },
+          "warm": {
+            "fcpMs": 96,
+            "firstConsoleMs": 112,
+            "firstConsoleSource": "saved-poster",
+            "posterMs": 112,
+            "firstLiveMs": 355.8,
+            "firstLiveQuality": "final",
+            "finalModelMs": 355.8,
+            "diagnostics": {
+              "navigation": {
+                "startMs": 0,
+                "requestStartMs": 0.5999999940395355,
+                "responseStartMs": 30.69999998807907,
+                "responseEndMs": 36.599999994039536,
+                "transferBytes": 1941,
+                "deliveryType": "",
+                "domInteractiveMs": 44.69999998807907,
+                "domContentLoadedMs": 68.09999999403954
+              },
+              "entryScript": {
+                "startMs": 38.099999994039536,
+                "requestStartMs": 38.39999997615814,
+                "responseStartMs": 38.599999994039536,
+                "responseEndMs": 40.5,
+                "transferBytes": 0,
+                "deliveryType": "cache"
+              },
+              "posterLoadMs": 91,
+              "longTasks": [
+                {
+                  "startMs": 192.69999998807907,
+                  "durationMs": 69
+                }
+              ]
+            },
+            "source": "saved-poster",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+          }
+        },
+        "candidate": {
+          "cold": {
+            "fcpMs": 256,
+            "firstConsoleMs": 332,
+            "firstConsoleSource": "stock-poster",
+            "posterMs": 332,
+            "firstLiveMs": 625.6,
+            "firstLiveQuality": "preview",
+            "finalModelMs": 792.2,
+            "diagnostics": {
+              "navigation": {
+                "startMs": 0,
+                "requestStartMs": 0.7000000178813934,
+                "responseStartMs": 30.80000001192093,
+                "responseEndMs": 39.80000001192093,
+                "transferBytes": 1964,
+                "deliveryType": "",
+                "domInteractiveMs": 46.400000005960464,
+                "domContentLoadedMs": 226.2000000178814
+              },
+              "entryScript": {
+                "startMs": 41.30000001192093,
+                "requestStartMs": 43.900000005960464,
+                "responseStartMs": 74,
+                "responseEndMs": 206,
+                "transferBytes": 115193,
+                "deliveryType": ""
+              },
+              "posterLoadMs": 312.90000000596046,
+              "longTasks": [
+                {
+                  "startMs": 429.09999999403954,
+                  "durationMs": 113
+                }
+              ]
+            },
+            "source": "stock-poster",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+          },
+          "warm": {
+            "fcpMs": 96,
+            "firstConsoleMs": 112,
+            "firstConsoleSource": "saved-poster",
+            "posterMs": 112,
+            "firstLiveMs": 374,
+            "firstLiveQuality": "final",
+            "finalModelMs": 374,
+            "diagnostics": {
+              "navigation": {
+                "startMs": 0,
+                "requestStartMs": 0.4000000059604645,
+                "responseStartMs": 30.400000005960464,
+                "responseEndMs": 37.80000001192093,
+                "transferBytes": 1964,
+                "deliveryType": "",
+                "domInteractiveMs": 45.400000005960464,
+                "domContentLoadedMs": 70.5
+              },
+              "entryScript": {
+                "startMs": 39.60000002384186,
+                "requestStartMs": 39.900000005960464,
+                "responseStartMs": 40.20000001788139,
+                "responseEndMs": 42.70000001788139,
+                "transferBytes": 0,
+                "deliveryType": "cache"
+              },
+              "posterLoadMs": 92.60000002384186,
+              "longTasks": [
+                {
+                  "startMs": 210.40000000596046,
+                  "durationMs": 70
+                }
+              ]
+            },
+            "source": "saved-poster",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+          }
+        }
+      },
+      {
+        "candidate": {
+          "cold": {
+            "fcpMs": 256,
+            "firstConsoleMs": 332,
+            "firstConsoleSource": "stock-poster",
+            "posterMs": 332,
+            "firstLiveMs": 608.8,
+            "firstLiveQuality": "preview",
+            "finalModelMs": 825.4,
+            "diagnostics": {
+              "navigation": {
+                "startMs": 0,
+                "requestStartMs": 0.699999988079071,
+                "responseStartMs": 30.799999982118607,
+                "responseEndMs": 39.89999997615814,
+                "transferBytes": 1964,
+                "deliveryType": "",
+                "domInteractiveMs": 45.79999998211861,
+                "domContentLoadedMs": 226.39999997615814
+              },
+              "entryScript": {
+                "startMs": 41.099999994039536,
+                "requestStartMs": 43.599999994039536,
+                "responseStartMs": 73.69999998807907,
+                "responseEndMs": 205.89999997615814,
+                "transferBytes": 115193,
+                "deliveryType": ""
+              },
+              "posterLoadMs": 310,
+              "longTasks": [
+                {
+                  "startMs": 426.2999999821186,
+                  "durationMs": 100
+                }
+              ]
+            },
+            "source": "stock-poster",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+          },
+          "warm": {
+            "fcpMs": 100,
+            "firstConsoleMs": 112,
+            "firstConsoleSource": "saved-poster",
+            "posterMs": 112,
+            "firstLiveMs": 375.9,
+            "firstLiveQuality": "final",
+            "finalModelMs": 375.9,
+            "diagnostics": {
+              "navigation": {
+                "startMs": 0,
+                "requestStartMs": 0.5,
+                "responseStartMs": 30.400000005960464,
+                "responseEndMs": 39.69999998807907,
+                "transferBytes": 1964,
+                "deliveryType": "",
+                "domInteractiveMs": 47,
+                "domContentLoadedMs": 71.90000000596046
+              },
+              "entryScript": {
+                "startMs": 41.400000005960464,
+                "requestStartMs": 41.79999998211861,
+                "responseStartMs": 41.900000005960464,
+                "responseEndMs": 43.69999998807907,
+                "transferBytes": 0,
+                "deliveryType": "cache"
+              },
+              "posterLoadMs": 93.40000000596046,
+              "longTasks": [
+                {
+                  "startMs": 211.09999999403954,
+                  "durationMs": 70
+                }
+              ]
+            },
+            "source": "saved-poster",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+          }
+        },
+        "reference": {
+          "cold": {
+            "fcpMs": 256,
+            "firstConsoleMs": 332,
+            "firstConsoleSource": "stock-poster",
+            "posterMs": 332,
+            "firstLiveMs": 608.4,
+            "firstLiveQuality": "preview",
+            "finalModelMs": 825.1,
+            "diagnostics": {
+              "navigation": {
+                "startMs": 0,
+                "requestStartMs": 0.699999988079071,
+                "responseStartMs": 30.799999982118607,
+                "responseEndMs": 39.29999998211861,
+                "transferBytes": 1941,
+                "deliveryType": "",
+                "domInteractiveMs": 45.400000005960464,
+                "domContentLoadedMs": 225.90000000596046
+              },
+              "entryScript": {
+                "startMs": 40.79999998211861,
+                "requestStartMs": 43.29999998211861,
+                "responseStartMs": 73.2999999821186,
+                "responseEndMs": 205.59999999403954,
+                "transferBytes": 115397,
+                "deliveryType": ""
+              },
+              "posterLoadMs": 312.5,
+              "longTasks": [
+                {
+                  "startMs": 425.90000000596046,
+                  "durationMs": 99
+                }
+              ]
+            },
+            "source": "stock-poster",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+          },
+          "warm": {
+            "fcpMs": 92,
+            "firstConsoleMs": 108,
+            "firstConsoleSource": "saved-poster",
+            "posterMs": 108,
+            "firstLiveMs": 353.4,
+            "firstLiveQuality": "final",
+            "finalModelMs": 353.4,
+            "diagnostics": {
+              "navigation": {
+                "startMs": 0,
+                "requestStartMs": 0.5,
+                "responseStartMs": 30.5,
+                "responseEndMs": 34.70000001788139,
+                "transferBytes": 1941,
+                "deliveryType": "",
+                "domInteractiveMs": 41.10000002384186,
+                "domContentLoadedMs": 65.60000002384186
+              },
+              "entryScript": {
+                "startMs": 36,
+                "requestStartMs": 36.400000005960464,
+                "responseStartMs": 36.5,
+                "responseEndMs": 38.400000005960464,
+                "transferBytes": 0,
+                "deliveryType": "cache"
+              },
+              "posterLoadMs": 87,
+              "longTasks": [
+                {
+                  "startMs": 190.40000000596046,
+                  "durationMs": 69
+                }
+              ]
+            },
+            "source": "saved-poster",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+          }
+        }
+      },
+      {
+        "reference": {
+          "cold": {
+            "fcpMs": 256,
+            "firstConsoleMs": 312,
+            "firstConsoleSource": "stock-poster",
+            "posterMs": 312,
+            "firstLiveMs": 608.6,
+            "firstLiveQuality": "preview",
+            "finalModelMs": 808.6,
+            "diagnostics": {
+              "navigation": {
+                "startMs": 0,
+                "requestStartMs": 0.7000000178813934,
+                "responseStartMs": 30.80000001192093,
+                "responseEndMs": 39.30000001192093,
+                "transferBytes": 1941,
+                "deliveryType": "",
+                "domInteractiveMs": 45.599999994039536,
+                "domContentLoadedMs": 220.40000000596046
+              },
+              "entryScript": {
+                "startMs": 40.900000005960464,
+                "requestStartMs": 43.400000005960464,
+                "responseStartMs": 73.30000001192093,
+                "responseEndMs": 200.90000000596046,
+                "transferBytes": 115397,
+                "deliveryType": ""
+              },
+              "posterLoadMs": 304.7000000178814,
+              "longTasks": [
+                {
+                  "startMs": 409.7000000178814,
+                  "durationMs": 99
+                }
+              ]
+            },
+            "source": "stock-poster",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+          },
+          "warm": {
+            "fcpMs": 96,
+            "firstConsoleMs": 112,
+            "firstConsoleSource": "saved-poster",
+            "posterMs": 112,
+            "firstLiveMs": 356.2,
+            "firstLiveQuality": "final",
+            "finalModelMs": 356.2,
+            "diagnostics": {
+              "navigation": {
+                "startMs": 0,
+                "requestStartMs": 0.4000000059604645,
+                "responseStartMs": 30.5,
+                "responseEndMs": 37.30000001192093,
+                "transferBytes": 1941,
+                "deliveryType": "",
+                "domInteractiveMs": 43.80000001192093,
+                "domContentLoadedMs": 67.80000001192093
+              },
+              "entryScript": {
+                "startMs": 38.599999994039536,
+                "requestStartMs": 38.900000005960464,
+                "responseStartMs": 39,
+                "responseEndMs": 40.80000001192093,
+                "transferBytes": 0,
+                "deliveryType": "cache"
+              },
+              "posterLoadMs": 91.7000000178814,
+              "longTasks": [
+                {
+                  "startMs": 193,
+                  "durationMs": 70
+                }
+              ]
+            },
+            "source": "saved-poster",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+          }
+        },
+        "candidate": {
+          "cold": {
+            "fcpMs": 268,
+            "firstConsoleMs": 324,
+            "firstConsoleSource": "stock-poster",
+            "posterMs": 324,
+            "firstLiveMs": 636.6,
+            "firstLiveQuality": "preview",
+            "finalModelMs": 819.8,
+            "diagnostics": {
+              "navigation": {
+                "startMs": 0,
+                "requestStartMs": 0.800000011920929,
+                "responseStartMs": 30.80000001192093,
+                "responseEndMs": 34.20000001788139,
+                "transferBytes": 1964,
+                "deliveryType": "",
+                "domInteractiveMs": 40.10000002384186,
+                "domContentLoadedMs": 221.60000002384186
+              },
+              "entryScript": {
+                "startMs": 35.60000002384186,
+                "requestStartMs": 38.10000002384186,
+                "responseStartMs": 68.10000002384186,
+                "responseEndMs": 200.60000002384186,
+                "transferBytes": 115193,
+                "deliveryType": ""
+              },
+              "posterLoadMs": 305.90000000596046,
+              "longTasks": [
+                {
+                  "startMs": 438.80000001192093,
+                  "durationMs": 100
+                }
+              ]
+            },
+            "source": "stock-poster",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+          },
+          "warm": {
+            "fcpMs": 100,
+            "firstConsoleMs": 112,
+            "firstConsoleSource": "saved-poster",
+            "posterMs": 112,
+            "firstLiveMs": 359.1,
+            "firstLiveQuality": "final",
+            "finalModelMs": 359.1,
+            "diagnostics": {
+              "navigation": {
+                "startMs": 0,
+                "requestStartMs": 0.4000000059604645,
+                "responseStartMs": 30.599999994039536,
+                "responseEndMs": 39.400000005960464,
+                "transferBytes": 1964,
+                "deliveryType": "",
+                "domInteractiveMs": 47,
+                "domContentLoadedMs": 72.40000000596046
+              },
+              "entryScript": {
+                "startMs": 41.20000001788139,
+                "requestStartMs": 41.599999994039536,
+                "responseStartMs": 41.599999994039536,
+                "responseEndMs": 43.599999994039536,
+                "transferBytes": 0,
+                "deliveryType": "cache"
+              },
+              "posterLoadMs": 94.7000000178814,
+              "longTasks": [
+                {
+                  "startMs": 196,
+                  "durationMs": 70
+                }
+              ]
+            },
+            "source": "saved-poster",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+          }
+        }
+      },
+      {
+        "candidate": {
+          "cold": {
+            "fcpMs": 280,
+            "firstConsoleMs": 332,
+            "firstConsoleSource": "stock-poster",
+            "posterMs": 332,
+            "firstLiveMs": 644.3,
+            "firstLiveQuality": "preview",
+            "finalModelMs": 827.5,
+            "diagnostics": {
+              "navigation": {
+                "startMs": 0,
+                "requestStartMs": 0.699999988079071,
+                "responseStartMs": 30.69999998807907,
+                "responseEndMs": 41.89999997615814,
+                "transferBytes": 1964,
+                "deliveryType": "",
+                "domInteractiveMs": 48,
+                "domContentLoadedMs": 229.7999999821186
+              },
+              "entryScript": {
+                "startMs": 43.099999994039536,
+                "requestStartMs": 45.89999997615814,
+                "responseStartMs": 75.89999997615814,
+                "responseEndMs": 208.2999999821186,
+                "transferBytes": 115193,
+                "deliveryType": ""
+              },
+              "posterLoadMs": 315.39999997615814,
+              "longTasks": [
+                {
+                  "startMs": 445.7999999821186,
+                  "durationMs": 103
+                }
+              ]
+            },
+            "source": "stock-poster",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+          },
+          "warm": {
+            "fcpMs": 100,
+            "firstConsoleMs": 112,
+            "firstConsoleSource": "saved-poster",
+            "posterMs": 112,
+            "firstLiveMs": 375,
+            "firstLiveQuality": "final",
+            "finalModelMs": 375,
+            "diagnostics": {
+              "navigation": {
+                "startMs": 0,
+                "requestStartMs": 0.5,
+                "responseStartMs": 30.5,
+                "responseEndMs": 39.30000001192093,
+                "transferBytes": 1964,
+                "deliveryType": "",
+                "domInteractiveMs": 46.80000001192093,
+                "domContentLoadedMs": 71.5
+              },
+              "entryScript": {
+                "startMs": 40.70000001788139,
+                "requestStartMs": 41.20000001788139,
+                "responseStartMs": 41.30000001192093,
+                "responseEndMs": 43.30000001192093,
+                "transferBytes": 0,
+                "deliveryType": "cache"
+              },
+              "posterLoadMs": 94.09999999403954,
+              "longTasks": [
+                {
+                  "startMs": 211.80000001192093,
+                  "durationMs": 72
+                }
+              ]
+            },
+            "source": "saved-poster",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+          }
+        },
+        "reference": {
+          "cold": {
+            "fcpMs": 252,
+            "firstConsoleMs": 324,
+            "firstConsoleSource": "stock-poster",
+            "posterMs": 324,
+            "firstLiveMs": 603.3,
+            "firstLiveQuality": "preview",
+            "finalModelMs": 820,
+            "diagnostics": {
+              "navigation": {
+                "startMs": 0,
+                "requestStartMs": 0.7000000178813934,
+                "responseStartMs": 30.80000001192093,
+                "responseEndMs": 34.30000001192093,
+                "transferBytes": 1941,
+                "deliveryType": "",
+                "domInteractiveMs": 40.70000001788139,
+                "domContentLoadedMs": 221.09999999403954
+              },
+              "entryScript": {
+                "startMs": 35.900000005960464,
+                "requestStartMs": 38.400000005960464,
+                "responseStartMs": 68.40000000596046,
+                "responseEndMs": 199.7000000178814,
+                "transferBytes": 115397,
+                "deliveryType": ""
+              },
+              "posterLoadMs": 307.40000000596046,
+              "longTasks": [
+                {
+                  "startMs": 421.2000000178814,
+                  "durationMs": 101
+                }
+              ]
+            },
+            "source": "stock-poster",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+          },
+          "warm": {
+            "fcpMs": 96,
+            "firstConsoleMs": 108,
+            "firstConsoleSource": "saved-poster",
+            "posterMs": 108,
+            "firstLiveMs": 355,
+            "firstLiveQuality": "final",
+            "finalModelMs": 355,
+            "diagnostics": {
+              "navigation": {
+                "startMs": 0,
+                "requestStartMs": 0.4000000059604645,
+                "responseStartMs": 30.5,
+                "responseEndMs": 35.60000002384186,
+                "transferBytes": 1941,
+                "deliveryType": "",
+                "domInteractiveMs": 42.70000001788139,
+                "domContentLoadedMs": 66.30000001192093
+              },
+              "entryScript": {
+                "startMs": 37.20000001788139,
+                "requestStartMs": 37.60000002384186,
+                "responseStartMs": 37.70000001788139,
+                "responseEndMs": 39.60000002384186,
+                "transferBytes": 0,
+                "deliveryType": "cache"
+              },
+              "posterLoadMs": 89.2000000178814,
+              "longTasks": [
+                {
+                  "startMs": 189.5,
+                  "durationMs": 71
+                }
+              ]
+            },
+            "source": "saved-poster",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+          }
+        }
+      },
+      {
+        "reference": {
+          "cold": {
+            "fcpMs": 260,
+            "firstConsoleMs": 312,
+            "firstConsoleSource": "stock-poster",
+            "posterMs": 312,
+            "firstLiveMs": 609.6,
+            "firstLiveQuality": "preview",
+            "finalModelMs": 826.2,
+            "diagnostics": {
+              "navigation": {
+                "startMs": 0,
+                "requestStartMs": 0.800000011920929,
+                "responseStartMs": 30.900000005960464,
+                "responseEndMs": 40.599999994039536,
+                "transferBytes": 1941,
+                "deliveryType": "",
+                "domInteractiveMs": 46.80000001192093,
+                "domContentLoadedMs": 223
+              },
+              "entryScript": {
+                "startMs": 42,
+                "requestStartMs": 44.599999994039536,
+                "responseStartMs": 74.59999999403954,
+                "responseEndMs": 203,
+                "transferBytes": 115397,
+                "deliveryType": ""
+              },
+              "posterLoadMs": 308.69999998807907,
+              "longTasks": [
+                {
+                  "startMs": 428.40000000596046,
+                  "durationMs": 99
+                }
+              ]
+            },
+            "source": "stock-poster",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+          },
+          "warm": {
+            "fcpMs": 104,
+            "firstConsoleMs": 112,
+            "firstConsoleSource": "saved-poster",
+            "posterMs": 112,
+            "firstLiveMs": 361,
+            "firstLiveQuality": "final",
+            "finalModelMs": 361,
+            "diagnostics": {
+              "navigation": {
+                "startMs": 0,
+                "requestStartMs": 0.5,
+                "responseStartMs": 30.599999994039536,
+                "responseEndMs": 41.5,
+                "transferBytes": 1941,
+                "deliveryType": "",
+                "domInteractiveMs": 48.70000001788139,
+                "domContentLoadedMs": 73.09999999403954
+              },
+              "entryScript": {
+                "startMs": 43.099999994039536,
+                "requestStartMs": 43.400000005960464,
+                "responseStartMs": 43.5,
+                "responseEndMs": 45.70000001788139,
+                "transferBytes": 0,
+                "deliveryType": "cache"
+              },
+              "posterLoadMs": 96.59999999403954,
+              "longTasks": [
+                {
+                  "startMs": 197.90000000596046,
+                  "durationMs": 69
+                }
+              ]
+            },
+            "source": "saved-poster",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+          }
+        },
+        "candidate": {
+          "cold": {
+            "fcpMs": 272,
+            "firstConsoleMs": 328,
+            "firstConsoleSource": "stock-poster",
+            "posterMs": 328,
+            "firstLiveMs": 638.7,
+            "firstLiveQuality": "preview",
+            "finalModelMs": 838.7,
+            "diagnostics": {
+              "navigation": {
+                "startMs": 0,
+                "requestStartMs": 0.5999999940395355,
+                "responseStartMs": 30.700000017881393,
+                "responseEndMs": 36.70000001788139,
+                "transferBytes": 1964,
+                "deliveryType": "",
+                "domInteractiveMs": 42.5,
+                "domContentLoadedMs": 223.5
+              },
+              "entryScript": {
+                "startMs": 37.70000001788139,
+                "requestStartMs": 40.400000005960464,
+                "responseStartMs": 70.40000000596046,
+                "responseEndMs": 202.59999999403954,
+                "transferBytes": 115193,
+                "deliveryType": ""
+              },
+              "posterLoadMs": 308.7000000178814,
+              "longTasks": [
+                {
+                  "startMs": 439.7000000178814,
+                  "durationMs": 101
+                }
+              ]
+            },
+            "source": "stock-poster",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+          },
+          "warm": {
+            "fcpMs": 100,
+            "firstConsoleMs": 112,
+            "firstConsoleSource": "saved-poster",
+            "posterMs": 112,
+            "firstLiveMs": 376.6,
+            "firstLiveQuality": "final",
+            "finalModelMs": 376.6,
+            "diagnostics": {
+              "navigation": {
+                "startMs": 0,
+                "requestStartMs": 0.4000000059604645,
+                "responseStartMs": 30.400000005960464,
+                "responseEndMs": 40.30000001192093,
+                "transferBytes": 1964,
+                "deliveryType": "",
+                "domInteractiveMs": 47.900000005960464,
+                "domContentLoadedMs": 73
+              },
+              "entryScript": {
+                "startMs": 42.10000002384186,
+                "requestStartMs": 42.400000005960464,
+                "responseStartMs": 42.60000002384186,
+                "responseEndMs": 44.60000002384186,
+                "transferBytes": 0,
+                "deliveryType": "cache"
+              },
+              "posterLoadMs": 94.10000002384186,
+              "longTasks": [
+                {
+                  "startMs": 211.80000001192093,
+                  "durationMs": 71
+                }
+              ]
+            },
+            "source": "saved-poster",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+          }
+        }
+      },
+      {
+        "candidate": {
+          "cold": {
+            "fcpMs": 256,
+            "firstConsoleMs": 332,
+            "firstConsoleSource": "stock-poster",
+            "posterMs": 332,
+            "firstLiveMs": 641.6,
+            "firstLiveQuality": "preview",
+            "finalModelMs": 808.2,
+            "diagnostics": {
+              "navigation": {
+                "startMs": 0,
+                "requestStartMs": 0.699999988079071,
+                "responseStartMs": 30.69999998807907,
+                "responseEndMs": 39.5,
+                "transferBytes": 1964,
+                "deliveryType": "",
+                "domInteractiveMs": 45.30000001192093,
+                "domContentLoadedMs": 227
+              },
+              "entryScript": {
+                "startMs": 40.69999998807907,
+                "requestStartMs": 43.400000005960464,
+                "responseStartMs": 73.5,
+                "responseEndMs": 205.5,
+                "transferBytes": 115193,
+                "deliveryType": ""
+              },
+              "posterLoadMs": 311.19999998807907,
+              "longTasks": [
+                {
+                  "startMs": 445,
+                  "durationMs": 103
+                }
+              ]
+            },
+            "source": "stock-poster",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+          },
+          "warm": {
+            "fcpMs": 100,
+            "firstConsoleMs": 112,
+            "firstConsoleSource": "saved-poster",
+            "posterMs": 112,
+            "firstLiveMs": 357.6,
+            "firstLiveQuality": "final",
+            "finalModelMs": 357.6,
+            "diagnostics": {
+              "navigation": {
+                "startMs": 0,
+                "requestStartMs": 0.4000000059604645,
+                "responseStartMs": 30.5,
+                "responseEndMs": 38.5,
+                "transferBytes": 1964,
+                "deliveryType": "",
+                "domInteractiveMs": 45.5,
+                "domContentLoadedMs": 69.5
+              },
+              "entryScript": {
+                "startMs": 39.900000005960464,
+                "requestStartMs": 40.29999998211861,
+                "responseStartMs": 40.400000005960464,
+                "responseEndMs": 42.29999998211861,
+                "transferBytes": 0,
+                "deliveryType": "cache"
+              },
+              "posterLoadMs": 93,
+              "longTasks": [
+                {
+                  "startMs": 194.2999999821186,
+                  "durationMs": 70
+                }
+              ]
+            },
+            "source": "saved-poster",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+          }
+        },
+        "reference": {
+          "cold": {
+            "fcpMs": 260,
+            "firstConsoleMs": 332,
+            "firstConsoleSource": "stock-poster",
+            "posterMs": 332,
+            "firstLiveMs": 609.7,
+            "firstLiveQuality": "preview",
+            "finalModelMs": 759.7,
+            "diagnostics": {
+              "navigation": {
+                "startMs": 0,
+                "requestStartMs": 0.7000000178813934,
+                "responseStartMs": 30.700000017881393,
+                "responseEndMs": 40.60000002384186,
+                "transferBytes": 1941,
+                "deliveryType": "",
+                "domInteractiveMs": 46.5,
+                "domContentLoadedMs": 227.2000000178814
+              },
+              "entryScript": {
+                "startMs": 41.900000005960464,
+                "requestStartMs": 44.60000002384186,
+                "responseStartMs": 74.60000002384186,
+                "responseEndMs": 205.90000000596046,
+                "transferBytes": 115397,
+                "deliveryType": ""
+              },
+              "posterLoadMs": 317,
+              "longTasks": [
+                {
+                  "startMs": 412.30000001192093,
+                  "durationMs": 101
+                }
+              ]
+            },
+            "source": "stock-poster",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+          },
+          "warm": {
+            "fcpMs": 104,
+            "firstConsoleMs": 116,
+            "firstConsoleSource": "saved-poster",
+            "posterMs": 116,
+            "firstLiveMs": 359.2,
+            "firstLiveQuality": "final",
+            "finalModelMs": 359.2,
+            "diagnostics": {
+              "navigation": {
+                "startMs": 0,
+                "requestStartMs": 0.5,
+                "responseStartMs": 30.5,
+                "responseEndMs": 40,
+                "transferBytes": 1941,
+                "deliveryType": "",
+                "domInteractiveMs": 47.19999998807907,
+                "domContentLoadedMs": 72.69999998807907
+              },
+              "entryScript": {
+                "startMs": 41.30000001192093,
+                "requestStartMs": 41.69999998807907,
+                "responseStartMs": 41.80000001192093,
+                "responseEndMs": 43.80000001192093,
+                "transferBytes": 0,
+                "deliveryType": "cache"
+              },
+              "posterLoadMs": 93.09999999403954,
+              "longTasks": [
+                {
+                  "startMs": 194.80000001192093,
+                  "durationMs": 70
+                }
+              ]
+            },
+            "source": "saved-poster",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+          }
+        }
+      }
+    ]
+  },
+  "swiftshaderWarm4x": [
+    {
+      "pair": 1,
+      "reference": {
+        "fcp": 224,
+        "paint": 268,
+        "navigation": {
+          "responseStart": 30.700000017881393,
+          "responseEnd": 38.70000001788139,
+          "domInteractive": 81.40000000596046
+        },
+        "entry": [
+          {
+            "asset": "index-BA1nT4ux.js",
+            "startTime": 44.900000005960464,
+            "responseEnd": 47,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-B9sPXVy0.css",
+            "startTime": 45.400000005960464,
+            "responseEnd": 47.20000001788139,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [
+          {
+            "startTime": 89.60000002384186,
+            "duration": 51
+          },
+          {
+            "startTime": 143.30000001192093,
+            "duration": 58
+          }
+        ],
+        "events": [
+          [
+            52.70000001788139,
+            "device lease requested",
+            null
+          ],
+          [
+            53.80000001192093,
+            "local storage read",
+            [
+              "pictochat:v1",
+              1
+            ]
+          ],
+          [
+            58,
+            "local storage read",
+            [
+              "pictochat:graphics",
+              0
+            ]
+          ],
+          [
+            58.10000002384186,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ],
+          [
+            87.7000000178814,
+            "device lease acquired",
+            null
+          ],
+          [
+            129,
+            "local storage read",
+            [
+              "pictochat:environment",
+              0
+            ]
+          ],
+          [
+            129.90000000596046,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            130.80000001192093,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            130.80000001192093,
+            "local storage read",
+            [
+              "pictochat:v1",
+              0
+            ]
+          ],
+          [
+            133.80000001192093,
+            "local storage read",
+            [
+              "pictochat:controls",
+              0
+            ]
+          ],
+          [
+            136,
+            "local storage read",
+            [
+              "pictochat:graphics",
+              0
+            ]
+          ],
+          [
+            136.30000001192093,
+            "root requested",
+            null
+          ],
+          [
+            137.90000000596046,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            137.90000000596046,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            138.5,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ],
+          [
+            138.7000000178814,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            143.2000000178814,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            143.30000001192093,
+            "poster get",
+            null
+          ],
+          [
+            155.7000000178814,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            159.2000000178814,
+            "react app appended",
+            null
+          ],
+          [
+            196.10000002384186,
+            "frame inset measured",
+            [
+              "hud",
+              35.70000001788139,
+              12,
+              106
+            ]
+          ],
+          [
+            196.10000002384186,
+            "frame inset measured",
+            [
+              "session",
+              0,
+              12,
+              30
+            ]
+          ],
+          [
+            196.10000002384186,
+            "frame inset measured",
+            [
+              "disclaimer",
+              0,
+              579,
+              13
+            ]
+          ],
+          [
+            198.2000000178814,
+            "pictochat-library open",
+            null
+          ],
+          [
+            198.30000001192093,
+            "storage estimate",
+            null
+          ],
+          [
+            198.30000001192093,
+            "storage persisted",
+            null
+          ],
+          [
+            198.30000001192093,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            201.5,
+            "HUD inserted",
+            null
+          ],
+          [
+            204.60000002384186,
+            "frame inset measured",
+            [
+              "hud",
+              0,
+              12,
+              106
+            ]
+          ],
+          [
+            204.60000002384186,
+            "frame inset measured",
+            [
+              "session",
+              0,
+              12,
+              30
+            ]
+          ],
+          [
+            204.60000002384186,
+            "frame inset measured",
+            [
+              "disclaimer",
+              0,
+              579,
+              13
+            ]
+          ],
+          [
+            206.7000000178814,
+            "storage persisted result",
+            null
+          ],
+          [
+            206.80000001192093,
+            "storage estimate result",
+            null
+          ],
+          [
+            207.7000000178814,
+            "poster result",
+            14522
+          ],
+          [
+            208.5,
+            "poster object URL",
+            14522
+          ],
+          [
+            208.7000000178814,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            228.90000000596046,
+            "GL context returns",
+            "webgl2"
+          ],
+          [
+            231.80000001192093,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            232.10000002384186,
+            "cartridges getAll",
+            null
+          ],
+          [
+            232.10000002384186,
+            "poster transaction complete",
+            null
+          ],
+          [
+            234,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            234.90000000596046,
+            "cartridges result",
+            0
+          ],
+          [
+            240.80000001192093,
+            "library available",
+            null
+          ],
+          [
+            240.80000001192093,
+            "local storage read",
+            [
+              "pc:slot",
+              0
+            ]
+          ],
+          [
+            241.7000000178814,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            242.80000001192093,
+            "poster inserted",
+            true
+          ],
+          [
+            242.80000001192093,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            246,
+            "poster load",
+            null
+          ],
+          [
+            303,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ]
+        ]
+      },
+      "candidate": {
+        "fcp": 220,
+        "paint": 256,
+        "navigation": {
+          "responseStart": 30.5,
+          "responseEnd": 40.70000001788139,
+          "domInteractive": 82.09999999403954
+        },
+        "entry": [
+          {
+            "asset": "index-vI0cP4IO.js",
+            "startTime": 46.20000001788139,
+            "responseEnd": 47.900000005960464,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-B9sPXVy0.css",
+            "startTime": 46.400000005960464,
+            "responseEnd": 48.099999994039536,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [
+          {
+            "startTime": 90.5,
+            "duration": 51
+          },
+          {
+            "startTime": 264,
+            "duration": 52
+          }
+        ],
+        "events": [
+          [
+            54,
+            "device lease requested",
+            null
+          ],
+          [
+            54.900000005960464,
+            "local storage read",
+            [
+              "pictochat:v1",
+              0.09999999403953552
+            ]
+          ],
+          [
+            59.099999994039536,
+            "local storage read",
+            [
+              "pictochat:graphics",
+              0
+            ]
+          ],
+          [
+            59.099999994039536,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ],
+          [
+            79.90000000596046,
+            "device lease acquired",
+            null
+          ],
+          [
+            130,
+            "local storage read",
+            [
+              "pictochat:environment",
+              0
+            ]
+          ],
+          [
+            130.30000001192093,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            131.5,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            131.5,
+            "local storage read",
+            [
+              "pictochat:v1",
+              0
+            ]
+          ],
+          [
+            133.90000000596046,
+            "local storage read",
+            [
+              "pictochat:controls",
+              0
+            ]
+          ],
+          [
+            136.09999999403954,
+            "local storage read",
+            [
+              "pictochat:graphics",
+              0
+            ]
+          ],
+          [
+            137.09999999403954,
+            "root requested",
+            null
+          ],
+          [
+            138.7000000178814,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            138.7000000178814,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            138.7000000178814,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ],
+          [
+            138.80000001192093,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            144.09999999403954,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            144.80000001192093,
+            "poster get",
+            null
+          ],
+          [
+            157.09999999403954,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            161.09999999403954,
+            "react app appended",
+            null
+          ],
+          [
+            161.80000001192093,
+            "HUD inserted",
+            null
+          ],
+          [
+            199,
+            "frame inset measured",
+            [
+              "hud",
+              0.09999999403953552,
+              12,
+              106
+            ]
+          ],
+          [
+            199,
+            "frame inset measured",
+            [
+              "session",
+              0,
+              12,
+              30
+            ]
+          ],
+          [
+            199,
+            "frame inset measured",
+            [
+              "disclaimer",
+              0,
+              579,
+              13
+            ]
+          ],
+          [
+            203.59999999403954,
+            "pictochat-library open",
+            null
+          ],
+          [
+            203.80000001192093,
+            "storage estimate",
+            null
+          ],
+          [
+            203.80000001192093,
+            "storage persisted",
+            null
+          ],
+          [
+            203.90000000596046,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            207.09999999403954,
+            "poster result",
+            14522
+          ],
+          [
+            208,
+            "poster object URL",
+            14522
+          ],
+          [
+            210.09999999403954,
+            "storage persisted result",
+            null
+          ],
+          [
+            210.09999999403954,
+            "storage estimate result",
+            null
+          ],
+          [
+            210.90000000596046,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            211,
+            "cartridges getAll",
+            null
+          ],
+          [
+            211.7000000178814,
+            "poster transaction complete",
+            null
+          ],
+          [
+            211.80000001192093,
+            "cartridges result",
+            0
+          ],
+          [
+            213.09999999403954,
+            "library available",
+            null
+          ],
+          [
+            213.09999999403954,
+            "local storage read",
+            [
+              "pc:slot",
+              0
+            ]
+          ],
+          [
+            215.2000000178814,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            216.2000000178814,
+            "poster inserted",
+            true
+          ],
+          [
+            216.30000001192093,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            220,
+            "poster load",
+            null
+          ],
+          [
+            231.09999999403954,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            240.7000000178814,
+            "GL context returns",
+            "webgl2"
+          ],
+          [
+            245.30000001192093,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            318.7000000178814,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "pair": 2,
+      "candidate": {
+        "fcp": 212,
+        "paint": 240,
+        "navigation": {
+          "responseStart": 30.400000005960464,
+          "responseEnd": 40.80000001192093,
+          "domInteractive": 80.60000002384186
+        },
+        "entry": [
+          {
+            "asset": "index-vI0cP4IO.js",
+            "startTime": 46.30000001192093,
+            "responseEnd": 48,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-B9sPXVy0.css",
+            "startTime": 46.400000005960464,
+            "responseEnd": 48.30000001192093,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [],
+        "events": [
+          [
+            54.30000001192093,
+            "device lease requested",
+            null
+          ],
+          [
+            54.80000001192093,
+            "local storage read",
+            [
+              "pictochat:v1",
+              0.09999999403953552
+            ]
+          ],
+          [
+            58.30000001192093,
+            "local storage read",
+            [
+              "pictochat:graphics",
+              0
+            ]
+          ],
+          [
+            58.30000001192093,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ],
+          [
+            79.2000000178814,
+            "device lease acquired",
+            null
+          ],
+          [
+            128,
+            "local storage read",
+            [
+              "pictochat:environment",
+              0
+            ]
+          ],
+          [
+            129,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            129.60000002384186,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            129.60000002384186,
+            "local storage read",
+            [
+              "pictochat:v1",
+              0
+            ]
+          ],
+          [
+            131.60000002384186,
+            "local storage read",
+            [
+              "pictochat:controls",
+              0
+            ]
+          ],
+          [
+            134.30000001192093,
+            "local storage read",
+            [
+              "pictochat:graphics",
+              0
+            ]
+          ],
+          [
+            135.10000002384186,
+            "root requested",
+            null
+          ],
+          [
+            136.30000001192093,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            136.30000001192093,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            136.30000001192093,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ],
+          [
+            137.30000001192093,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            141.90000000596046,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            142,
+            "poster get",
+            null
+          ],
+          [
+            154,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            157,
+            "react app appended",
+            null
+          ],
+          [
+            158.60000002384186,
+            "HUD inserted",
+            null
+          ],
+          [
+            195.5,
+            "frame inset measured",
+            [
+              "hud",
+              0,
+              12,
+              106
+            ]
+          ],
+          [
+            195.5,
+            "frame inset measured",
+            [
+              "session",
+              0,
+              12,
+              30
+            ]
+          ],
+          [
+            195.5,
+            "frame inset measured",
+            [
+              "disclaimer",
+              0,
+              579,
+              13
+            ]
+          ],
+          [
+            199.7000000178814,
+            "pictochat-library open",
+            null
+          ],
+          [
+            199.7000000178814,
+            "storage estimate",
+            null
+          ],
+          [
+            199.80000001192093,
+            "storage persisted",
+            null
+          ],
+          [
+            199.80000001192093,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            202.7000000178814,
+            "poster result",
+            14522
+          ],
+          [
+            203.60000002384186,
+            "poster object URL",
+            14522
+          ],
+          [
+            205.90000000596046,
+            "storage persisted result",
+            null
+          ],
+          [
+            205.90000000596046,
+            "storage estimate result",
+            null
+          ],
+          [
+            206.7000000178814,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            206.90000000596046,
+            "cartridges getAll",
+            null
+          ],
+          [
+            206.90000000596046,
+            "poster transaction complete",
+            null
+          ],
+          [
+            207.5,
+            "cartridges result",
+            0
+          ],
+          [
+            208.30000001192093,
+            "library available",
+            null
+          ],
+          [
+            208.40000000596046,
+            "local storage read",
+            [
+              "pc:slot",
+              0
+            ]
+          ],
+          [
+            210.60000002384186,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            211.2000000178814,
+            "poster inserted",
+            true
+          ],
+          [
+            211.90000000596046,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            214.80000001192093,
+            "poster load",
+            null
+          ],
+          [
+            231.7000000178814,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            246.5,
+            "GL context returns",
+            "webgl2"
+          ],
+          [
+            251.10000002384186,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0.10000002384185791
+            ]
+          ],
+          [
+            315,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ]
+        ]
+      },
+      "reference": {
+        "fcp": 220,
+        "paint": 304,
+        "navigation": {
+          "responseStart": 30.400000005960464,
+          "responseEnd": 40.400000005960464,
+          "domInteractive": 80.40000000596046
+        },
+        "entry": [
+          {
+            "asset": "index-BA1nT4ux.js",
+            "startTime": 45.5,
+            "responseEnd": 47.30000001192093,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-B9sPXVy0.css",
+            "startTime": 46.30000001192093,
+            "responseEnd": 47.400000005960464,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [
+          {
+            "startTime": 141,
+            "duration": 57
+          }
+        ],
+        "events": [
+          [
+            53,
+            "device lease requested",
+            null
+          ],
+          [
+            54.400000005960464,
+            "local storage read",
+            [
+              "pictochat:v1",
+              0.5999999940395355
+            ]
+          ],
+          [
+            57.80000001192093,
+            "local storage read",
+            [
+              "pictochat:graphics",
+              0
+            ]
+          ],
+          [
+            57.80000001192093,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ],
+          [
+            87.7000000178814,
+            "device lease acquired",
+            null
+          ],
+          [
+            127,
+            "local storage read",
+            [
+              "pictochat:environment",
+              0
+            ]
+          ],
+          [
+            127.59999999403954,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            128.7000000178814,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            128.7000000178814,
+            "local storage read",
+            [
+              "pictochat:v1",
+              0
+            ]
+          ],
+          [
+            130.7000000178814,
+            "local storage read",
+            [
+              "pictochat:controls",
+              0
+            ]
+          ],
+          [
+            133.30000001192093,
+            "local storage read",
+            [
+              "pictochat:graphics",
+              0
+            ]
+          ],
+          [
+            133.5,
+            "root requested",
+            null
+          ],
+          [
+            135.80000001192093,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            135.80000001192093,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            135.80000001192093,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ],
+          [
+            136.30000001192093,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            140.90000000596046,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            141,
+            "poster get",
+            null
+          ],
+          [
+            152.59999999403954,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            156.80000001192093,
+            "react app appended",
+            null
+          ],
+          [
+            193.2000000178814,
+            "frame inset measured",
+            [
+              "hud",
+              35.5,
+              12,
+              106
+            ]
+          ],
+          [
+            193.2000000178814,
+            "frame inset measured",
+            [
+              "session",
+              0,
+              12,
+              30
+            ]
+          ],
+          [
+            193.2000000178814,
+            "frame inset measured",
+            [
+              "disclaimer",
+              0,
+              579,
+              13
+            ]
+          ],
+          [
+            195.59999999403954,
+            "pictochat-library open",
+            null
+          ],
+          [
+            195.7000000178814,
+            "storage estimate",
+            null
+          ],
+          [
+            195.7000000178814,
+            "storage persisted",
+            null
+          ],
+          [
+            195.7000000178814,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            198.7000000178814,
+            "HUD inserted",
+            null
+          ],
+          [
+            201.2000000178814,
+            "frame inset measured",
+            [
+              "hud",
+              0,
+              12,
+              106
+            ]
+          ],
+          [
+            201.2000000178814,
+            "frame inset measured",
+            [
+              "session",
+              0,
+              12,
+              30
+            ]
+          ],
+          [
+            201.2000000178814,
+            "frame inset measured",
+            [
+              "disclaimer",
+              0,
+              579,
+              13
+            ]
+          ],
+          [
+            203,
+            "storage persisted result",
+            null
+          ],
+          [
+            203.09999999403954,
+            "storage estimate result",
+            null
+          ],
+          [
+            204.30000001192093,
+            "poster result",
+            14522
+          ],
+          [
+            205.2000000178814,
+            "poster object URL",
+            14522
+          ],
+          [
+            205.2000000178814,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            221.80000001192093,
+            "GL context returns",
+            "webgl2"
+          ],
+          [
+            224.90000000596046,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            225.40000000596046,
+            "cartridges getAll",
+            null
+          ],
+          [
+            225.40000000596046,
+            "poster transaction complete",
+            null
+          ],
+          [
+            227.09999999403954,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            228.40000000596046,
+            "cartridges result",
+            0
+          ],
+          [
+            233.59999999403954,
+            "library available",
+            null
+          ],
+          [
+            233.59999999403954,
+            "local storage read",
+            [
+              "pc:slot",
+              0
+            ]
+          ],
+          [
+            235,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            235.09999999403954,
+            "poster inserted",
+            true
+          ],
+          [
+            235.90000000596046,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            238.80000001192093,
+            "poster load",
+            null
+          ],
+          [
+            295,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "pair": 3,
+      "reference": {
+        "fcp": 216,
+        "paint": 304,
+        "navigation": {
+          "responseStart": 30.400000005960464,
+          "responseEnd": 34.19999998807907,
+          "domInteractive": 74.90000000596046
+        },
+        "entry": [
+          {
+            "asset": "index-BA1nT4ux.js",
+            "startTime": 39.5,
+            "responseEnd": 41.30000001192093,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-B9sPXVy0.css",
+            "startTime": 40.30000001192093,
+            "responseEnd": 41.599999994039536,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [
+          {
+            "startTime": 136.30000001192093,
+            "duration": 57
+          }
+        ],
+        "events": [
+          [
+            47.5,
+            "device lease requested",
+            null
+          ],
+          [
+            48.400000005960464,
+            "local storage read",
+            [
+              "pictochat:v1",
+              0.800000011920929
+            ]
+          ],
+          [
+            51.80000001192093,
+            "local storage read",
+            [
+              "pictochat:graphics",
+              0
+            ]
+          ],
+          [
+            51.80000001192093,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ],
+          [
+            82.59999999403954,
+            "device lease acquired",
+            null
+          ],
+          [
+            121.19999998807907,
+            "local storage read",
+            [
+              "pictochat:environment",
+              0
+            ]
+          ],
+          [
+            122.09999999403954,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            123.5,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            123.5,
+            "local storage read",
+            [
+              "pictochat:v1",
+              0
+            ]
+          ],
+          [
+            126,
+            "local storage read",
+            [
+              "pictochat:controls",
+              0
+            ]
+          ],
+          [
+            127.59999999403954,
+            "local storage read",
+            [
+              "pictochat:graphics",
+              0
+            ]
+          ],
+          [
+            128.59999999403954,
+            "root requested",
+            null
+          ],
+          [
+            130.40000000596046,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            130.40000000596046,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            130.5,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ],
+          [
+            130.90000000596046,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            135.30000001192093,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            136,
+            "poster get",
+            null
+          ],
+          [
+            147.19999998807907,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            151.59999999403954,
+            "react app appended",
+            null
+          ],
+          [
+            188.69999998807907,
+            "frame inset measured",
+            [
+              "hud",
+              36.599999994039536,
+              12,
+              106
+            ]
+          ],
+          [
+            188.69999998807907,
+            "frame inset measured",
+            [
+              "session",
+              0,
+              12,
+              30
+            ]
+          ],
+          [
+            188.69999998807907,
+            "frame inset measured",
+            [
+              "disclaimer",
+              0,
+              579,
+              13
+            ]
+          ],
+          [
+            190.69999998807907,
+            "pictochat-library open",
+            null
+          ],
+          [
+            190.69999998807907,
+            "storage estimate",
+            null
+          ],
+          [
+            190.69999998807907,
+            "storage persisted",
+            null
+          ],
+          [
+            190.69999998807907,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            193.80000001192093,
+            "HUD inserted",
+            null
+          ],
+          [
+            194.69999998807907,
+            "poster result",
+            14522
+          ],
+          [
+            195.69999998807907,
+            "poster object URL",
+            14522
+          ],
+          [
+            198.5,
+            "frame inset measured",
+            [
+              "hud",
+              0,
+              12,
+              106
+            ]
+          ],
+          [
+            198.5,
+            "frame inset measured",
+            [
+              "session",
+              0,
+              12,
+              30
+            ]
+          ],
+          [
+            198.5,
+            "frame inset measured",
+            [
+              "disclaimer",
+              0,
+              579,
+              13
+            ]
+          ],
+          [
+            199.69999998807907,
+            "storage persisted result",
+            null
+          ],
+          [
+            200.40000000596046,
+            "storage estimate result",
+            null
+          ],
+          [
+            201.30000001192093,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            201.40000000596046,
+            "cartridges getAll",
+            null
+          ],
+          [
+            201.40000000596046,
+            "poster transaction complete",
+            null
+          ],
+          [
+            201.5,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            220.69999998807907,
+            "GL context returns",
+            "webgl2"
+          ],
+          [
+            224.69999998807907,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            225.5,
+            "cartridges result",
+            0
+          ],
+          [
+            231.90000000596046,
+            "library available",
+            null
+          ],
+          [
+            232,
+            "local storage read",
+            [
+              "pc:slot",
+              0
+            ]
+          ],
+          [
+            232.90000000596046,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            233.5,
+            "poster inserted",
+            true
+          ],
+          [
+            233.59999999403954,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            237.19999998807907,
+            "poster load",
+            null
+          ],
+          [
+            295,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ]
+        ]
+      },
+      "candidate": {
+        "fcp": 216,
+        "paint": 244,
+        "navigation": {
+          "responseStart": 30.400000005960464,
+          "responseEnd": 40.30000001192093,
+          "domInteractive": 81.59999999403954
+        },
+        "entry": [
+          {
+            "asset": "index-vI0cP4IO.js",
+            "startTime": 46.20000001788139,
+            "responseEnd": 48.099999994039536,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-B9sPXVy0.css",
+            "startTime": 46.80000001192093,
+            "responseEnd": 48.400000005960464,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [],
+        "events": [
+          [
+            53.5,
+            "device lease requested",
+            null
+          ],
+          [
+            55,
+            "local storage read",
+            [
+              "pictochat:v1",
+              1.4000000059604645
+            ]
+          ],
+          [
+            58.5,
+            "local storage read",
+            [
+              "pictochat:graphics",
+              0
+            ]
+          ],
+          [
+            58.5,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ],
+          [
+            88.09999999403954,
+            "device lease acquired",
+            null
+          ],
+          [
+            128.09999999403954,
+            "local storage read",
+            [
+              "pictochat:environment",
+              0
+            ]
+          ],
+          [
+            129.30000001192093,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            130.09999999403954,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0.5
+            ]
+          ],
+          [
+            130.09999999403954,
+            "local storage read",
+            [
+              "pictochat:v1",
+              0
+            ]
+          ],
+          [
+            131.80000001192093,
+            "local storage read",
+            [
+              "pictochat:controls",
+              0.09999999403953552
+            ]
+          ],
+          [
+            133.90000000596046,
+            "local storage read",
+            [
+              "pictochat:graphics",
+              0
+            ]
+          ],
+          [
+            134.5,
+            "root requested",
+            null
+          ],
+          [
+            136.2000000178814,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            136.2000000178814,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            136.30000001192093,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ],
+          [
+            137,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            141.5,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            141.59999999403954,
+            "poster get",
+            null
+          ],
+          [
+            153.7000000178814,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            157.40000000596046,
+            "react app appended",
+            null
+          ],
+          [
+            158.30000001192093,
+            "HUD inserted",
+            null
+          ],
+          [
+            196.40000000596046,
+            "frame inset measured",
+            [
+              "hud",
+              0,
+              12,
+              106
+            ]
+          ],
+          [
+            196.40000000596046,
+            "frame inset measured",
+            [
+              "session",
+              0,
+              12,
+              30
+            ]
+          ],
+          [
+            196.40000000596046,
+            "frame inset measured",
+            [
+              "disclaimer",
+              0,
+              579,
+              13
+            ]
+          ],
+          [
+            199.80000001192093,
+            "pictochat-library open",
+            null
+          ],
+          [
+            200.80000001192093,
+            "storage estimate",
+            null
+          ],
+          [
+            200.90000000596046,
+            "storage persisted",
+            null
+          ],
+          [
+            201,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            203.90000000596046,
+            "poster result",
+            14522
+          ],
+          [
+            204.5,
+            "poster object URL",
+            14522
+          ],
+          [
+            206.59999999403954,
+            "storage persisted result",
+            null
+          ],
+          [
+            206.59999999403954,
+            "storage estimate result",
+            null
+          ],
+          [
+            207.2000000178814,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            207.2000000178814,
+            "cartridges getAll",
+            null
+          ],
+          [
+            207.30000001192093,
+            "poster transaction complete",
+            null
+          ],
+          [
+            208.09999999403954,
+            "cartridges result",
+            0
+          ],
+          [
+            209.59999999403954,
+            "library available",
+            null
+          ],
+          [
+            209.7000000178814,
+            "local storage read",
+            [
+              "pc:slot",
+              0
+            ]
+          ],
+          [
+            211.30000001192093,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            212.40000000596046,
+            "poster inserted",
+            true
+          ],
+          [
+            212.5,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            214.40000000596046,
+            "poster load",
+            null
+          ],
+          [
+            230.7000000178814,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            247.2000000178814,
+            "GL context returns",
+            "webgl2"
+          ],
+          [
+            251.30000001192093,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            315.80000001192093,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "pair": 4,
+      "candidate": {
+        "fcp": 212,
+        "paint": 236,
+        "navigation": {
+          "responseStart": 30.5,
+          "responseEnd": 34,
+          "domInteractive": 75
+        },
+        "entry": [
+          {
+            "asset": "index-vI0cP4IO.js",
+            "startTime": 39.60000002384186,
+            "responseEnd": 41.80000001192093,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-B9sPXVy0.css",
+            "startTime": 40.5,
+            "responseEnd": 42.10000002384186,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [
+          {
+            "startTime": 85.2000000178814,
+            "duration": 50
+          }
+        ],
+        "events": [
+          [
+            47.70000001788139,
+            "device lease requested",
+            null
+          ],
+          [
+            48.80000001192093,
+            "local storage read",
+            [
+              "pictochat:v1",
+              1
+            ]
+          ],
+          [
+            52.5,
+            "local storage read",
+            [
+              "pictochat:graphics",
+              0
+            ]
+          ],
+          [
+            52.5,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ],
+          [
+            70.7000000178814,
+            "device lease acquired",
+            null
+          ],
+          [
+            124.2000000178814,
+            "local storage read",
+            [
+              "pictochat:environment",
+              0
+            ]
+          ],
+          [
+            125,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            126.30000001192093,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            126.30000001192093,
+            "local storage read",
+            [
+              "pictochat:v1",
+              0
+            ]
+          ],
+          [
+            128.7000000178814,
+            "local storage read",
+            [
+              "pictochat:controls",
+              0
+            ]
+          ],
+          [
+            130.90000000596046,
+            "local storage read",
+            [
+              "pictochat:graphics",
+              0
+            ]
+          ],
+          [
+            131.40000000596046,
+            "root requested",
+            null
+          ],
+          [
+            133.40000000596046,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0.9000000059604645
+            ]
+          ],
+          [
+            133.40000000596046,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            133.5,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ],
+          [
+            133.60000002384186,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            137.10000002384186,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            137.60000002384186,
+            "poster get",
+            null
+          ],
+          [
+            148.90000000596046,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            152.80000001192093,
+            "react app appended",
+            null
+          ],
+          [
+            154,
+            "HUD inserted",
+            null
+          ],
+          [
+            191.2000000178814,
+            "frame inset measured",
+            [
+              "hud",
+              0,
+              12,
+              106
+            ]
+          ],
+          [
+            191.2000000178814,
+            "frame inset measured",
+            [
+              "session",
+              0,
+              12,
+              30
+            ]
+          ],
+          [
+            191.2000000178814,
+            "frame inset measured",
+            [
+              "disclaimer",
+              0,
+              579,
+              13
+            ]
+          ],
+          [
+            195.10000002384186,
+            "pictochat-library open",
+            null
+          ],
+          [
+            195.2000000178814,
+            "storage estimate",
+            null
+          ],
+          [
+            195.30000001192093,
+            "storage persisted",
+            null
+          ],
+          [
+            195.30000001192093,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            200.7000000178814,
+            "poster result",
+            14522
+          ],
+          [
+            201.30000001192093,
+            "poster object URL",
+            14522
+          ],
+          [
+            201.30000001192093,
+            "storage persisted result",
+            null
+          ],
+          [
+            201.30000001192093,
+            "storage estimate result",
+            null
+          ],
+          [
+            202.60000002384186,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            203.10000002384186,
+            "cartridges getAll",
+            null
+          ],
+          [
+            203.10000002384186,
+            "poster transaction complete",
+            null
+          ],
+          [
+            203.10000002384186,
+            "cartridges result",
+            0
+          ],
+          [
+            204.10000002384186,
+            "library available",
+            null
+          ],
+          [
+            204.10000002384186,
+            "local storage read",
+            [
+              "pc:slot",
+              0
+            ]
+          ],
+          [
+            205.60000002384186,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            206.90000000596046,
+            "poster inserted",
+            true
+          ],
+          [
+            206.90000000596046,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            208.80000001192093,
+            "poster load",
+            null
+          ],
+          [
+            224.80000001192093,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            248.30000001192093,
+            "GL context returns",
+            "webgl2"
+          ],
+          [
+            252.7000000178814,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            318.5,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0.09999999403953552
+            ]
+          ]
+        ]
+      },
+      "reference": {
+        "fcp": 216,
+        "paint": 304,
+        "navigation": {
+          "responseStart": 30.399999976158142,
+          "responseEnd": 33.39999997615814,
+          "domInteractive": 73.5
+        },
+        "entry": [
+          {
+            "asset": "index-BA1nT4ux.js",
+            "startTime": 38.69999998807907,
+            "responseEnd": 40.39999997615814,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-B9sPXVy0.css",
+            "startTime": 38.79999998211861,
+            "responseEnd": 40.599999994039536,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [
+          {
+            "startTime": 135,
+            "duration": 57
+          }
+        ],
+        "events": [
+          [
+            46.099999994039536,
+            "device lease requested",
+            null
+          ],
+          [
+            47.39999997615814,
+            "local storage read",
+            [
+              "pictochat:v1",
+              0.29999998211860657
+            ]
+          ],
+          [
+            50.89999997615814,
+            "local storage read",
+            [
+              "pictochat:graphics",
+              0
+            ]
+          ],
+          [
+            51,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ],
+          [
+            72.39999997615814,
+            "device lease acquired",
+            null
+          ],
+          [
+            120.69999998807907,
+            "local storage read",
+            [
+              "pictochat:environment",
+              0
+            ]
+          ],
+          [
+            122.09999999403954,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            123,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            123,
+            "local storage read",
+            [
+              "pictochat:v1",
+              0
+            ]
+          ],
+          [
+            125.59999999403954,
+            "local storage read",
+            [
+              "pictochat:controls",
+              0
+            ]
+          ],
+          [
+            127.69999998807907,
+            "local storage read",
+            [
+              "pictochat:graphics",
+              0
+            ]
+          ],
+          [
+            128.2999999821186,
+            "root requested",
+            null
+          ],
+          [
+            130.19999998807907,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            130.19999998807907,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            130.2999999821186,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ],
+          [
+            130.2999999821186,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            135,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            135,
+            "poster get",
+            null
+          ],
+          [
+            147.2999999821186,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            151,
+            "react app appended",
+            null
+          ],
+          [
+            187.5,
+            "frame inset measured",
+            [
+              "hud",
+              35.70000001788139,
+              12,
+              106
+            ]
+          ],
+          [
+            187.5,
+            "frame inset measured",
+            [
+              "session",
+              0,
+              12,
+              30
+            ]
+          ],
+          [
+            187.5,
+            "frame inset measured",
+            [
+              "disclaimer",
+              0,
+              579,
+              13
+            ]
+          ],
+          [
+            189.69999998807907,
+            "pictochat-library open",
+            null
+          ],
+          [
+            190.39999997615814,
+            "storage estimate",
+            null
+          ],
+          [
+            190.39999997615814,
+            "storage persisted",
+            null
+          ],
+          [
+            190.5,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            192.59999999403954,
+            "HUD inserted",
+            null
+          ],
+          [
+            195.7999999821186,
+            "frame inset measured",
+            [
+              "hud",
+              0,
+              12,
+              106
+            ]
+          ],
+          [
+            195.7999999821186,
+            "frame inset measured",
+            [
+              "session",
+              0,
+              12,
+              30
+            ]
+          ],
+          [
+            195.7999999821186,
+            "frame inset measured",
+            [
+              "disclaimer",
+              0,
+              579,
+              13
+            ]
+          ],
+          [
+            198.09999999403954,
+            "storage estimate result",
+            null
+          ],
+          [
+            198.09999999403954,
+            "storage persisted result",
+            null
+          ],
+          [
+            198.7999999821186,
+            "poster result",
+            14522
+          ],
+          [
+            200,
+            "poster object URL",
+            14522
+          ],
+          [
+            200.59999999403954,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            220,
+            "GL context returns",
+            "webgl2"
+          ],
+          [
+            222.19999998807907,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            222.39999997615814,
+            "cartridges getAll",
+            null
+          ],
+          [
+            223,
+            "poster transaction complete",
+            null
+          ],
+          [
+            224.7999999821186,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            226,
+            "cartridges result",
+            0
+          ],
+          [
+            231.59999999403954,
+            "library available",
+            null
+          ],
+          [
+            231.59999999403954,
+            "local storage read",
+            [
+              "pc:slot",
+              0
+            ]
+          ],
+          [
+            232.69999998807907,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            232.89999997615814,
+            "poster inserted",
+            true
+          ],
+          [
+            233.59999999403954,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            236.59999999403954,
+            "poster load",
+            null
+          ],
+          [
+            294.19999998807907,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "pair": 5,
+      "reference": {
+        "fcp": 224,
+        "paint": 256,
+        "navigation": {
+          "responseStart": 30.400000005960464,
+          "responseEnd": 40.400000005960464,
+          "domInteractive": 81.40000000596046
+        },
+        "entry": [
+          {
+            "asset": "index-BA1nT4ux.js",
+            "startTime": 45.80000001192093,
+            "responseEnd": 47.599999994039536,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-B9sPXVy0.css",
+            "startTime": 45.900000005960464,
+            "responseEnd": 47.900000005960464,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [
+          {
+            "startTime": 142.40000000596046,
+            "duration": 58
+          }
+        ],
+        "events": [
+          [
+            53.599999994039536,
+            "device lease requested",
+            null
+          ],
+          [
+            54.69999998807907,
+            "local storage read",
+            [
+              "pictochat:v1",
+              0.5999999940395355
+            ]
+          ],
+          [
+            58.30000001192093,
+            "local storage read",
+            [
+              "pictochat:graphics",
+              0
+            ]
+          ],
+          [
+            58.30000001192093,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ],
+          [
+            88,
+            "device lease acquired",
+            null
+          ],
+          [
+            128.30000001192093,
+            "local storage read",
+            [
+              "pictochat:environment",
+              0
+            ]
+          ],
+          [
+            129.5,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            129.59999999403954,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            129.59999999403954,
+            "local storage read",
+            [
+              "pictochat:v1",
+              0
+            ]
+          ],
+          [
+            132,
+            "local storage read",
+            [
+              "pictochat:controls",
+              0
+            ]
+          ],
+          [
+            134.59999999403954,
+            "local storage read",
+            [
+              "pictochat:graphics",
+              0
+            ]
+          ],
+          [
+            134.90000000596046,
+            "root requested",
+            null
+          ],
+          [
+            136.69999998807907,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            136.69999998807907,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            137,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ],
+          [
+            137.30000001192093,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            141.90000000596046,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            142.40000000596046,
+            "poster get",
+            null
+          ],
+          [
+            153.5,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            157.5,
+            "react app appended",
+            null
+          ],
+          [
+            194.5,
+            "frame inset measured",
+            [
+              "hud",
+              36.400000005960464,
+              12,
+              106
+            ]
+          ],
+          [
+            194.5,
+            "frame inset measured",
+            [
+              "session",
+              0,
+              12,
+              30
+            ]
+          ],
+          [
+            194.5,
+            "frame inset measured",
+            [
+              "disclaimer",
+              0,
+              579,
+              13
+            ]
+          ],
+          [
+            197.80000001192093,
+            "pictochat-library open",
+            null
+          ],
+          [
+            197.80000001192093,
+            "storage estimate",
+            null
+          ],
+          [
+            197.80000001192093,
+            "storage persisted",
+            null
+          ],
+          [
+            197.90000000596046,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            201,
+            "HUD inserted",
+            null
+          ],
+          [
+            201.59999999403954,
+            "poster result",
+            14522
+          ],
+          [
+            202.90000000596046,
+            "poster object URL",
+            14522
+          ],
+          [
+            205.59999999403954,
+            "frame inset measured",
+            [
+              "hud",
+              0,
+              12,
+              106
+            ]
+          ],
+          [
+            205.59999999403954,
+            "frame inset measured",
+            [
+              "session",
+              0,
+              12,
+              30
+            ]
+          ],
+          [
+            205.59999999403954,
+            "frame inset measured",
+            [
+              "disclaimer",
+              0,
+              579,
+              13
+            ]
+          ],
+          [
+            207.59999999403954,
+            "storage persisted result",
+            null
+          ],
+          [
+            207.59999999403954,
+            "storage estimate result",
+            null
+          ],
+          [
+            209,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            209,
+            "cartridges getAll",
+            null
+          ],
+          [
+            209.40000000596046,
+            "poster transaction complete",
+            null
+          ],
+          [
+            209.5,
+            "cartridges result",
+            0
+          ],
+          [
+            209.59999999403954,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            228.5,
+            "GL context returns",
+            "webgl2"
+          ],
+          [
+            233,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            234.40000000596046,
+            "library available",
+            null
+          ],
+          [
+            234.40000000596046,
+            "local storage read",
+            [
+              "pc:slot",
+              0
+            ]
+          ],
+          [
+            239.19999998807907,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            239.5,
+            "poster inserted",
+            true
+          ],
+          [
+            240.09999999403954,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            245.09999999403954,
+            "poster load",
+            null
+          ],
+          [
+            302.40000000596046,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ]
+        ]
+      },
+      "candidate": {
+        "fcp": 216,
+        "paint": 240,
+        "navigation": {
+          "responseStart": 30.5,
+          "responseEnd": 39.39999997615814,
+          "domInteractive": 79.19999998807907
+        },
+        "entry": [
+          {
+            "asset": "index-vI0cP4IO.js",
+            "startTime": 44.69999998807907,
+            "responseEnd": 47.099999994039536,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-B9sPXVy0.css",
+            "startTime": 45.5,
+            "responseEnd": 47.29999998211861,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [],
+        "events": [
+          [
+            52.599999994039536,
+            "device lease requested",
+            null
+          ],
+          [
+            53.29999998211861,
+            "local storage read",
+            [
+              "pictochat:v1",
+              0.19999998807907104
+            ]
+          ],
+          [
+            57.29999998211861,
+            "local storage read",
+            [
+              "pictochat:graphics",
+              0
+            ]
+          ],
+          [
+            57.69999998807907,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0.09999999403953552
+            ]
+          ],
+          [
+            77.69999998807907,
+            "device lease acquired",
+            null
+          ],
+          [
+            125.39999997615814,
+            "local storage read",
+            [
+              "pictochat:environment",
+              0
+            ]
+          ],
+          [
+            126.89999997615814,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            127,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            127.89999997615814,
+            "local storage read",
+            [
+              "pictochat:v1",
+              0
+            ]
+          ],
+          [
+            129.5,
+            "local storage read",
+            [
+              "pictochat:controls",
+              0
+            ]
+          ],
+          [
+            131.59999999403954,
+            "local storage read",
+            [
+              "pictochat:graphics",
+              0
+            ]
+          ],
+          [
+            132.7999999821186,
+            "root requested",
+            null
+          ],
+          [
+            134.59999999403954,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            134.59999999403954,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            134.59999999403954,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ],
+          [
+            135.19999998807907,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            139.69999998807907,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            139.89999997615814,
+            "poster get",
+            null
+          ],
+          [
+            151.7999999821186,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            156,
+            "react app appended",
+            null
+          ],
+          [
+            157,
+            "HUD inserted",
+            null
+          ],
+          [
+            194.89999997615814,
+            "frame inset measured",
+            [
+              "hud",
+              0,
+              12,
+              106
+            ]
+          ],
+          [
+            194.89999997615814,
+            "frame inset measured",
+            [
+              "session",
+              0,
+              12,
+              30
+            ]
+          ],
+          [
+            194.89999997615814,
+            "frame inset measured",
+            [
+              "disclaimer",
+              0,
+              579,
+              13
+            ]
+          ],
+          [
+            199.59999999403954,
+            "pictochat-library open",
+            null
+          ],
+          [
+            199.69999998807907,
+            "storage estimate",
+            null
+          ],
+          [
+            199.89999997615814,
+            "storage persisted",
+            null
+          ],
+          [
+            200,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            202.89999997615814,
+            "poster result",
+            14522
+          ],
+          [
+            203.69999998807907,
+            "poster object URL",
+            14522
+          ],
+          [
+            206.09999999403954,
+            "storage estimate result",
+            null
+          ],
+          [
+            206.09999999403954,
+            "storage persisted result",
+            null
+          ],
+          [
+            206.69999998807907,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            206.69999998807907,
+            "cartridges getAll",
+            null
+          ],
+          [
+            206.69999998807907,
+            "poster transaction complete",
+            null
+          ],
+          [
+            207.5,
+            "cartridges result",
+            0
+          ],
+          [
+            208.5,
+            "library available",
+            null
+          ],
+          [
+            208.5,
+            "local storage read",
+            [
+              "pc:slot",
+              0
+            ]
+          ],
+          [
+            210.5,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            211.19999998807907,
+            "poster inserted",
+            true
+          ],
+          [
+            211.89999997615814,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            214.39999997615814,
+            "poster load",
+            null
+          ],
+          [
+            230.09999999403954,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            245.59999999403954,
+            "GL context returns",
+            "webgl2"
+          ],
+          [
+            249.89999997615814,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            316.09999999403954,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "pair": 6,
+      "candidate": {
+        "fcp": 216,
+        "paint": 244,
+        "navigation": {
+          "responseStart": 30.400000005960464,
+          "responseEnd": 40.400000005960464,
+          "domInteractive": 82.40000000596046
+        },
+        "entry": [
+          {
+            "asset": "index-vI0cP4IO.js",
+            "startTime": 46.19999998807907,
+            "responseEnd": 47.599999994039536,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-B9sPXVy0.css",
+            "startTime": 46.69999998807907,
+            "responseEnd": 48,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [],
+        "events": [
+          [
+            54.599999994039536,
+            "device lease requested",
+            null
+          ],
+          [
+            55.5,
+            "local storage read",
+            [
+              "pictochat:v1",
+              0.800000011920929
+            ]
+          ],
+          [
+            59.599999994039536,
+            "local storage read",
+            [
+              "pictochat:graphics",
+              0
+            ]
+          ],
+          [
+            59.599999994039536,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ],
+          [
+            80.19999998807907,
+            "device lease acquired",
+            null
+          ],
+          [
+            128.69999998807907,
+            "local storage read",
+            [
+              "pictochat:environment",
+              0
+            ]
+          ],
+          [
+            129.69999998807907,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            130.19999998807907,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            130.19999998807907,
+            "local storage read",
+            [
+              "pictochat:v1",
+              0
+            ]
+          ],
+          [
+            132.69999998807907,
+            "local storage read",
+            [
+              "pictochat:controls",
+              0
+            ]
+          ],
+          [
+            134.59999999403954,
+            "local storage read",
+            [
+              "pictochat:graphics",
+              0
+            ]
+          ],
+          [
+            135.5,
+            "root requested",
+            null
+          ],
+          [
+            136.80000001192093,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            136.80000001192093,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            137.69999998807907,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ],
+          [
+            137.69999998807907,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            142.40000000596046,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            143.09999999403954,
+            "poster get",
+            null
+          ],
+          [
+            154.90000000596046,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            158.40000000596046,
+            "react app appended",
+            null
+          ],
+          [
+            159.80000001192093,
+            "HUD inserted",
+            null
+          ],
+          [
+            198.69999998807907,
+            "frame inset measured",
+            [
+              "hud",
+              0,
+              12,
+              106
+            ]
+          ],
+          [
+            198.69999998807907,
+            "frame inset measured",
+            [
+              "session",
+              0,
+              12,
+              30
+            ]
+          ],
+          [
+            198.69999998807907,
+            "frame inset measured",
+            [
+              "disclaimer",
+              0,
+              579,
+              13
+            ]
+          ],
+          [
+            202.30000001192093,
+            "pictochat-library open",
+            null
+          ],
+          [
+            202.30000001192093,
+            "storage estimate",
+            null
+          ],
+          [
+            202.40000000596046,
+            "storage persisted",
+            null
+          ],
+          [
+            202.40000000596046,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            205.69999998807907,
+            "poster result",
+            14522
+          ],
+          [
+            207,
+            "poster object URL",
+            14522
+          ],
+          [
+            208.59999999403954,
+            "storage persisted result",
+            null
+          ],
+          [
+            208.59999999403954,
+            "storage estimate result",
+            null
+          ],
+          [
+            209.5,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            210.09999999403954,
+            "cartridges getAll",
+            null
+          ],
+          [
+            210.19999998807907,
+            "poster transaction complete",
+            null
+          ],
+          [
+            210.40000000596046,
+            "cartridges result",
+            0
+          ],
+          [
+            211.30000001192093,
+            "library available",
+            null
+          ],
+          [
+            212,
+            "local storage read",
+            [
+              "pc:slot",
+              0
+            ]
+          ],
+          [
+            213.59999999403954,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            214.09999999403954,
+            "poster inserted",
+            true
+          ],
+          [
+            214.19999998807907,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            217.30000001192093,
+            "poster load",
+            null
+          ],
+          [
+            230.59999999403954,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            246.40000000596046,
+            "GL context returns",
+            "webgl2"
+          ],
+          [
+            250.59999999403954,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0.5
+            ]
+          ],
+          [
+            314.59999999403954,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ]
+        ]
+      },
+      "reference": {
+        "fcp": 220,
+        "paint": 312,
+        "navigation": {
+          "responseStart": 30.5,
+          "responseEnd": 38.29999998211861,
+          "domInteractive": 80.69999998807907
+        },
+        "entry": [
+          {
+            "asset": "index-BA1nT4ux.js",
+            "startTime": 44.69999998807907,
+            "responseEnd": 46.400000005960464,
+            "transferSize": 0
+          },
+          {
+            "asset": "index-B9sPXVy0.css",
+            "startTime": 44.79999998211861,
+            "responseEnd": 46.599999994039536,
+            "transferSize": 0
+          }
+        ],
+        "longTasks": [
+          {
+            "startTime": 141.59999999403954,
+            "duration": 57
+          }
+        ],
+        "events": [
+          [
+            52.5,
+            "device lease requested",
+            null
+          ],
+          [
+            53.599999994039536,
+            "local storage read",
+            [
+              "pictochat:v1",
+              0.5
+            ]
+          ],
+          [
+            56.599999994039536,
+            "local storage read",
+            [
+              "pictochat:graphics",
+              0
+            ]
+          ],
+          [
+            56.599999994039536,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ],
+          [
+            78.2999999821186,
+            "device lease acquired",
+            null
+          ],
+          [
+            126.7999999821186,
+            "local storage read",
+            [
+              "pictochat:environment",
+              0
+            ]
+          ],
+          [
+            128,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            128.7999999821186,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            128.7999999821186,
+            "local storage read",
+            [
+              "pictochat:v1",
+              0
+            ]
+          ],
+          [
+            131.09999999403954,
+            "local storage read",
+            [
+              "pictochat:controls",
+              0
+            ]
+          ],
+          [
+            133.19999998807907,
+            "local storage read",
+            [
+              "pictochat:graphics",
+              0
+            ]
+          ],
+          [
+            134,
+            "root requested",
+            null
+          ],
+          [
+            135.40000000596046,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            135.40000000596046,
+            "local storage read",
+            [
+              "pictochat:device-reset",
+              0
+            ]
+          ],
+          [
+            136.19999998807907,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ],
+          [
+            136.2999999821186,
+            "pictochat-console-poster open",
+            null
+          ],
+          [
+            141.19999998807907,
+            "pictochat-console-poster opened",
+            null
+          ],
+          [
+            141.59999999403954,
+            "poster get",
+            null
+          ],
+          [
+            153.40000000596046,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            156.90000000596046,
+            "react app appended",
+            null
+          ],
+          [
+            193.59999999403954,
+            "frame inset measured",
+            [
+              "hud",
+              35.400000005960464,
+              12,
+              106
+            ]
+          ],
+          [
+            193.59999999403954,
+            "frame inset measured",
+            [
+              "session",
+              0,
+              12,
+              30
+            ]
+          ],
+          [
+            193.59999999403954,
+            "frame inset measured",
+            [
+              "disclaimer",
+              0,
+              579,
+              13
+            ]
+          ],
+          [
+            196.09999999403954,
+            "pictochat-library open",
+            null
+          ],
+          [
+            196.59999999403954,
+            "storage estimate",
+            null
+          ],
+          [
+            196.69999998807907,
+            "storage persisted",
+            null
+          ],
+          [
+            196.69999998807907,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            199.40000000596046,
+            "HUD inserted",
+            null
+          ],
+          [
+            202.90000000596046,
+            "frame inset measured",
+            [
+              "hud",
+              0,
+              12,
+              106
+            ]
+          ],
+          [
+            202.90000000596046,
+            "frame inset measured",
+            [
+              "session",
+              0,
+              12,
+              30
+            ]
+          ],
+          [
+            202.90000000596046,
+            "frame inset measured",
+            [
+              "disclaimer",
+              0,
+              579,
+              13
+            ]
+          ],
+          [
+            204.69999998807907,
+            "storage estimate result",
+            null
+          ],
+          [
+            205.5,
+            "storage persisted result",
+            null
+          ],
+          [
+            206.5,
+            "poster result",
+            14522
+          ],
+          [
+            207.09999999403954,
+            "poster object URL",
+            14522
+          ],
+          [
+            208,
+            "GL context starts",
+            "webgl2"
+          ],
+          [
+            226,
+            "GL context returns",
+            "webgl2"
+          ],
+          [
+            228.40000000596046,
+            "pictochat-library opened",
+            null
+          ],
+          [
+            228.40000000596046,
+            "cartridges getAll",
+            null
+          ],
+          [
+            228.5,
+            "poster transaction complete",
+            null
+          ],
+          [
+            231.09999999403954,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            231.59999999403954,
+            "cartridges result",
+            0
+          ],
+          [
+            237.90000000596046,
+            "library available",
+            null
+          ],
+          [
+            237.90000000596046,
+            "local storage read",
+            [
+              "pc:slot",
+              0
+            ]
+          ],
+          [
+            239.09999999403954,
+            "local storage read",
+            [
+              "pictochat:public-guest",
+              0
+            ]
+          ],
+          [
+            239.7999999821186,
+            "poster inserted",
+            true
+          ],
+          [
+            239.90000000596046,
+            "cartridges transaction complete",
+            null
+          ],
+          [
+            244.09999999403954,
+            "poster load",
+            null
+          ],
+          [
+            302.59999999403954,
+            "local storage read",
+            [
+              "pictochat:stored-shapes",
+              0
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

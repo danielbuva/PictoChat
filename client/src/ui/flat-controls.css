@@ -1,0 +1,26 @@
+.flat-screen { filter: var(--flat-screen-filter, none); }
+
+.flat-controls { --flat-pad-size: clamp(28px, (100vw - 104px) / 6, 44px); }
+.flat-book .flat-controls { --flat-pad-size: var(--pad-size); }
+.flat-book .sys { gap: 6px; }
+.flat-controls :is(.dpad, .face) { grid-template: repeat(3, var(--flat-pad-size)) / repeat(3, var(--flat-pad-size)); }
+.flat-controls :is(.dpad, .face) .pad { width: var(--flat-pad-size); height: var(--flat-pad-size); }
+.flat-controls .pad-bank { position: relative; }
+.flat-controls .pad-bank > .pad {
+  position: absolute; top: 0; left: 0; width: max(24px, calc(var(--flat-pad-size) - 6px));
+  height: 28px; border-radius: 8px;
+}
+.flat-controls .pad-bank > .pad-r { left: auto; right: 0; }
+
+:root[data-theme="dark"] .flat-controls .pad,
+:root[data-theme="oled"] .flat-controls .pad { border: 1px solid #85817a; }
+.flat-controls .pad:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+@media (max-width: 480px) and (max-height: 480px) {
+  /* Keep the narrow console layout usable when the viewport can only show part of it. */
+  #root:has(.flat) { overflow-y: auto; }
+  .app:has(.flat) { --flat-height: 568px; position: relative; min-height: var(--flat-height); }
+  .flat:not(.flat-book) { container-type: inline-size; }
+  .flat:not(.flat-book) .flat-controls { --flat-pad-size: clamp(28px, (100cqw - 88px) / 6, 44px); }
+  .flat-screen:not(.touch) { touch-action: pan-y; }
+}

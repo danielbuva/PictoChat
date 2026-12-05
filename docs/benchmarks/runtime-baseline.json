@@ -1,0 +1,11 @@
+{
+  "revision": "e58d1f61ea792cecf193e50bde9ce0cbc37ca8fe",
+  "exceptions": {},
+  "referenceBrowser": {
+    "debugGlobal": "__pictochat",
+    "chatApp": "pictochat",
+    "profileKey": "pictochat:v1",
+    "graphicsKey": "pictochat:graphics",
+    "geometryDatabase": "pictochat-shapes"
+  }
+}

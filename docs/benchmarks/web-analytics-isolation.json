@@ -1,0 +1,40 @@
+{
+  "base": "b97037a",
+  "node": "22.23.5",
+  "vendorFixture": {
+    "url": "https://static.cloudflareinsights.com/beacon.min.js",
+    "version": "2026.10.1",
+    "sha256": "637381256384554e1cc3309a62fb238a51b83e7f10b2a56d8ba15dbc73ca762e",
+    "reproduce": "Use WEB_ANALYTICS_E2E=1 with a synthetic site token in the client build. Set CLOUDFLARE_WEB_ANALYTICS_BEACON_FIXTURE to a locally saved copy to audit the current vendor script. Omitting it runs the entirely local diagnostic beacon. The browser fixture intercepts the script and collector in both cases."
+  },
+  "observation": {
+    "pagePath": "/__dualscreen-analytics",
+    "sandboxed": true,
+    "documentReferrer": "",
+    "httpOrigin": "null",
+    "httpReferer": "Absent or https://dualscreen.space/",
+    "personalAppDataInCapturedPayloads": false,
+    "previewRequestsToBeaconOrCollector": 0,
+    "hostedCollectorAcceptance": "Pending an authorized production check. All test requests were intercepted locally.",
+    "timings": "The captured measurements describe the isolated frame."
+  },
+  "checks": {
+    "typecheck": "passed",
+    "workersBuild": "passed (dry run)",
+    "unit": 556,
+    "browserDefault": { "chromium": 1, "webkit": 1 },
+    "browserOptInVendor": { "chromium": 3, "webkit": 3 },
+    "browserOptInDiagnostic": { "chromium": 3, "webkit": 3 }
+  },
+  "compressedBytes": {
+    "tokenDisabledMatchesBase": true,
+    "githubFeedbackOptInBeforeAnalytics": {
+      "firstFlatView": { "br": 123584, "gzip": 144788 },
+      "offlineShell": { "br": 147208, "gzip": 170966 }
+    },
+    "githubFeedbackAndAnalyticsOptIn": {
+      "firstFlatView": { "br": 123811, "gzip": 145003 },
+      "offlineShell": { "br": 147432, "gzip": 171172 }
+    }
+  }
+}

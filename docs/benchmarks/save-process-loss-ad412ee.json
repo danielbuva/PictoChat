@@ -1,0 +1,139 @@
+{
+  "kind": "controlled desktop browser termination during a strict IndexedDB transaction",
+  "build": "ad412eed5428ec932f853d7e000f7db8bf4f5971",
+  "indexHtmlSha256": "e5d7fa4b486ab09fbf18a326303e8f99aa9767fe3a33e8b2726b24773e3999a0",
+  "environment": {
+    "platform": "macOS",
+    "viewport": [
+      1100,
+      760
+    ],
+    "headless": true,
+    "loopback": true,
+    "node": "22.23.5",
+    "playwright": "1.65.1"
+  },
+  "fixture": "repository dual-screen input and EEPROM save homebrew",
+  "engines": {
+    "chromium": {
+      "browser": {
+        "version": "159.0.8154.6",
+        "playwrightRevision": 1255
+      },
+      "signal": "SIGKILL",
+      "ownedProcessGroupMembers": 8,
+      "gameAtTermination": {
+        "phase": "running",
+        "visibility": "visible",
+        "frame": 268,
+        "aHeld": false,
+        "counter": 3,
+        "boot": "blank",
+        "eepromWriteVerified": true,
+        "sessionWrites": 3
+      },
+      "transactionAtTermination": {
+        "payloadRequestSucceeded": true,
+        "headRequestSucceeded": true,
+        "obsoleteDeleteSucceeded": true,
+        "committed": false,
+        "aborted": false,
+        "reads": 157,
+        "durability": "strict",
+        "pendingCounter": 3
+      },
+      "recovered": {
+        "headGeneration": 2,
+        "current": {
+          "generation": 2,
+          "counter": 2,
+          "length": 8192
+        },
+        "previous": {
+          "generation": 1,
+          "counter": 1,
+          "length": 8192
+        },
+        "records": 2,
+        "bothChecksumsMatchPreTermination": true
+      },
+      "gameAfterReopen": {
+        "phase": "running",
+        "visibility": "visible",
+        "frame": 28,
+        "aHeld": false,
+        "counter": 2,
+        "boot": "valid",
+        "eepromWriteVerified": false,
+        "sessionWrites": 0
+      },
+      "newSave": {
+        "currentGeneration": 3,
+        "currentCounter": 3,
+        "previousGeneration": 2,
+        "previousChecksumMatchesPreTerminationCurrent": true
+      },
+      "networkIsolationPassed": true
+    },
+    "webkit": {
+      "browser": {
+        "version": "27.2",
+        "playwrightRevision": 2388
+      },
+      "signal": "SIGKILL",
+      "ownedProcessGroupMembers": 2,
+      "gameAtTermination": {
+        "phase": "running",
+        "visibility": "visible",
+        "frame": 292,
+        "aHeld": false,
+        "counter": 3,
+        "boot": "blank",
+        "eepromWriteVerified": true,
+        "sessionWrites": 3
+      },
+      "transactionAtTermination": {
+        "payloadRequestSucceeded": true,
+        "headRequestSucceeded": true,
+        "obsoleteDeleteSucceeded": true,
+        "committed": false,
+        "aborted": false,
+        "reads": 6063,
+        "durability": "strict",
+        "pendingCounter": 3
+      },
+      "recovered": {
+        "headGeneration": 2,
+        "current": {
+          "generation": 2,
+          "counter": 2,
+          "length": 8192
+        },
+        "previous": {
+          "generation": 1,
+          "counter": 1,
+          "length": 8192
+        },
+        "records": 2,
+        "bothChecksumsMatchPreTermination": true
+      },
+      "gameAfterReopen": {
+        "phase": "running",
+        "visibility": "visible",
+        "frame": 26,
+        "aHeld": false,
+        "counter": 2,
+        "boot": "valid",
+        "eepromWriteVerified": false,
+        "sessionWrites": 0
+      },
+      "newSave": {
+        "currentGeneration": 3,
+        "currentCounter": 3,
+        "previousGeneration": 2,
+        "previousChecksumMatchesPreTerminationCurrent": true
+      },
+      "networkIsolationPassed": true
+    }
+  }
+}

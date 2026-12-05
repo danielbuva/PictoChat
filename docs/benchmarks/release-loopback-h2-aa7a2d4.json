@@ -1,0 +1,16 @@
+{
+  "build": "aa7a2d4eed99aa24ca957d60ea16141d7d8d70e1",
+  "scope": "loopback HTTPS proxy with a temporary trusted certificate",
+  "origin": "https://localhost:9154",
+  "transport": "HTTPS / HTTP/2",
+  "release": "c8ec7fd2e6c3559cabe77e50",
+  "preloadHash": "sha256-rbx7JqftTNuemHtzteNAFfvoEhpsPOpgSLwOdBPvd24=",
+  "compressedEntryBytes": {
+    "br": 114712,
+    "gzip": 134957
+  },
+  "workerCacheControl": "no-cache",
+  "privateChat": "passed",
+  "originRejections": "passed",
+  "publicRoomsClosed": "passed"
+}

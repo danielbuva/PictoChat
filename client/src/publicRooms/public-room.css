@@ -1,0 +1,76 @@
+.public-room-panel {
+  --public-accent: #126e67;
+  box-sizing: border-box;
+  inline-size: min(760px, calc(100% - 24px));
+  max-block-size: calc(100dvh - max(24px, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
+  overscroll-behavior: contain;
+  padding: clamp(14px, 3vw, 24px);
+  border: 1px solid var(--chip-border);
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 10px 32px var(--shadow);
+}
+.public-room-panel::backdrop { background: rgb(0 0 0 / 55%); }
+.public-room-panel header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  border-block-end: 3px solid var(--public-accent);
+  padding-block-end: 12px;
+  margin-block-end: 12px;
+}
+.public-room-panel :is(h2, h3) { margin: 0 0 8px; font-size: 1.15rem; }
+.public-room-panel h2 { font-size: 1.4rem; margin: 0; }
+.public-room-panel p { line-height: 1.45; margin: 6px 0 10px; }
+.public-room-panel a { color: inherit; text-underline-offset: 3px; }
+.public-room-panel :is(button, select, input:not([type="checkbox"])) {
+  min-block-size: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--chip-border);
+  border-radius: 8px;
+  background: var(--panel-button);
+  color: var(--ink);
+  font: inherit;
+}
+.public-room-panel button { cursor: pointer; font-size: 0.87rem; }
+.public-room-panel button:disabled { opacity: 0.55; cursor: default; }
+.public-room-panel .public-primary { background: var(--public-accent); color: #fff; border-color: var(--public-accent); }
+.public-room-panel :is(label, .public-actions) { display: flex; gap: 7px; }
+.public-room-panel label { flex-direction: column; align-items: start; margin-block: 12px; }
+.public-room-panel .public-rules { flex-direction: row; align-items: center; min-block-size: 40px; }
+.public-room-panel input[type="checkbox"] { inline-size: 18px; block-size: 18px; accent-color: var(--public-accent); }
+.public-room-panel :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.public-room-panel :is(input, select) { max-inline-size: 100%; }
+.public-actions { flex-wrap: wrap; }
+.public-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(165px, 34%); align-items: start; gap: 22px; }
+.public-layout section + section { margin-block-start: 20px; }
+.public-layout aside { padding-inline-start: 16px; border-inline-start: 1px solid var(--chip-border); }
+.public-roster { list-style: none; padding: 0; margin: 0 0 12px; }
+.public-roster li { padding-block: 6px 10px; border-block-end: 1px solid var(--rule); overflow-wrap: anywhere; }
+.public-roster p { font-weight: 600; }
+.public-paper { position: relative; }
+.public-paper canvas, .public-ink {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #fdfcf6;
+  border-radius: 5px;
+  image-rendering: pixelated;
+}
+.public-paper canvas {
+  background-image: repeating-linear-gradient(transparent 0 19%, #c9d4ce 19.2% 20%);
+  touch-action: none;
+  cursor: crosshair;
+}
+.public-cursor { position: absolute; inline-size: 9px; block-size: 9px; border: 1px solid #065d5b; box-shadow: 0 0 0 1px white; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+.public-transcript article { padding-block: 8px; border-block-start: 1px solid var(--rule); }
+.public-transcript button { margin-block-start: 7px; }
+.public-report, .public-feedback { border-radius: 8px; padding: 8px 12px; border: 1px solid var(--chip-border); background: var(--paper); margin-block-end: 12px; }
+.public-guest-data { margin-block: 10px 15px; }
+.public-note { font-size: 0.875rem; }
+@media (max-width: 560px) {
+  .public-layout { grid-template-columns: minmax(0, 1fr); }
+  .public-layout aside { grid-row: 1; border-inline-start: 0; padding-inline-start: 0; }
+}

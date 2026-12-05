@@ -1,0 +1,1006 @@
+{
+  "referenceRevision": "ad412eed5428ec932f853d7e000f7db8bf4f5971",
+  "candidateRevision": "779adf0ebf35ec311055e9d1a1e79d35c6d9553a",
+  "environment": "Loopback headless desktop Chromium on macOS with ANGLE SwiftShader or ANGLE Metal as marked",
+  "referenceSwiftShader": [
+    {
+      "config": {
+        "name": "loopback",
+        "slow": false,
+        "abort": false
+      },
+      "geometry": [
+        {
+          "startMs": 12,
+          "encodedBytesChunks": 1600547,
+          "decodedBytesChunks": 5669584,
+          "encodedTotal": 1601389,
+          "endMs": 1066,
+          "result": "finished"
+        }
+      ],
+      "quality": "low",
+      "trace": [
+        {
+          "t": 12,
+          "event": "head-fetch"
+        },
+        {
+          "t": 37.1,
+          "event": "head-response-headers",
+          "ok": true
+        },
+        {
+          "t": 72.6,
+          "event": "worker-request",
+          "id": 1,
+          "kind": "preloaded-stream",
+          "rawSize": 5669584
+        },
+        {
+          "t": 1051.4,
+          "event": "software-capability",
+          "preloadStillGlobal": false,
+          "controllerOpen": true
+        },
+        {
+          "t": 1052.1,
+          "event": "after-capability",
+          "preloadStillGlobal": false,
+          "controllerOpen": true
+        },
+        {
+          "t": 1055.6,
+          "event": "worker-request",
+          "id": 2,
+          "kind": "preview",
+          "rawSize": 0
+        },
+        {
+          "t": 1079.6,
+          "event": "worker-reply",
+          "id": 2,
+          "kind": "preview",
+          "reply": "ready",
+          "partBufferBytes": 142325
+        },
+        {
+          "t": 1079.6,
+          "event": "worker-terminate",
+          "id": 2,
+          "kind": "preview"
+        },
+        {
+          "t": 1089.8,
+          "event": "worker-reply",
+          "id": 1,
+          "kind": "preloaded-stream",
+          "reply": "ready",
+          "lastProgress": 5669584,
+          "partBufferBytes": 6559742
+        },
+        {
+          "t": 1089.8,
+          "event": "worker-terminate",
+          "id": 1,
+          "kind": "preloaded-stream",
+          "lastProgress": 5669584
+        },
+        {
+          "t": 1090,
+          "event": "head-fetch-abort"
+        }
+      ],
+      "policy": [
+        {
+          "model": "lite",
+          "source": "baked",
+          "received": 5669584,
+          "size": 5669584,
+          "savings": 300,
+          "importsMs": 992,
+          "budgetMs": 3492,
+          "estimateMs": null,
+          "elapsedMs": 1019
+        }
+      ]
+    }
+  ],
+  "candidateSwiftShader": [
+    {
+      "config": {
+        "name": "auto-then-high",
+        "slow": false,
+        "abort": false,
+        "retry": "high"
+      },
+      "checkpoint": "cold",
+      "geometry": [
+        {
+          "startMs": 6,
+          "encodedBytesChunks": 0,
+          "decodedBytesChunks": 0,
+          "endMs": 1094,
+          "result": "net::ERR_ABORTED"
+        }
+      ],
+      "quality": "low",
+      "trace": [
+        {
+          "t": 6.8,
+          "event": "head-fetch"
+        },
+        {
+          "t": 25.4,
+          "event": "head-response-headers",
+          "ok": true
+        },
+        {
+          "t": 73.1,
+          "event": "worker-request",
+          "id": 1,
+          "kind": "preloaded-stream",
+          "rawSize": 5669584
+        },
+        {
+          "t": 1091.5,
+          "event": "software-capability",
+          "preloadStillGlobal": false,
+          "controllerOpen": true
+        },
+        {
+          "t": 1091.9,
+          "event": "head-fetch-abort"
+        },
+        {
+          "t": 1091.9,
+          "event": "worker-terminate",
+          "id": 1,
+          "kind": "preloaded-stream"
+        },
+        {
+          "t": 1092.5,
+          "event": "after-capability",
+          "preloadStillGlobal": false,
+          "controllerOpen": false
+        },
+        {
+          "t": 1201.1,
+          "event": "worker-request",
+          "id": 2,
+          "kind": "preview",
+          "rawSize": 0
+        },
+        {
+          "t": 1209,
+          "event": "worker-reply",
+          "id": 2,
+          "kind": "preview",
+          "reply": "ready",
+          "partBufferBytes": 142325
+        },
+        {
+          "t": 1209,
+          "event": "worker-terminate",
+          "id": 2,
+          "kind": "preview"
+        }
+      ],
+      "policy": [
+        {
+          "model": "lite",
+          "source": "cancelled",
+          "received": 0,
+          "size": 5669584,
+          "savings": 0,
+          "importsMs": null,
+          "budgetMs": null,
+          "estimateMs": null,
+          "elapsedMs": 1023
+        }
+      ]
+    },
+    {
+      "config": {
+        "name": "auto-then-high",
+        "slow": false,
+        "abort": false,
+        "retry": "high"
+      },
+      "failures": 0,
+      "geometry": [
+        {
+          "startMs": 6,
+          "encodedBytesChunks": 0,
+          "decodedBytesChunks": 0,
+          "endMs": 1094,
+          "result": "net::ERR_ABORTED"
+        }
+      ],
+      "quality": "low",
+      "trace": [
+        {
+          "t": 6.8,
+          "event": "head-fetch"
+        },
+        {
+          "t": 25.4,
+          "event": "head-response-headers",
+          "ok": true
+        },
+        {
+          "t": 73.1,
+          "event": "worker-request",
+          "id": 1,
+          "kind": "preloaded-stream",
+          "rawSize": 5669584
+        },
+        {
+          "t": 1091.5,
+          "event": "software-capability",
+          "preloadStillGlobal": false,
+          "controllerOpen": true
+        },
+        {
+          "t": 1091.9,
+          "event": "head-fetch-abort"
+        },
+        {
+          "t": 1091.9,
+          "event": "worker-terminate",
+          "id": 1,
+          "kind": "preloaded-stream"
+        },
+        {
+          "t": 1092.5,
+          "event": "after-capability",
+          "preloadStillGlobal": false,
+          "controllerOpen": false
+        },
+        {
+          "t": 1201.1,
+          "event": "worker-request",
+          "id": 2,
+          "kind": "preview",
+          "rawSize": 0
+        },
+        {
+          "t": 1209,
+          "event": "worker-reply",
+          "id": 2,
+          "kind": "preview",
+          "reply": "ready",
+          "partBufferBytes": 142325
+        },
+        {
+          "t": 1209,
+          "event": "worker-terminate",
+          "id": 2,
+          "kind": "preview"
+        }
+      ],
+      "policy": [
+        {
+          "model": "lite",
+          "source": "cancelled",
+          "received": 0,
+          "size": 5669584,
+          "savings": 0,
+          "importsMs": null,
+          "budgetMs": null,
+          "estimateMs": null,
+          "elapsedMs": 1023
+        }
+      ],
+      "retry": {
+        "quality": "final",
+        "trace": [
+          {
+            "t": 6.8,
+            "event": "head-fetch"
+          },
+          {
+            "t": 25.4,
+            "event": "head-response-headers",
+            "ok": true
+          },
+          {
+            "t": 73.1,
+            "event": "worker-request",
+            "id": 1,
+            "kind": "preloaded-stream",
+            "rawSize": 5669584
+          },
+          {
+            "t": 1091.5,
+            "event": "software-capability",
+            "preloadStillGlobal": false,
+            "controllerOpen": true
+          },
+          {
+            "t": 1091.9,
+            "event": "head-fetch-abort"
+          },
+          {
+            "t": 1091.9,
+            "event": "worker-terminate",
+            "id": 1,
+            "kind": "preloaded-stream"
+          },
+          {
+            "t": 1092.5,
+            "event": "after-capability",
+            "preloadStillGlobal": false,
+            "controllerOpen": false
+          },
+          {
+            "t": 1201.1,
+            "event": "worker-request",
+            "id": 2,
+            "kind": "preview",
+            "rawSize": 0
+          },
+          {
+            "t": 1209,
+            "event": "worker-reply",
+            "id": 2,
+            "kind": "preview",
+            "reply": "ready",
+            "partBufferBytes": 142325
+          },
+          {
+            "t": 1209,
+            "event": "worker-terminate",
+            "id": 2,
+            "kind": "preview"
+          },
+          {
+            "t": 11671.9,
+            "event": "worker-request",
+            "id": 3,
+            "kind": "baked",
+            "rawSize": 5669584
+          },
+          {
+            "t": 11672.9,
+            "event": "worker-terminate",
+            "id": 3,
+            "kind": "baked"
+          },
+          {
+            "t": 11673,
+            "event": "worker-request",
+            "id": 4,
+            "kind": "procedural"
+          },
+          {
+            "t": 11975.1,
+            "event": "worker-reply",
+            "id": 4,
+            "kind": "procedural",
+            "reply": "ready",
+            "partBufferBytes": 6559742
+          },
+          {
+            "t": 11975.1,
+            "event": "worker-terminate",
+            "id": 4,
+            "kind": "procedural"
+          }
+        ],
+        "policy": [
+          {
+            "model": "lite",
+            "source": "cancelled",
+            "received": 0,
+            "size": 5669584,
+            "savings": 0,
+            "importsMs": null,
+            "budgetMs": null,
+            "estimateMs": null,
+            "elapsedMs": 1023
+          },
+          {
+            "model": "lite",
+            "source": "procedural",
+            "received": 0,
+            "size": 5669584,
+            "savings": 0,
+            "importsMs": null,
+            "budgetMs": 4000,
+            "estimateMs": null,
+            "elapsedMs": 5003
+          }
+        ]
+      }
+    },
+    {
+      "config": {
+        "name": "auto-then-medium",
+        "slow": false,
+        "abort": false,
+        "retry": "medium"
+      },
+      "checkpoint": "cold",
+      "geometry": [
+        {
+          "startMs": 7,
+          "encodedBytesChunks": 0,
+          "decodedBytesChunks": 0,
+          "endMs": 79,
+          "result": "net::ERR_ABORTED"
+        }
+      ],
+      "quality": "low",
+      "trace": [
+        {
+          "t": 7.6,
+          "event": "head-fetch"
+        },
+        {
+          "t": 33.7,
+          "event": "head-response-headers",
+          "ok": true
+        },
+        {
+          "t": 66.9,
+          "event": "worker-request",
+          "id": 1,
+          "kind": "preloaded-stream",
+          "rawSize": 5669584
+        },
+        {
+          "t": 78.3,
+          "event": "software-capability",
+          "preloadStillGlobal": false,
+          "controllerOpen": true
+        },
+        {
+          "t": 78.5,
+          "event": "head-fetch-abort"
+        },
+        {
+          "t": 78.6,
+          "event": "worker-terminate",
+          "id": 1,
+          "kind": "preloaded-stream"
+        },
+        {
+          "t": 79,
+          "event": "after-capability",
+          "preloadStillGlobal": false,
+          "controllerOpen": false
+        },
+        {
+          "t": 153,
+          "event": "worker-request",
+          "id": 2,
+          "kind": "preview",
+          "rawSize": 0
+        },
+        {
+          "t": 161.3,
+          "event": "worker-reply",
+          "id": 2,
+          "kind": "preview",
+          "reply": "ready",
+          "partBufferBytes": 142325
+        },
+        {
+          "t": 161.3,
+          "event": "worker-terminate",
+          "id": 2,
+          "kind": "preview"
+        }
+      ],
+      "policy": [
+        {
+          "model": "lite",
+          "source": "cancelled",
+          "received": 0,
+          "size": 5669584,
+          "savings": 0,
+          "importsMs": 15,
+          "budgetMs": null,
+          "estimateMs": null,
+          "elapsedMs": 15
+        }
+      ]
+    },
+    {
+      "config": {
+        "name": "auto-then-medium",
+        "slow": false,
+        "abort": false,
+        "retry": "medium"
+      },
+      "failures": 0,
+      "geometry": [
+        {
+          "startMs": 7,
+          "encodedBytesChunks": 0,
+          "decodedBytesChunks": 0,
+          "endMs": 79,
+          "result": "net::ERR_ABORTED"
+        }
+      ],
+      "quality": "low",
+      "trace": [
+        {
+          "t": 7.6,
+          "event": "head-fetch"
+        },
+        {
+          "t": 33.7,
+          "event": "head-response-headers",
+          "ok": true
+        },
+        {
+          "t": 66.9,
+          "event": "worker-request",
+          "id": 1,
+          "kind": "preloaded-stream",
+          "rawSize": 5669584
+        },
+        {
+          "t": 78.3,
+          "event": "software-capability",
+          "preloadStillGlobal": false,
+          "controllerOpen": true
+        },
+        {
+          "t": 78.5,
+          "event": "head-fetch-abort"
+        },
+        {
+          "t": 78.6,
+          "event": "worker-terminate",
+          "id": 1,
+          "kind": "preloaded-stream"
+        },
+        {
+          "t": 79,
+          "event": "after-capability",
+          "preloadStillGlobal": false,
+          "controllerOpen": false
+        },
+        {
+          "t": 153,
+          "event": "worker-request",
+          "id": 2,
+          "kind": "preview",
+          "rawSize": 0
+        },
+        {
+          "t": 161.3,
+          "event": "worker-reply",
+          "id": 2,
+          "kind": "preview",
+          "reply": "ready",
+          "partBufferBytes": 142325
+        },
+        {
+          "t": 161.3,
+          "event": "worker-terminate",
+          "id": 2,
+          "kind": "preview"
+        }
+      ],
+      "policy": [
+        {
+          "model": "lite",
+          "source": "cancelled",
+          "received": 0,
+          "size": 5669584,
+          "savings": 0,
+          "importsMs": 15,
+          "budgetMs": null,
+          "estimateMs": null,
+          "elapsedMs": 15
+        }
+      ],
+      "retry": {
+        "quality": "final",
+        "trace": [
+          {
+            "t": 7.6,
+            "event": "head-fetch"
+          },
+          {
+            "t": 33.7,
+            "event": "head-response-headers",
+            "ok": true
+          },
+          {
+            "t": 66.9,
+            "event": "worker-request",
+            "id": 1,
+            "kind": "preloaded-stream",
+            "rawSize": 5669584
+          },
+          {
+            "t": 78.3,
+            "event": "software-capability",
+            "preloadStillGlobal": false,
+            "controllerOpen": true
+          },
+          {
+            "t": 78.5,
+            "event": "head-fetch-abort"
+          },
+          {
+            "t": 78.6,
+            "event": "worker-terminate",
+            "id": 1,
+            "kind": "preloaded-stream"
+          },
+          {
+            "t": 79,
+            "event": "after-capability",
+            "preloadStillGlobal": false,
+            "controllerOpen": false
+          },
+          {
+            "t": 153,
+            "event": "worker-request",
+            "id": 2,
+            "kind": "preview",
+            "rawSize": 0
+          },
+          {
+            "t": 161.3,
+            "event": "worker-reply",
+            "id": 2,
+            "kind": "preview",
+            "reply": "ready",
+            "partBufferBytes": 142325
+          },
+          {
+            "t": 161.3,
+            "event": "worker-terminate",
+            "id": 2,
+            "kind": "preview"
+          },
+          {
+            "t": 7511,
+            "event": "worker-request",
+            "id": 3,
+            "kind": "baked",
+            "rawSize": 5669584
+          },
+          {
+            "t": 7556.9,
+            "event": "worker-reply",
+            "id": 3,
+            "kind": "baked",
+            "reply": "ready",
+            "lastProgress": 5669584,
+            "partBufferBytes": 6559742
+          },
+          {
+            "t": 7556.9,
+            "event": "worker-terminate",
+            "id": 3,
+            "kind": "baked",
+            "lastProgress": 5669584
+          }
+        ],
+        "policy": [
+          {
+            "model": "lite",
+            "source": "cancelled",
+            "received": 0,
+            "size": 5669584,
+            "savings": 0,
+            "importsMs": 15,
+            "budgetMs": null,
+            "estimateMs": null,
+            "elapsedMs": 15
+          },
+          {
+            "model": "lite",
+            "source": "baked",
+            "received": 5669584,
+            "size": 5669584,
+            "savings": 0,
+            "importsMs": null,
+            "budgetMs": 4000,
+            "estimateMs": null,
+            "elapsedMs": 2468
+          }
+        ]
+      }
+    }
+  ],
+  "candidateOverrideAndPreviewReuse": [
+    {
+      "config": {
+        "name": "ready-preview-before-software",
+        "slow": false,
+        "abort": false,
+        "holdReady": true
+      },
+      "failures": 0,
+      "geometry": [
+        {
+          "startMs": 7,
+          "encodedBytesChunks": 1600547,
+          "decodedBytesChunks": 5669584,
+          "encodedTotal": 1601389,
+          "endMs": 93,
+          "result": "finished"
+        }
+      ],
+      "quality": "low",
+      "trace": [
+        {
+          "t": 7,
+          "event": "head-fetch"
+        },
+        {
+          "t": 30.5,
+          "event": "head-response-headers",
+          "ok": true
+        },
+        {
+          "t": 62.7,
+          "event": "worker-request",
+          "id": 1,
+          "kind": "preloaded-stream",
+          "rawSize": 5669584
+        },
+        {
+          "t": 64.3,
+          "event": "worker-request",
+          "id": 2,
+          "kind": "preview",
+          "rawSize": 0
+        },
+        {
+          "t": 72.4,
+          "event": "worker-reply",
+          "id": 2,
+          "kind": "preview",
+          "reply": "ready",
+          "partBufferBytes": 142325
+        },
+        {
+          "t": 72.4,
+          "event": "worker-terminate",
+          "id": 2,
+          "kind": "preview"
+        },
+        {
+          "t": 1168.7,
+          "event": "software-capability",
+          "preloadStillGlobal": false,
+          "controllerOpen": true
+        },
+        {
+          "t": 1169,
+          "event": "head-fetch-abort"
+        },
+        {
+          "t": 1169,
+          "event": "worker-terminate",
+          "id": 1,
+          "kind": "preloaded-stream",
+          "lastProgress": 5669584
+        },
+        {
+          "t": 1170.4,
+          "event": "after-capability",
+          "preloadStillGlobal": false,
+          "controllerOpen": false
+        }
+      ],
+      "policy": [
+        {
+          "model": "lite",
+          "source": "cancelled",
+          "received": 5669584,
+          "size": 5669584,
+          "savings": 300,
+          "importsMs": 1,
+          "budgetMs": 2501,
+          "estimateMs": null,
+          "elapsedMs": 1108
+        }
+      ]
+    },
+    {
+      "config": {
+        "name": "explicit-final-override",
+        "slow": false,
+        "abort": false,
+        "explicitFinal": true
+      },
+      "failures": 0,
+      "geometry": [
+        {
+          "startMs": 7,
+          "encodedBytesChunks": 1600547,
+          "decodedBytesChunks": 5669584,
+          "encodedTotal": 1601389,
+          "endMs": 82,
+          "result": "finished"
+        }
+      ],
+      "quality": "final",
+      "trace": [
+        {
+          "t": 7.1,
+          "event": "head-fetch"
+        },
+        {
+          "t": 30.3,
+          "event": "head-response-headers",
+          "ok": true
+        },
+        {
+          "t": 61.8,
+          "event": "worker-request",
+          "id": 1,
+          "kind": "preloaded-stream",
+          "rawSize": 5669584
+        },
+        {
+          "t": 70.5,
+          "event": "software-capability",
+          "preloadStillGlobal": false,
+          "controllerOpen": true
+        },
+        {
+          "t": 71.1,
+          "event": "after-capability",
+          "preloadStillGlobal": false,
+          "controllerOpen": true
+        },
+        {
+          "t": 76.9,
+          "event": "worker-request",
+          "id": 2,
+          "kind": "preview",
+          "rawSize": 0
+        },
+        {
+          "t": 89.1,
+          "event": "worker-reply",
+          "id": 2,
+          "kind": "preview",
+          "reply": "ready",
+          "partBufferBytes": 142325
+        },
+        {
+          "t": 89.2,
+          "event": "worker-terminate",
+          "id": 2,
+          "kind": "preview"
+        },
+        {
+          "t": 101.8,
+          "event": "worker-reply",
+          "id": 1,
+          "kind": "preloaded-stream",
+          "reply": "ready",
+          "lastProgress": 5669584,
+          "partBufferBytes": 6559742
+        },
+        {
+          "t": 101.8,
+          "event": "worker-terminate",
+          "id": 1,
+          "kind": "preloaded-stream",
+          "lastProgress": 5669584
+        },
+        {
+          "t": 102,
+          "event": "head-fetch-abort"
+        }
+      ],
+      "policy": [
+        {
+          "model": "lite",
+          "source": "baked",
+          "received": 5669584,
+          "size": 5669584,
+          "savings": 350,
+          "importsMs": 14,
+          "budgetMs": 2514,
+          "estimateMs": null,
+          "elapsedMs": 41
+        }
+      ]
+    }
+  ],
+  "candidateMetalWithOneHTTP503": [
+    {
+      "config": {
+        "name": "accelerated-auto-first-baked-fails",
+        "slow": false,
+        "failBaked": true
+      },
+      "failures": 1,
+      "geometry": [
+        {
+          "startMs": 10,
+          "encodedBytesChunks": 31,
+          "decodedBytesChunks": 31,
+          "encodedTotal": 107,
+          "endMs": 20,
+          "result": "finished"
+        }
+      ],
+      "quality": "final",
+      "trace": [
+        {
+          "t": 10,
+          "event": "head-fetch"
+        },
+        {
+          "t": 24.9,
+          "event": "head-response-headers",
+          "ok": false
+        },
+        {
+          "t": 108.9,
+          "event": "worker-request",
+          "id": 1,
+          "kind": "preview",
+          "rawSize": 0
+        },
+        {
+          "t": 110.6,
+          "event": "head-fetch-abort"
+        },
+        {
+          "t": 111.4,
+          "event": "worker-request",
+          "id": 2,
+          "kind": "procedural"
+        },
+        {
+          "t": 124.8,
+          "event": "worker-reply",
+          "id": 1,
+          "kind": "preview",
+          "reply": "ready",
+          "partBufferBytes": 142325
+        },
+        {
+          "t": 124.8,
+          "event": "worker-terminate",
+          "id": 1,
+          "kind": "preview"
+        },
+        {
+          "t": 425.7,
+          "event": "worker-reply",
+          "id": 2,
+          "kind": "procedural",
+          "reply": "ready",
+          "partBufferBytes": 6559742
+        },
+        {
+          "t": 425.7,
+          "event": "worker-terminate",
+          "id": 2,
+          "kind": "procedural"
+        }
+      ],
+      "policy": [
+        {
+          "model": "lite",
+          "source": "procedural",
+          "received": 0,
+          "size": 5669584,
+          "savings": 650,
+          "importsMs": 15,
+          "budgetMs": 452,
+          "estimateMs": null,
+          "elapsedMs": 17
+        }
+      ]
+    }
+  ]
+}

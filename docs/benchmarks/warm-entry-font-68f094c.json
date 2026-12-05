@@ -1,0 +1,213 @@
+{
+  "reference": "9da784aa628546db129a283f6eb231ae79221cc8",
+  "candidate": "68f094c9d98c423f999c27908a02ca864f402e93",
+  "scope": "Six alternating local desktop Chromium SwiftShader warm startup pairs, with the same app behavior before and after font packing",
+  "viewport": [
+    800,
+    600
+  ],
+  "cpuSlowdown": 4,
+  "downloadMbps": 25,
+  "rttMs": 30,
+  "returningPoster": "Matched saved poster in all twelve observations",
+  "measurements": {
+    "pairs": 6,
+    "columns": [
+      "reference median ms",
+      "candidate median ms",
+      "paired delta median ms"
+    ],
+    "landmarks": {
+      "entry": [
+        46.95,
+        45.5,
+        -1.0
+      ],
+      "root": [
+        136.95,
+        134.8,
+        -0.05
+      ],
+      "hud": [
+        160.65,
+        158.05,
+        -0.35
+      ],
+      "dcl": [
+        140.7,
+        138.7,
+        0.2
+      ],
+      "fcp": [
+        218.0,
+        216.0,
+        2.0
+      ],
+      "poster": [
+        252.0,
+        252.0,
+        2.0
+      ],
+      "2d before root": [
+        0.1,
+        0.2,
+        0.05
+      ],
+      "webgl start": [
+        227.45,
+        228.75,
+        1.85
+      ]
+    },
+    "phases": {
+      "navigation to entry": {
+        "wall": [
+          46.95,
+          45.5,
+          -1.0
+        ],
+        "task": [
+          10.2,
+          9.32,
+          -1.38
+        ],
+        "main compile": [
+          2.96,
+          2.59,
+          -0.12
+        ],
+        "background compile": [
+          0.9,
+          0.87,
+          -0.02
+        ],
+        "evaluate": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "layout/style": [
+          0.02,
+          0.02,
+          -0.0
+        ]
+      },
+      "entry to root": {
+        "wall": [
+          89.7,
+          89.6,
+          0.35
+        ],
+        "task": [
+          89.28,
+          89.38,
+          0.41
+        ],
+        "main compile": [
+          3.79,
+          4.32,
+          0.55
+        ],
+        "background compile": [
+          12.9,
+          12.75,
+          -0.14
+        ],
+        "evaluate": [
+          67.01,
+          66.18,
+          -0.94
+        ],
+        "layout/style": [
+          1.06,
+          0.69,
+          -0.29
+        ]
+      },
+      "root to HUD": {
+        "wall": [
+          23.6,
+          23.1,
+          -0.25
+        ],
+        "task": [
+          23.58,
+          23.09,
+          -0.25
+        ],
+        "main compile": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "background compile": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "evaluate": [
+          18.1,
+          18.75,
+          0.31
+        ],
+        "layout/style": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "HUD to FCP": {
+        "wall": [
+          57.5,
+          58.45,
+          0.6
+        ],
+        "task": [
+          57.4,
+          58.37,
+          0.26
+        ],
+        "main compile": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "background compile": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "evaluate": [
+          11.08,
+          10.66,
+          -0.3
+        ],
+        "layout/style": [
+          36.67,
+          37.44,
+          0.54
+        ]
+      }
+    },
+    "main trace events": [
+      "DecodedDataDocumentParser::AppendBytes",
+      "DocumentLoader::CreateParserPostCommit",
+      "EvaluateScript",
+      "HTMLDocumentParser::DocumentElementAvailable",
+      "HTMLDocumentParser::MaybeFetchQueuedPreloads",
+      "Layout",
+      "ParseAuthorStyleSheet",
+      "ParseHTML",
+      "RunTask",
+      "UpdateLayoutTree",
+      "v8.compile",
+      "v8.compileModule",
+      "v8.evaluateModule"
+    ],
+    "background compile events": [
+      "v8.parseOnBackground",
+      "v8.parseOnBackgroundParsing",
+      "v8.parseOnBackgroundWaiting"
+    ]
+  }
+}

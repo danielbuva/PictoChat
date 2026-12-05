@@ -1,0 +1,208 @@
+name = "dualscreen-local"
+main = "worker/src/index.ts"
+compatibility_date = "2026-11-25"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+preview_urls = false
+
+[assets]
+directory = "./client/dist"
+binding = "ASSETS"
+run_worker_first = ["/ws", "/ws/*", "/api/*", "/health", "/__relay/diagnostics", "/__dualscreen-analytics", "/assets/console-*"]
+
+[observability]
+redact_query_string = true
+
+[observability.logs]
+enabled = true
+invocation_logs = false
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PrivateRoom"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["HealthAlert"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["PublicRooms"]
+
+[[durable_objects.bindings]]
+name = "PRIVATE_ROOMS"
+class_name = "PrivateRoom"
+
+[[ratelimits]]
+name = "RELAY_IP_LIMIT"
+namespace_id = "50100"
+simple = { limit = 120, period = 60 }
+
+[[ratelimits]]
+name = "RELAY_DEVICE_LIMIT"
+namespace_id = "50101"
+simple = { limit = 30, period = 60 }
+
+[vars]
+DUALSCREEN_PUBLIC_RELAY = "false"
+FEEDBACK_SUBMISSION = "false"
+
+[env.preview]
+name = "dualscreen-space-preview"
+workers_dev = true
+preview_urls = false
+
+[env.preview.vars]
+DUALSCREEN_PUBLIC_RELAY = "false"
+FEEDBACK_SUBMISSION = "false"
+FEEDBACK_PREVIEW_PROBE = "true"
+
+[[env.preview.durable_objects.bindings]]
+name = "PRIVATE_ROOMS"
+class_name = "PrivateRoom"
+
+[[env.preview.ratelimits]]
+name = "RELAY_IP_LIMIT"
+namespace_id = "50110"
+simple = { limit = 120, period = 60 }
+
+[[env.preview.ratelimits]]
+name = "RELAY_DEVICE_LIMIT"
+namespace_id = "50111"
+simple = { limit = 30, period = 60 }
+
+[env.production]
+name = "dualscreen-space"
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
+workers_dev = false
+preview_urls = false
+
+[env.production.triggers]
+crons = ["*/15 * * * *"]
+
+[[env.production.send_email]]
+name = "HEALTH_EMAIL"
+allowed_sender_addresses = ["health@dualscreen.space"]
+
+[[env.production.send_email]]
+name = "PUBLIC_MODERATION_EMAIL"
+allowed_sender_addresses = ["moderation@dualscreen.space"]
+
+[env.production.vars]
+RELAY_CANONICAL_ORIGIN = "https://dualscreen.space"
+DUALSCREEN_PUBLIC_RELAY = "true"
+FEEDBACK_SUBMISSION = "true"
+
+[env.production.version_metadata]
+binding = "DIAGNOSTIC_BUILD"
+
+[[env.production.kv_namespaces]]
+binding = "DIAGNOSTIC_REPORTS"
+
+[[env.production.ratelimits]]
+name = "DIAGNOSTIC_RATE_LIMIT"
+namespace_id = "50122"
+simple = { limit = 5, period = 60 }
+
+[[env.production.durable_objects.bindings]]
+name = "PRIVATE_ROOMS"
+class_name = "PrivateRoom"
+
+[[env.production.durable_objects.bindings]]
+name = "HEALTH_ALERTS"
+class_name = "HealthAlert"
+
+[[env.production.ratelimits]]
+name = "RELAY_IP_LIMIT"
+namespace_id = "50120"
+simple = { limit = 120, period = 60 }
+
+[[env.production.ratelimits]]
+name = "RELAY_DEVICE_LIMIT"
+namespace_id = "50121"
+simple = { limit = 30, period = 60 }
+
+[env.test]
+name = "dualscreen-local-test"
+workers_dev = false
+
+[env.test.vars]
+DUALSCREEN_PUBLIC_RELAY = "false"
+FEEDBACK_SUBMISSION = "false"
+RELAY_DIAGNOSTICS = "true"
+
+[[env.test.durable_objects.bindings]]
+name = "PRIVATE_ROOMS"
+class_name = "PrivateRoom"
+
+[[env.test.durable_objects.bindings]]
+name = "HEALTH_ALERTS"
+class_name = "HealthAlert"
+
+[[env.test.ratelimits]]
+name = "RELAY_IP_LIMIT"
+namespace_id = "50130"
+simple = { limit = 10000, period = 60 }
+
+[[env.test.ratelimits]]
+name = "RELAY_DEVICE_LIMIT"
+namespace_id = "50131"
+simple = { limit = 1000, period = 60 }
+
+[[env.production.durable_objects.bindings]]
+name = "PUBLIC_ROOMS"
+class_name = "PublicRooms"
+
+[[env.production.ratelimits]]
+name = "PUBLIC_IP_LIMIT"
+namespace_id = "50123"
+simple = { limit = 24, period = 60 }
+
+[[env.test.durable_objects.bindings]]
+name = "PUBLIC_ROOMS"
+class_name = "PublicRooms"
+
+[[env.test.ratelimits]]
+name = "PUBLIC_IP_LIMIT"
+namespace_id = "50132"
+simple = { limit = 120, period = 60 }
+
+[env.public-preview]
+name = "dualscreen-space-public-preview"
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
+workers_dev = true
+preview_urls = false
+
+[env.public-preview.vars]
+DUALSCREEN_PUBLIC_RELAY = "true"
+FEEDBACK_SUBMISSION = "false"
+
+[env.public-preview.triggers]
+crons = ["*/15 * * * *"]
+
+[[env.public-preview.send_email]]
+name = "PUBLIC_MODERATION_EMAIL"
+allowed_sender_addresses = ["moderation@dualscreen.space"]
+
+[[env.public-preview.durable_objects.bindings]]
+name = "PRIVATE_ROOMS"
+class_name = "PrivateRoom"
+
+[[env.public-preview.durable_objects.bindings]]
+name = "PUBLIC_ROOMS"
+class_name = "PublicRooms"
+
+[[env.public-preview.ratelimits]]
+name = "RELAY_IP_LIMIT"
+namespace_id = "50140"
+simple = { limit = 120, period = 60 }
+
+[[env.public-preview.ratelimits]]
+name = "RELAY_DEVICE_LIMIT"
+namespace_id = "50141"
+simple = { limit = 30, period = 60 }
+
+[[env.public-preview.ratelimits]]
+name = "PUBLIC_IP_LIMIT"
+namespace_id = "50142"
+simple = { limit = 24, period = 60 }

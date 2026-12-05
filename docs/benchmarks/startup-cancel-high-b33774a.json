@@ -1,0 +1,358 @@
+{
+  "kind": "Normal production builds in headless desktop Chromium SwiftShader",
+  "settings": {
+    "downloadMbps": 4,
+    "rttMs": 60,
+    "viewport": {
+      "width": 800,
+      "height": 600
+    },
+    "serviceWorkers": "blocked",
+    "geometryLoader": "held until the capability probe in both arms"
+  },
+  "referenceRevision": "d906680",
+  "candidateRevision": "b33774a",
+  "reference": [
+    {
+      "config": {
+        "name": "normal-production-held-loader-emulated-4Mbps",
+        "slow": true,
+        "mbps": 4,
+        "abort": false,
+        "holdLoader": true
+      },
+      "geometry": [
+        {
+          "startMs": 110,
+          "encodedBytesChunks": 1600547,
+          "decodedBytesChunks": 5669584,
+          "encodedTotal": 1601389,
+          "endMs": 4394,
+          "result": "finished"
+        }
+      ],
+      "quality": "live with antialiasing off",
+      "trace": [
+        {
+          "t": 112.7,
+          "event": "head-fetch"
+        },
+        {
+          "t": 846.3,
+          "event": "head-response-headers",
+          "ok": true
+        },
+        {
+          "t": 2186.1,
+          "event": "software-capability",
+          "preloadStillGlobal": true,
+          "controllerOpen": true
+        },
+        {
+          "t": 2187.8,
+          "event": "after-capability",
+          "preloadStillGlobal": true,
+          "controllerOpen": true
+        },
+        {
+          "t": 2286.2,
+          "event": "worker-request",
+          "id": 1,
+          "kind": "preview",
+          "rawSize": 0
+        },
+        {
+          "t": 2696.6,
+          "event": "worker-reply",
+          "id": 1,
+          "kind": "preview",
+          "reply": "ready",
+          "partBufferBytes": 142325
+        },
+        {
+          "t": 2696.7,
+          "event": "worker-terminate",
+          "id": 1,
+          "kind": "preview"
+        }
+      ],
+      "policy": []
+    },
+    {
+      "config": {
+        "name": "normal-production-held-loader-explicit-final",
+        "slow": true,
+        "mbps": 4,
+        "abort": false,
+        "holdLoader": true,
+        "explicitFinal": true
+      },
+      "geometry": [
+        {
+          "startMs": 79,
+          "encodedBytesChunks": 171254,
+          "decodedBytesChunks": 334481,
+          "endMs": 1386,
+          "result": "net::ERR_ABORTED"
+        }
+      ],
+      "quality": "live with antialiasing off",
+      "trace": [
+        {
+          "t": 79.5,
+          "event": "head-fetch"
+        },
+        {
+          "t": 818.3,
+          "event": "head-response-headers",
+          "ok": true
+        },
+        {
+          "t": 1138.8,
+          "event": "software-capability",
+          "preloadStillGlobal": true,
+          "controllerOpen": true
+        },
+        {
+          "t": 1139.5,
+          "event": "after-capability",
+          "preloadStillGlobal": true,
+          "controllerOpen": true
+        },
+        {
+          "t": 1236.2,
+          "event": "worker-request",
+          "id": 1,
+          "kind": "preloaded-stream",
+          "rawSize": 5669584
+        },
+        {
+          "t": 1238.1,
+          "event": "worker-request",
+          "id": 2,
+          "kind": "preview",
+          "rawSize": 0
+        },
+        {
+          "t": 1383.8,
+          "event": "head-fetch-abort"
+        },
+        {
+          "t": 1385.3,
+          "event": "worker-terminate",
+          "id": 1,
+          "kind": "preloaded-stream",
+          "lastProgress": 325452
+        },
+        {
+          "t": 1386.4,
+          "event": "worker-request",
+          "id": 3,
+          "kind": "procedural"
+        },
+        {
+          "t": 1525.8,
+          "event": "worker-reply",
+          "id": 2,
+          "kind": "preview",
+          "reply": "ready",
+          "partBufferBytes": 142325
+        },
+        {
+          "t": 1525.8,
+          "event": "worker-terminate",
+          "id": 2,
+          "kind": "preview"
+        },
+        {
+          "t": 4211.1,
+          "event": "worker-reply",
+          "id": 3,
+          "kind": "procedural",
+          "reply": "ready",
+          "partBufferBytes": 6559742
+        },
+        {
+          "t": 4211.1,
+          "event": "worker-terminate",
+          "id": 3,
+          "kind": "procedural"
+        }
+      ],
+      "policy": []
+    }
+  ],
+  "candidate": [
+    {
+      "config": {
+        "name": "normal-production-held-loader-emulated-4Mbps",
+        "slow": true,
+        "mbps": 4,
+        "abort": false,
+        "holdLoader": true
+      },
+      "geometry": [
+        {
+          "startMs": 77,
+          "encodedBytesChunks": 58754,
+          "decodedBytesChunks": 145578,
+          "endMs": 2081,
+          "result": "net::ERR_ABORTED"
+        }
+      ],
+      "quality": "live with antialiasing off",
+      "trace": [
+        {
+          "t": 77.1,
+          "event": "head-fetch"
+        },
+        {
+          "t": 816.9,
+          "event": "head-response-headers",
+          "ok": true
+        },
+        {
+          "t": 2079.5,
+          "event": "software-capability",
+          "preloadStillGlobal": true,
+          "controllerOpen": true
+        },
+        {
+          "t": 2079.8,
+          "event": "head-fetch-abort"
+        },
+        {
+          "t": 2080.4,
+          "event": "after-capability",
+          "preloadStillGlobal": false,
+          "controllerOpen": false
+        },
+        {
+          "t": 2174.2,
+          "event": "worker-request",
+          "id": 1,
+          "kind": "preview",
+          "rawSize": 0
+        },
+        {
+          "t": 2455.2,
+          "event": "worker-reply",
+          "id": 1,
+          "kind": "preview",
+          "reply": "ready",
+          "partBufferBytes": 142325
+        },
+        {
+          "t": 2455.3,
+          "event": "worker-terminate",
+          "id": 1,
+          "kind": "preview"
+        }
+      ],
+      "policy": []
+    },
+    {
+      "config": {
+        "name": "normal-production-held-loader-explicit-final",
+        "slow": true,
+        "mbps": 4,
+        "abort": false,
+        "holdLoader": true,
+        "explicitFinal": true
+      },
+      "geometry": [
+        {
+          "startMs": 73,
+          "encodedBytesChunks": 138254,
+          "decodedBytesChunks": 298241,
+          "endMs": 1306,
+          "result": "net::ERR_ABORTED"
+        }
+      ],
+      "quality": "live with antialiasing off",
+      "trace": [
+        {
+          "t": 72.9,
+          "event": "head-fetch"
+        },
+        {
+          "t": 812.2,
+          "event": "head-response-headers",
+          "ok": true
+        },
+        {
+          "t": 1116.2,
+          "event": "software-capability",
+          "preloadStillGlobal": true,
+          "controllerOpen": true
+        },
+        {
+          "t": 1116.7,
+          "event": "after-capability",
+          "preloadStillGlobal": true,
+          "controllerOpen": true
+        },
+        {
+          "t": 1217.8,
+          "event": "worker-request",
+          "id": 1,
+          "kind": "preloaded-stream",
+          "rawSize": 5669584
+        },
+        {
+          "t": 1218.9,
+          "event": "worker-request",
+          "id": 2,
+          "kind": "preview",
+          "rawSize": 0
+        },
+        {
+          "t": 1306,
+          "event": "head-fetch-abort"
+        },
+        {
+          "t": 1306,
+          "event": "worker-terminate",
+          "id": 1,
+          "kind": "preloaded-stream",
+          "lastProgress": 12050
+        },
+        {
+          "t": 1306.4,
+          "event": "worker-request",
+          "id": 3,
+          "kind": "procedural"
+        },
+        {
+          "t": 1570.4,
+          "event": "worker-reply",
+          "id": 2,
+          "kind": "preview",
+          "reply": "ready",
+          "partBufferBytes": 142325
+        },
+        {
+          "t": 1570.4,
+          "event": "worker-terminate",
+          "id": 2,
+          "kind": "preview"
+        },
+        {
+          "t": 4231,
+          "event": "worker-reply",
+          "id": 3,
+          "kind": "procedural",
+          "reply": "ready",
+          "partBufferBytes": 6559742
+        },
+        {
+          "t": 4231.1,
+          "event": "worker-terminate",
+          "id": 3,
+          "kind": "procedural"
+        }
+      ],
+      "policy": []
+    }
+  ]
+}

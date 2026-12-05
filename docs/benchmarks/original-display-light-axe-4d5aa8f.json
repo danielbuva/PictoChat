@@ -1,0 +1,139 @@
+{
+  "build": "4d5aa8f1ca7d31b461d2099efaabcc2afd6c0a56",
+  "scope": "Original DS Display light checkbox, both states on local desktop Chromium and WebKit, compact Flat dialog",
+  "engine": "axe-core 4.11.0",
+  "viewport": [
+    320,
+    256
+  ],
+  "themes": [
+    "light",
+    "dark",
+    "oled"
+  ],
+  "scans": 12,
+  "violations": 0,
+  "furtherReview": {},
+  "controlBounds": [
+    {
+      "browser": "chromium",
+      "theme": "light",
+      "checked": true,
+      "x": 164,
+      "y": 155,
+      "width": 20,
+      "height": 20,
+      "centerHit": true
+    },
+    {
+      "browser": "chromium",
+      "theme": "light",
+      "checked": false,
+      "x": 164,
+      "y": 155,
+      "width": 20,
+      "height": 20,
+      "centerHit": true
+    },
+    {
+      "browser": "chromium",
+      "theme": "dark",
+      "checked": true,
+      "x": 164,
+      "y": 155,
+      "width": 20,
+      "height": 20,
+      "centerHit": true
+    },
+    {
+      "browser": "chromium",
+      "theme": "dark",
+      "checked": false,
+      "x": 164,
+      "y": 155,
+      "width": 20,
+      "height": 20,
+      "centerHit": true
+    },
+    {
+      "browser": "chromium",
+      "theme": "oled",
+      "checked": true,
+      "x": 164,
+      "y": 155,
+      "width": 20,
+      "height": 20,
+      "centerHit": true
+    },
+    {
+      "browser": "chromium",
+      "theme": "oled",
+      "checked": false,
+      "x": 164,
+      "y": 155,
+      "width": 20,
+      "height": 20,
+      "centerHit": true
+    },
+    {
+      "browser": "webkit",
+      "theme": "light",
+      "checked": true,
+      "x": 164,
+      "y": 155,
+      "width": 20,
+      "height": 20,
+      "centerHit": true
+    },
+    {
+      "browser": "webkit",
+      "theme": "light",
+      "checked": false,
+      "x": 164,
+      "y": 155,
+      "width": 20,
+      "height": 20,
+      "centerHit": true
+    },
+    {
+      "browser": "webkit",
+      "theme": "dark",
+      "checked": true,
+      "x": 164,
+      "y": 155,
+      "width": 20,
+      "height": 20,
+      "centerHit": true
+    },
+    {
+      "browser": "webkit",
+      "theme": "dark",
+      "checked": false,
+      "x": 164,
+      "y": 155,
+      "width": 20,
+      "height": 20,
+      "centerHit": true
+    },
+    {
+      "browser": "webkit",
+      "theme": "oled",
+      "checked": true,
+      "x": 164,
+      "y": 155,
+      "width": 20,
+      "height": 20,
+      "centerHit": true
+    },
+    {
+      "browser": "webkit",
+      "theme": "oled",
+      "checked": false,
+      "x": 164,
+      "y": 155,
+      "width": 20,
+      "height": 20,
+      "centerHit": true
+    }
+  ]
+}

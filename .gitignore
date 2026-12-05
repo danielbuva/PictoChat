@@ -10,6 +10,7 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+.wrangler/
 *.local
 yarn.lock
 
@@ -23,3 +24,15 @@ yarn.lock
 *.njsproj
 *.sln
 *.sw?
+test-results
+test-results-public
+playwright-report
+.env
+
+# Emulator work: benchmark-only core builds (rebuild with scripts/cores/libretro/build.sh)
+scripts/emu-bench/.cores/
+# Local-only representative-game benchmark output (may name commercial titles)
+scripts/emu-bench/.local/
+
+# Committed homebrew test ROM builds (tiny, reproducible; see tests/fixtures/roms/README.md)
+!tests/fixtures/roms/dist/

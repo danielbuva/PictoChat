@@ -1,0 +1,634 @@
+{
+  "revision": "963aff79f71ad611be444bd35c34dbce4311f346",
+  "node": "v22.23.5",
+  "bytes": {
+    "feature/controller-page": {
+      "br": 2349,
+      "gzip": 2720
+    },
+    "feature/environment-bedroom": {
+      "br": 3013,
+      "gzip": 3384
+    },
+    "feature/environment-desk": {
+      "br": 3162,
+      "gzip": 3540
+    },
+    "feature/melonds": {
+      "br": 338117,
+      "gzip": 444803
+    },
+    "feature/melonds-simd": {
+      "br": 340432,
+      "gzip": 446954
+    },
+    "feature/offline-shell": {
+      "br": 129378,
+      "gzip": 150234
+    },
+    "feature/shell-motion": {
+      "br": 1525,
+      "gzip": 1788
+    },
+    "first-view/3d/dsi": {
+      "br": 878529,
+      "gzip": 1050089
+    },
+    "first-view/3d/dsixl": {
+      "br": 1182207,
+      "gzip": 1415613
+    },
+    "first-view/3d/lite": {
+      "br": 2106792,
+      "gzip": 2441154
+    },
+    "first-view/3d/phat": {
+      "br": 1761345,
+      "gzip": 2055303
+    },
+    "first-view/flat": {
+      "br": 114678,
+      "gzip": 134064
+    },
+    "lazy/../node_modules/@react-three/fiber/dist/react-three-fiber.esm.js": {
+      "br": 2195,
+      "gzip": 2485
+    },
+    "lazy/geometryStorage": {
+      "br": 2046,
+      "gzip": 2240
+    },
+    "lazy/persistentMemo": {
+      "br": 1889,
+      "gzip": 2067
+    },
+    "lazy/src/apps/picturechat/keyboard.ts": {
+      "br": 2712,
+      "gzip": 3220
+    },
+    "lazy/src/apps/picturechat/privateSafety.ts": {
+      "br": 1349,
+      "gzip": 1510
+    },
+    "lazy/src/configurations/ConfigurationPanel.tsx": {
+      "br": 3044,
+      "gzip": 3500
+    },
+    "lazy/src/emu/GameHost.ts": {
+      "br": 612,
+      "gzip": 682
+    },
+    "lazy/src/emu/melonds/index.ts": {
+      "br": 5354,
+      "gzip": 5854
+    },
+    "lazy/src/environments/Bedroom.tsx": {
+      "br": 841,
+      "gzip": 919
+    },
+    "lazy/src/environments/Desk.tsx": {
+      "br": 990,
+      "gzip": 1075
+    },
+    "lazy/src/environments/EnvironmentControls.tsx": {
+      "br": 357,
+      "gzip": 413
+    },
+    "lazy/src/feedback/FeedbackPanel.tsx": {
+      "br": 3492,
+      "gzip": 4069
+    },
+    "lazy/src/graphics/gpu.ts": {
+      "br": 60204,
+      "gzip": 70396
+    },
+    "lazy/src/hardware/Stage.tsx": {
+      "br": 39120,
+      "gzip": 44007
+    },
+    "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
+      "br": 1576,
+      "gzip": 1826
+    },
+    "lazy/src/hardware/accessories/ShellEditor.tsx": {
+      "br": 2649,
+      "gzip": 3038
+    },
+    "lazy/src/hardware/cartridge/CartridgeInHand.tsx": {
+      "br": 2188,
+      "gzip": 2399
+    },
+    "lazy/src/hardware/loadModel.ts": {
+      "br": 2641,
+      "gzip": 2907
+    },
+    "lazy/src/hardware/models/DSLite.tsx": {
+      "br": 17207,
+      "gzip": 19428
+    },
+    "lazy/src/hardware/models/DSi.ts": {
+      "br": 6904,
+      "gzip": 7655
+    },
+    "lazy/src/hardware/models/DSiXL.ts": {
+      "br": 9222,
+      "gzip": 10350
+    },
+    "lazy/src/hardware/models/OriginalDS.ts": {
+      "br": 13571,
+      "gzip": 15305
+    },
+    "lazy/src/hardware/models/geometryAsset.ts": {
+      "br": 481,
+      "gzip": 545
+    },
+    "lazy/src/input/controllerPage.ts": {
+      "br": 2225,
+      "gzip": 2561
+    },
+    "lazy/src/os/ui/firmwareDraw.ts": {
+      "br": 1829,
+      "gzip": 1990
+    },
+    "lazy/src/photography/PhotoPanel.tsx": {
+      "br": 7313,
+      "gzip": 8201
+    },
+    "lazy/src/publicRooms/PublicAppeal.tsx": {
+      "br": 1156,
+      "gzip": 1417
+    },
+    "lazy/src/publicRooms/PublicGuestDataPanel.tsx": {
+      "br": 2007,
+      "gzip": 2397
+    },
+    "lazy/src/publicRooms/PublicRoomDiscovery.tsx": {
+      "br": 802,
+      "gzip": 929
+    },
+    "lazy/src/publicRooms/PublicRoomPanel.tsx": {
+      "br": 5365,
+      "gzip": 6183
+    },
+    "lazy/src/publicRooms/PublicRoomsEntry.tsx": {
+      "br": 428,
+      "gzip": 490
+    },
+    "lazy/src/publicRooms/PublicTextPad.tsx": {
+      "br": 1289,
+      "gzip": 1459
+    },
+    "lazy/src/publicRooms/TurnstileCheck.tsx": {
+      "br": 768,
+      "gzip": 914
+    },
+    "lazy/src/ui/ConsoleScene.tsx": {
+      "br": 1133,
+      "gzip": 1261
+    },
+    "lazy/src/ui/Controls.tsx": {
+      "br": 1352,
+      "gzip": 1594
+    },
+    "lazy/src/ui/DeviceData.tsx": {
+      "br": 6542,
+      "gzip": 7295
+    },
+    "lazy/src/ui/DeviceResetRecovery.tsx": {
+      "br": 1720,
+      "gzip": 1997
+    },
+    "lazy/src/ui/FlatSystemControls.tsx": {
+      "br": 1182,
+      "gzip": 1432
+    },
+    "lazy/src/ui/GameCards.tsx": {
+      "br": 2300,
+      "gzip": 2621
+    },
+    "lazy/src/ui/GraphicsSettings.tsx": {
+      "br": 1234,
+      "gzip": 1465
+    },
+    "lazy/src/ui/HomebrewCatalog.tsx": {
+      "br": 1507,
+      "gzip": 1816
+    },
+    "lazy/src/ui/InvitePanel.tsx": {
+      "br": 2130,
+      "gzip": 2451
+    },
+    "lazy/src/ui/InviteQr.tsx": {
+      "br": 3648,
+      "gzip": 4020
+    },
+    "lazy/src/ui/MenuPreferences.tsx": {
+      "br": 1356,
+      "gzip": 1539
+    },
+    "lazy/src/ui/PeoplePanel.tsx": {
+      "br": 1139,
+      "gzip": 1337
+    },
+    "lazy/src/ui/ScrapbookPanel.tsx": {
+      "br": 2139,
+      "gzip": 2462
+    },
+    "lazy/three.module": {
+      "br": 71140,
+      "gzip": 86771
+    },
+    "model/dsi/code": {
+      "br": 24374,
+      "gzip": 27136
+    },
+    "model/dsi/final": {
+      "br": 418057,
+      "gzip": 517498
+    },
+    "model/dsi/preview": {
+      "br": 45788,
+      "gzip": 46799
+    },
+    "model/dsixl/code": {
+      "br": 26692,
+      "gzip": 29831
+    },
+    "model/dsixl/final": {
+      "br": 711172,
+      "gzip": 872025
+    },
+    "model/dsixl/preview": {
+      "br": 51072,
+      "gzip": 52196
+    },
+    "model/lite/code": {
+      "br": 19282,
+      "gzip": 21695
+    },
+    "model/lite/final": {
+      "br": 1627796,
+      "gzip": 1890355
+    },
+    "model/lite/preview": {
+      "br": 63546,
+      "gzip": 64608
+    },
+    "model/phat/code": {
+      "br": 26409,
+      "gzip": 29624
+    },
+    "model/phat/final": {
+      "br": 1275031,
+      "gzip": 1495772
+    },
+    "model/phat/preview": {
+      "br": 61702,
+      "gzip": 63344
+    },
+    "poster/dsi-1100x760-wk.webp": {
+      "br": 14664,
+      "gzip": 14664
+    },
+    "poster/dsi-1100x760.webp": {
+      "br": 14518,
+      "gzip": 14518
+    },
+    "poster/dsi-1280x720-wk.webp": {
+      "br": 15560,
+      "gzip": 15560
+    },
+    "poster/dsi-1280x720.webp": {
+      "br": 15048,
+      "gzip": 15048
+    },
+    "poster/dsi-1440x900-wk.webp": {
+      "br": 19296,
+      "gzip": 19296
+    },
+    "poster/dsi-1440x900.webp": {
+      "br": 19150,
+      "gzip": 19150
+    },
+    "poster/dsi-390x635-wk.webp": {
+      "br": 12592,
+      "gzip": 12592
+    },
+    "poster/dsi-390x635.webp": {
+      "br": 12884,
+      "gzip": 12884
+    },
+    "poster/dsi-860x600-wk.webp": {
+      "br": 10572,
+      "gzip": 10572
+    },
+    "poster/dsi-860x600.webp": {
+      "br": 9974,
+      "gzip": 9974
+    },
+    "poster/dsixl-1100x760-wk.webp": {
+      "br": 16476,
+      "gzip": 16476
+    },
+    "poster/dsixl-1100x760.webp": {
+      "br": 15972,
+      "gzip": 15972
+    },
+    "poster/dsixl-1280x720-wk.webp": {
+      "br": 16974,
+      "gzip": 16974
+    },
+    "poster/dsixl-1280x720.webp": {
+      "br": 16698,
+      "gzip": 16698
+    },
+    "poster/dsixl-1440x900-wk.webp": {
+      "br": 22202,
+      "gzip": 22202
+    },
+    "poster/dsixl-1440x900.webp": {
+      "br": 21464,
+      "gzip": 21464
+    },
+    "poster/dsixl-390x635-wk.webp": {
+      "br": 15388,
+      "gzip": 15388
+    },
+    "poster/dsixl-390x635.webp": {
+      "br": 15260,
+      "gzip": 15260
+    },
+    "poster/dsixl-860x600-wk.webp": {
+      "br": 11804,
+      "gzip": 11804
+    },
+    "poster/dsixl-860x600.webp": {
+      "br": 10992,
+      "gzip": 10992
+    },
+    "poster/lite-1100x760-wk.webp": {
+      "br": 19038,
+      "gzip": 19038
+    },
+    "poster/lite-1100x760.webp": {
+      "br": 18640,
+      "gzip": 18640
+    },
+    "poster/lite-1280x720-wk.webp": {
+      "br": 19462,
+      "gzip": 19462
+    },
+    "poster/lite-1280x720.webp": {
+      "br": 18872,
+      "gzip": 18872
+    },
+    "poster/lite-1440x900-wk.webp": {
+      "br": 25082,
+      "gzip": 25082
+    },
+    "poster/lite-1440x900.webp": {
+      "br": 24986,
+      "gzip": 24986
+    },
+    "poster/lite-390x635-wk.webp": {
+      "br": 16480,
+      "gzip": 16480
+    },
+    "poster/lite-390x635.webp": {
+      "br": 16674,
+      "gzip": 16674
+    },
+    "poster/lite-860x600-wk.webp": {
+      "br": 13110,
+      "gzip": 13110
+    },
+    "poster/lite-860x600.webp": {
+      "br": 12764,
+      "gzip": 12764
+    },
+    "poster/phat-1100x760-wk.webp": {
+      "br": 19460,
+      "gzip": 19460
+    },
+    "poster/phat-1100x760.webp": {
+      "br": 18768,
+      "gzip": 18768
+    },
+    "poster/phat-1280x720-wk.webp": {
+      "br": 19464,
+      "gzip": 19464
+    },
+    "poster/phat-1280x720.webp": {
+      "br": 18072,
+      "gzip": 18072
+    },
+    "poster/phat-1440x900-wk.webp": {
+      "br": 27154,
+      "gzip": 27154
+    },
+    "poster/phat-1440x900.webp": {
+      "br": 25994,
+      "gzip": 25994
+    },
+    "poster/phat-390x635-wk.webp": {
+      "br": 22856,
+      "gzip": 22856
+    },
+    "poster/phat-390x635.webp": {
+      "br": 22274,
+      "gzip": 22274
+    },
+    "poster/phat-860x600-wk.webp": {
+      "br": 13480,
+      "gzip": 13480
+    },
+    "poster/phat-860x600.webp": {
+      "br": 12462,
+      "gzip": 12462
+    },
+    "worker/liteUnderside": {
+      "br": 7784,
+      "gzip": 8720
+    },
+    "worker/src/emu/audio.worklet.ts": {
+      "br": 722,
+      "gzip": 798
+    },
+    "worker/src/emu/worker.ts": {
+      "br": 2561,
+      "gzip": 2748
+    },
+    "worker/src/hardware/models/DSLite.tsx": {
+      "br": 10442,
+      "gzip": 11700
+    },
+    "worker/src/hardware/models/DSi.ts": {
+      "br": 3230,
+      "gzip": 3602
+    },
+    "worker/src/hardware/models/DSiXL.ts": {
+      "br": 3837,
+      "gzip": 4218
+    },
+    "worker/src/hardware/models/OriginalDS.ts": {
+      "br": 572,
+      "gzip": 658
+    },
+    "worker/src/hardware/models/dsiUnderside.tsx": {
+      "br": 4068,
+      "gzip": 4548
+    },
+    "worker/src/hardware/models/dsiXLUnderside.tsx": {
+      "br": 6181,
+      "gzip": 6981
+    },
+    "worker/src/hardware/models/geometry.worker.ts": {
+      "br": 992,
+      "gzip": 1104
+    },
+    "worker/src/hardware/models/modelGeometryParts.ts": {
+      "br": 42459,
+      "gzip": 50964
+    },
+    "worker/src/hardware/models/originalDSUnderside.tsx": {
+      "br": 13284,
+      "gzip": 14996
+    }
+  },
+  "exceptions": {
+    "model/lite/code": {
+      "br": 20360,
+      "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. Generated import references in the moderated public package measured 20,347 B Brotli."
+    },
+    "feature/offline-shell": {
+      "br": 155405,
+      "gzip": 180172,
+      "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest size measured on CI (Node 22) plus 0.5% headroom across the private, feedback/analytics and public packages."
+    },
+    "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
+      "br": 1752,
+      "gzip": 2006,
+      "reason": "The Accessories dialog keeps the keyboard stylus entry. The branded builds change shared import references. The private and opt-in public builds set the gzip cap."
+    },
+    "first-view/flat": {
+      "br": 128130,
+      "gzip": 149510,
+      "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest size measured on CI (Node 22) plus 0.5% headroom across the private, feedback/analytics and public packages."
+    },
+    "lazy/src/diagnostics/report.ts": {
+      "br": 1160,
+      "gzip": 1338,
+      "reason": "The sampled diagnostic reporter checks script groups and sends the bounded report without credentials or a referrer. The cap uses the largest measured size per encoding across all three packages."
+    },
+    "lazy/src/ui/SetupPanel.tsx": {
+      "br": 1589,
+      "gzip": 1890,
+      "reason": "The lazy native setup notice uses the public brand and preserves offline access. Generated references in the moderated public package measured 1,866 B gzip."
+    },
+    "lazy/src/ui/DeviceData.tsx": {
+      "br": 7250,
+      "gzip": 8100,
+      "reason": "The lazy Device data panel adds typed confirmation, cross-tab lock feedback, and the recovery entry for local erasure. The measured panel rose by 486 B Brotli and 527 B gzip to 7,028 and 7,822 B. Erasure itself loads in a separate recovery view."
+    },
+    "lazy/src/hardware/models/geometryAsset.ts": {
+      "br": 764,
+      "gzip": 851,
+      "reason": "6266a54 adds the lossless decoder for exact float components. The extra decoder bytes reduce final model Brotli downloads by 18–34% while reproducing all previous geometry bytes."
+    },
+    "worker/src/hardware/models/geometry.worker.ts": {
+      "br": 1287,
+      "gzip": 1426,
+      "reason": "6266a54 adds the lossless decoder for exact float components. The extra decoder bytes reduce final model Brotli downloads by 18–34% while reproducing all previous geometry bytes."
+    },
+    "lazy/src/ui/GraphicsSettings.tsx": {
+      "br": 1591,
+      "gzip": 1851,
+      "reason": "The on-demand Graphics dialog includes an Environments disclosure, plus retry when the separate picker cannot load. The combined build measured 1,550 B Brotli and 1,810 B gzip. Room geometry and textures stay out of the first view."
+    },
+    "lazy/src/configurations/ConfigurationPanel.tsx": {
+      "br": 3235,
+      "gzip": 3720,
+      "reason": "The on-demand panel validates and exports v2 console files with custom shell colours and sticker position, rotation, scale and layer order. It also accepts v1 files. The combined build measured 3,211 B Brotli and 3,668 B gzip."
+    },
+    "lazy/src/ui/Controls.tsx": {
+      "br": 1681,
+      "gzip": 1956,
+      "reason": "The DualScreen identifier and storage rename changes generated import references in the opt-in public package. Review fixes (Dec 2026) shifted shared chunk imports; CI measured 1,664 B Brotli, plus 0.5% headroom."
+    },
+    "lazy/src/ui/FlatSystemControls.tsx": {
+      "br": 1289,
+      "gzip": 1535,
+      "reason": "The DualScreen identifier and storage rename changes generated import references in the opt-in public package. This group measured 1,289 B Brotli."
+    },
+    "lazy/src/feedback/FeedbackPanel.tsx": {
+      "br": 4278,
+      "gzip": 4986,
+      "reason": "The lazy panel supports offline report copy, download, previewed diagnostics and visible validation at short heights. Generated references in the rebranded GitHub opt-in build set the gzip cap."
+    },
+    "lazy/src/hardware/loadModel.ts": {
+      "br": 2884,
+      "gzip": 3174,
+      "reason": "The loader cancels speculative High geometry on software Auto. The Worker client build changes generated import references, adding 17 B Brotli in the default package."
+    },
+    "lazy/src/ui/GameCards.tsx": {
+      "br": 2759,
+      "gzip": 3111,
+      "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest size measured on CI (Node 22) plus 0.5% headroom across the private, feedback/analytics and public packages."
+    },
+    "lazy/src/publicRooms/PublicRoomDiscovery.tsx": {
+      "br": 891,
+      "gzip": 1020,
+      "reason": "Public discovery checks the Turnstile site key before offering the opt-in room dialog. Review fixes (Dec 2026) shifted shared chunk imports; the public build measured 882 B Brotli, plus headroom."
+    },
+    "lazy/src/publicRooms/PublicRoomPanel.tsx": {
+      "br": 6706,
+      "gzip": 7581,
+      "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest measured size across the private, feedback/analytics and public packages."
+    },
+    "lazy/src/environments/EnvironmentControls.tsx": {
+      "br": 381,
+      "reason": "Generated import references in the opt-in public v1 fixture set the Brotli cap.",
+      "gzip": 435
+    },
+    "model/dsi/code": {
+      "br": 25633,
+      "reason": "Generated shared import references in the isolated feedback opt-in build add 3 B Brotli to the previous ceiling."
+    },
+    "model/dsixl/code": {
+      "br": 28063,
+      "reason": "Generated import references in the opt-in 0fff5ab build put DSi XL code at 28,063 B Brotli, 37 B above the five-percent limit."
+    },
+    "model/phat/code": {
+      "br": 27754,
+      "reason": "Generated import references in the opt-in 68f094c package put original DS code at 27,754 B Brotli, 22 B above the previous measured ceiling."
+    },
+    "lazy/src/ui/ChatControlsPanel.tsx": {
+      "br": 1930,
+      "gzip": 2227,
+      "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest measured size across the private, feedback/analytics and public packages."
+    },
+    "lazy/src/ui/InvitePanel.tsx": {
+      "br": 2280,
+      "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest measured size across the private, feedback/analytics and public packages.",
+      "gzip": 2603
+    },
+    "worker/src/hardware/models/dsiUnderside.tsx": {
+      "br": 4317,
+      "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest measured size across the private, feedback/analytics and public packages."
+    },
+    "worker/src/hardware/models/dsiXLUnderside.tsx": {
+      "br": 6513,
+      "reason": "v1 polish (Dec 2026): menu, hardware feel and review fixes. Largest local measurement across the private, feedback/analytics and public packages plus 1% headroom for CI's gzip."
+    },
+    "worker/src/emu/audio.worklet.ts": {
+      "br": 819,
+      "reason": "v1 polish (Dec 2026): menu, hardware feel and review fixes. Largest local measurement across the private, feedback/analytics and public packages plus 1% headroom for CI's gzip.",
+      "gzip": 898
+    },
+    "lazy/src/debug/trace.ts": {
+      "br": 2454,
+      "reason": "v1 polish (Dec 2026): menu, hardware feel and review fixes. Largest local measurement across the private, feedback/analytics and public packages plus 1% headroom for CI's gzip.",
+      "gzip": 2792
+    }
+  }
+}

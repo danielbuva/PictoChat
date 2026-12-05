@@ -1,0 +1,21 @@
+:root { color-scheme: light dark; }
+body {
+  margin: 0;
+  font: 1rem/1.6 system-ui, sans-serif;
+  background: #fff;
+  color: #1e293b;
+}
+a { color: #174785; overflow-wrap: anywhere; }
+@media (prefers-color-scheme: dark) {
+  body { background: #161d2b; color: #e2e8f0; }
+  a { color: #9dc8ff; }
+}
+main {
+  max-width: 42rem;
+  margin-inline: auto;
+  padding: 1.5rem max(1.25rem, env(safe-area-inset-right)) 3rem max(1.25rem, env(safe-area-inset-left));
+}
+nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
+h1, h2 { line-height: 1.2; }
+h2 { margin-top: 1.75rem; }
+li + li { margin-top: 0.5rem; }
