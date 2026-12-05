@@ -55,3 +55,7 @@
 @media (prefers-reduced-motion: reduce) {
   .hud .menu-toggle, .menu-motion, .menu-motion[data-open] { transition: none; }
 }
+@media (max-width: 375px) {
+  .menu-motion:has(.people-chip[aria-expanded="true"]) { width: 70vw; }
+  .session-readout b { font-size: 10px; }
+}

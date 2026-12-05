@@ -141,8 +141,10 @@ test("3D Play frames both book orientations and its touch bridge follows the LCD
     await page.getByTestId(right ? "orientation-book-right" : "orientation-book-left").click();
     const viewport = page.viewportSize()!;
     const hud = (await page.locator(".hud").boundingBox())!;
-    const inside = ({ x, y, z }: Projection) => x > 0 && x < viewport.width && y > hud.y + hud.height
-      && y < viewport.height && Math.abs(z) < 1;
+    const start = hud.y < viewport.height / 2 ? hud.y + hud.height : 0;
+    const end = hud.y < viewport.height / 2 ? viewport.height : hud.y;
+    const inside = ({ x, y, z }: Projection) => x > 0 && x < viewport.width && y > start
+      && y < end && Math.abs(z) < 1;
     await expect.poll(async () => {
       const screens = await projectScreens(page);
       if (!screens) return false;

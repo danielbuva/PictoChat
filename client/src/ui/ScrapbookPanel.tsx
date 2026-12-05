@@ -110,7 +110,7 @@ export function ScrapbookPanel({ selection, onClose }: { selection: ScrapbookSel
       }}>
       <header className="scrapbook-header">
         <h2 id="scrapbook-title">Scrapbook</h2>
-        <button type="button" ref={closeButton} disabled={busy} onClick={onClose}>Close</button>
+        <button type="button" ref={closeButton} data-controller-back disabled={busy} onClick={onClose}>Close</button>
       </header>
       <p className="scrapbook-note">Your saved drawings stay in this browser.</p>
       {(draft || selected) && (

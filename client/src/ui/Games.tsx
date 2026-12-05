@@ -74,7 +74,7 @@ export function Games({ physical }: { physical: React.RefObject<InsertRequest | 
   function dismissFlyout() {
     closeFlyout();
     const button = trigger.current;
-    if (button?.closest("[hidden]")) document.querySelector<HTMLButtonElement>(".menu-toggle")?.focus();
+    if (button?.closest("[hidden], [inert]")) document.querySelector<HTMLButtonElement>(".menu-toggle")?.focus();
     else button?.focus();
   }
 

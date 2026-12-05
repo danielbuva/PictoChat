@@ -57,6 +57,7 @@ test("a confirmed private join warms People for its first opening offline", asyn
     await disconnect!();
     await expect.poll(() => netState(page, "net.status")).not.toBe("online");
 
+    await openConsoleMenu(page);
     await chip.click();
     await expect(panel.getByText("Bob", { exact: true })).toBeVisible();
     await panel.getByRole("button", { name: "Mute", exact: true }).click();

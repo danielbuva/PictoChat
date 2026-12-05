@@ -36,7 +36,7 @@ export default function GraphicsSettings({ close }: { close(): void }) {
       if (event.key === "Escape" && !event.defaultPrevented) close();
       event.stopPropagation();
     }}>
-    <header><h2 id="graphics-title">Graphics</h2><button ref={dismiss} type="button" onClick={close} aria-label="Close graphics settings">Close</button></header>
+    <header><h2 id="graphics-title">Graphics</h2><button ref={dismiss} data-controller-back type="button" onClick={close} aria-label="Close graphics settings">Close</button></header>
     <label>Preset <select value={prefs.preset} onChange={(event) => saveGraphics({ preset: event.target.value as Preset, overrides: {} })}>
       {PRESETS.map((preset) => <option key={preset} value={preset}>{title(preset)}</option>)}
     </select></label>
