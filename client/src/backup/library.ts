@@ -146,16 +146,28 @@ export async function checkLibrary(reader: BackupReader, input: unknown) {
   return games;
 }
 
+async function matchesRom(bytes: Blob | ArrayBuffer | null | undefined, rom: Part) {
+  const blob = bytes instanceof ArrayBuffer ? new Blob([bytes]) : bytes;
+  return blob instanceof Blob && blob.size === rom.blob.size &&
+    await verifyPart({ blob, checksum: rom.checksum }).then(() => true, () => false);
+}
+
 async function installGame(storage: LibraryBackend, game: RestoredGame, opfsAllowed: boolean) {
   const { gameId, rom } = game;
-  const opfsKey = `restore-${gameId}`;
-  const hasGame = await storage.transaction(["games"], "readonly", async (tx) => !!await tx.get("games", gameId));
+  const { existing, indexedBytes } = await storage.transaction(["games", "roms"], "readonly", async (tx) => {
+    const existing = await tx.get("games", gameId);
+    const indexedBytes = existing?.location === "indexeddb" ? await tx.get("roms", existing.key) : undefined;
+    return { existing, indexedBytes };
+  });
+  const localBytes = existing?.location === "opfs" ? await storage.readOpfs(existing.key) : indexedBytes;
+  const canKeep = existing?.checksum === gameId && existing.size === rom.blob.size && await matchesRom(localBytes, rom);
   let staged: StoredRom | undefined;
   let romBytes: ArrayBuffer | undefined;
-  if (!hasGame) {
-    const interrupted = opfsAllowed ? await storage.readOpfs(opfsKey) : null;
-    const canReuse = interrupted?.size === rom.blob.size &&
-      await verifyPart({ blob: interrupted, checksum: gameId }).then(() => true, () => false);
+  if (!canKeep) {
+    // Repairs stage under a new key so the current file stays intact until commit.
+    const opfsKey = existing ? uuid() : `restore-${gameId}`;
+    const interrupted = opfsAllowed && !existing ? await storage.readOpfs(opfsKey) : null;
+    const canReuse = await matchesRom(interrupted, rom);
     const onDisk = canReuse || (opfsAllowed && await storage.writeOpfs(opfsKey, rom.blob));
     if (!onDisk) romBytes = await rom.blob.arrayBuffer();
     staged = { key: onDisk ? opfsKey : uuid(), location: onDisk ? "opfs" : "indexeddb", checksum: gameId, size: rom.blob.size };
@@ -168,13 +180,14 @@ async function installGame(storage: LibraryBackend, game: RestoredGame, opfsAllo
       key: uuid(),
       save: { gameId, data: new Uint8Array(await part.blob.arrayBuffer()), checksum: part.checksum, generation, updatedAt },
     })));
-    const committed = await storage.transaction(
+    const keptSave = await storage.transaction(
       ["games", "roms", "cartridges", "artwork", "saves", "saveHeads"], "readwrite", async (tx) => {
-        const existing = await tx.get("games", gameId);
-        requireBackup(existing || staged, "The library changed during restore. Select the same backup to continue.");
-        if (!existing && staged) {
+        const current = await tx.get("games", gameId);
+        requireBackup(current?.key === existing?.key, "The library changed during restore. Select the same backup to continue.");
+        if (staged) {
           if (romBytes) await tx.put("roms", staged.key, romBytes);
           await tx.put("games", gameId, staged);
+          if (existing?.location === "indexeddb") await tx.delete("roms", existing.key);
         }
         const localArtwork = new Set<string>();
         for (const image of artwork) {
@@ -193,11 +206,14 @@ async function installGame(storage: LibraryBackend, game: RestoredGame, opfsAllo
           for (const { key, save } of saves) await tx.put("saves", key, save);
           await tx.put("saveHeads", gameId, { current: current.key, previous: previous?.key, generation: current.save.generation });
         }
-        return { usedStage: !existing, keptSave: !!head && !!saves.length };
+        return !!head && !!saves.length;
       },
     );
-    if (committed.usedStage) staged = undefined;
-    return committed.keptSave;
+    if (staged) {
+      staged = undefined;
+      if (existing?.location === "opfs") await storage.deleteOpfs(existing.key).catch(() => {});
+    }
+    return keptSave;
   } finally {
     if (staged?.location === "opfs") await storage.deleteOpfs(staged.key).catch(() => {});
   }

@@ -1,7 +1,14 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { GameApp, type GameAppDeps } from "../../../client/src/apps/game/GameApp";
+import { exportGameSave } from "../../../client/src/apps/game";
+import * as library from "../../../client/src/library";
+import { useLibrary } from "../../../client/src/library/useLibrary";
+import { system } from "../../../client/src/os/System";
 import type { AppContext, Button, TouchEvent } from "../../../client/src/os/types";
 import type { EmulatorCore } from "../../../client/src/emu/types";
+import { MemoryBackend } from "../library/memoryBackend";
+
+vi.mock("../../../client/src/os/System", () => ({ system: { get activeApp() { return null; } } }));
 
 const fakeCtx = () => ({ fillStyle: "", fillRect: vi.fn(), putImageData: vi.fn(), drawImage: vi.fn() });
 const screen = () => ({ ctx: fakeCtx(), clear: vi.fn(), present: vi.fn() });
@@ -114,7 +121,11 @@ const settle = async () => { for (let i = 0; i < 10; i++) await Promise.resolve(
 
 describe("GameApp", () => {
   beforeEach(() => vi.useRealTimers());
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    useLibrary.setState({ saveError: null });
+  });
 
   it("boots the inserted card with its save and routes input", async () => {
     const t = setup({ save: new Uint8Array([9, 9]) });
@@ -168,6 +179,17 @@ describe("GameApp", () => {
     expect(t.app.state.message?.lines.join(" ")).toMatch(/can't run/);
   });
 
+  it("reports a launch error and destroys the core when loading the host fails", async () => {
+    const createHost = vi.fn(async () => { throw new Error("Could not load module"); });
+    const t = setup({ createHost });
+    t.app.start(t.ctx);
+    await settle();
+    expect(t.app.state.phase).toBe("error");
+    expect(t.app.state.message?.detail).toContain("Could not load module");
+    expect(t.core.destroyed).toBe(true);
+    expect(t.core.started).toBe(false);
+  });
+
   it("writes the save when the game changes it, and skips identical saves", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
     const t = setup();
@@ -204,6 +226,42 @@ describe("GameApp", () => {
     await t.app.closed;
     expect(t.writes).toEqual([new Uint8Array([5])]);
     expect(t.core.destroyed).toBe(true);
+  });
+
+  it("waits for the previous instance to commit its save before reading on relaunch", async () => {
+    let finishWrite!: () => void;
+    const canWrite = new Promise<void>((resolve) => { finishWrite = resolve; });
+    let save: library.SaveRecord = { gameId: CARD.gameId, data: Uint8Array.of(1), updatedAt: 0, generation: 1 };
+    const readSave = vi.fn(async () => save);
+    const writeSave = vi.fn(async (_gameId: string, data: Uint8Array) => {
+      await canWrite;
+      save = { ...save, data, generation: 2 };
+      return save;
+    });
+    const deps = { library: async () => ({ readRom: async () => Uint8Array.of(1), readSave, writeSave }) };
+    const first = setup(deps);
+    const pause = vi.spyOn(first.core, "pause");
+    const snapshot = vi.spyOn(first.core, "flushSave");
+    first.app.start(first.ctx);
+    await settle();
+    first.core.write([2]);
+    first.app.stop();
+    await settle();
+    expect(writeSave).toHaveBeenCalledTimes(1);
+    const next = setup(deps);
+    next.app.start(next.ctx);
+    await settle();
+    const readsWhileSaving = readSave.mock.calls.length;
+    finishWrite();
+    await first.app.closed;
+    await settle();
+    const loaded = next.core.loaded;
+    next.app.stop();
+    await next.app.closed;
+
+    expect(readsWhileSaving).toBe(1);
+    expect(pause).toHaveBeenCalledBefore(snapshot);
+    expect(loaded?.save).toEqual(Uint8Array.of(2));
   });
 
   it("falls back to the mirrored save when the core does not answer", async () => {
@@ -249,6 +307,57 @@ describe("GameApp", () => {
     expect(statuses.at(-1)).toBeNull();
   });
 
+  it("clears a shared save error when a new instance saves successfully", async () => {
+    const onSaveStatus = (saveError: string | null) => useLibrary.setState({ saveError });
+    const first = setup({ writeFails: true, onSaveStatus });
+    first.app.start(first.ctx);
+    await settle();
+    first.core.write([1]);
+    first.app.stop();
+    await first.app.closed;
+    expect(useLibrary.getState().saveError).toMatch(/out of storage/);
+
+    const next = setup({ onSaveStatus });
+    next.app.start(next.ctx);
+    await settle();
+    next.core.write([2]);
+    next.app.stop();
+    await next.app.closed;
+    expect(next.writes).toEqual([Uint8Array.of(2)]);
+    expect(useLibrary.getState().saveError).toBeNull();
+  });
+
+  it.each([false, true])("exports the live save after a failed write (previous save: %s)", async (previous) => {
+    const backend = new MemoryBackend();
+    const stored = library.createLibrary(backend);
+    const oldData = previous ? Uint8Array.of(1) : undefined;
+    if (oldData) await stored.writeSave(CARD.gameId, oldData);
+    await stored.writeSave("other-game", Uint8Array.of(3));
+    const writeSave = vi.spyOn(stored, "writeSave");
+    vi.spyOn(library, "getLibrary").mockReturnValue(stored);
+    const t = setup({ library: async () => ({ ...stored, readRom: async () => Uint8Array.of(1) }) });
+    vi.spyOn(system, "activeApp", "get").mockReturnValue(t.app);
+    t.app.start(t.ctx);
+    await settle();
+    backend.quotaOnStore = "saves";
+    t.core.write([2]);
+    await t.app.flush();
+    expect(t.app.saveError).toMatch(/out of storage/);
+
+    try {
+      const activeSave = await exportGameSave(CARD.gameId);
+      expect(await activeSave?.arrayBuffer()).toEqual(Uint8Array.of(2).buffer);
+      expect((await stored.readSave(CARD.gameId))?.data).toEqual(oldData);
+      expect(writeSave).toHaveBeenCalledTimes(1);
+      const otherSave = await exportGameSave("other-game");
+      expect(await otherSave?.arrayBuffer()).toEqual(Uint8Array.of(3).buffer);
+    } finally {
+      backend.quotaOnStore = undefined;
+      t.app.stop();
+      await t.app.closed;
+    }
+  });
+
   it("forwards the lid to the core", async () => {
     const t = setup();
     t.app.start(t.ctx);
@@ -284,5 +393,29 @@ describe("GameApp", () => {
     await settle();
     expect(core.destroyed).toBe(true);
     expect(core.started).toBe(false);
+  });
+
+  it.each(["power-off", "ejection"])("cleans up after initialization settles on %s", async (action) => {
+    const t = setup();
+    let finishInit!: () => void;
+    const initializing = new Promise<void>((resolve) => { finishInit = resolve; });
+    const init = vi.spyOn(t.core, "init").mockReturnValue(initializing);
+    const flushSave = vi.spyOn(t.core, "flushSave");
+    t.app.start(t.ctx);
+    await settle();
+    expect(init).toHaveBeenCalledOnce();
+
+    if (action === "power-off") t.app.stop();
+    const stopped = action === "ejection" ? t.app.cartridgeRemoved() : t.app.closed;
+    await settle();
+    const destroyedDuringInit = t.core.destroyed;
+    finishInit();
+    await stopped;
+    await settle();
+    expect(destroyedDuringInit).toBe(false);
+    expect(t.core.destroyed).toBe(true);
+    expect(t.core.loaded).toBeNull();
+    expect(t.core.started).toBe(false);
+    expect(flushSave).not.toHaveBeenCalled();
   });
 });

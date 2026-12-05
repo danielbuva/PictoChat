@@ -153,6 +153,21 @@ describe("local game library", () => {
     expect(backend.store("saves").size).toBe(1);
   });
 
+  it.each(["damaged", "missing"])("rejects a %s first save when there is no previous generation", async (condition) => {
+    const backend = new MemoryBackend();
+    const library = createLibrary(backend);
+    const { cartridge: { gameId } } = imported(await library.importFile(new Blob([romBytes()])));
+    await expect(library.readSave(gameId)).resolves.toBeNull();
+    await library.writeSave(gameId, saveBytes(1));
+    const head = backend.store("saveHeads").get(gameId)!;
+    const saves = backend.store("saves");
+    if (condition === "missing") saves.delete(head.current);
+    else saves.get(head.current)!.data[0] ^= 0xff;
+
+    await expect(library.readSave(gameId)).rejects.toMatchObject({ name: "LibraryError", code: "corrupt" });
+    expect(backend.store("saveHeads").get(gameId)).toEqual(head);
+  });
+
   it("returns typed quota and storage failures without publishing partial records", async () => {
     const backend = new MemoryBackend();
     const library = createLibrary(backend);

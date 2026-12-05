@@ -29,4 +29,10 @@ export function createGameApp() {
   });
 }
 
+export async function exportGameSave(gameId: string): Promise<Blob | null> {
+  const app = system.activeApp;
+  const data = app instanceof GameApp ? await app.snapshotSave(gameId) : null;
+  return data ? new Blob([new Uint8Array(data)], { type: "application/octet-stream" }) : getLibrary().exportSave(gameId);
+}
+
 export { GameApp };

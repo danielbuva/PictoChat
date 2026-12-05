@@ -68,10 +68,43 @@ describe("device backup binary library", () => {
 
     await restored.writeSave(first.gameId, Uint8Array.of(9, 9));
     const after = to.store("saveHeads").get(first.gameId);
+    const installedRom = to.store("games").get(first.gameId);
     await expect(restoreLibrary(games, to, lockManager)).resolves.toBe(1);
     expect(await restored.list()).toHaveLength(2);
+    expect(to.store("games").get(first.gameId)).toEqual(installedRom);
     expect(to.store("saveHeads").get(first.gameId)).toEqual(after);
     expect((await restored.readSave(first.gameId))?.data).toEqual(Uint8Array.of(9, 9));
+  });
+
+  it.each(["indexeddb", "opfs"])("repairs a missing or damaged %s game file and keeps its local save", async (location) => {
+    const from = new MemoryBackend();
+    const card = await importGame(from);
+    const { gameId } = card;
+    await createLibrary(from).writeSave(gameId, Uint8Array.of(1));
+    const games = await inspect(await archive(from));
+    const to = new MemoryBackend();
+    to.useOpfs = location === "opfs";
+    await restoreLibrary(games, to, lockManager);
+
+    const library = createLibrary(to);
+    const save = await library.writeSave(gameId, Uint8Array.of(2));
+    const damagedKey = to.store("games").get(gameId)!.key;
+    if (to.useOpfs) {
+      const damaged = new Uint8Array(await rom.arrayBuffer());
+      damaged[damaged.length - 1] ^= 0xff; // Same size and header, different checksum.
+      to.opfs.set(damagedKey, new Blob([damaged]));
+    } else {
+      to.store("roms").delete(damagedKey);
+    }
+    await expect(library.readRom(gameId)).resolves.toBeNull();
+
+    await expect(restoreLibrary(games, to, lockManager)).resolves.toBe(1);
+    const restoredRom = await library.readRom(gameId);
+    expect(restoredRom).not.toBeNull();
+    expect(restoredRom?.buffer).toEqual(await rom.arrayBuffer());
+    if (to.useOpfs) expect(to.opfs.has(damagedKey)).toBe(false);
+    expect(await library.readSave(gameId)).toEqual(save);
+    expect(await library.list()).toEqual([expect.objectContaining({ id: card.id })]);
   });
 
   it("rejects changed or trailing payloads and unsupported versions", async () => {

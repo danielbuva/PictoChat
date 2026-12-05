@@ -291,7 +291,9 @@ export function createLibrary(backend: LibraryBackend): GameLibrary {
     }),
 
     readSave: (gameId) => withStorage(async () => {
-      const latest = await latestValid(gameId, await readSaveGenerations(gameId));
+      const state = await readSaveGenerations(gameId);
+      const latest = await latestValid(gameId, state);
+      if (!latest && state.head) throw new LibraryError("corrupt", "The game's save data is damaged.");
       return latest ? publicSave(latest.save) : null;
     }),
     writeSave: (gameId, data) => withStorage(() => persistSave(gameId, new Uint8Array(data))),
