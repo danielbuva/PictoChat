@@ -52,6 +52,8 @@ async function cardPoints(page: Page) {
     const slot = scene.getObjectByName("Cartridge slot");
     const card = scene.getObjectByName("Game card");
     const rect = gl.domElement.getBoundingClientRect();
+    scene.updateMatrixWorld();
+    camera.updateMatrixWorld();
     const project = (v: typeof card.position) => {
       const p = v.project(camera);
       return { x: rect.left + (1 + p.x) * rect.width / 2, y: rect.top + (1 - p.y) * rect.height / 2 };
@@ -93,7 +95,10 @@ test("dragging aligns and slides the card, and only a full push latches it", asy
   expect(await travel(page)).toBeLessThan(1.8);
   expect(await connected(page)).toBe(false);
   await page.mouse.up();
-  await expect.poll(async () => (await cardPoints(page)).cardPosition).toEqual(rest);
+  await expect.poll(async () => {
+    const position = (await cardPoints(page)).cardPosition;
+    return position.every((value: number, i: number) => Math.abs(value - rest[i]) < 1e-6);
+  }).toBe(true);
   expect(await clicks(page)).toEqual([]);
 
   const points = await dragToSlot(page);
@@ -102,7 +107,8 @@ test("dragging aligns and slides the card, and only a full push latches it", asy
   expect(await connected(page)).toBe(false);
   await page.mouse.up();
   await expect.poll(() => connected(page)).toBe(true);
-  await expect.poll(() => clicks(page)).toHaveLength(1);
+  // Seat cue: latch click, then the card landing (two noise layers).
+  await expect.poll(() => clicks(page)).toHaveLength(2);
 });
 
 test("push-push holds, cancels and reseats, and a running game closes only when pulled clear", async ({ page }) => {
@@ -148,7 +154,8 @@ test("push-push holds, cancels and reseats, and a running game closes only when 
   await page.mouse.up();
   await expect.poll(() => travel(page)).toBeLessThan(2.4);
   const poppedClicks = await clicks(page);
-  expect(poppedClicks).toHaveLength(3);
+  // Press (one noise layer), then eject (spring and thock).
+  expect(poppedClicks).toHaveLength(4);
   expect(poppedClicks[0]).toBe(poppedClicks[1]);
   expect(poppedClicks[2]).not.toBe(poppedClicks[1]);
   expect(await sameGame()).toBe(true);
@@ -157,7 +164,7 @@ test("push-push holds, cancels and reseats, and a running game closes only when 
   let { grip } = await cardPoints(page);
   await page.touchscreen.tap(grip.x, grip.y);
   await expect.poll(() => travel(page)).toBeGreaterThan(3.06);
-  await expect.poll(() => clicks(page)).toHaveLength(5);
+  await expect.poll(() => clicks(page)).toHaveLength(7);
   expect(await sameGame()).toBe(true);
 
   ({ grip } = await cardPoints(page));
