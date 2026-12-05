@@ -206,7 +206,14 @@ export class RawClient {
 
 export async function openConsoleMenu(page: Page) {
   const toggle = page.getByTestId("side-menu-toggle");
-  if (await toggle.getAttribute("aria-expanded") === "false") await toggle.click();
+  const settle = () => page.locator(".menu-plate").evaluate(async (plate) => {
+    await Promise.all(plate.getAnimations().map((animation) => animation.finished.catch(() => {})));
+  });
+  if (await toggle.getAttribute("aria-expanded") === "false") {
+    // Reopening mid-close reverses into the last destination; start from the top level.
+    await settle();
+    await toggle.click();
+  }
   await page.locator(".menu-model-tray .console-models").waitFor({ state: "attached" });
   await page.locator(".menu-plate").evaluate(async (plate) => {
     await Promise.all(plate.getAnimations().map((animation) => animation.finished.catch(() => {})));

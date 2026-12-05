@@ -257,11 +257,8 @@ export function MenuSurface({ trigger, label, children }: {
       data-route={nav.route} inert={!nav.open}>
       <div ref={plate} className="menu-plate" aria-hidden="true"><div ref={plastic} className="menu-plastic" /></div>
       <aside id="side-menu" className="side-menu" aria-label="Console menu" aria-hidden={!nav.open} ref={content}
+        // Arrow navigation and Escape consume their keys; console bindings still reach a running game.
         onKeyDownCapture={event => { back(event); moveFocus(event); }}
-        onKeyDown={event => {
-          if (event.key !== "Tab" && event.target instanceof HTMLElement && event.currentTarget.contains(event.target))
-            event.stopPropagation();
-        }}
         onClickCapture={event => {
           if (!(event.target instanceof Element)) return;
           const launcher = event.target.closest<HTMLButtonElement>('button[aria-haspopup="dialog"]');
