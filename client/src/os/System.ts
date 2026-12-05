@@ -101,7 +101,7 @@ export class System {
     this.#card = null;
     if (app && typeof app.cartridgeRemoved === "function") {
       await app.cartridgeRemoved();
-      if (this.#registry.has("card-error")) this.launch("card-error");
+      if (this.app === app && this.power !== "off" && this.#registry.has("card-error")) this.launch("card-error");
     }
     this.#emit();
   }

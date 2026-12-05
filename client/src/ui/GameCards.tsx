@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { exportGameSave } from "../apps/game";
 import { getLibrary } from "../library";
 import { useLibrary } from "../library/useLibrary";
 
@@ -125,9 +126,13 @@ export default function GameCards({ physical, open, children }: {
   };
 
   const exportSave = async (gameId: string, label: string) => {
-    const blob = await getLibrary().exportSave(gameId);
-    if (!blob) return setNotice("This game has no save yet.");
-    download(blob, `${label.replace(/[^\w\- ]+/g, "").trim() || "save"}.sav`);
+    try {
+      const blob = await exportGameSave(gameId);
+      if (!blob) return setNotice("This game has no save yet.");
+      download(blob, `${label.replace(/[^\w\- ]+/g, "").trim() || "save"}.sav`);
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Couldn't export that save.");
+    }
   };
 
   const importSave = async (file: File | undefined) => {

@@ -37,6 +37,7 @@ type CrashAware = EmulatorCore & { onError?(fn: (e: Error) => void): () => void 
 
 const SAVE_POLL_MS = 1500;
 const FLUSH_TIMEOUT_MS = 2500;
+const pendingShutdowns = new Map<string, Promise<void>>();
 
 export class GameApp implements CartridgeAwareApp {
   readonly id = "game";
@@ -53,7 +54,9 @@ export class GameApp implements CartridgeAwareApp {
   private savePoll: ReturnType<typeof setInterval> | null = null;
   private lastSaved: Uint8Array | null = null;
   private writing: Promise<void> = Promise.resolve();
+  private initializing: Promise<void> | null = null;
   private closing: Promise<void> | null = null;
+  private saveReadForExport = false;
   private paused = false;
   /** Last save error (shown in the Games panel by tests / dev tools). */
   saveError: string | null = null;
@@ -77,6 +80,9 @@ export class GameApp implements CartridgeAwareApp {
     let save: Uint8Array | null = null;
     let saveUnreadable = false;
     try {
+      const pending = pendingShutdowns.get(card.gameId);
+      if (pending) await pending;
+      if (this.phase !== "loading") return;
       const lib = await this.deps.library();
       rom = await lib.readRom(card.gameId);
       try {
@@ -107,18 +113,30 @@ export class GameApp implements CartridgeAwareApp {
     if (this.phase !== "loading") return void core.destroy().catch(() => {});
     this.core = core;
     if (core.onError) this.offs.push(core.onError((e) => this.crashed(e)));
+    let host: GameHost;
     try {
-      await core.init();
-      await core.loadRom(rom, save);
-    } catch (e) {
+      this.initializing = core.init();
+      await this.initializing;
       if (this.phase !== "loading") return;
-      return this.fail(["An error has occurred.", "", "Hold down the POWER Button", "to turn the system off."],
-        `The game couldn't start (${e instanceof Error ? e.message : "unknown error"}).`);
+      await core.loadRom(rom, save);
+      if (this.phase !== "loading") return;
+      host = await this.deps.createHost(core, this.ctx);
+    } catch (e) {
+      if (this.phase === "loading") {
+        this.fail(["An error has occurred.", "", "Hold down the POWER Button", "to turn the system off."],
+          `The game couldn't start (${e instanceof Error ? e.message : "unknown error"}).`);
+      }
+      return;
+    } finally {
+      this.initializing = null;
+      if (!this.closing && this.phase !== "loading") {
+        for (const off of this.offs.splice(0)) off();
+        this.core = null;
+        await core.destroy().catch(() => {});
+      }
     }
     if (this.phase !== "loading") return;
 
-    const host = await this.deps.createHost(core, this.ctx);
-    if (this.phase !== "loading") return;
     this.host = host;
     host.attach();
     core.setVolume?.(this.deps.volume());
@@ -144,7 +162,8 @@ export class GameApp implements CartridgeAwareApp {
     const core = this.core;
     if (!core || this.phase !== "running") return;
     // After a failed write, keep retrying the latest save until it lands.
-    if (!core.saveDirty() && !this.saveError) return;
+    if (!this.saveReadForExport && !core.saveDirty() && !this.saveError) return;
+    this.saveReadForExport = false;
     const data = core.readSave();
     if (data) this.persist(data);
   }
@@ -158,8 +177,8 @@ export class GameApp implements CartridgeAwareApp {
       .then(async () => {
         const lib = await this.deps.library();
         await lib.writeSave(gameId, copy);
-        if (this.saveError) this.deps.onSaveStatus?.(null);
         this.saveError = null;
+        this.deps.onSaveStatus?.(null);
       })
       .catch((e) => {
         // Forget what was written so the next poll or flush retries.
@@ -171,19 +190,30 @@ export class GameApp implements CartridgeAwareApp {
   }
 
   /** Read the newest save from the core and wait until it is durable. */
-  async flush() {
-    const core = this.core;
-    if (core) {
-      let data: Uint8Array | null = null;
-      try {
-        data = core.flushSave ? await withTimeout(core.flushSave(), FLUSH_TIMEOUT_MS) : core.readSave();
-      } catch {
-        // The core is unresponsive: fall back to its last mirrored save.
-        try { data = core.readSave(); } catch { data = null; }
-      }
-      if (data) this.persist(data);
-    }
+  async flush(): Promise<void> {
+    if (this.closing) return this.closing;
+    const data = this.core && this.host ? await this.readCoreSave(this.core) : null;
+    // Shutdown takes its own snapshot after pausing the core.
+    if (this.closing) return this.closing;
+    if (data) this.persist(data);
     await this.writing;
+  }
+
+  async snapshotSave(gameId: string) {
+    if (this.phase !== "running" || this.card?.gameId !== gameId || !this.core) return null;
+    const data = await this.readCoreSave(this.core);
+    // Reading the snapshot may consume the core's dirty flag.
+    if (data) this.saveReadForExport = true;
+    return data;
+  }
+
+  private async readCoreSave(core: EmulatorCore) {
+    try {
+      if (core.flushSave) return await withTimeout(core.flushSave(), FLUSH_TIMEOUT_MS);
+    } catch {
+      // An unresponsive core can still have a mirrored save.
+    }
+    try { return core.readSave(); } catch { return null; }
   }
 
   // ---- lifecycle --------------------------------------------------------------
@@ -222,20 +252,34 @@ export class GameApp implements CartridgeAwareApp {
 
   /** Flush the save and tear the core down. Idempotent. */
   private shutdown(): Promise<void> {
-    this.closing ??= (async () => {
+    if (this.closing) return this.closing;
+    this.phase = "stopped";
+    const { core, host, card } = this;
+    const closing = (async () => {
       if (this.savePoll) clearInterval(this.savePoll);
       this.savePoll = null;
       for (const off of this.offs.splice(0)) off();
-      this.host?.detach();
-      this.core?.pause();
-      await this.flush().catch(() => {});
-      this.phase = "stopped";
-      const core = this.core;
+      host?.detach();
+      if (core && host) {
+        core.pause();
+        const data = await this.readCoreSave(core);
+        if (data) this.persist(data);
+        await this.writing;
+      }
+      await this.initializing?.catch(() => {});
       this.core = null;
       this.host = null;
       await core?.destroy().catch(() => {});
     })();
-    return this.closing;
+    this.closing = closing;
+    if (core && host && card) {
+      pendingShutdowns.set(card.gameId, closing);
+      const clear = () => {
+        if (pendingShutdowns.get(card.gameId) === closing) pendingShutdowns.delete(card.gameId);
+      };
+      void closing.then(clear, clear);
+    }
+    return closing;
   }
 
   /** Done once the save is durable and the core destroyed (tests). */
@@ -244,7 +288,6 @@ export class GameApp implements CartridgeAwareApp {
   }
 
   stop() {
-    if (this.phase === "loading") this.phase = "stopped";
     void this.shutdown();
   }
 
