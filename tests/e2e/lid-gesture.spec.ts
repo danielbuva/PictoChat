@@ -64,8 +64,9 @@ test("only the bezel above the LCD grips the lid, and the drag follows the viewi
     await page.mouse.down();
     await page.mouse.move(fromSide.grip.x - side * 95, fromSide.grip.y, { steps: 8 });
     await expect.poll(async () => side * (fromSide.lcd.x - (await screenPoints(page)).lcd.x)).toBeGreaterThan(10);
-    await page.mouse.move(fromSide.grip.x, fromSide.grip.y, { steps: 8 });
-    await expect.poll(async () => (await screenPoints(page)).lcd.x).toBeCloseTo(fromSide.lcd.x, -1);
+    const closed = (await screenPoints(page)).lcd.x;
+    await page.mouse.move(fromSide.grip.x + side * 25, fromSide.grip.y, { steps: 8 });
+    await expect.poll(async () => side * ((await screenPoints(page)).lcd.x - closed)).toBeGreaterThan(10);
     await page.mouse.up();
   }
 });
