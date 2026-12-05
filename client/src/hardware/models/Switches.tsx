@@ -6,7 +6,7 @@ import { canvasTexture, profiledSlab } from "../geometry";
 import type { ConsoleModelProps } from "../types";
 import { approach, buttonTravel, NO_RAYCAST, solveParam, usePointerTools, usePointerTracking } from "./parts";
 
-type Controls = Pick<ConsoleModelProps, "powered" | "onPower" | "onReset" | "onGrab" | "volume" | "onVolume" | "onVolumeStep">;
+type Controls = Pick<ConsoleModelProps, "powered" | "onPower" | "onReset" | "onGrab" | "onControl" | "volume" | "onVolume" | "onVolumeStep">;
 type Point = [number, number, number];
 const HOLD_TO_POWER_OFF_MS = 1000;
 
@@ -58,6 +58,7 @@ export function FacePower({ position, kind, material, controls, engravedCap }: {
     e.stopPropagation();
     down.current = true;
     latest.current.onGrab?.(true);
+    latest.current.onControl?.("power-button", true);
     const wasPowered = latest.current.powered;
     let held = false;
     const timer = !slide && wasPowered ? window.setTimeout(() => {
@@ -68,6 +69,7 @@ export function FacePower({ position, kind, material, controls, engravedCap }: {
       window.clearTimeout(timer);
       down.current = false;
       latest.current.onGrab?.(false);
+      latest.current.onControl?.("power-button", false);
       if (!event || held) return;
       if (wasPowered !== latest.current.powered) return;
       if (!wasPowered || slide) latest.current.onPower();
@@ -122,13 +124,17 @@ export function FrontVolumeSlider({ position, material, controls }: {
     if (!root.current || e.button > 0) return;
     e.stopPropagation();
     latest.current.onGrab?.(true);
+    latest.current.onControl?.("volume-slider", true);
     const world = root.current.matrixWorld.clone();
     const pointAt = (v: number) => new THREE.Vector3((v - 0.5) * travel, 0, 0.07).applyMatrix4(world);
     const update = (event: { clientX: number; clientY: number }) => {
       latest.current.onVolume?.(solveParam(tools, tools.ndc(event), pointAt, 0, 1));
     };
     update(e);
-    follow(e.pointerId, update, () => latest.current.onGrab?.(false));
+    follow(e.pointerId, update, () => {
+      latest.current.onControl?.("volume-slider", false);
+      latest.current.onGrab?.(false);
+    });
   };
 
   return (
@@ -186,6 +192,7 @@ function VolumeButton({ direction, material, controls, lowProfile = false, proje
   useEffect(() => () => capGeometry?.dispose(), [capGeometry]);
   const x = lowProfile ? -0.015 - projection / 2 : -0.06;
   const markX = lowProfile ? -0.033 - projection / 2 : -0.067;
+  const control = direction > 0 ? "volume-up" : "volume-down";
   useModelFrame((_, dt) => {
     if (button.current) button.current.position.x = approach(button.current.position.x, down.current ? x + (lowProfile ? 0.025 : 0.05) : x, 36, dt);
   });
@@ -195,6 +202,7 @@ function VolumeButton({ direction, material, controls, lowProfile = false, proje
     e.stopPropagation();
     down.current = true;
     latest.current.onGrab?.(true);
+    latest.current.onControl?.(control, true);
     const step = () => latest.current.onVolumeStep?.(direction / 16);
     step();
     let repeat: number | undefined;
@@ -206,13 +214,14 @@ function VolumeButton({ direction, material, controls, lowProfile = false, proje
       window.clearTimeout(hold);
       window.clearInterval(repeat);
       down.current = false;
+      latest.current.onControl?.(control, false);
       latest.current.onGrab?.(false);
     });
   };
 
   return (
     <group ref={button} position={[x, 0, -direction * spacing / 2]}>
-      <mesh geometry={capGeometry ?? undefined} material={material} onPointerDown={press} userData={{ control: direction > 0 ? "volume-up" : "volume-down" }}>
+      <mesh geometry={capGeometry ?? undefined} material={material} onPointerDown={press} userData={{ control }}>
         {!capGeometry && <boxGeometry args={[0.13, 0.25, 0.76]} />}
       </mesh>
       <mesh position={[markX, 0, 0]} raycast={NO_RAYCAST}>

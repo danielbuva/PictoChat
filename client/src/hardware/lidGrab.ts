@@ -8,7 +8,7 @@ interface LidGrip {
   screenTop: number;
 }
 type FollowPointer = (pointerId: number, move: (event: PointerEvent) => void, end: (event?: PointerEvent) => void) => void;
-export type LidDrag = (value: number, velocity?: number | null) => void;
+export type LidDrag = (value: number, velocity: number, phase: "move" | "release" | "cancel") => void;
 
 export function grabLid(
   event: ThreeEvent<PointerEvent>,
@@ -28,21 +28,27 @@ export function grabLid(
   const travel = 0.68 * Math.max(400, innerHeight);
   let value: number | undefined;
   let velocity = 0;
+  let lastDistance = 0;
   let lastTime = event.nativeEvent.timeStamp;
 
   onGrab?.(true);
   follow(event.pointerId, (move) => {
     const distance = side ? (move.clientX - event.clientX) * Math.sign(view.x) : event.clientY - move.clientY;
     if (value === undefined && Math.abs(distance) < 4) return;
+    // Measure the incoming speed before clamping travel at the mechanical stop.
+    const rate = 1000 / Math.max(12, move.timeStamp - lastTime);
+    const incoming = MathUtils.clamp((distance - lastDistance) / travel * rate, -5, 5);
     const next = MathUtils.clamp(start + distance / travel, 0, 1);
-    velocity = MathUtils.clamp((next - (value ?? start)) * 1000 / Math.max(12, move.timeStamp - lastTime), -5, 5);
+    velocity = MathUtils.clamp((next - (value ?? start)) * rate, -5, 5);
     value = next;
+    lastDistance = distance;
     lastTime = move.timeStamp;
-    onLidDrag(value);
+    onLidDrag(value, incoming, "move");
   }, (release) => {
     onGrab?.(false);
     if (value !== undefined) {
-      onLidDrag(value, release ? velocity * Math.exp((lastTime - release.timeStamp) / 60) : null);
+      if (release) onLidDrag(value, velocity * Math.exp(Math.min(0, lastTime - release.timeStamp) / 60), "release");
+      else onLidDrag(value, 0, "cancel");
     } else if (release && closed && Math.hypot(release.clientX - event.clientX, release.clientY - event.clientY) < 5) {
       onLidTap();
     }

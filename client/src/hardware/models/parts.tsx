@@ -2,7 +2,7 @@ import { ModelActive, useModelFrame } from "./modelActivity";
 import { type ThreeEvent } from "@react-three/fiber";
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { positionStylus, stylusTip } from "../stylusPointer";
+import { positionStylus, stylusHitExposed, stylusTip } from "../stylusPointer";
 import { solveParam, usePointerTools, usePointerTracking } from "../pointer";
 import { registerStylus } from "../stylus";
 import type { ConsoleModelProps } from "../types";
@@ -85,9 +85,8 @@ export function SlidingStylus({ controls, travel, mouthX, grip, shaft, material,
     };
   }, [active]);
 
-  const isExposed = (e: ThreeEvent<PointerEvent>, slot: THREE.Object3D) => !slot.parent ||
-    !tools.raycaster(tools.ndc(e)).intersectObject(slot.parent, true).some(other =>
-      other.object.visible && other.object.parent !== stylus.current && other.distance < e.distance - 0.001);
+  const isExposed = (e: ThreeEvent<PointerEvent>, slot: THREE.Object3D) => !slot.parent || !stylus.current ||
+    stylusHitExposed(tools.raycaster(tools.ndc(e)).intersectObject(slot.parent, true), e.distance, slot, stylus.current, silo.current);
 
   function hover(over: boolean) {
     hovered.current = over;
@@ -198,7 +197,10 @@ export function SlidingStylus({ controls, travel, mouthX, grip, shaft, material,
       <meshBasicMaterial ref={hintMaterial} color="#8fd9f4" side={THREE.DoubleSide} transparent depthWrite={false} toneMapped={false} />
     </mesh>
     <mesh ref={silo} visible={false} position={mouth} userData={{ control: "stylus-silo" }}
-      onPointerDown={onSiloDown} onPointerOver={() => { if (silo.current?.visible) hover(true); }} onPointerOut={() => hover(false)}>
+      onPointerDown={onSiloDown} onPointerOver={e => {
+        const slot = stylus.current?.parent;
+        if (silo.current?.visible && slot && isExposed(e, slot)) hover(true);
+      }} onPointerOut={() => hover(false)}>
       {/* Keep the target usable when the side of the case is viewed edge-on. */}
       <sphereGeometry args={[0.36, 12, 8]} />
       <meshBasicMaterial colorWrite={false} depthWrite={false} />
@@ -357,7 +359,7 @@ export function DPad({
 }: {
   material: THREE.Material;
   held: ReadonlySet<Button>;
-  onButton(b: Button, d: boolean, gesture?: "roll" | "cancel"): void;
+  onButton(b: Button, d: boolean, cancelled?: boolean): void;
   onGrab?(a: boolean): void;
   position: [number, number, number];
   size?: number;
@@ -408,13 +410,13 @@ export function DPad({
         if (Math.hypot(local.x, local.z) > 1.6) return;
         const next = dirAt(local);
         if (next !== cur) {
-          if (cur) onButton(cur, false, "roll");
-          if (next) onButton(next, true, "roll");
+          if (cur) onButton(cur, false);
+          if (next) onButton(next, true);
           cur = next;
         }
       },
       (event) => {
-        if (cur) onButton(cur, false, event ? undefined : "cancel");
+        if (cur) onButton(cur, false, !event);
         onGrab?.(false);
       },
     );

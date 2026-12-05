@@ -1,5 +1,6 @@
 import { useCameraLock } from "./cameraLock";
 import { willLidOpen, type LidDrag } from "./lidGrab";
+import { createLidContacts, lidOpenStops } from "./lidFeedback";
 import { hasRoomLighting, useRoom, type Room } from "../environments/preference";
 import { registerPhotoSource } from "../photography/source";
 import { useGraphics } from "../graphics/store";
@@ -13,7 +14,7 @@ import { SCREEN_H, SCREEN_W } from "@dualscreen/shared";
 import { backlightIntensity, system } from "../os/System";
 import { isDSiModel } from "../os/types";
 import { getVolume, setVolume } from "../os/sound";
-import { hardwareFeedback } from "./feedback";
+import { controlFeedback, hardwareFeedback } from "./feedback";
 import { attachTouchBridge, frontmostVisible, pointerRay } from "../input/touchBridge";
 import { getNet } from "../apps/picturechat/session";
 import { useStore, type Hardware } from "../store/profile";
@@ -209,6 +210,25 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
   const RoomView = interior?.default;
   const light = interior?.lighting[daylight];
   const { View, dims, strapAttachment, cartridgeSlots } = model;
+  useLayoutEffect(() => {
+    // These edges already reconcile simultaneous pointer, keyboard and gamepad ownership.
+    const held = new Set(system.heldButtons);
+    const unsubscribe = system.subscribe(() => {
+      for (const button of held) {
+        if (!system.heldButtons.has(button)) {
+          held.delete(button);
+          controlFeedback(hw.model, button, false);
+        }
+      }
+      for (const button of system.heldButtons) {
+        if (!held.has(button)) {
+          held.add(button);
+          controlFeedback(hw.model, button, true);
+        }
+      }
+    });
+    return () => { unsubscribe(); };
+  }, [hw.model]);
   const shell = useMemo(() => resolveShell(hw.model, hw.shell), [hw.model, hw.shell]);
   const hasReset = hw.model === "dsi" || hw.model === "dsixl";
   const net = hasReset && system.activeAppId === "picturechat" ? getNet() : null;
@@ -274,8 +294,11 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
   };
   const lid = useRef(lidOpen ? (flatterLid ? 1 : normalOpening) : 0);
   const lidVel = useRef(0);
-  const lidRest = useRef<{ model: Hardware["model"]; open: boolean } | null>(null);
-  const drag = useRef<number | null>(null);
+  const lidRest = useRef<{ open: boolean; speed: number } | null>(null);
+  const drag = useRef<{ value: number; speed: number } | null>(null);
+  const lidContacts = useMemo(() => createLidContacts(lidOpenStops(dims), (open, speed) => {
+    hardwareFeedback(hw.model, open ? "lidOpen" : "lidClose", speed);
+  }), [dims, hw.model]);
   const backlight = useRef(0);
   const [volume, setVol] = useState(getVolume);
   const powerLamp = useRef(Number(system.power !== "off"));
@@ -310,6 +333,7 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
     const angleRatio = lastModel.current.maxOpening / maxOpening;
     lid.current = Math.min(lid.current * angleRatio, 1);
     lidVel.current *= angleRatio;
+    lidRest.current = null;
     lastModel.current = { model: hw.model, maxOpening };
     swapTime.current = 0;
   }, [hw.model, maxOpening]);
@@ -504,24 +528,27 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
     // ---- lid: direct drag, else a slightly under-damped spring (tiny physical overshoot) ----
     const target = latest.current.lidOpen ? (flatterLid ? 1 : normalOpening) : 0;
     const grip = drag.current;
+    const before = lid.current;
     if (grip !== null) {
-      lid.current = reducedMotion || Math.abs(grip - lid.current) < 0.0003
-        ? grip : THREE.MathUtils.damp(lid.current, grip, 45, dt);
-      if (lid.current !== grip) frame.request();
-    } else if (reducedMotion) {
-      lid.current = target;
-      lidVel.current = 0;
+      lid.current = reducedMotion || Math.abs(grip.value - before) < 0.0003
+        ? grip.value : THREE.MathUtils.damp(before, grip.value, 45, dt);
+      if (lid.current !== grip.value) frame.request();
+      const hingeSpeed = !reducedMotion && dt > 0 ? Math.abs(lid.current - before) / dt : 0;
+      lidContacts(before, lid.current, { speed: Math.max(grip.speed, hingeSpeed) });
     } else {
-      advanceLidSpring(lid, lidVel, target, dims ? 1 : 1.015, rawDt, hw.model);
-      if (lid.current !== target || lidVel.current) frame.request();
-    }
-    const rest = lidRest.current;
-    if (rest) {
-      if (rest.model !== hw.model || rest.open !== latest.current.lidOpen) lidRest.current = null;
-      else if (grip === null && lid.current === target && lidVel.current === 0) {
-        lidRest.current = null;
-        hardwareFeedback(hw.model, rest.open ? "lidOpen" : "lidClose");
-      } else frame.request();
+      const rest = lidRest.current;
+      let impact: number | undefined;
+      if (reducedMotion) {
+        if (before !== target) impact = rest?.speed;
+        lid.current = target;
+        lidVel.current = 0;
+      } else {
+        impact = advanceLidSpring(lid, lidVel, target, dims ? 1 : 1.015, rawDt, hw.model);
+        if (lid.current !== target || lidVel.current) frame.request();
+      }
+      const physical = rest && rest.open === latest.current.lidOpen;
+      lidContacts(before, lid.current, physical && impact !== undefined ? { stop: target, speed: impact } : undefined);
+      if (!physical || impact !== undefined || (lid.current === target && !lidVel.current)) lidRest.current = null;
     }
     system.setLid(lid.current > 0.35);
     if (modelGroup.current) {
@@ -587,19 +614,20 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
     setVol(getVolume());
   };
 
-  const onLidDrag: LidDrag = (value, velocity) => {
+  const onLidDrag: LidDrag = (value, velocity, phase) => {
     frame.request();
-    if (velocity === undefined) {
+    if (phase === "move") {
       lidRest.current = null;
-      drag.current = value;
+      // Keep the arrival speed while the pointer continues into a hard stop.
+      if (drag.current?.value !== value) drag.current = { value, speed: Math.abs(velocity) };
       return;
     }
     drag.current = null;
-    lidVel.current = velocity ?? 0;
-    if (velocity === null) return;
+    lidVel.current = velocity;
+    if (phase === "cancel") return;
     // Fling-aware decision: where would the lid be in ~0.15 s?
     const open = willLidOpen(value, velocity);
-    lidRest.current = { model: hw.model, open };
+    lidRest.current = { open, speed: Math.abs(velocity) };
     if (open && dims) setReleasedPose({ model: hw.model, angle: releasedLidAngle(dims, value) });
     if (open !== latest.current.lidOpen) latest.current.onLidToggle();
   };
@@ -635,22 +663,22 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
             controls={{
               topTexture, bottomTexture, lid, backlight, bottomScreenRef: bottomRef,
               powered: system.power !== "off", powerLamp, asleep: system.power === "sleep",
-              held: system.heldButtons, onButton: (b, down, gesture, pointerId) => {
+              held: system.heldButtons, onButton: (b, down, cancelled, pointerId) => {
                 if (b === "SELECT") selectPointer.current = down ? pointerId : undefined;
-                if (!gesture) hardwareFeedback(hw.model, down ? "button" : "buttonUp");
-                system.button(b, down, undefined, gesture === "cancel");
+                system.button(b, down, undefined, cancelled);
               },
               onPower: () => {
                 if (system.shuttingDownNow) return;
-                hardwareFeedback(hw.model, system.power === "off" ? "power" : "powerOff");
+                if (hw.model === "lite") hardwareFeedback(hw.model, "powerSlide");
                 system.togglePower();
               },
               onReset: () => {
-                if (system.awake && !system.shuttingDownNow) { hardwareFeedback(hw.model, "power"); system.transition("menu"); }
+                if (system.awake && !system.shuttingDownNow) system.transition("menu");
               },
+              onControl: (control, down) => controlFeedback(hw.model, control, down),
               stylusPointer: stylusInput,
               onStylusRest: out => hardwareFeedback(hw.model, out ? "stylusOut" : "stylusIn"),
-              onLidDrag, onLidTap: () => onLidDrag(normalOpening, 0),
+              onLidDrag, onLidTap: () => onLidDrag(normalOpening, 0, "release"),
               onGrab, requestMotion: frame.request, volume, wireless, indicatorBrightness, onVolume,
               onVolumeStep: (delta) => {
                 if (!system.adjustBrightnessWithSelect(Math.sign(delta))) onVolume(getVolume() + delta);

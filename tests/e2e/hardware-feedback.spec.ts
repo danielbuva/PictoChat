@@ -24,6 +24,20 @@ async function observe(page: Page) {
 const values = (page: Page, kind: string): Promise<number[]> => page.evaluate(kind =>
   (window as any).__physical.filter((e: { kind: string }) => e.kind === kind).map((e: { value: number }) => e.value), kind);
 
+async function expectSoundBands(page: Page, bands: [number, number][]) {
+  await expect.poll(() => values(page, "sound")).toHaveLength(bands.length);
+  (await values(page, "sound")).forEach((frequency, i) => {
+    expect(frequency).toBeGreaterThanOrEqual(bands[i][0]);
+    expect(frequency).toBeLessThanOrEqual(bands[i][1]);
+  });
+}
+
+async function enableSound(page: Page) {
+  const enable = page.getByRole("button", { name: "Enable sound", exact: true });
+  if (await enable.isVisible()) await enable.click();
+  await expect(enable).toBeHidden();
+}
+
 async function pressLiteA(page: Page) {
   // The 3D projection also extrapolates off the lower LCD into the face-button cluster.
   const p = await page.evaluate(() => (window as any).__dualscreen.projectScreens({ x: 372, y: 61 }).touchPoint);
@@ -38,13 +52,15 @@ test("buttons have distinct press and release cues, with optional vibration", as
   const errors: string[] = [];
   page.on("pageerror", e => errors.push(e.message));
   await observe(page);
+  const a: [number, number][] = [[1508, 1588], [1156, 1218]];
+  await enableSound(page);
   await pressLiteA(page);
-  await expect.poll(() => values(page, "sound")).toEqual([2438, 1908]);
+  await expectSoundBands(page, a);
   expect(await values(page, "vibrate")).toEqual([6]);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await pressLiteA(page);
   expect(await values(page, "vibrate")).toEqual([6]);
-  expect(await values(page, "sound")).toEqual([2438, 1908, 2438, 1908]);
+  await expectSoundBands(page, [...a, ...a]);
 
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.evaluate(() => Object.defineProperty(navigator, "vibrate", { configurable: true, value: undefined }));
@@ -60,27 +76,58 @@ test("buttons have distinct press and release cues, with optional vibration", as
   await page.getByRole("checkbox", { name: "Hardware vibration" }).uncheck();
   await page.reload();
   await expect(page.locator(".startup-scene.live .stage canvas")).toBeVisible({ timeout: 60_000 });
+  await enableSound(page);
   await pressLiteA(page);
-  await expect.poll(() => values(page, "sound")).toEqual([2438, 1908]);
+  await expectSoundBands(page, a);
   expect(await values(page, "vibrate")).toEqual([]);
 });
 
-test("rolling a held D-pad to a new direction stays quiet", async ({ page }) => {
+test("rolling a held D-pad and using arrow keys play the same directional click pairs", async ({ page }) => {
   test.setTimeout(90_000);
   await observe(page);
+  await enableSound(page);
   const [up, right] = await page.evaluate(() => [{ x: -86, y: 52 }, { x: -63, y: 74 }].map(p =>
     (window as any).__dualscreen.projectScreens(p).touchPoint));
   await page.mouse.move(up.x, up.y);
   await page.mouse.down();
   await page.mouse.move(right.x, right.y, { steps: 10 });
   await page.mouse.up();
-  expect(await values(page, "vibrate")).toEqual([6]);
-  await expect.poll(() => values(page, "sound")).toEqual([2438, 1908]);
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowRight");
+  expect(await values(page, "vibrate")).toEqual([6, 6, 6, 6]);
+  const clickPairs: [number, number][] = [[2914, 3065], [1994, 2097], [3118, 3279], [2134, 2244]];
+  await expectSoundBands(page, [...clickPairs, ...clickPairs]);
 });
 
-test("the lid clicks at its rest only after a completed physical gesture", async ({ page }) => {
+test("keyboard and gamepad ownership share one press and release for the same cap", async ({ page }) => {
+  test.setTimeout(90_000);
+  await observe(page);
+  await enableSound(page);
+  await page.evaluate(() => (window as any).__dualscreen.system.powerOn("menu"));
+  await page.keyboard.down("ArrowUp");
+  await expectSoundBands(page, [[2914, 3065]]);
+
+  await page.evaluate(async () => {
+    const pad = { connected: true, id: "Feedback probe", buttons: [], axes: [0, -1, 0, 0] };
+    Object.assign(window, { feedbackPad: pad });
+    Object.defineProperty(navigator, "getGamepads", { configurable: true, value: () => [pad] });
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+  });
+  await page.keyboard.up("ArrowUp");
+  const held = () => page.evaluate(() => (window as any).__dualscreen.system.heldButtons.has("UP"));
+  expect(await held()).toBe(true);
+  await expectSoundBands(page, [[2914, 3065]]);
+
+  await page.evaluate(() => { (window as any).feedbackPad.axes[1] = 0; });
+  await expect.poll(held).toBe(false);
+  await expectSoundBands(page, [[2914, 3065], [1994, 2097]]);
+  expect(await values(page, "vibrate")).toEqual([6]);
+});
+
+test("a cancelled short drag stays quiet and a released lid clicks at its stop", async ({ page }) => {
   test.setTimeout(100_000);
   await observe(page);
+  await enableSound(page);
   const center = () => page.evaluate(() => (window as any).__dualscreen.projectScreens().touchPoint);
   const closeLid = async () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -100,14 +147,14 @@ test("the lid clicks at its rest only after a completed physical gesture", async
   await page.evaluate(() => window.dispatchEvent(new Event("blur")));
   await page.mouse.up();
   expect(await values(page, "vibrate")).toEqual([]);
-  // A plain tap on the closed physical shell opens it. The spring needs to land first.
+  // A plain tap opens the lid. The detent sounds when the hinge first reaches it.
   const closed = await center();
   await page.mouse.move(closed.x, closed.y);
   await page.mouse.down();
   expect(await values(page, "vibrate")).toEqual([]);
   await page.mouse.up();
   await expect.poll(() => values(page, "vibrate"), { timeout: 12_000 }).toEqual([12]);
-  expect(await values(page, "sound")).toEqual([1134]);
+  await expectSoundBands(page, [[1968, 3282]]);
 
   // Release the same short drag that the blur cancelled above. There is no second
   // click while the pointer is held, and the selected stop gets exactly one cue.
@@ -116,7 +163,7 @@ test("the lid clicks at its rest only after a completed physical gesture", async
   expect(await values(page, "vibrate")).toEqual([12]);
   await page.mouse.up();
   await expect.poll(() => values(page, "vibrate"), { timeout: 12_000 }).toEqual([12, 12]);
-  expect(await values(page, "sound")).toEqual([1134, 890]);
+  await expectSoundBands(page, [[1968, 3282], [824, 1374], [1579, 2634]]);
 });
 
 test("physical cartridge seating emits once after travel and stays silent on restore", async ({ page }) => {

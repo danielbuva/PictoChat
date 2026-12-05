@@ -393,7 +393,7 @@ export function DSLite(p: ConsoleModelProps) {
       e.pointerId,
       () => {},
       (event) => {
-        latest.current.onButton(b, false, event ? undefined : "cancel");
+        latest.current.onButton(b, false, !event);
         latest.current.onGrab?.(false);
       },
     );
@@ -504,10 +504,14 @@ export function DSLite(p: ConsoleModelProps) {
     if (e.button > 0 || !root.current) return;
     e.stopPropagation();
     latest.current.onGrab?.(true);
+    latest.current.onControl?.("volume-slider", true);
     const rootM = root.current.matrixWorld.clone();
     const pointAt = (v: number) => new THREE.Vector3(VOL_X + (v - 0.5) * VOL_TRAVEL, VOL_Y, VOL_Z + 0.045).applyMatrix4(rootM);
     const update = (ev: PointerEvent) => latest.current.onVolume?.(solveParam(tools, tools.ndc(ev), pointAt, 0, 1));
-    followPointer(e.pointerId, update, () => latest.current.onGrab?.(false));
+    followPointer(e.pointerId, update, () => {
+      latest.current.onControl?.("volume-slider", false);
+      latest.current.onGrab?.(false);
+    });
   };
 
   // ---- scene graph ----------------------------------------------------------

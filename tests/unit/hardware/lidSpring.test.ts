@@ -33,3 +33,17 @@ it("the lighter lid responds faster than the larger lid after the same release",
   expect(lite.current).toBeGreaterThan(xl.current);
   expect(xl.current).toBeGreaterThan(0);
 });
+
+it("reports the impact speed before the hard stop cancels the lid's velocity", () => {
+  const close = (speed: number) => {
+    const lid = { current: 0.025 }, velocity = { current: -speed };
+    const impact = advanceLidSpring(lid, velocity, 0, 1, 0.05, "lite");
+    expect(lid.current).toBe(0);
+    expect(velocity.current).toBe(0);
+    expect(advanceLidSpring(lid, velocity, 0, 1, 0.05, "lite")).toBeUndefined();
+    return impact!;
+  };
+  const slow = close(1);
+  expect(slow).toBeGreaterThan(0);
+  expect(close(4)).toBeGreaterThan(slow);
+});
