@@ -501,18 +501,18 @@
       "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. Generated import references in the moderated public package measured 20,347 B Brotli."
     },
     "feature/offline-shell": {
-      "br": 154964,
-      "gzip": 179769,
+      "br": 155053,
+      "gzip": 179893,
       "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest size measured on CI (Node 22) plus 0.5% headroom across the private, feedback/analytics and public packages."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1752,
-      "gzip": 1998,
+      "gzip": 2002,
       "reason": "The Accessories dialog keeps the keyboard stylus entry. The branded builds change shared import references. The private and opt-in public builds set the gzip cap."
     },
     "first-view/flat": {
-      "br": 127904,
-      "gzip": 149231,
+      "br": 128024,
+      "gzip": 149328,
       "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest size measured on CI (Node 22) plus 0.5% headroom across the private, feedback/analytics and public packages."
     },
     "lazy/src/diagnostics/report.ts": {
@@ -521,8 +521,8 @@
       "reason": "The sampled diagnostic reporter checks script groups and sends the bounded report without credentials or a referrer. The cap uses the largest measured size per encoding across all three packages."
     },
     "lazy/src/ui/SetupPanel.tsx": {
-      "br": 1587,
-      "gzip": 1888,
+      "br": 1589,
+      "gzip": 1890,
       "reason": "The lazy native setup notice uses the public brand and preserves offline access. Generated references in the moderated public package measured 1,866 B gzip."
     },
     "lazy/src/ui/DeviceData.tsx": {
@@ -572,7 +572,7 @@
     },
     "lazy/src/ui/GameCards.tsx": {
       "br": 2644,
-      "gzip": 2984,
+      "gzip": 2990,
       "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest size measured on CI (Node 22) plus 0.5% headroom across the private, feedback/analytics and public packages."
     },
     "lazy/src/publicRooms/PublicRoomDiscovery.tsx": {
@@ -582,7 +582,7 @@
     },
     "lazy/src/publicRooms/PublicRoomPanel.tsx": {
       "br": 6706,
-      "gzip": 7580,
+      "gzip": 7581,
       "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest measured size across the private, feedback/analytics and public packages."
     },
     "lazy/src/environments/EnvironmentControls.tsx": {
@@ -608,17 +608,22 @@
       "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest measured size across the private, feedback/analytics and public packages."
     },
     "lazy/src/ui/InvitePanel.tsx": {
-      "br": 2272,
+      "br": 2274,
       "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest measured size across the private, feedback/analytics and public packages.",
-      "gzip": 2601
+      "gzip": 2603
     },
     "worker/src/hardware/models/dsiUnderside.tsx": {
-      "br": 4297,
+      "br": 4317,
       "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest measured size across the private, feedback/analytics and public packages."
     },
     "worker/src/hardware/models/dsiXLUnderside.tsx": {
-      "br": 6512,
+      "br": 6513,
       "reason": "v1 polish (Dec 2026): menu, hardware feel and review fixes. Largest local measurement across the private, feedback/analytics and public packages plus 1% headroom for CI's gzip."
+    },
+    "worker/src/emu/audio.worklet.ts": {
+      "br": 819,
+      "reason": "v1 polish (Dec 2026): menu, hardware feel and review fixes. Largest local measurement across the private, feedback/analytics and public packages plus 1% headroom for CI's gzip.",
+      "gzip": 898
     }
   }
 }
