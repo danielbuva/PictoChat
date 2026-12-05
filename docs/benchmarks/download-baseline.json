@@ -130,6 +130,10 @@
       "br": 2225,
       "gzip": 2561
     },
+    "lazy/src/os/ui/firmwareDraw.ts": {
+      "br": 1829,
+      "gzip": 1990
+    },
     "lazy/src/photography/PhotoPanel.tsx": {
       "br": 7313,
       "gzip": 8201
