@@ -8,10 +8,10 @@ Lengths are in millimetres, ordered side-to-side width × front-to-back depth ×
 
 | Model | Nintendo | High geometry | Signed delta | Result |
 | --- | --- | --- | --- | --- |
-| Original DS (NTR-001) | 148.7 × 84.7 × 28.9 | 148.70 × 85.03 × 28.08 | 0.00 / +0.33 / −0.82 | Pass |
+| Original DS (NTR-001) | 148.7 × 84.7 × 28.9 | 148.70 × 85.16 × 28.08 | 0.00 / +0.46 / −0.82 | Pass |
 | DS Lite (USG-001) | 133.0 × 73.9 × 21.5 | 133.00 × 74.09 × 22.05 | 0.00 / +0.19 / +0.55 | Pass |
-| DSi (TWL-001) | 137.0 × 74.9 × 18.9 | 137.85 × 75.23 × 18.90 | +0.85 / +0.33 / 0.00 | Pass |
-| DSi XL (UTL-001) | 161.0 × 91.4 × 21.2 | 161.80 × 91.40 × 21.20 | +0.80 / 0.00 / 0.00 | Pass |
+| DSi (TWL-001) | 137.0 × 74.9 × 18.9 | 137.85 × 75.58 × 18.90 | +0.85 / +0.68 / 0.00 | Pass |
+| DSi XL (UTL-001) | 161.0 × 91.4 × 21.2 | 161.80 × 92.02 × 21.20 | +0.80 / +0.62 / 0.00 | Pass |
 
 Nintendo lists the dimensions with the lid closed. The project allows one millimetre per axis for the sculpted shell, seated controls and feet. This is a visual-model acceptance limit. Nintendo does not give a manufacturing tolerance or specify caliper contact points in these references. [Nintendo DS and DS Lite comparison](https://www.nintendo.co.jp/ds/spec/index.html), [DSi system specifications](https://assets.nintendo.eu/image/upload/v1635390257/NAL/Support/DSiOperationsManual.pdf#page=56), [DSi XL system specifications](https://assets.nintendo.eu/image/upload/v1631838757/NAL/Support/DSiXLOperationsManual.pdf#page=59).
 
@@ -197,7 +197,7 @@ node scripts/check-hardware-feedback.mjs http://127.0.0.1:9005
 | DualScreen Lite | The pressed cap opened a bright seam along the rear band and underside. | A round-ended solid cap turns on an inboard pivot. A dark liner backs the joint above and below the travel path. |
 | DualScreen Camera | The short rear cap sat over the same surface as the case wall. | The lower case steps forward behind the button. The cap has clearance inside a shallow, backed recess. |
 | DualScreen Camera XL | The cap and sidewall shared a plane and relied on polygon offset. The audio socket relied on a back-face material. | The rounded cap and sidewall have separate edges, with clearance in the lower pan. The audio socket has inward-facing walls, an open mouth and a closed floor using front-face rendering. |
-| Camera and Camera XL | Pale shell showed through the outlined cartridge mouth. | A shallow socket insert matches the cartridge opening, with inward-facing walls and a dark floor. |
+| Camera and Camera XL | Overlapping surrounds left small steps along the cartridge mouth. | A shallow socket insert matches the cartridge opening, with inward-facing walls and a dark floor. |
 | Camera and Camera XL | The lower sidewall included a top face under the deck. | The deck closes the top of the lower sidewall. The buried cap is omitted and the perimeter still casts shadows. |
 | All four | The shoulder legends were missing. | Small original L and R reliefs are part of the button mesh, so they move with the caps and use the same finish. |
 
