@@ -17,3 +17,17 @@ suite("input trace", () => {
     expect(text).not.toContain("secret");
   });
 });
+
+suite("trace toggle", () => {
+  it("remembers ?trace=on until ?trace=off", async () => {
+    const store = new Map<string, string>();
+    Object.assign(globalThis, { localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) } });
+    const { traceEnabled } = await import("../../../client/src/debug/traceToggle");
+    expect(traceEnabled("")).toBe(false);
+    expect(traceEnabled("?trace=on")).toBe(true);
+    expect(traceEnabled("?s=ABC")).toBe(true);
+    expect(traceEnabled("?trace=off")).toBe(false);
+    expect(traceEnabled("")).toBe(false);
+    expect(traceEnabled("?trace")).toBe(true);
+  });
+});

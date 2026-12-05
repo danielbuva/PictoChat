@@ -15,6 +15,7 @@ import { createGameApp } from "./apps/game";
 import { getLibrary } from "./library";
 import { openDeviceSession } from "./device/session";
 import { scheduleWebAnalytics } from "./analytics/webAnalytics";
+import { traceEnabled } from "./debug/traceToggle";
 import "./styles.css";
 
 // Sample each production page once, without retaining the sample decision or a device ID.
@@ -39,10 +40,8 @@ if (import.meta.env.VITE_SCENE_HOOK) (window as any).__checkGeometryWorker = asy
   const { checkGeometryWorker } = await import("./hardware/models/checkGeometryWorker");
   return checkGeometryWorker(model as Parameters<typeof checkGeometryWorker>[0], source as Parameters<typeof checkGeometryWorker>[1]);
 };
-// LAN debugging builds only (VITE_INPUT_TRACE=1), opted into per page with ?trace.
-if (import.meta.env.VITE_INPUT_TRACE && new URLSearchParams(location.search).has("trace")) {
-  void import("./debug/trace").then(({ installTrace }) => installTrace({ system, currentNet }));
-}
+// Developer tap/drag trace: ?trace=on turns it on for this browser, ?trace=off (or its × button) turns it off.
+if (traceEnabled()) void import("./debug/trace").then(({ installTrace }) => installTrace({ system, currentNet }));
 // Dev-only emulator hook for the benchmark harness (scripts/emu-bench); not in production builds.
 if (import.meta.env.DEV) void import("./emu/dev").then((m) => m.installEmuDev(system));
 

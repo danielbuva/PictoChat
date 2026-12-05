@@ -501,8 +501,8 @@
       "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. Generated import references in the moderated public package measured 20,347 B Brotli."
     },
     "feature/offline-shell": {
-      "br": 155053,
-      "gzip": 179893,
+      "br": 155252,
+      "gzip": 180039,
       "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest size measured on CI (Node 22) plus 0.5% headroom across the private, feedback/analytics and public packages."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
@@ -511,8 +511,8 @@
       "reason": "The Accessories dialog keeps the keyboard stylus entry. The branded builds change shared import references. The private and opt-in public builds set the gzip cap."
     },
     "first-view/flat": {
-      "br": 128024,
-      "gzip": 149328,
+      "br": 128130,
+      "gzip": 149510,
       "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest size measured on CI (Node 22) plus 0.5% headroom across the private, feedback/analytics and public packages."
     },
     "lazy/src/diagnostics/report.ts": {
@@ -571,8 +571,8 @@
       "reason": "The loader cancels speculative High geometry on software Auto. The Worker client build changes generated import references, adding 17 B Brotli in the default package."
     },
     "lazy/src/ui/GameCards.tsx": {
-      "br": 2644,
-      "gzip": 2990,
+      "br": 2651,
+      "gzip": 2991,
       "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest size measured on CI (Node 22) plus 0.5% headroom across the private, feedback/analytics and public packages."
     },
     "lazy/src/publicRooms/PublicRoomDiscovery.tsx": {
@@ -608,7 +608,7 @@
       "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest measured size across the private, feedback/analytics and public packages."
     },
     "lazy/src/ui/InvitePanel.tsx": {
-      "br": 2274,
+      "br": 2280,
       "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest measured size across the private, feedback/analytics and public packages.",
       "gzip": 2603
     },
@@ -624,6 +624,11 @@
       "br": 819,
       "reason": "v1 polish (Dec 2026): menu, hardware feel and review fixes. Largest local measurement across the private, feedback/analytics and public packages plus 1% headroom for CI's gzip.",
       "gzip": 898
+    },
+    "lazy/src/debug/trace.ts": {
+      "br": 2452,
+      "reason": "v1 polish (Dec 2026): menu, hardware feel and review fixes. Largest local measurement across the private, feedback/analytics and public packages plus 1% headroom for CI's gzip.",
+      "gzip": 2791
     }
   }
 }

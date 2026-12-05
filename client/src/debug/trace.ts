@@ -1,9 +1,11 @@
-// LAN debugging only. Built in when VITE_INPUT_TRACE=1 and enabled per page with ?trace.
-// Records what a tap or swipe hit and what the console and chat connection did next,
-// then posts the log to the collector on the developer's machine (scripts/trace-collector.mjs, which also serves the page).
+// Developer tap/drag trace, toggled per browser (see traceToggle.ts). Records what a tap or swipe hit
+// and what the console and chat connection did next. "Send trace" posts the log to the collector on
+// the developer's machine (scripts/trace-collector.mjs, which also serves the page); elsewhere it
+// offers the log through the share sheet or as a download. Nothing is sent automatically.
 // Chat text, drawings, keys, game files and saves are never recorded.
 import type { System } from "../os/System";
 import type { ChatNet } from "../apps/picturechat/net";
+import { setTraceEnabled } from "./traceToggle";
 
 type Entry = [number, string, Record<string, unknown>?];
 
@@ -163,16 +165,33 @@ function environment() {
   };
 }
 
+function traceText() {
+  const lines = [`# ${new Date().toISOString()}`, JSON.stringify(environment()), ""];
+  for (const [ms, kind, data] of entries) lines.push(`${String(ms).padStart(8)}ms ${kind}${data ? " " + JSON.stringify(data) : ""}`);
+  return lines.join("\n") + "\n";
+}
+
+async function offer() {
+  const name = `dualscreen-trace-${new Date().toISOString().replace(/[:.]/g, "-")}.log`;
+  const file = new File([traceText()], name, { type: "text/plain" });
+  if (navigator.canShare?.({ files: [file] })) {
+    await navigator.share({ files: [file], title: "DualScreen Space trace" });
+    return "Shared";
+  }
+  const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: name });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+  return "Downloaded";
+}
+
 async function send(button: HTMLButtonElement, hooks: Hooks) {
   log("send", snapshot(hooks));
-  const body = JSON.stringify({ env: environment(), entries });
-  const target = "/__trace";
   button.textContent = "Sending…";
   try {
-    const response = await fetch(target, { method: "POST", body, headers: { "content-type": "text/plain" } });
-    button.textContent = response.ok ? `Sent ${entries.length}` : `Failed ${response.status}`;
+    const response = await fetch("/__trace", { method: "POST", body: JSON.stringify({ env: environment(), entries }), headers: { "content-type": "text/plain" } });
+    button.textContent = response.ok ? `Sent ${entries.length}` : await offer();
   } catch {
-    button.textContent = "Collector offline";
+    button.textContent = await offer().catch(() => "Not sent");
   }
   setTimeout(() => (button.textContent = "Send trace"), 2500);
 }
@@ -187,7 +206,20 @@ function addButton(hooks: Hooks) {
     font: "600 13px system-ui", padding: "12px 6px", borderRadius: "0 10px 10px 0", border: "0", background: "#d33", color: "#fff", opacity: "0.85",
   });
   button.addEventListener("click", (e) => { e.stopPropagation(); void send(button, hooks); });
-  document.body.append(button);
+  const off = document.createElement("button");
+  off.type = "button";
+  off.textContent = "×";
+  off.setAttribute("aria-label", "Turn off the trace");
+  Object.assign(off.style, {
+    position: "fixed", top: "calc(38% - 34px)", left: "max(0px, env(safe-area-inset-left))", zIndex: "2147483647",
+    font: "600 15px system-ui", width: "28px", height: "30px", borderRadius: "0 10px 10px 0", border: "0", background: "#555", color: "#fff", opacity: "0.85",
+  });
+  off.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setTraceEnabled(false);
+    location.reload();
+  });
+  document.body.append(button, off);
 }
 
 export function installTrace(hooks: Hooks) {

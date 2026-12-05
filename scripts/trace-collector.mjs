@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // LAN debugging: serves a VITE_INPUT_TRACE=1 build by proxying a local server (default :8951),
 // and saves "Send trace" posts (same origin, /__trace) as timestamped files.
-// Usage: node scripts/trace-collector.mjs [outDir]   then open http://<lan-ip>:8952/?trace
+// Usage: node scripts/trace-collector.mjs [outDir]   then open http://<lan-ip>:8952/?trace=on
 import { createServer, request } from "node:http";
 import { connect } from "node:net";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -52,7 +52,12 @@ const server = createServer((req, res) => {
 
 // WebSockets: replay the upgrade request upstream, then splice the sockets.
 server.on("upgrade", (req, socket, head) => {
+  const who = `${socket.remoteAddress} ${String(req.headers["user-agent"]).slice(0, 60)}`;
+  const started = Date.now();
+  console.log(`ws upgrade from ${who} ext=${req.headers["sec-websocket-extensions"] ?? "-"} proto=${req.headers["sec-websocket-protocol"] ?? "-"}`);
+  socket.on("close", () => console.log(`ws closed ${socket.remoteAddress} after ${Date.now() - started}ms, ${socket.bytesWritten}B to client, ${socket.bytesRead}B from client`));
   const target = connect(upstream, "127.0.0.1", () => {
+    target.once("data", (chunk) => console.log(`ws upstream answered: ${chunk.toString("latin1").split("\r\n").slice(0, 6).join(" | ")}`));
     const headers = Object.entries(req.headers).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(", ") : v}`);
     target.write([`${req.method} ${req.url} HTTP/1.1`, ...headers, "", ""].join("\r\n"));
     if (head.length) target.write(head);
