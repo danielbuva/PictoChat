@@ -39,6 +39,10 @@ if (import.meta.env.VITE_SCENE_HOOK) (window as any).__checkGeometryWorker = asy
   const { checkGeometryWorker } = await import("./hardware/models/checkGeometryWorker");
   return checkGeometryWorker(model as Parameters<typeof checkGeometryWorker>[0], source as Parameters<typeof checkGeometryWorker>[1]);
 };
+// LAN debugging builds only (VITE_INPUT_TRACE=1), opted into per page with ?trace.
+if (import.meta.env.VITE_INPUT_TRACE && new URLSearchParams(location.search).has("trace")) {
+  void import("./debug/trace").then(({ installTrace }) => installTrace({ system, currentNet }));
+}
 // Dev-only emulator hook for the benchmark harness (scripts/emu-bench); not in production builds.
 if (import.meta.env.DEV) void import("./emu/dev").then((m) => m.installEmuDev(system));
 
