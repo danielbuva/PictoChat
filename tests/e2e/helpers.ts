@@ -215,8 +215,9 @@ export async function openConsoleMenu(page: Page) {
     await toggle.click();
   }
   // Step back out of an open destination so the top-level keys are reachable.
+  // A modal opened from that destination keeps it in place.
   const branch = page.locator('#side-menu .menu-key[aria-expanded="true"]');
-  if (await branch.count()) {
+  if (await branch.count() && !await page.locator("dialog[open]").count()) {
     await branch.first().click();
     await branch.first().waitFor({ state: "detached" });
   }

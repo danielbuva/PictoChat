@@ -17,8 +17,7 @@ async function start(page: Page) {
 async function panel(page: Page) {
   await openConsoleMenu(page);
   const accessories = page.getByRole("button", { name: "Accessories", exact: true });
-  if (await accessories.getAttribute("aria-expanded") !== "true") await accessories.click();
-  await openConsoleMenu(page);
+  await accessories.click();
   await page.getByRole("button", { name: "Saved consoles", exact: true }).click();
   return page.getByRole("dialog", { name: "Saved consoles" });
 }
@@ -37,7 +36,6 @@ test("saves separate consoles, renames, restores and round-trips a private appea
   await expect(selected).toHaveValue("Ice");
   await d.getByRole("button", { name: "Close", exact: true }).click();
   await openConsoleMenu(page);
-  await page.getByRole("button", { name: "Accessories", exact: true }).click();
   await page.getByTestId("console-model-dsixl").click();
   await openConsoleMenu(page);
   await page.getByTestId("console-shell-bronze").click();
