@@ -158,6 +158,11 @@ const SOUNDS: Record<SoundName, Note[]> = {
     [3136, 0.2, 0.05, "sine", 0.06],
     [4186, 0.25, 0.12, "sine", 0.05],
   ],
+  // Temporary firmware cues until the audio pass lands.
+  cursor: [[1320, 0, 0.03, "square", 0.08]],
+  open: [[988, 0, 0.05, "square", 0.08], [1319, 0.05, 0.07, "square", 0.08]],
+  close: [[880, 0, 0.05, "square", 0.08], [660, 0.05, 0.07, "square", 0.08]],
+  powerOff: [[660, 0, 0.08, "triangle", 0.10], [440, 0.08, 0.13, "triangle", 0.10]],
 };
 
 export function sfx(name: SoundName) {

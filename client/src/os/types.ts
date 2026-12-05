@@ -94,8 +94,11 @@ export interface TransitionOptions {
 
 export type SoundName =
   | "tap"
+  | "cursor"
   | "select"
   | "back"
+  | "open"
+  | "close"
   | "send"
   | "receive"
   | "join"
@@ -104,6 +107,7 @@ export type SoundName =
   | "pen"
   | "key"
   | "boot"
+  | "powerOff"
   | "wake"
   | "alarm"
   | "brightness"
