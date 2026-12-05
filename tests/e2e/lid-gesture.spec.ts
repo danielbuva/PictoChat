@@ -48,8 +48,12 @@ test("only the bezel above the LCD grips the lid, and the drag follows the viewi
       await expect.poll(async () => (await screenPoints(page)).lcd.x).toBeCloseTo(initial.lcd.x, 0);
     }
     await page.mouse.move(500, 640);
+    // Move back before orbiting so the visible bezel clears the page toolbar.
+    const beforeZoom = (await screenPoints(page)).lcd.y;
+    await page.mouse.wheel(0, 140);
+    await expect.poll(async () => Math.abs((await screenPoints(page)).lcd.y - beforeZoom)).toBeGreaterThan(4);
     await page.mouse.down({ button: "middle" });
-    await page.mouse.move(500 - side * 130, 640, { steps: 8 });
+    await page.mouse.move(500 - side * 114, 640, { steps: 8 });
     await page.mouse.up({ button: "middle" });
     await expect.poll(async () => Math.abs((await screenPoints(page)).lcd.x - initial.lcd.x)).toBeGreaterThan(50);
     // Wait for orbit damping to settle before starting the next gesture.
@@ -61,6 +65,7 @@ test("only the bezel above the LCD grips the lid, and the drag follows the viewi
     // Hold the profile fixed so projected motion comes only from the lid.
     await lock.click();
     const fromSide = await screenPoints(page);
+    expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.matches(".stage canvas"), fromSide.grip)).toBe(true);
     await page.mouse.move(fromSide.grip.x, fromSide.grip.y);
     await page.mouse.down();
     await page.mouse.move(fromSide.grip.x - side * 95, fromSide.grip.y, { steps: 8 });
