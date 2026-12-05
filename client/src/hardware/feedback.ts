@@ -17,7 +17,7 @@ export function setHardwareFeedback(enabled: boolean) {
 export function primeHardwareAudio() {
   if (getVolume() > 0 && hardwareFeedbackEnabled()) unlockAudio();
 }
-type Action = "button" | "power" | "hinge" | "cartridge" | "stylus";
+type Action = "button" | "power" | "hinge" | "cartridge" | "cartridgePress" | "cartridgeEject" | "stylus";
 
 // Original mechanical transients. Frequencies and envelopes are design choices in Hz and seconds.
 const cues = {
@@ -25,6 +25,8 @@ const cues = {
   power:     { band: 1580, decay: 0.025, gain: 0.055, pulse: 9 },
   hinge:     { band: 840,  decay: 0.044, gain: 0.070, pulse: 12 },
   cartridge: { band: 1710, decay: 0.028, gain: 0.066, pulse: 10 },
+  cartridgePress: { band: 1160, decay: 0.014, gain: 0.040, pulse: 6 },
+  cartridgeEject: { band: 2010, decay: 0.023, gain: 0.060, pulse: 9 },
   stylus:    { band: 3150, decay: 0.017, gain: 0.034, pulse: 5 },
 };
 const resonance: Record<ConsoleModel, number> = { phat: 0.83, lite: 1.06, dsi: 1, dsixl: 0.89 };
