@@ -74,7 +74,7 @@ export function AccessoryPanel({ panelId }: { panelId: string }) {
         () => import("../../configurations/ConfigurationPanel").then((m) => m.ConfigurationPanel))}>Saved consoles</button>
       <button type="button" aria-haspopup="dialog" onClick={(e) => void launch(e.currentTarget,
         () => import("../../photography/PhotoPanel").then((m) => m.PhotoPanel))}>Photograph console</button>
-      {loadError && <p role="alert">Couldn’t open this panel. Reconnect and try again.</p>}
+      {loadError && <p role="alert">Couldn’t open. Try again.</p>}
       <p className="accessory-hint">Orbit to see the back of the lid.</p>
     </section>
     {Panel && <Panel close={() => { setPanel(undefined); activeButton.current?.focus(); }} />}
