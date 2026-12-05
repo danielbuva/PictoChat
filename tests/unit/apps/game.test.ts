@@ -286,6 +286,30 @@ describe("GameApp", () => {
     expect(writeSave).toHaveBeenCalledWith(CARD.gameId, Uint8Array.of(3));
   });
 
+  it("exports a powered-off game's final save once its shutdown commits", async () => {
+    let finishWrite!: () => void;
+    const canWrite = new Promise<void>((resolve) => { finishWrite = resolve; });
+    let stored: Uint8Array | null = null;
+    const writeSave = vi.fn(async (gameId: string, data: Uint8Array) => {
+      await canWrite;
+      stored = data;
+      return { gameId, data, updatedAt: 0, generation: 1 };
+    });
+    vi.spyOn(library, "getLibrary").mockReturnValue({
+      exportSave: async () => stored ? new Blob([new Uint8Array(stored)]) : null,
+    } as unknown as ReturnType<typeof library.getLibrary>);
+    const { app, core, ctx } = setup({ library: async () => ({ readRom: async () => Uint8Array.of(1), readSave: async () => null, writeSave }) });
+    app.start(ctx);
+    await settle();
+    core.write([4]);
+    app.stop();
+    const exported = exportGameSave(CARD.gameId);
+    await settle();
+    finishWrite();
+    const blob = await exported;
+    expect(new Uint8Array(await blob!.arrayBuffer())).toEqual(Uint8Array.of(4));
+  });
+
   it("falls back to the mirrored save when the core does not answer", async () => {
     const t = setup();
     t.app.start(t.ctx);
