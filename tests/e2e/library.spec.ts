@@ -16,6 +16,30 @@ async function bootToMenu(page: Page, view: "flat" | "3d" = "flat") {
 
 const SECRET_TITLE = "ZZSECRETGAME";
 
+test("free homebrew can be opened by keyboard and links to separate download pages", async ({ page }) => {
+  await bootToMenu(page);
+  await openConsoleMenu(page);
+  await page.getByTestId("games-chip").press("Enter");
+
+  const cards = page.getByRole("dialog", { name: "Your game cards" });
+  const catalog = cards.getByRole("region", { name: "Free homebrew" });
+  await expect(catalog).toBeVisible();
+  await catalog.getByText("Free homebrew", { exact: true }).press("Enter");
+  await expect(catalog.getByText(/choose Import game/)).toBeVisible();
+  await expect(catalog.getByRole("link", { name: /Get it: Pong/ })).toBeVisible();
+  await expect(catalog.getByRole("link", { name: /Get Freedoom/ })).toBeVisible();
+
+  const links = await catalog.getByRole("link").all();
+  expect(links).toHaveLength(8);
+  for (const link of links) {
+    await expect(link).toHaveAttribute("href", /^https:\/\//);
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", /\bnoopener\b/);
+    await expect(link).toHaveAttribute("rel", /\bnoreferrer\b/);
+  }
+  await expect(cards.getByTestId("games-import")).toBeVisible();
+});
+
 test("importing a game creates a card locally and never sends it over the network", async ({ page }) => {
   const outbound: string[] = [];
   page.on("request", (r) => outbound.push(`${r.method()} ${r.url()} ${r.postData() ?? ""}`));

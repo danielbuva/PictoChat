@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { getLibrary } from "../library";
 import { useLibrary } from "../library/useLibrary";
 
@@ -24,7 +24,11 @@ function download(blob: Blob, name: string) {
  * The cartridge collection, outside the console. It is also the accessible
  * path: one tap inserts a card (the 3D view still animates it into the slot).
  */
-export default function GameCards({ physical, open }: { physical: React.RefObject<InsertRequest | null>; open: boolean }) {
+export default function GameCards({ physical, open, children }: {
+  physical: React.RefObject<InsertRequest | null>;
+  open: boolean;
+  children?: ReactNode;
+}) {
   const lib = useLibrary();
   const [showControls, setShowControls] = useState(false);
   const [ControlsPanel, setControlsPanel] = useState<typeof import("./Controls").default>();
@@ -238,6 +242,7 @@ export default function GameCards({ physical, open }: { physical: React.RefObjec
             <button type="button" onClick={(event) => openData(event.currentTarget)} aria-haspopup="dialog"
               disabled={dataOpen && !DataPanel}>Back up device data</button>
           </p>}
+          {children}
         </div>
       )}
     </>

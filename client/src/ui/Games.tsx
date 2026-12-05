@@ -1,8 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { HOME_SCREEN_HINT_KEY } from "../device/keys";
 import { useLibrary } from "../library/useLibrary";
 import { useRevealFocusedFlatPad } from "./useRevealFocusedFlatPad";
+
+const HomebrewCatalog = lazy(() => import("./HomebrewCatalog").catch(() => ({
+  default: () => <p className="games-note" role="alert">Couldn’t load free homebrew. Reconnect and reload.</p>,
+})));
 
 export interface InsertRequest {
   /** In 3D, play the physical insert animation; resolves through the shelf's onInsert. */
@@ -104,7 +108,11 @@ export function Games({ physical }: { physical: React.RefObject<InsertRequest | 
         <p className="games-note">In Safari, open Share and choose Add to Home Screen.</p>
         <button type="button" onClick={dismissFlyout}>Dismiss tip</button>
       </div>, document.body)}
-      {Cards ? <Cards physical={physical} open={open} /> : open && (
+      {Cards ? <Cards physical={physical} open={open}>
+        <Suspense fallback={<p className="games-note" role="status">Loading free homebrew…</p>}>
+          <HomebrewCatalog />
+        </Suspense>
+      </Cards> : open && (
         <div className="games-panel" role="dialog" aria-label="Your game cards">
           {failed ? <p role="alert">Couldn’t load your game cards. Reconnect and reload.</p> : <p role="status">Loading game cards…</p>}
         </div>

@@ -1,0 +1,53 @@
+.homebrew-catalog {
+  border-top: 1px solid var(--rule);
+  margin-top: 8px;
+}
+
+.homebrew-catalog summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 8px 2px;
+}
+
+.games-panel .homebrew-list {
+  margin-block: 8px 0;
+}
+
+.games-panel .homebrew-list > li {
+  display: block;
+  padding-block: 8px;
+  overflow-wrap: anywhere;
+}
+
+.homebrew-list h3,
+.homebrew-list p {
+  margin: 0 0 3px;
+}
+
+.homebrew-list h3 {
+  font-size: inherit;
+}
+
+.homebrew-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 5px;
+}
+
+.homebrew-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--chip-border);
+  background: var(--panel-button);
+  color: var(--ink);
+  padding-inline: 8px;
+  font-size: 12px;
+}
+
+.homebrew-catalog :is(a, summary):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}

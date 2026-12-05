@@ -182,6 +182,10 @@
       "br": 1234,
       "gzip": 1465
     },
+    "lazy/src/ui/HomebrewCatalog.tsx": {
+      "br": 1507,
+      "gzip": 1816
+    },
     "lazy/src/ui/InvitePanel.tsx": {
       "br": 2130,
       "gzip": 2451
