@@ -4,6 +4,7 @@ function importSceneModules() {
   return {
     renderer: Promise.all([import("@react-three/fiber"), import("./Stage"), import("three")]),
     geometry: import("./loadModel"),
+    adapter: import("../ui/ConsoleScene"),
   };
 }
 
@@ -14,7 +15,7 @@ export function loadSceneModules() {
   const pending = importSceneModules();
   sceneModules = pending;
   // A speculative module request must not pin a failure before the scene starts.
-  void Promise.all([pending.renderer, pending.geometry]).catch(() => {
+  void Promise.all([pending.renderer, pending.geometry, pending.adapter]).catch(() => {
     if (sceneModules === pending) sceneModules = undefined;
   });
   return pending;

@@ -158,6 +158,10 @@
       "br": 768,
       "gzip": 914
     },
+    "lazy/src/ui/ConsoleScene.tsx": {
+      "br": 1133,
+      "gzip": 1261
+    },
     "lazy/src/ui/Controls.tsx": {
       "br": 1352,
       "gzip": 1594
