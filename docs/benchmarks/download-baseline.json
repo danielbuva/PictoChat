@@ -497,9 +497,9 @@
       "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. Generated import references in the moderated public package measured 20,347 B Brotli."
     },
     "feature/offline-shell": {
-      "br": 148543,
-      "gzip": 172806,
-      "reason": "The combined v1 production package enables public rooms, GitHub feedback and apex analytics. Its offline shell measured 148,543 B Brotli and 172,806 B gzip."
+      "br": 151863,
+      "gzip": 175940,
+      "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest measured size across the private, feedback/analytics and public packages."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1680,
@@ -507,9 +507,9 @@
       "reason": "The Accessories dialog keeps the keyboard stylus entry. The branded builds change shared import references. The private and opt-in public builds set the gzip cap."
     },
     "first-view/flat": {
-      "br": 124434,
-      "gzip": 146025,
-      "reason": "The combined v1 production package measured 124,434 B Brotli and 146,025 B gzip on the first Flat view. Turnstile, the public keyboard and the appeal form load on demand."
+      "br": 125444,
+      "gzip": 146284,
+      "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest measured size across the private, feedback/analytics and public packages."
     },
     "lazy/src/diagnostics/report.ts": {
       "br": 1160,
@@ -567,9 +567,9 @@
       "reason": "The loader cancels speculative High geometry on software Auto. The Worker client build changes generated import references, adding 17 B Brotli in the default package."
     },
     "lazy/src/ui/GameCards.tsx": {
-      "br": 2600,
+      "br": 2612,
       "gzip": 2940,
-      "reason": "Games adds a local backup route when persistent storage is unconfirmed. Generated import references in the moderated public package measured 2,579 B Brotli and 2,915 B gzip."
+      "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest measured size across the private, feedback/analytics and public packages."
     },
     "lazy/src/publicRooms/PublicRoomDiscovery.tsx": {
       "br": 880,
@@ -577,9 +577,9 @@
       "reason": "Public discovery checks the Turnstile site key before offering the opt-in room dialog. The build measured 858 B Brotli and 985 B gzip."
     },
     "lazy/src/publicRooms/PublicRoomPanel.tsx": {
-      "br": 6619,
+      "br": 6639,
       "gzip": 7548,
-      "reason": "The DualScreen identifier and storage rename changes generated import references in the opt-in public package. This group measured 7,548 B gzip."
+      "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest measured size across the private, feedback/analytics and public packages."
     },
     "lazy/src/environments/EnvironmentControls.tsx": {
       "br": 381,
@@ -598,14 +598,18 @@
       "reason": "Generated import references in the opt-in 68f094c package put original DS code at 27,754 B Brotli, 22 B above the previous measured ceiling."
     },
     "lazy/src/ui/ChatControlsPanel.tsx": {
-      "br": 1907,
+      "br": 1916,
       "gzip": 2210,
-      "reason": "The DualScreen identifier and storage rename changes generated import references in the opt-in public package. This group measured 1,907 B Brotli."
+      "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest measured size across the private, feedback/analytics and public packages."
     },
     "lazy/src/ui/InvitePanel.tsx": {
-      "br": 2247,
-      "reason": "Generated import references in the combined v1 production package put the lazy invitation panel at 2,575 B gzip.",
+      "br": 2249,
+      "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest measured size across the private, feedback/analytics and public packages.",
       "gzip": 2575
+    },
+    "worker/src/hardware/models/dsiUnderside.tsx": {
+      "br": 4272,
+      "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest measured size across the private, feedback/analytics and public packages."
     }
   }
 }
