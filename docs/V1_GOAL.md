@@ -4,7 +4,7 @@ Ship DualScreen Space at `https://dualscreen.space` for local play, account-free
 
 ## How to ship
 
-Work on `revive/vertical-slice` through PR #1. Verify private chat between independent networks and hosted moderation on the isolated public preview. After real-phone and owner approval, merge and deploy from `main` with public admission closed. Open admission after the production and public-room launch gates pass. [Launch sequence](LAUNCH.md) · [PR #1](https://github.com/danielbuva/dualscreen-space/pull/1)
+Work on the long-lived `preview` branch, which deploys the private preview on each push, and release through `preview` → `main` pull requests. Verify private chat between independent networks and hosted moderation on the isolated public preview. After real-phone and owner approval, merge and deploy from `main` with public admission closed. Open admission after the production and public-room launch gates pass. [Launch sequence](LAUNCH.md)
 
 Prioritize iOS Safari and Android Chrome alongside desktop Chromium, Safari, Firefox and Edge. Keep default downloads and memory small through lazy loading. Use reproducible matched-camera High captures for hardware work. Keep external reference photos private, and exclude game metadata from networking, telemetry and diagnostics. Any telemetry must be first-party, aggregate and optional. [Device checklist](DEVICE_CHECKLIST.md) · [Performance](PERFORMANCE.md) · [Licences](LICENSES.md)
 

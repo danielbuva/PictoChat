@@ -1,6 +1,6 @@
 # Release and vision status
 
-DualScreen Space v1 ships private PictureChat invitations and moderated public rooms alongside the four consoles, local games, graphics, offline play, scrapbook, device data and feedback. PR #1 is the release candidate. [Launch scope](V1_GOAL.md) · [Launch steps](LAUNCH.md) · [PR #1](https://github.com/danielbuva/dualscreen-space/pull/1)
+DualScreen Space v1 ships private PictureChat invitations and moderated public rooms alongside the four consoles, local games, graphics, offline play, scrapbook, device data and feedback. The `preview` branch holds the next release candidate; `main` is production. [Launch scope](V1_GOAL.md) · [Launch steps](LAUNCH.md)
 
 ## v1.0 checklist
 
