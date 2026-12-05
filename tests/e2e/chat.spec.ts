@@ -148,7 +148,8 @@ test("an open chat honors live reduced-motion changes on arrival and history nav
   await stroke(page, [[INK_AREA.x + 120, INK_AREA.y + 3], [INK_AREA.x + 150, INK_AREA.y + 76]]);
   await tap(page, SEND_POINT.x, SEND_POINT.y);
   await expect.poll(async () => (await messages(page)).length).toBe(1);
-  await page.clock.runFor(17);
+  // The arrival glide starts on the next frame, then moves every frame after it.
+  await page.clock.runFor(34);
   const incoming = (await history()).offset;
   expect(incoming).toBeGreaterThan(0);
   expect(incoming).toBeLessThan(84);
@@ -159,7 +160,8 @@ test("an open chat honors live reduced-motion changes on arrival and history nav
   await page.keyboard.type("Second drawing");
   await tap(page, SEND_POINT.x, SEND_POINT.y);
   await expect.poll(async () => (await messages(page)).length).toBe(2);
-  await page.clock.runFor(17);
+  // The relay echo can land just after a frame; a glide would still need ~8 frames.
+  await page.clock.runFor(34);
   expect(await history()).toEqual({ offset: 0, scroll: 0 });
   await scrollHistory("up");
   expect(await history()).toEqual({ offset: 0, scroll: 1 });
