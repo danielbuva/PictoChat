@@ -52,15 +52,15 @@
     "height": 600,
     "suffix": "",
     "insets": {
-      "top": 56,
+      "top": 126,
       "bottom": 28,
       "side": 14
     },
     "minWidth": {
-      "lite": 565,
-      "phat": 546,
-      "dsi": 574,
-      "dsixl": 553
+      "lite": 485,
+      "phat": 480,
+      "dsi": 493,
+      "dsixl": 480
     }
   },
   {

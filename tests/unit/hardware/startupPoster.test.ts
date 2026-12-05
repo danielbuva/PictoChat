@@ -46,7 +46,7 @@ it("uses a centre crop with enough HUD clearance and whole-pixel alignment", () 
   expect(url()).toBeUndefined();
   vi.stubGlobal("innerWidth", 800);
   hud.bottom -= 30;
-  expect(url()).toBeUndefined();
+  expect(url()).toMatch(/lite-860x600\.webp$/);
 });
 
 it("uses the same authored desktop insets for a nearby HUD and the live camera", () => {
@@ -61,15 +61,15 @@ it("uses the same authored desktop insets for a nearby HUD and the live camera",
     querySelectorAll: () => [{ getBoundingClientRect: () => hud }],
   });
   const getSpec = () => startupPosterSpec(hardware, "normal", "light", true);
-  expect(posterLayout("lite").insets).toEqual({ top: 56, bottom: 28, side: 14 });
+  expect(posterLayout("lite").insets).toEqual({ top: 126, bottom: 28, side: 14 });
   const padded = getSpec();
   expect(padded.stock).toMatch(/lite-860x600\.webp$/);
 
   hud.bottom = 45;
   expect(getSpec()).toEqual(padded);
 
-  hud.bottom = 47;
-  expect(posterLayout("lite").insets.top).toBe(57);
+  hud.bottom = 117;
+  expect(posterLayout("lite").insets.top).toBe(127);
   expect(getSpec().stock).toBeUndefined();
 });
 

@@ -63,14 +63,12 @@ export function Games({ physical }: { physical: React.RefObject<InsertRequest | 
       if (event.detail && startedOutside && outside(event)) closeFlyout();
       startedOutside = false;
     };
-    document.addEventListener("pointerdown", onPointerDown, true);
-    document.addEventListener("click", onClick, true);
-    document.addEventListener("pointercancel", onPointerCancel, true);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown, true);
-      document.removeEventListener("click", onClick, true);
-      document.removeEventListener("pointercancel", onPointerCancel, true);
-    };
+    const controller = new AbortController();
+    const capture = { capture: true, signal: controller.signal };
+    document.addEventListener("pointerdown", onPointerDown, capture);
+    document.addEventListener("pointercancel", onPointerCancel, capture);
+    document.addEventListener("click", onClick, capture);
+    return () => controller.abort();
   }, [open, homeScreenHint, closeFlyout]);
 
   function dismissFlyout() {

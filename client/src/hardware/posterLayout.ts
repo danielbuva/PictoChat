@@ -22,6 +22,8 @@ function hudInsets() {
     if (r.top - y + r.height / 2 < h / 2) top = Math.max(top, r.bottom - y);
     else bottom = Math.max(bottom, h - r.top + y);
   }
+  // Retain the compact desktop console framing after removing the separate strips.
+  if (innerWidth > 640 && innerWidth <= 1024 && h >= 480) top = Math.max(top, 116);
   return { top: top + 10, bottom: bottom + 8, side: 14 };
 }
 

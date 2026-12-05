@@ -23,13 +23,11 @@ export function useModalBackdrop() {
       if (typeof dialog.requestClose === "function") dialog.requestClose();
       else if (dialog.dispatchEvent(new Event("cancel", { cancelable: true }))) dialog.close();
     };
-    document.addEventListener("pointerdown", onPointerDown, true);
-    document.addEventListener("pointercancel", onPointerCancel, true);
-    document.addEventListener("click", onClick, true);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown, true);
-      document.removeEventListener("pointercancel", onPointerCancel, true);
-      document.removeEventListener("click", onClick, true);
-    };
+    const controller = new AbortController();
+    const capture = { capture: true, signal: controller.signal };
+    document.addEventListener("pointerdown", onPointerDown, capture);
+    document.addEventListener("pointercancel", onPointerCancel, capture);
+    document.addEventListener("click", onClick, capture);
+    return () => controller.abort();
   }, []);
 }
