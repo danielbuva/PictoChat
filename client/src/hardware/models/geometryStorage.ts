@@ -1,20 +1,11 @@
-/** Read the bytes without waiting for Three or the scene module to load. */
-interface BakedGeometry {
-  digest: string;
-  size: number;
-  parts: readonly string[];
-}
+import { assetDigests, bakedGeometry, STORAGE_HINT, storedDigests } from "./geometryMetadata";
+export { bakedGeometry, storedDigests } from "./geometryMetadata";
 
 declare const __GEOMETRY_SOURCE__: string | undefined;
-declare const __BAKED_GEOMETRY__: Readonly<Partial<Record<string, BakedGeometry>>>;
 export const SOURCE_BUILD = typeof __GEOMETRY_SOURCE__ === "string" && !import.meta.env.DEV ? __GEOMETRY_SOURCE__ : null;
-const bakedAssets = typeof __BAKED_GEOMETRY__ === "object" ? __BAKED_GEOMETRY__ : {};
-export const bakedGeometry = (model: string) => bakedAssets[model];
-const assetDigests = new Set(Object.values(bakedAssets).flatMap((asset) => asset ? [asset.digest] : []));
 export const HAS_STORAGE = SOURCE_BUILD !== null && typeof indexedDB !== "undefined";
 const DB = "dualscreen-shapes";
 export const STORE = "shapes";
-const STORAGE_HINT = "dualscreen:stored-shapes";
 
 export const proceduralCacheKey = (id: string) => `${SOURCE_BUILD}|${id}`;
 export const bakedCacheKey = (digest: string, id: string) => `baked|${digest}|${id}`;
@@ -25,23 +16,13 @@ export function isCurrentGeometryKey(key: string) {
   return kind === "baked" && assetDigests.has(digest);
 }
 
-export function storedDigests() {
-  try {
-    const digests = (localStorage.getItem(STORAGE_HINT) ?? "").split("|");
-    return new Set(digests.filter((digest) => assetDigests.has(digest)));
-  } catch {
-    // Browsers can deny localStorage independently of IndexedDB.
-    return new Set<string>();
-  }
-}
-
 /** A hint for scheduling only. IndexedDB remains the source of truth. */
 export function noteStoredModels(models: Iterable<string>) {
   try {
     const stored = storedDigests();
     const before = stored.size;
     for (const model of models) {
-      const digest = bakedAssets[model]?.digest;
+      const digest = bakedGeometry(model)?.digest;
       if (digest) stored.add(digest);
     }
     if (stored.size !== before) localStorage.setItem(STORAGE_HINT, [...stored].join("|"));
@@ -85,7 +66,7 @@ export async function readCachedGeometry(model: string, signal: AbortSignal) {
     const store = db.transaction(STORE, "readonly").objectStore(STORE);
     const procedural = await result(store.get(proceduralCacheKey(`manifest|${model}`))) as string[] | undefined;
     if (signal.aborted) return;
-    const asset = bakedAssets[model];
+    const asset = bakedGeometry(model);
     const readShape = async (id: string, key: string, procedural: boolean): Promise<CachedShape> =>
       ({ id, encoded: await result(store.get(key)), procedural });
     const shapes = await Promise.all([
@@ -199,7 +180,7 @@ export const readSwitchGeometry = (model: string, onCacheMiss?: () => void, down
 
 async function readGeometry(model: string, importsReady?: Promise<unknown>, onCacheMiss?: () => void,
   downloadAsset = downloadWithoutWorker, build?: BuildGeometry, startupCancel?: AbortSignal): Promise<StartupGeometry> {
-  const assetInfo = bakedAssets[model];
+  const assetInfo = bakedGeometry(model);
   if (!assetInfo || startupCancel?.aborted) return;
   const { digest, size } = assetInfo;
   const controller = new AbortController();

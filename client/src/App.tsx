@@ -19,7 +19,7 @@ import { applyGpuTier, useGraphics } from "./graphics/store";
 import { isSoftwareRenderer, rendererName } from "./graphics/renderer";
 import { PROFILES, type Graphics } from "./graphics/policy";
 import type { AvailableModel } from "./hardware/loadModel";
-import { bakedGeometry, storedDigests } from "./hardware/models/geometryStorage";
+import { bakedGeometry, storedDigests } from "./hardware/models/geometryMetadata";
 import { preloadStartupPoster, readStartupPoster, releaseStartupPoster, saveStartupPoster, startupPosterSpec } from "./hardware/startupPoster";
 import type { Hardware } from "./store/profile";
 import { hasOfflineUpdate, prepareOfflineConsole, subscribeOfflineUpdate } from "./offline";
