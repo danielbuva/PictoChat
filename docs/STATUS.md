@@ -1,6 +1,6 @@
 # Release and vision status
 
-DualScreen Space v1 ships private PictureChat invitations, the four consoles, local games, graphics, offline play, scrapbook, device data and feedback. PR #1 is the release candidate. Work after v1 is suspended. [Launch scope](V1_GOAL.md) · [Launch steps](LAUNCH.md) · [PR #1](https://github.com/danielbuva/dualscreen-space/pull/1)
+DualScreen Space v1 ships private PictureChat invitations and moderated public rooms alongside the four consoles, local games, graphics, offline play, scrapbook, device data and feedback. PR #1 is the release candidate. [Launch scope](V1_GOAL.md) · [Launch steps](LAUNCH.md) · [PR #1](https://github.com/danielbuva/dualscreen-space/pull/1)
 
 ## v1.0 checklist
 
@@ -8,7 +8,7 @@ DualScreen Space v1 ships private PictureChat invitations, the four consoles, lo
 | --- | --- | --- |
 | Four consoles and controls | Done locally | Published DSi/XL hinge stops. Original DS and Lite use approximate poses. [Hardware](HARDWARE.md#hinge-stops-and-travel) |
 | Graphics, customization, photography | Done locally | Presets, local configurations, shell editing and photos have browser coverage. [Graphics](PERFORMANCE.md#graphics-presets) |
-| Moderated public PictureChat | Production closed | Worker and Convex pass on loopback. Hosted Turnstile, escalation mail, billing, DMCA registration and explicit release approval remain. [Owner actions](OWNER_ACTIONS.md#needed-for-public-rooms) · [Operations](PUBLIC_ROOMS.md) |
+| Moderated public PictureChat | v1 launch gate | Production opens after the isolated hosted moderation test, DMCA registration and published agent details, verified Turnstile, scoped relay credentials, moderation mail and owner approval. Worker and Convex pass on loopback. [Owner actions](OWNER_ACTIONS.md#needed-for-public-rooms) · [Operations](PUBLIC_ROOMS.md) |
 | Private PictureChat | Done on loopback | Link, code, QR, A–D, Copy, reconnect, mute and block. Hosted cross-network check pending. [Parity](PARITY.md) · [Workers relay](DEPLOYMENT.md#loopback-load-and-cost-estimate) |
 | DS games and saves | Done on desktop fixtures | Committed save generations survive reload, contention and controlled interruption. [Saves](../tests/e2e/game.spec.ts) · [Process loss](benchmarks/save-process-loss-ad412ee.json) |
 | Offline console and gameplay | Done on loopback | Cached shell, models and game core reopen offline. [Browser tests](../tests/e2e/offline.spec.ts) · [Save rollback](benchmarks/offline-save-rollback-68f094c.json) |
@@ -19,7 +19,7 @@ DualScreen Space v1 ships private PictureChat invitations, the four consoles, lo
 | GitHub issue feedback | Done on fixtures | The production relay is gated by credentials. A labelled issue through the hosted preview remains. [Feedback](FEEDBACK.md) |
 | Rebrand, link cards and sharing | Done locally | DualScreen Space install and invitation metadata, the four branded consoles, PNG sharing and private invitations are covered locally. Hosted private feedback and phone approval remain. [Release tests](../tests/e2e/release.spec.ts) |
 | iOS install and backup guidance | Done on browser fixtures | One-time Safari tab hint and direct backup action. Real phones pending. [Phone checks](DEVICE_CHECKLIST.md#before-approving-the-v1-preview) |
-| Legal pages and GPL | Done locally | Privacy and terms use the confirmed operator mailbox. The copyright page has intake and counter-notice instructions. The agent registration details are pending. [Privacy](../client/public/legal/privacy.html) · [Licences](LICENSES.md) |
+| Legal pages and GPL | Done locally | The operator supplied active designation `DMCA-1088522`, effective December 4, 2026. The copyright page lists the agent and routes notices and counter-notices to `copyright@dualscreen.space`. The updated page must reach production before public rooms open. [Copyright](../client/public/legal/copyright.html) · [Licences](LICENSES.md) |
 
 ### Infrastructure and gates
 
@@ -29,9 +29,10 @@ DualScreen Space v1 ships private PictureChat invitations, the four consoles, lo
 | Compressed bytes | Hard gates | 112 private, feedback and production groups apiece. 117 opt-in public groups. [Caps](benchmarks/download-baseline.json) |
 | Runtime | Reference desktop measurement | Hosted pairs are manual and advisory. [Performance](PERFORMANCE.md#runtime-budgets) |
 | Security and recovery | Local security review passed | The local Convex restore verified 12 application tables, the rate limiter and prior erasure replay. Hosted headers, report logs, Worker rollback and hosted restore remain. [Deployment](DEPLOYMENT.md#local-verification) |
-| Preview and production | Private preview deployed | The approved preview at `382812a` passed hosted HTTPS and a synthetic private drawing exchange. The strict smoke found a guest-erasure response mismatch. The fix passes the full smoke on the local preview configuration. A replacement preview, hosted feedback, retention checks, two real phones and production approval still need receipts. [Deployment run](https://github.com/danielbuva/dualscreen-space/actions/runs/47432558854) · [Owner actions](OWNER_ACTIONS.md#needed-for-v1-launch) |
-| Error reports, analytics and monitoring | Done on fixtures | 30-day errors, isolated visit counts and scheduled health email. Verify hosted service. [Monitoring](DEPLOYMENT.md#production-monitoring-and-limits) |
-| Domain and security policy | Ready for owner setup | Attach the apex, then verify the www redirect, HSTS, security contact and mail DNS. [Dashboard steps](OWNER_ACTIONS.md#production-domain-and-monitoring) |
+| Preview and production | Hosted sign-off pending | Private preview has served HTTPS and a synthetic drawing exchange. A later preview smoke encountered a 404 on a fingerprinted entry asset. The workflow now waits for the locally built release and validates its assets before the relay smoke. The pinned replacement preview, hosted moderation, feedback, retention, real phones and production approval need receipts. [Preview run](https://github.com/danielbuva/dualscreen-space/actions/runs/47441300069) · [Owner actions](OWNER_ACTIONS.md#needed-for-v1-launch) |
+| Error reports, analytics and monitoring | Hosted verification pending | The owner confirmed a verified Cloudflare recipient behind the public routing address. Set the private recipient as `OPERATOR_ALERT_EMAIL` and verify health and moderation delivery. [Monitoring](DEPLOYMENT.md#production-monitoring-and-limits) |
+| Domain and security policy | Placeholder Worker pending | Create `dualscreen-space`, attach the apex as a Custom Domain, wait for TLS and set Worker secrets. The owner confirmed Workers Scripts, Workers KV Storage and Account Settings token permissions. [Dashboard steps](OWNER_ACTIONS.md#production-domain-and-monitoring) |
+| Convex deployment and backup | Hosted execution pending | The owner confirmed the preview and production GitHub deploy keys and production `GITHUB_ISSUES_TOKEN` and `FEEDBACK_SECRET`. Protected GitHub jobs checkpoint selected Convex deployments before pushing and deploying Workers. [Launch sequence](LAUNCH.md) |
 
 ### Outside the v1 launch
 

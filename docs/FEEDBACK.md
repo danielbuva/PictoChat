@@ -117,7 +117,7 @@ The production health check exercises the live challenge and rejects an empty
 submission without creating an issue.
 
 ```sh
-node scripts/check-release.mjs --expect-private-only --expect-hosted-feedback "$PRODUCTION_ORIGIN"
+node scripts/check-release.mjs --expect-hosted-feedback "$PRODUCTION_ORIGIN"
 ```
 
 Screenshot attachment is deferred. The normal console scene can contain

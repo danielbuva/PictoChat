@@ -29,8 +29,9 @@ jobs:
     if: >-
       (github.event_name == 'pull_request' &&
        github.event.pull_request.number == 1 &&
-       contains(github.event.pull_request.labels.*.name, 'cloudflare-preview') &&
-       (github.event.action == 'synchronize' || github.event.label.name == 'cloudflare-preview') &&
+       ((contains(github.event.pull_request.labels.*.name, 'cloudflare-preview') &&
+         (github.event.action == 'synchronize' || github.event.label.name == 'cloudflare-preview')) ||
+         github.event.label.name == 'cloudflare-public-preview') &&
        github.event.pull_request.head.repo.full_name == github.repository &&
        github.event.pull_request.head.ref == 'revive/vertical-slice' &&
        github.event.pull_request.base.ref == 'main') ||
@@ -42,8 +43,8 @@ jobs:
     environment: ${{ github.event_name == 'pull_request' && 'preview' || 'production' }}
     env:
       RELEASE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-      WORKERS_ENV: ${{ github.event_name == 'pull_request' && 'preview' || 'production' }}
-      VITE_PUBLIC_ROOMS: "false"
+      WORKERS_ENV: ${{ github.event.label.name == 'cloudflare-public-preview' && 'public-preview' || github.event_name == 'pull_request' && 'preview' || 'production' }}
+      VITE_PUBLIC_ROOMS: ${{ (github.event_name == 'workflow_dispatch' || github.event.label.name == 'cloudflare-public-preview') && 'true' || 'false' }}
       VITE_GITHUB_FEEDBACK: ${{ github.event_name == 'workflow_dispatch' && 'true' || 'false' }}
       PREVIEW_ORIGIN: ${{ vars.CLOUDFLARE_PREVIEW_ORIGIN }}
     steps:
@@ -100,6 +101,32 @@ jobs:
           fi
           npm run build -w client -- --manifest
           node scripts/check-downloads.mjs
+      - name: Confirm production custom-domain TLS
+        if: github.event_name == 'workflow_dispatch'
+        run: curl --silent --show-error --max-time 10 --output /dev/null https://dualscreen.space/
+      - name: Checkpoint and deploy Convex
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: |
+          case "$WORKERS_ENV:$CONVEX_DEPLOY_KEY" in
+            production:prod:*)
+              npx --no-install convex deploy --message "$RELEASE_SHA" \
+                --cmd 'bash scripts/convex-deploy-checkpoint.sh'
+              ;;
+            preview:preview:*|public-preview:preview:*)
+              case "$WORKERS_ENV" in
+                preview) preview_name=dualscreen-space-preview ;;
+                public-preview) preview_name=dualscreen-space-public-preview ;;
+              esac
+              export CONVEX_PREVIEW_NAME="$preview_name"
+              npx --no-install convex deploy --preview-name "$CONVEX_PREVIEW_NAME" --message "$RELEASE_SHA" \
+                --cmd 'bash scripts/convex-deploy-checkpoint.sh --preview-name "$CONVEX_PREVIEW_NAME"'
+              ;;
+            *)
+              echo "Set the matching Convex deploy key in the protected GitHub environment."
+              exit 1
+              ;;
+          esac
       - name: Deploy the verified Worker
         id: cloudflare
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4
@@ -112,14 +139,21 @@ jobs:
         env:
           APP_ORIGIN: ${{ env.WORKERS_ENV == 'production' && 'https://dualscreen.space' || steps.cloudflare.outputs.deployment-url }}
         run: |
-          args=(--expect-private-only)
-          if [[ "$WORKERS_ENV" == production ]]; then
-            args+=(--expect-hosted-feedback)
-          else
-            [[ "${APP_ORIGIN%/}" == "$PREVIEW_ORIGIN" ]]
-          fi
+          case "$WORKERS_ENV" in
+            production)
+              args=(--expect-public-closed --expect-hosted-feedback)
+              ;;
+            public-preview)
+              [[ "${APP_ORIGIN%/}" == "${PREVIEW_ORIGIN/dualscreen-space-preview./dualscreen-space-public-preview.}" ]]
+              args=(--expect-public-closed)
+              ;;
+            preview)
+              [[ "${APP_ORIGIN%/}" == "$PREVIEW_ORIGIN" ]]
+              args=(--expect-private-only)
+              ;;
+          esac
           curl --fail --silent --show-error --max-time 5 --retry 10 --retry-delay 3 --retry-max-time 45 --retry-all-errors "${APP_ORIGIN%/}/health" > /dev/null
-          node scripts/check-release.mjs "${args[@]}" "$APP_ORIGIN"
+          node scripts/check-release.mjs --expect-built-release "${args[@]}" "$APP_ORIGIN"
           if [[ "$WORKERS_ENV" == production ]]; then node scripts/check-production-domain.mjs "$APP_ORIGIN"; fi
 
   rollback:
@@ -161,6 +195,6 @@ jobs:
       - name: Verify restored release
         run: |
           args=(--expect-private-only)
-          if [[ "$WORKERS_ENV" == production ]]; then args+=(--expect-hosted-feedback); fi
+          if [[ "$WORKERS_ENV" == production ]]; then args=(--expect-hosted-feedback); fi
           curl --fail --silent --show-error --max-time 5 --retry 10 --retry-delay 3 --retry-max-time 45 --retry-all-errors "${APP_ORIGIN%/}/health" > /dev/null
           node scripts/check-release.mjs "${args[@]}" "$APP_ORIGIN"

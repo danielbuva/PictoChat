@@ -82,12 +82,15 @@ crons = ["*/15 * * * *"]
 
 [[env.production.send_email]]
 name = "HEALTH_EMAIL"
-destination_address = "privacy@dualscreen.space"
 allowed_sender_addresses = ["health@dualscreen.space"]
+
+[[env.production.send_email]]
+name = "PUBLIC_MODERATION_EMAIL"
+allowed_sender_addresses = ["moderation@dualscreen.space"]
 
 [env.production.vars]
 RELAY_CANONICAL_ORIGIN = "https://dualscreen.space"
-DUALSCREEN_PUBLIC_RELAY = "false"
+DUALSCREEN_PUBLIC_RELAY = "true"
 FEEDBACK_SUBMISSION = "true"
 
 [env.production.version_metadata]
@@ -179,7 +182,6 @@ crons = ["*/15 * * * *"]
 
 [[env.public-preview.send_email]]
 name = "PUBLIC_MODERATION_EMAIL"
-destination_address = "privacy@dualscreen.space"
 allowed_sender_addresses = ["moderation@dualscreen.space"]
 
 [[env.public-preview.durable_objects.bindings]]

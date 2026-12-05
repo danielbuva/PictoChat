@@ -423,8 +423,9 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
     const target = latest.current.lidOpen ? (flatterLid ? 1 : normalOpening) : 0;
     if (drag.current.active) {
       const v = drag.current.value;
-      lidVel.current = THREE.MathUtils.lerp(lidVel.current, (v - lid.current) / Math.max(dt, 1e-3), 0.5);
-      lid.current = v;
+      lid.current = reducedMotion || Math.abs(v - lid.current) < 0.0003
+        ? v : THREE.MathUtils.damp(lid.current, v, 45, dt);
+      if (lid.current !== v) frame.request();
     } else {
       if (reducedMotion) {
         lid.current = target;
@@ -496,16 +497,18 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
     setVol(getVolume());
   };
 
-  const onLidDrag: NonNullable<ConsoleModelProps["onLidDrag"]> = (phase, value) => {
+  const onLidDrag: NonNullable<ConsoleModelProps["onLidDrag"]> = (phase, value, velocity = 0) => {
+    frame.request();
     if (phase === "start" || phase === "move") {
       lidRest.current = null;
       drag.current = { active: true, value };
       return;
     }
     drag.current.active = false;
+    lidVel.current = velocity;
     if (phase === "cancel") return;
     // Fling-aware decision: where would the lid be in ~0.15 s?
-    const open = value + lidVel.current * 0.15 > 0.5;
+    const open = value + velocity * 0.15 > 0.5;
     lidRest.current = { model: hw.model, open };
     if (open && dims) setReleasedPose({ model: hw.model, angle: releasedLidAngle(dims, value) });
     if (open !== latest.current.lidOpen) latest.current.onLidToggle();

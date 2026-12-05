@@ -1,10 +1,10 @@
 # v1.0 goal brief
 
-Ship DualScreen Space at `https://dualscreen.space` for private play and account-free PictureChat invitations. The four consoles, local games, graphics and customization, offline use, scrapbook, local data controls, feedback and the launch operations below form the binding v1 scope. Keep the existing vision as background and suspend further roadmap work. [Release status](STATUS.md) · [Full vision](VISION.md) · [Roadmap](ROADMAP.md)
+Ship DualScreen Space at `https://dualscreen.space` for local play, account-free PictureChat invitations and moderated public rooms. The four consoles, local games, graphics and customization, offline use, scrapbook, local data controls, feedback and the launch operations below form the binding v1 scope. [Release status](STATUS.md) · [Full vision](VISION.md) · [Roadmap](ROADMAP.md)
 
 ## How to ship
 
-Work on `revive/vertical-slice` through PR #1, run a Cloudflare Workers preview after the owner confirms deployment access, verify chat between independent networks, obtain the owner’s real-phone approval, then merge and deploy private production from `main`. Keep evidence and owner dependencies current. Record what was exercised on real hardware, desktop browsers and loopback separately. [Launch sequence](LAUNCH.md) · [PR #1](https://github.com/danielbuva/dualscreen-space/pull/1) · [Owner actions](OWNER_ACTIONS.md) · [Deployment and rollback](DEPLOYMENT.md)
+Work on `revive/vertical-slice` through PR #1. Verify private chat between independent networks and hosted moderation on the isolated public preview. After real-phone and owner approval, merge and deploy from `main` with public admission closed. Open admission after the production and public-room launch gates pass. [Launch sequence](LAUNCH.md) · [PR #1](https://github.com/danielbuva/dualscreen-space/pull/1)
 
 Prioritize iOS Safari and Android Chrome alongside desktop Chromium, Safari, Firefox and Edge. Keep default downloads and memory small through lazy loading. Use reproducible matched-camera High captures for hardware work. Keep external reference photos private, and exclude game metadata from networking, telemetry and diagnostics. Any telemetry must be first-party, aggregate and optional. [Device checklist](DEVICE_CHECKLIST.md) · [Performance](PERFORMANCE.md) · [Licences](LICENSES.md)
 

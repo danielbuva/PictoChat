@@ -1,0 +1,55 @@
+import { devices, expect, test, type Locator, type Page } from "@playwright/test";
+import { useLowGraphics } from "./helpers";
+
+const panels = [
+  ["Graphics", "Graphics"],
+  ["Games", "Your game cards"],
+  ["Scrapbook", "Scrapbook"],
+  ["Invite a friend", "Private room invitations"],
+  ["Console setup", "Console setup"],
+] as const;
+
+async function backdropPoint(page: Page, panel: Locator) {
+  const box = (await panel.boundingBox())!;
+  const { width, height } = page.viewportSize()!;
+  const corners = [[3, 3], [width - 3, 3], [3, height - 3], [width - 3, height - 3]] as const;
+  return corners.find(([x, y]) => x < box.x || x > box.x + box.width || y < box.y || y > box.y + box.height)!;
+}
+
+async function checkPanels(page: Page, baseURL: string, touch: boolean) {
+  await useLowGraphics(page);
+  await page.goto(new URL("/?s=BACKDROP", baseURL).href);
+  for (const [trigger, name] of panels) {
+    if (trigger === "Console setup") await page.getByTestId("power-on").click();
+    await page.getByRole("button", { name: trigger, exact: true }).click();
+    const panel = page.getByRole("dialog", { name, exact: true });
+    await expect(panel).toBeVisible();
+    // Games replaces a loading flyout with the game cards as soon as its code arrives.
+    if (trigger === "Games") await expect(panel.getByTestId("games-import")).toBeVisible();
+    const [x, y] = await backdropPoint(page, panel);
+    if (touch) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+    await expect(panel).toBeHidden();
+  }
+}
+
+test("clicking the backdrop dismisses page dialogs and Games", async ({ page, baseURL }) => {
+  await checkPanels(page, baseURL!, false);
+  await page.getByRole("button", { name: "Graphics", exact: true }).click();
+  const panel = page.getByRole("dialog", { name: "Graphics", exact: true });
+  const heading = (await panel.getByRole("heading").boundingBox())!;
+  await page.mouse.move(heading.x + heading.width / 2, heading.y + heading.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(...await backdropPoint(page, panel), { steps: 5 });
+  await page.mouse.up();
+  await expect(panel).toBeVisible();
+});
+
+test("tapping outside dismisses page dialogs and Games on a phone viewport", async ({ browser, browserName, baseURL }) => {
+  const context = await browser.newContext(browserName === "webkit" ? devices["iPhone 15"] : devices["Pixel 7"]);
+  try {
+    await checkPanels(await context.newPage(), baseURL!, true);
+  } finally {
+    await context.close();
+  }
+});

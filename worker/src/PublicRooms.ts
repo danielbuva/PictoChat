@@ -194,7 +194,8 @@ export class PublicRooms extends DurableObject<PublicBindings> {
     const generation = this.generation;
     const discovery = await this.readDiscovery();
     if (generation !== this.generation || this.closedWhileEditing || !this.backend.ready || !discovery?.rooms.length ||
-        this.env.DUALSCREEN_PUBLIC_RELAY !== "true" || !this.backend.local && !this.env.PUBLIC_MODERATION_EMAIL) {
+        this.env.DUALSCREEN_PUBLIC_RELAY !== "true" ||
+        !this.backend.local && (!this.env.PUBLIC_MODERATION_EMAIL || !this.env.OPERATOR_ALERT_EMAIL?.trim())) {
       return json({ error: "unavailable" }, 503);
     }
     await this.ctx.storage.put("enabled", true);

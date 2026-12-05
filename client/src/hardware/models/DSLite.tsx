@@ -1,4 +1,5 @@
 import { useModelFrame } from "./modelActivity";
+import { useLidGrab } from "./lidGrab";
 import { useThree, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -54,7 +55,6 @@ const VOL_Z = FRONT - liteBaseFrontSetback(VOL_X) + 0.004;
  * Every part is built from simple profiles (extruded rounded rectangles, lathes) in dims.ts units.
  */
 
-const X_AXIS = new THREE.Vector3(1, 0, 0);
 const BASE_CENTRE = DEPTH / 2 - R;
 const LID_INNER_REAR = R - 0.012;
 const LID_CENTRE = (LITE_LINER_FRONT + LID_INNER_REAR) / 2;
@@ -396,38 +396,7 @@ export function DSLite(p: ConsoleModelProps) {
     );
   };
 
-  // ---- lid: drag to open/close -------------------------------------------
-  const onLidDown = (e: ThreeEvent<PointerEvent>) => {
-    if (e.button > 0 || !lidGroup.current || !root.current) return;
-    e.stopPropagation();
-    const local = lidGroup.current.worldToLocal(e.point.clone());
-    const start = { x: e.clientX, y: e.clientY };
-    const startLid = latest.current.lid.current;
-    let dragging = false;
-    let value = startLid;
-    latest.current.onGrab?.(true);
-    const rootM = root.current.matrixWorld.clone();
-    const pointAt = (v: number) => local.clone().applyAxisAngle(X_AXIS, -v * MAX_OPEN).applyMatrix4(rootM);
-    followPointer(
-      e.pointerId,
-      (ev) => {
-        if (!dragging) {
-          if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 5) return;
-          dragging = true;
-          latest.current.onLidDrag?.("start", value);
-        }
-        const ptr = tools.ndc(ev);
-        // Search near the current opening so the solution stays continuous.
-        value = solveParam(tools, ptr, pointAt, Math.max(0, value - 0.3), Math.min(1, value + 0.3));
-        latest.current.onLidDrag?.("move", value);
-      },
-      (event) => {
-        latest.current.onGrab?.(false);
-        if (dragging) latest.current.onLidDrag?.(event ? "end" : "cancel", value);
-        else if (event && startLid < 0.1) latest.current.onLidToggle(); // a tap on the closed lid opens it
-      },
-    );
-  };
+  const onLidDown = useLidGrab(root, lidGroup, latest, LITE_LCD_SEAT.z + SCREEN_H / 2, MAX_OPEN);
 
   useModelFrame(() => {
     if (lidGroup.current) lidGroup.current.rotation.x = -p.lid.current * MAX_OPEN;

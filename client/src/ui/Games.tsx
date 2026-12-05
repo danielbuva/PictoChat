@@ -48,6 +48,26 @@ export function Games({ physical }: { physical: React.RefObject<InsertRequest | 
   }, []);
   useRevealFocusedFlatPad(open || homeScreenHint, trigger, closeFlyout);
 
+  useEffect(() => {
+    if (!open && !homeScreenHint) return;
+    const games = trigger.current?.parentElement;
+    const outside = (event: MouseEvent) => games && !event.composedPath().includes(games);
+    let startedOutside = false;
+    const onPointerDown = (event: PointerEvent) => {
+      startedOutside = !!(event.isPrimary && event.button === 0 && outside(event));
+    };
+    const onClick = (event: MouseEvent) => {
+      if (event.detail && startedOutside && outside(event)) closeFlyout();
+      startedOutside = false;
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("click", onClick, true);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("click", onClick, true);
+    };
+  }, [open, homeScreenHint, closeFlyout]);
+
   function dismissFlyout() {
     closeFlyout();
     trigger.current?.focus();

@@ -9,10 +9,10 @@ import { FacePrint, Indicators } from "./details";
 import { useModelMaterials } from "./modelMaterials";
 import { geometryPart, persistentCache, useGeometryPart } from "./persistentMemo";
 import { DS_DIMENSIONS, DSI_DIMENSIONS, DSI_XL_DIMENSIONS, type ClamshellDimensions } from "./dimensions";
-import { DPad, FaceButton, NO_RAYCAST, ScreenAssembly, ScreenMesh, ShoulderButton, solveParam, usePointerTools, usePointerTracking, type Press } from "./parts";
+import { DPad, FaceButton, NO_RAYCAST, ScreenAssembly, ScreenMesh, ShoulderButton, usePointerTracking, type Press } from "./parts";
 import { FacePower, FrontVolumeSlider, SideVolumeButtons } from "./Switches";
 
-const X_AXIS = new THREE.Vector3(1, 0, 0);
+import { useLidGrab } from "./lidGrab";
 // Keep the supports tucked under the rounded outboard ends of the DSi hinge.
 const DSI_TIP_CLEARANCE = 0.15;
 const FACE = [["X", 0, -1], ["Y", -1, 0], ["A", 1, 0], ["B", 0, 1]] as const;
@@ -297,7 +297,6 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
     const latest = useRef(p);
     latest.current = p;
     const follow = usePointerTracking();
-    const tools = usePointerTools();
     const maxAngle = THREE.MathUtils.degToRad(dims.maxAngle);
 
     const { shell, inner = shell, buttons, metalness = 0 } = p.colors;
@@ -456,30 +455,8 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
       });
     };
 
-    const dragLid = (e: ThreeEvent<PointerEvent>) => {
-      if (e.button > 0 || !root.current || !lid.current) return;
-      e.stopPropagation();
-      const start = p.lid.current;
-      const point = lid.current.worldToLocal(e.point.clone());
-      const world = root.current.matrixWorld.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, axleZ));
-      const pointAt = (v: number) => point.clone().applyAxisAngle(X_AXIS, -maxAngle * v).applyMatrix4(world);
-      let value = start;
-      let dragging = false;
-      latest.current.onGrab?.(true);
-      follow(e.pointerId, (event) => {
-        if (!dragging) {
-          if (Math.hypot(event.clientX - e.clientX, event.clientY - e.clientY) < 5) return;
-          dragging = true;
-          latest.current.onLidDrag?.("start", value);
-        }
-        value = solveParam(tools, tools.ndc(event), pointAt, Math.max(0, value - 0.27), Math.min(1, value + 0.27));
-        latest.current.onLidDrag?.("move", value);
-      }, (event) => {
-        latest.current.onGrab?.(false);
-        if (dragging) latest.current.onLidDrag?.(event ? "end" : "cancel", value);
-        else if (event && start < 0.1) latest.current.onLidToggle();
-      });
-    };
+    const topOfLcd = lidScreenZ - axleZ + (original ? DS_TOP_VISIBLE_HEIGHT : screenWidth * 0.75) / 2;
+    const dragLid = useLidGrab(root, lid, latest, topOfLcd, maxAngle);
 
     const legend = luminance(inner) > 0.35 ? "#56555b" : "#acaaac";
     const angleLoss = original ? 0.65 : xl ? 0.12 : 0.55;
@@ -609,7 +586,7 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
             {/* The axle carries three exposed sleeves. The other two sit beneath the rotating lid skin. */}
             {DS_KNUCKLES.map(([a, b, covered], i) => (
               <group key={a} position={[(a + b) / 2, 0, 0]}>
-                <mesh geometry={geo.knuckles[i]} material={covered ? mats.face : mats.lidFace!} onPointerDown={covered ? undefined : dragLid} castShadow receiveShadow />
+                <mesh geometry={geo.knuckles[i]} material={covered ? mats.face : mats.lidFace!} castShadow receiveShadow />
                 {covered && <mesh geometry={geo.knuckleFeet[i] ?? undefined} position={[0, a > 0 ? baseTop + 0.085 : baseTop / 2 - 0.035, a > 0 ? 0.075 : -0.26]}
                   material={mats.face} castShadow receiveShadow />}
               </group>

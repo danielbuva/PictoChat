@@ -7,7 +7,11 @@ const centerScreens = (page: Page) => page.evaluate(() => {
     x: quad.reduce((sum, p) => sum + p.x / 4, 0),
     y: quad.reduce((sum, p) => sum + p.y / 4, 0),
   });
-  return { top: center(screens.top), bottom: center(screens.bottom) };
+  const lcd = center(screens.top);
+  const [a, b] = screens.top;
+  const edge = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  const grip = { x: edge.x + 0.18 * (edge.x - lcd.x), y: edge.y + 0.18 * (edge.y - lcd.y) };
+  return { top: grip, bottom: center(screens.bottom) };
 });
 
 test("live reduced motion settles the base while the physical lid and orbit still follow the pointer", async ({ page }) => {

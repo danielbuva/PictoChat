@@ -12,6 +12,7 @@ import { useThemeDocument, useThemeMode } from "./ui/theme";
 import { People } from "./ui/People";
 import { Scrapbook } from "./ui/Scrapbook";
 import { Games, type InsertRequest } from "./ui/Games";
+import { useModalBackdrop } from "./ui/useModalBackdrop";
 import { useLibrary } from "./library/useLibrary";
 import type { CartridgeControls } from "./hardware/cartridge/CartridgeShelf";
 import { applyGpuTier, useGraphics } from "./graphics/store";
@@ -285,6 +286,7 @@ function hasWebGL() {
 }
 
 export default function App({ initialWebGL }: { initialWebGL?: boolean }) {
+  useModalBackdrop();
   const view = useStore((s) => s.view);
   useThemeDocument(useThemeMode());
   const setView = useStore((s) => s.setView);
