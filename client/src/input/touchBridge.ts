@@ -35,6 +35,8 @@ export function attachTouchBridge(opts: {
   camera: () => THREE.Camera;
   screen: () => THREE.Mesh | null;
   system: System;
+  /** A press landed on the exposed LCD. */
+  onScreenPress?(): void;
   /** Physical size of the screen plane in its local units. */
   size: () => { w: number; h: number };
 }) {
@@ -83,6 +85,7 @@ export function attachTouchBridge(opts: {
     activeId = e.pointerId;
     activeTouch = e.pointerType === "touch";
     canvas.setPointerCapture(e.pointerId);
+    opts.onScreenPress?.();
     system.touch({ phase: "down", ...p, timeStamp: e.timeStamp });
     system.flushTouch();
   };

@@ -1,20 +1,31 @@
+import { spring, type SpringConfig } from "../motion/tokens";
+import type { ConsoleModel } from "../store/profile";
 import { Matrix4, type DirectionalLight, type Object3D, type Mesh, type Scene, type WebGLRenderer } from "three";
 
 // Console units are centimetres. Stop integrating tails far below a rendered pixel.
 export const MOTION_EPSILON = 1e-9;
 
+// Scale hinge acceleration by lid inertia; keep the same gentle damping ratio.
+const lidSprings = {
+  phat: { ...spring.lid, stiffness: spring.lid.stiffness * 0.93 },
+  lite: { ...spring.lid, stiffness: spring.lid.stiffness * 1.27 },
+  dsi: spring.lid,
+  dsixl: { ...spring.lid, stiffness: spring.lid.stiffness * 0.73 },
+} satisfies Record<ConsoleModel, SpringConfig>;
+
 /** Integrate elapsed time even when software rendering presents frames far apart. */
 export function advanceLidSpring(lid: { current: number }, velocity: { current: number },
-  target: number, limit: number, elapsed: number) {
-  const stiffness = 70, damping = 2 * Math.sqrt(stiffness) * 0.82;
+  target: number, limit: number, elapsed: number, model: ConsoleModel = "dsi") {
+  const { stiffness, damping } = lidSprings[model];
+  const friction = 2 * Math.sqrt(stiffness) * damping;
   while (elapsed > 0) {
-    if (Math.abs(target - lid.current) < MOTION_EPSILON && Math.abs(velocity.current) < MOTION_EPSILON) {
+    if (Math.abs(target - lid.current) < 0.0005 && Math.abs(velocity.current) < 0.01) {
       lid.current = target;
       velocity.current = 0;
       return;
     }
-    const step = Math.min(elapsed, 0.05);
-    velocity.current += (stiffness * (target - lid.current) - damping * velocity.current) * step;
+    const step = Math.min(elapsed, 1 / 240);
+    velocity.current += (stiffness * (target - lid.current) - friction * velocity.current) * step;
     lid.current = Math.max(0, Math.min(limit, lid.current + velocity.current * step));
     if ((lid.current === 0 && velocity.current < 0) || (lid.current === limit && velocity.current > 0)) velocity.current = 0;
     elapsed -= step;

@@ -259,8 +259,9 @@ function panGeometry(preview = false) {
   loft(scoop, Finish.Shell, false, false);
   const socketLip = socket(roll, 0.018);
   const socketFloor = socket(0, 0.028);
-  loft([[mouth, j => mouthDepth[j]], [socketLip, j => mouthDepth[j] + 0.014]], Finish.Shell, false, false);
-  loft([[socketLip, j => mouthDepth[j] + 0.014], [socketFloor, 0.218]], Finish.Groove, false, false);
+  const lipHeight = (j: number) => mouthDepth[j] + 0.014;
+  loft([[mouth, j => mouthDepth[j]], [socketLip, lipHeight]], Finish.Shell, false, false);
+  loft([[socketLip, lipHeight], [socketFloor, 0.218]], Finish.Groove, false, false);
   face(socketFloor, 0.218, Finish.Well);
   // Close the two short sections of the edge roll beside the stylus cap.
   // Each section runs from the shallow finger land down to the socket lip.
@@ -270,8 +271,7 @@ function panGeometry(preview = false) {
       const lip = grip(edge, -0.020 * inset)[end];
       const bed = socket(edge, 0)[end];
       const height = roll * rise;
-      const last = scoop.length - 1;
-      return [scoop.map((_, j) => lip.clone().lerp(bed, j / last)), j => height + mouthDepth[end] * THREE.MathUtils.smootherstep(j / last, 0, 1)];
+      return [scoop.map((_, j) => lip.clone().lerp(bed, j / scoopSteps)), j => height + mouthDepth[end] * THREE.MathUtils.smootherstep(j / scoopSteps, 0, 1)];
     });
     loft([...side, [side[side.length - 1][0], DSI_PAN_HEIGHT]], Finish.Shell, end !== 0, false);
   }
@@ -289,9 +289,11 @@ function panGeometry(preview = false) {
     const cross = (s: number) => Array.from({ length: 4 }, (_, i) =>
       [[-0.086, -0.39], [0.086, -0.39], [0.086, -0.086]].map(([a, b]) =>
         point(a * radius * s, b * radius * s).rotateAround(point(0, 0), angle + i * Math.PI / 2).add(point(x, z)))).flat();
-    face(ring(0.53), head, metal, [cross(1)]);
-    loft([[cross(1), head], [cross(0.72), head + 0.022]], Finish.Well, true);
-    face(cross(0.72), head + 0.022, Finish.Well);
+    const crossTop = cross(1), crossBottom = cross(0.72);
+    const crossDepth = head + 0.022;
+    face(ring(0.53), head, metal, [crossTop]);
+    loft([[crossTop, head], [crossBottom, crossDepth]], Finish.Well, true);
+    face(crossBottom, crossDepth, Finish.Well);
   }
   screw(W / 2, cardZ, 0.126, cardSeat, 0.077, 0.14);
   screws.forEach(([u, v, radius], i) => screw(u * W, v * D, radius, 0, 0.30, i ? -0.31 : 0.43, Finish.BlackSteel, true));

@@ -82,6 +82,8 @@ export const spring = {
   latch: { stiffness: 520, damping: 0.62 },
   /** Stylus sliding in/out of its silo. */
   stylus: { stiffness: 260, damping: 0.8 },
+  /** Hinge settling, with inertia scaled by the lid of each model. */
+  lid: { stiffness: 145, damping: 0.78 },
   /** Camera orbit/zoom glide after release. */
   camera: { stiffness: 120, damping: 1 },
 } as const;

@@ -1,3 +1,4 @@
+export const ZOOM_SPEED_KEY = "dualscreen:zoom-speed";
 export const HARDWARE_FEEDBACK_KEY = "dualscreen:hardware-feedback";
 export const OPFS_ROM_HINT = "dualscreen:opfs-rom-files";
 export const PRIVATE_SAFETY_PREFIX = "pc:private-safety:";

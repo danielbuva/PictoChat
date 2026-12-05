@@ -8,6 +8,7 @@ import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import { flushSync, useFrame, useThree } from "@react-three/fiber";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import * as THREE from "three";
+import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { SCREEN_H, SCREEN_W } from "@dualscreen/shared";
 import { backlightIntensity, system } from "../os/System";
 import { isDSiModel } from "../os/types";
@@ -36,6 +37,10 @@ import { prepareOfflineConsole } from "../offline";
 import { useConsoleFrameLoop } from "./useConsoleFrameLoop";
 import { disposeModelMaterials } from "./models/modelMaterials";
 import { posterLayout } from "./posterLayout";
+import { attachTouchCamera } from "./pointer";
+import { useZoomSpeed } from "./zoomSpeed";
+import { createStylusPointer } from "./stylusPointer";
+import { duration, Tween } from "../motion/tokens";
 
 export { FOV } from "./playPose";
 
@@ -227,7 +232,8 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
   const flatterLid = orientation !== "normal";
   const normalOpening = poseDims ? poseDims.playAngle / poseDims.maxAngle : 1;
   const bottomRef = useRef<THREE.Mesh>(null);
-  const controls = useRef<any>(null);
+  const controls = useRef<OrbitControlsImpl>(null);
+  const zoomSpeed = useZoomSpeed(state => state.speed);
   const cartridgeGrab = useRef(false);
   const grabs = useRef(0);
   const selectPointer = useRef<number | undefined>(undefined);
@@ -271,6 +277,8 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
   const drag = useRef<number | null>(null);
   const backlight = useRef(0);
   const [volume, setVol] = useState(getVolume);
+  const powerLamp = useRef(Number(system.power !== "off"));
+  const [lampTween] = useState(() => new Tween(duration.short, undefined, powerLamp.current));
   const latest = useRef({ lidOpen, onLidToggle });
   latest.current = { lidOpen, onLidToggle };
 
@@ -322,20 +330,52 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
     canvas.addEventListener("pointerdown", cameraOnly);
     return () => canvas.removeEventListener("pointerdown", cameraOnly);
   }, [gl]);
-  useEffect(() => twoFingerCamera(gl.domElement, camera, () => controls.current, (active) => {
-    touchOrbit.current = active;
-    if (active) userCamera.current = true;
-    syncOrbit();
-  }, () => useCameraLock.getState().locked, (first, event) => {
-    if (selectPointer.current !== first || !system.awake || !system.heldButtons.has("SELECT") || !isDSiModel(system.displayedModel)) return false;
-    const hit = frontmostVisible(pointerRay(gl.domElement, camera, event.clientX, event.clientY), scene);
-    if (!hit) return false;
-    const control = hit.userData.control;
-    return (control === "volume-up" || control === "volume-down") && !!activeBody.current?.getObjectById(hit.id);
-  }), [gl, camera, scene]);
+  const touchCamera = useRef<ReturnType<typeof attachTouchCamera>>(null);
+  function clearOrbitDamping(ctl: OrbitControlsImpl) {
+    // Discard residual orbit movement without disturbing the visible camera.
+    const position = camera.position.clone();
+    const quaternion = camera.quaternion.clone();
+    const target = ctl.target.clone();
+    ctl.enableDamping = false;
+    ctl.update();
+    camera.position.copy(position);
+    camera.quaternion.copy(quaternion);
+    ctl.target.copy(target);
+    camera.updateMatrixWorld();
+    ctl.enableDamping = !motionPreference.matches;
+  }
+
+  useEffect(() => {
+    if (!(camera instanceof THREE.PerspectiveCamera)) return;
+    const touch = attachTouchCamera({
+      canvas: gl.domElement, camera, controls: () => controls.current,
+      orbiting(active) {
+        touchOrbit.current = active;
+        if (active) {
+          userCamera.current = true;
+          if (controls.current) clearOrbitDamping(controls.current);
+        }
+        syncOrbit();
+      },
+      locked: () => useCameraLock.getState().locked,
+      brightnessChord(first, event) {
+        if (selectPointer.current !== first || !system.awake || !system.heldButtons.has("SELECT") || !isDSiModel(system.displayedModel)) return false;
+        const hit = frontmostVisible(pointerRay(gl.domElement, camera, event.clientX, event.clientY), scene);
+        const control = hit?.userData.control;
+        return !!hit && (control === "volume-up" || control === "volume-down") && !!activeBody.current?.getObjectById(hit.id);
+      },
+      requestFrame: frame.request,
+    });
+    touchCamera.current = touch;
+    return () => {
+      touchCamera.current = null;
+      touch.dispose();
+    };
+  }, [gl, camera, scene, frame]);
   useLayoutEffect(() => {
     userCamera.current = false;
     framingElapsed.current = 0;
+    touchCamera.current?.stopGlide();
   }, [viewKey, hw.model, orientation]);
   useLayoutEffect(() => {
     function applyLock() {
@@ -344,27 +384,32 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
       syncOrbit();
       if (!useCameraLock.getState().locked) return;
       userCamera.current = true;
-      // Clear the orbit damping while keeping the visible camera and target.
-      const position = camera.position.clone();
-      const target = ctl.target.clone();
-      ctl.enableDamping = false;
-      ctl.update();
-      camera.position.copy(position);
-      ctl.target.copy(target);
-      ctl.update();
-      camera.updateMatrixWorld();
-      ctl.enableDamping = true;
+      touchCamera.current?.stopGlide();
+      clearOrbitDamping(ctl);
+    }
+    function applyMotionPreference() {
+      if (controls.current) clearOrbitDamping(controls.current);
     }
     applyLock();
-    return useCameraLock.subscribe(applyLock);
-  }, [camera]);
+    applyMotionPreference();
+    motionPreference.addEventListener("change", applyMotionPreference);
+    const unsubscribe = useCameraLock.subscribe(applyLock);
+    return () => {
+      unsubscribe();
+      motionPreference.removeEventListener("change", applyMotionPreference);
+    };
+  }, [camera, motionPreference]);
   useEffect(() => {
     const ctl = controls.current;
     if (!ctl) return;
-    const moved = () => { userCamera.current = true; };
+    const moved = () => {
+      userCamera.current = true;
+      touchCamera.current?.stopGlide();
+    };
     ctl.addEventListener("start", moved);
     return () => ctl.removeEventListener("start", moved);
   }, []);
+  const roll = useRef(0);
   const sph = useMemo(() => ({ cur: new THREE.Spherical(), goal: new THREE.Spherical(), off: new THREE.Vector3() }), []);
 
   const canvasPointers = useRef(new Set<number>());
@@ -390,6 +435,9 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
     };
   }, [gl]);
 
+  const stylusInput = useMemo(() => createStylusPointer(gl.domElement, frame.request), [gl, frame]);
+  useEffect(() => stylusInput.attach(), [stylusInput]);
+
   useEffect(
     () =>
       attachTouchBridge({
@@ -397,12 +445,15 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
         camera: () => camera,
         screen: () => bottomRef.current,
         system,
+        onScreenPress: () => {
+          if (stylusInput.free) hardwareFeedback(system.displayedModel, "stylusTap");
+        },
         size: () => {
           const g = bottomRef.current?.geometry as THREE.PlaneGeometry | undefined;
           return { w: g?.parameters.width ?? 1, h: g?.parameters.height ?? 1 };
         },
       }),
-    [gl, camera],
+    [gl, camera, stylusInput],
   );
 
   useLayoutEffect(() => registerPhotoSource(() => {
@@ -433,7 +484,7 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
     return () => { delete debug.projectScreens; };
   }, [camera, gl, topTexture]);
 
-  useFrame((_, rawDt) => {
+  useFrame(({ clock }, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
     const reducedMotion = motionPreference.matches;
 
@@ -459,7 +510,10 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
     } else if (reducedMotion) {
       lid.current = target;
       lidVel.current = 0;
-    } else advanceLidSpring(lid, lidVel, target, dims ? 1 : 1.015, rawDt);
+    } else {
+      advanceLidSpring(lid, lidVel, target, dims ? 1 : 1.015, rawDt, hw.model);
+      if (lid.current !== target || lidVel.current) frame.request();
+    }
     const rest = lidRest.current;
     if (rest) {
       if (rest.model !== hw.model || rest.open !== latest.current.lidOpen) lidRest.current = null;
@@ -474,6 +528,12 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
         atTable + 0.82 * (1 - swapTime.current) ** 3, dims?.width ?? W, dims?.depth ?? DEPTH, dt, reducedMotion);
     }
 
+    const now = clock.elapsedTime * 1000;
+    const lampGoal = Number(system.power !== "off" && !system.shuttingDownNow);
+    if (lampTween.target !== lampGoal) lampTween.retarget(lampGoal, now);
+    powerLamp.current = lampTween.value(now);
+    if (!lampTween.done(now)) frame.request();
+
     // ---- backlight: quick fade up on wake, slower fade to dark ----
     const light = system.backlight; // 0 when off/asleep, else the brightness level
     if (backlight.current !== light) {
@@ -485,20 +545,21 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
 
     // Glide around the console to the framed pose after Focus.
     const ctl = controls.current;
+    let focusBlend = 0;
     if (ctl && !userCamera.current && (!snapped.current || !interacting)) {
       const goal = pose.current;
       const tgt: THREE.Vector3 = ctl.target;
       const settled = tgt.distanceToSquared(goal.target) < MOTION_EPSILON ** 2 &&
         camera.position.distanceToSquared(goal.position) < MOTION_EPSILON ** 2;
-      if (settled && snapped.current) return;
       if (!snapped.current || reducedMotion) {
+        focusBlend = 1;
         snapped.current = true;
         tgt.copy(goal.target);
         camera.position.copy(goal.position);
-      } else {
+      } else if (!settled || roll.current) {
         framingElapsed.current = Math.min(0.3, framingElapsed.current + dt);
         const easeIn = THREE.MathUtils.smoothstep(framingElapsed.current, 0, 0.3);
-        const a = 1 - Math.exp(-dt * 6 * easeIn);
+        const a = focusBlend = 1 - Math.exp(-dt * 6 * easeIn);
         tgt.lerp(goal.target, a);
         sph.cur.setFromVector3(sph.off.subVectors(camera.position, tgt));
         sph.goal.setFromVector3(sph.off.subVectors(goal.position, goal.target));
@@ -510,8 +571,9 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
         sph.cur.radius += (sph.goal.radius - sph.cur.radius) * a;
         camera.position.setFromSpherical(sph.cur).add(tgt);
       }
-      camera.lookAt(tgt);
+      if (!touchCamera.current) camera.lookAt(tgt);
     }
+    roll.current = touchCamera.current?.step(dt, focusBlend) ?? 0;
   }, -0.5); // After orbit controls (-1), before the model and accessories read the pose.
 
   const onGrab = (active: boolean) => {
@@ -571,17 +633,22 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
             drawnFinalBodies={drawnFinalBodies}
             controls={{
               topTexture, bottomTexture, lid, backlight, bottomScreenRef: bottomRef,
-              powered: system.power !== "off", asleep: system.power === "sleep",
+              powered: system.power !== "off", powerLamp, asleep: system.power === "sleep",
               held: system.heldButtons, onButton: (b, down, gesture, pointerId) => {
                 if (b === "SELECT") selectPointer.current = down ? pointerId : undefined;
                 if (!gesture) hardwareFeedback(hw.model, down ? "button" : "buttonUp");
                 system.button(b, down, undefined, gesture === "cancel");
               },
-              onPower: () => { hardwareFeedback(hw.model, system.power === "off" ? "power" : "powerOff"); system.togglePower(); },
+              onPower: () => {
+                if (system.shuttingDownNow) return;
+                hardwareFeedback(hw.model, system.power === "off" ? "power" : "powerOff");
+                system.togglePower();
+              },
               onReset: () => {
                 if (system.awake && !system.shuttingDownNow) { hardwareFeedback(hw.model, "power"); system.transition("menu"); }
               },
-              onStylusRest: () => hardwareFeedback(hw.model, "stylus"),
+              stylusPointer: stylusInput,
+              onStylusRest: out => hardwareFeedback(hw.model, out ? "stylusOut" : "stylusIn"),
               onLidDrag, onLidTap: () => onLidDrag(normalOpening, 0),
               onGrab, requestMotion: frame.request, volume, wireless, indicatorBrightness, onVolume,
               onVolumeStep: (delta) => {
@@ -611,9 +678,10 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
         enabled={canOrbit()}
         // Right-drag pans. Left-drag and middle-drag orbit unless hardware owns the pointer.
         mouseButtons={{ LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.PAN }}
-        touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
+        touches={{ ONE: THREE.TOUCH.ROTATE, TWO: -1 as THREE.TOUCH }}
+        zoomSpeed={zoomSpeed}
         screenSpacePanning
-        enableDamping
+        enableDamping={!motionPreference.matches}
         dampingFactor={0.12}
         minDistance={12}
         maxPolarAngle={hasFloor ? Math.PI * 0.49 : Math.PI - 0.05}
@@ -621,106 +689,4 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
       />
     </>
   );
-}
-
-/**
- * Two fingers move the unlocked camera on a touch screen: drag to orbit,
- * pinch to zoom. On a tablet the console fills the view, so the first finger almost always
- * lands on the lid, a button or the touch screen; the second finger cancels whatever the first
- * one started and takes over. Registered in the capture phase before the touch bridge, so the
- * gesture's events never reach the screen or the console's controls. The DSi brightness
- * chord keeps both contacts on their hardware controls.
- */
-function twoFingerCamera(
-  canvas: HTMLCanvasElement,
-  camera: THREE.Camera,
-  controls: () => any,
-  orbiting: (active: boolean) => void,
-  locked: () => boolean,
-  brightnessChord: (firstPointer: number, second: PointerEvent) => boolean,
-) {
-  const down = new Map<number, { x: number; y: number }>();
-  /** Fingers of a gesture still on the glass; their events are ours until they lift. */
-  const spent = new Set<number>();
-  let gesture: { cx: number; cy: number; dist: number } | null = null;
-  const sph = new THREE.Spherical();
-  const off = new THREE.Vector3();
-
-  const measure = () => {
-    const [a, b] = [...down.values()];
-    return { cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
-  };
-
-  const onDown = (e: PointerEvent) => {
-    if (e.pointerType !== "touch" || !e.isTrusted || locked()) return;
-    if (gesture || spent.size || down.size >= 2) {
-      e.stopImmediatePropagation();
-      spent.add(e.pointerId);
-      return;
-    }
-    const [first] = down.keys();
-    down.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (first === undefined) return;
-    if (brightnessChord(first, e)) return;
-    // Second finger: cancel the first finger's grab, screen stroke or button press.
-    e.stopImmediatePropagation();
-    e.preventDefault();
-    for (const id of down.keys()) spent.add(id);
-    canvas.dispatchEvent(new PointerEvent("pointercancel", { pointerId: first, pointerType: "touch", bubbles: true }));
-    gesture = measure();
-    orbiting(true);
-  };
-
-  const onPointerMove = (e: PointerEvent) => {
-    if (!e.isTrusted) return;
-    if (down.has(e.pointerId)) down.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (!spent.has(e.pointerId)) return;
-    e.stopImmediatePropagation();
-    if (!gesture || down.size < 2 || locked()) return;
-    const now = measure();
-    const ctl = controls();
-    const target: THREE.Vector3 = ctl?.target ?? new THREE.Vector3();
-    const h = canvas.clientHeight || 1;
-    sph.setFromVector3(off.subVectors(camera.position, target));
-    sph.theta -= (2 * Math.PI * (now.cx - gesture.cx)) / h;
-    sph.phi = THREE.MathUtils.clamp(sph.phi - (2 * Math.PI * (now.cy - gesture.cy)) / h, 0.05, ctl?.maxPolarAngle ?? Math.PI * 0.49);
-    sph.radius = THREE.MathUtils.clamp((sph.radius * gesture.dist) / now.dist, ctl?.minDistance ?? 12, ctl?.maxDistance ?? 80);
-    camera.position.setFromSpherical(sph).add(target);
-    camera.lookAt(target);
-    gesture = now;
-  };
-
-  const onUp = (e: PointerEvent) => {
-    if (!e.isTrusted) return;
-    down.delete(e.pointerId);
-    if (!spent.has(e.pointerId)) return;
-    e.stopImmediatePropagation();
-    spent.delete(e.pointerId);
-    if (gesture) {
-      gesture = null;
-      orbiting(false);
-    }
-  };
-
-  const blur = () => {
-    down.clear();
-    spent.clear();
-    if (gesture) {
-      gesture = null;
-      orbiting(false);
-    }
-  };
-  const opts = { capture: true };
-  window.addEventListener("blur", blur);
-  canvas.addEventListener("pointerdown", onDown, opts);
-  canvas.addEventListener("pointermove", onPointerMove, opts);
-  canvas.addEventListener("pointerup", onUp, opts);
-  canvas.addEventListener("pointercancel", onUp, opts);
-  return () => {
-    window.removeEventListener("blur", blur);
-    canvas.removeEventListener("pointerdown", onDown, opts);
-    canvas.removeEventListener("pointermove", onPointerMove, opts);
-    canvas.removeEventListener("pointerup", onUp, opts);
-    canvas.removeEventListener("pointercancel", onUp, opts);
-  };
 }

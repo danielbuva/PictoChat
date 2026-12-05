@@ -1,3 +1,4 @@
+import { saveZoomSpeed, useZoomSpeed, ZOOM_SPEEDS } from "../hardware/zoomSpeed";
 import { useEffect, useRef, useState } from "react";
 import { OPTIONS, PRESETS, PROFILES, type Graphics, type Preset } from "../graphics/policy";
 import { saveGraphics, useGraphics } from "../graphics/store";
@@ -29,6 +30,7 @@ export default function GraphicsSettings({ close }: { close(): void }) {
     } catch { setRoomError(true); }
   }
   const { prefs, automatic } = useGraphics();
+  const zoomSpeed = useZoomSpeed(state => state.speed);
   const profile = PROFILES[prefs.preset === "auto" ? automatic : prefs.preset];
   useEffect(() => { dismiss.current?.focus(); void openEnvironments(); }, []);
   return <section className="graphics-dialog" role="dialog" aria-labelledby="graphics-title"
@@ -59,6 +61,9 @@ export default function GraphicsSettings({ close }: { close(): void }) {
           {values.map((value) => <option value={String(value)} key={String(value)}>{optionLabel(key, value)}</option>)}
         </select></label>;
       })}
+      <label>Zoom speed <select value={zoomSpeed} onChange={(event) => saveZoomSpeed(Number(event.target.value))}>
+        {ZOOM_SPEEDS.map(speed => <option value={speed} key={speed}>{Math.round(speed * 100)}%</option>)}
+      </select></label>
       <p>Antialiasing takes effect the next time you open 3D view.</p>
     </div>
   </section>;

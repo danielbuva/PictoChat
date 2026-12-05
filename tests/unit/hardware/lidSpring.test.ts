@@ -25,3 +25,11 @@ it.each([
   expect(lid.current).toBe(target);
   expect(velocity.current).toBe(0);
 });
+
+it("the lighter lid responds faster than the larger lid after the same release", () => {
+  const lite = { current: 0 }, xl = { current: 0 };
+  advanceLidSpring(lite, { current: 0 }, 0.85, 1, 0.1, "lite");
+  advanceLidSpring(xl, { current: 0 }, 0.85, 1, 0.1, "dsixl");
+  expect(lite.current).toBeGreaterThan(xl.current);
+  expect(xl.current).toBeGreaterThan(0);
+});

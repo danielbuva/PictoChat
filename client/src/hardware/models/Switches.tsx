@@ -4,16 +4,15 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { canvasTexture, profiledSlab } from "../geometry";
 import type { ConsoleModelProps } from "../types";
-import { approach, NO_RAYCAST, solveParam, usePointerTools, usePointerTracking } from "./parts";
+import { approach, buttonTravel, NO_RAYCAST, solveParam, usePointerTools, usePointerTracking } from "./parts";
 
 type Controls = Pick<ConsoleModelProps, "powered" | "onPower" | "onReset" | "onGrab" | "volume" | "onVolume" | "onVolumeStep">;
 type Point = [number, number, number];
-const HOLD_TO_POWER_OFF_MS = 600;
+const HOLD_TO_POWER_OFF_MS = 1000;
 
 /**
- * Face-mounted power button. Both kinds press down; holding turns the console
- * off. "wide": the original DS's rectangular POWER button (no reset).
- * "round": the DSi's power/reset button (a brief press resets to the menu).
+ * The rectangular power button toggles the console. The round power/reset
+ * button uses a tap for the menu and a hold for shutdown.
  */
 export function FacePower({ position, kind, material, controls, engravedCap }: {
   position: Point;
@@ -25,7 +24,7 @@ export function FacePower({ position, kind, material, controls, engravedCap }: {
   const slide = kind === "wide";
   const cap = useRef<THREE.Group>(null);
   const down = useRef(false);
-  const travel = useRef(0);
+  const travel = useRef({ x: 0, v: 0 });
   const latest = useRef(controls);
   latest.current = controls;
   const follow = usePointerTracking();
@@ -51,10 +50,7 @@ export function FacePower({ position, kind, material, controls, engravedCap }: {
   useEffect(() => () => legend?.dispose(), [legend]);
 
   useModelFrame((_, dt) => {
-    travel.current = approach(travel.current, down.current ? 1 : 0, 35, dt);
-    if (cap.current) {
-      cap.current.position.y = travel.current * -0.06;
-    }
+    if (cap.current) cap.current.position.y = -0.06 * buttonTravel(travel.current, Number(down.current), dt);
   });
 
   const press = (e: ThreeEvent<PointerEvent>) => {
@@ -64,7 +60,7 @@ export function FacePower({ position, kind, material, controls, engravedCap }: {
     latest.current.onGrab?.(true);
     const wasPowered = latest.current.powered;
     let held = false;
-    const timer = wasPowered ? window.setTimeout(() => {
+    const timer = !slide && wasPowered ? window.setTimeout(() => {
       held = true;
       if (latest.current.powered) latest.current.onPower();
     }, HOLD_TO_POWER_OFF_MS) : undefined;
@@ -73,8 +69,9 @@ export function FacePower({ position, kind, material, controls, engravedCap }: {
       down.current = false;
       latest.current.onGrab?.(false);
       if (!event || held) return;
-      if (!wasPowered && !latest.current.powered) latest.current.onPower();
-      else if (kind === "round" && wasPowered && latest.current.powered) latest.current.onReset?.();
+      if (wasPowered !== latest.current.powered) return;
+      if (!wasPowered || slide) latest.current.onPower();
+      else latest.current.onReset?.();
     });
   };
 

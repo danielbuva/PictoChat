@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import type { StylusPointer } from "./stylusPointer";
 import type { LidDrag } from "./lidGrab";
 import type * as THREE from "three";
 import type { Button } from "../os/types";
@@ -50,6 +51,8 @@ export interface ConsoleModelProps {
   /** 0 = closed, 1 = fully open. Read every frame (animated outside React). */
   lid: React.RefObject<number>;
   powered: boolean;
+  /** Power lamp transition, including the beginning of shutdown. */
+  powerLamp: React.RefObject<number>;
   /** Powered but asleep (lid closed): the power LED breathes. */
   asleep?: boolean;
   /** Screen backlight 0..1 (dims during sleep / power-off fade). Read every frame. */
@@ -59,7 +62,8 @@ export interface ConsoleModelProps {
   /** Buttons currently held (from any input source) — for visual depression. */
   held: ReadonlySet<Button>;
   onButton(b: Button, down: boolean, gesture?: "roll" | "cancel", pointerId?: number): void;
-  onStylusRest?(): void;
+  stylusPointer: StylusPointer;
+  onStylusRest?(out: boolean): void;
   onPower(): void;
   /** Short press of a power/reset button while running. */
   onReset?(): void;

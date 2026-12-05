@@ -1,3 +1,4 @@
+import { duration } from "../../motion/tokens";
 import { grabLid } from "../lidGrab";
 import { useModelFrame } from "./modelActivity";
 import { useThree, type ThreeEvent } from "@react-three/fiber";
@@ -36,7 +37,7 @@ import {
 } from "../geometry";
 import { useModelMaterials } from "./modelMaterials";
 import { staticTransform } from "../sceneMotion";
-import { approach, DPad, FaceButton, NO_RAYCAST, ScreenAssembly, solveParam, usePointerTools, usePointerTracking, SlidingStylus, type Press } from "./parts";
+import { approach, buttonTravel, DPad, FaceButton, NO_RAYCAST, ScreenAssembly, solveParam, usePointerTools, usePointerTracking, SlidingStylus, type Press } from "./parts";
 import { liteInnerBottomHeight, liteInnerTopHeight, liteOuterTopHeight } from "./liteSurfaces";
 import { LITE_BASE_WIDTH, LITE_TOUCH_SEAT, liteBaseFrontSetback, liteDeckGeometry } from "./liteDeck";
 import { LITE_LCD_SEAT, LITE_LINER_WIDTH, LITE_LINER_FRONT, LITE_LINER_CORNER, liteLinerInset } from "./liteLidSurface";
@@ -384,8 +385,9 @@ export function DSLite(p: ConsoleModelProps) {
 
   // ---- press handling -----------------------------------------------------
   const press: Press = (b, e) => {
+    if (e.button > 0) return;
     e.stopPropagation();
-    latest.current.onButton(b, true);
+    latest.current.onButton(b, true, undefined, e.pointerId);
     latest.current.onGrab?.(true);
     followPointer(
       e.pointerId,
@@ -409,18 +411,15 @@ export function DSLite(p: ConsoleModelProps) {
   const powerKnob = useRef<THREE.Mesh>(null);
   const powerKick = useRef(-10);
   const clock = useThree((s) => s.clock);
-  // The power switch is momentary: slide it toward the hinge ("UP") and it
-  // springs back. Reaching the top turns the console on; turning it off needs
-  // the switch held up for a moment (per the DS Lite manual).
-  const sw = useRef({ down: false, dragged: false, target: 0, pos: 0, topSince: -1, fired: false, wasPowered: false });
+  // The momentary switch springs back after crossing its detent toward the hinge.
+  const sw = useRef({ down: false, dragged: false, target: 0, fired: false, motion: { x: 0, v: 0 } });
   const lastPowered = useRef(p.powered);
   if (lastPowered.current !== p.powered) {
     lastPowered.current = p.powered;
-    // Animate changes made elsewhere (HUD, keyboard); our own slide already shows.
-    if (!sw.current.down) powerKick.current = clock.elapsedTime;
+    if (!sw.current.fired && !sw.current.down) powerKick.current = clock.elapsedTime;
+    sw.current.fired = false;
   }
   const POWER_Z = FRONT - 2.05;
-  const HOLD_OFF_S = 0.6;
 
   const ledMat = useMemo(() => new THREE.MeshBasicMaterial({ color: "#1d2a1f", toneMapped: false }), []);
   const chargeMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#31382c", roughness: 0.35 }), []);
@@ -444,35 +443,21 @@ export function DSLite(p: ConsoleModelProps) {
     const t = state.clock.elapsedTime;
     // Power switch: follows the finger while held, springs back on release.
     const s = sw.current;
-    const k = t - powerKick.current;
-    const kick = k < 0 ? 0 : k < 0.09 ? 1 - (1 - k / 0.09) ** 2 : Math.max(0, 1 - ((k - 0.16) / 0.22) ** 2 * (k > 0.16 ? 1 : 0));
-    s.pos = s.down ? approach(s.pos, s.target, 40, dt) : Math.max(kick, approach(s.pos, 0, 22, dt));
-    if (s.down && s.pos > 0.9) {
-      if (s.topSince < 0) s.topSince = t;
-      if (!s.fired && (!s.wasPowered || t - s.topSince >= HOLD_OFF_S)) {
-        s.fired = true;
-        latest.current.onPower();
-      }
-    } else s.topSince = -1;
-    if (powerKnob.current) powerKnob.current.position.z = POWER_Z - s.pos * POWER_TRAVEL;
+    const kicked = (t - powerKick.current) * 1000 < duration.instant;
+    const slide = buttonTravel(s.motion, s.down ? s.target : Number(kicked), rawDt);
+    if (powerKnob.current) powerKnob.current.position.z = POWER_Z - slide * POWER_TRAVEL;
+    if (kicked) p.requestMotion?.();
 
     // LEDs: steady green when on; slow amber-green breathing while asleep.
     const lp = latest.current;
-    let glow = 0;
-    if (lp.powered && lp.asleep) {
-      const s = 0.5 - 0.5 * Math.cos((t * Math.PI * 2) / 2.6);
-      ledMat.color.setRGB(0.12 + 0.75 * s, 0.1 + 0.62 * s, 0.02 + 0.05 * s);
-      glowMat.color.setRGB(1, 0.75, 0.2);
-      glow = 0.15 + 0.5 * s;
-    } else if (lp.powered) {
-      ledMat.color.setRGB(0.13, 0.95, 0.10);
-      glowMat.color.setRGB(0.13, 1, 0.13);
-      glow = 0.28;
-    } else {
-      ledMat.color.setRGB(0.09, 0.13, 0.1);
-      glow = 0;
-    }
-    glowMat.opacity = approach(glowMat.opacity, glow, 12, dt);
+    const strength = lp.powerLamp.current;
+    const sleep = lp.asleep ? 0.5 - 0.5 * Math.cos((t * Math.PI * 2) / 2.6) : 0;
+    const r = lp.asleep ? 0.12 + 0.75 * sleep : 0.13;
+    const g = lp.asleep ? 0.10 + 0.62 * sleep : 0.95;
+    const b = lp.asleep ? 0.02 + 0.05 * sleep : 0.10;
+    ledMat.color.setRGB(0.09 + (r - 0.09) * strength, 0.13 + (g - 0.13) * strength, 0.10 + (b - 0.10) * strength);
+    glowMat.color.setRGB(lp.asleep ? 1 : 0.13, lp.asleep ? 0.75 : 1, lp.asleep ? 0.2 : 0.13);
+    glowMat.opacity = strength * (lp.asleep ? 0.15 + 0.5 * sleep : 0.28);
 
     // Volume knob follows the value (ease so external changes glide).
     volShown.current = approach(volShown.current, lp.volume ?? 0.5, 25, dt);
@@ -485,24 +470,33 @@ export function DSLite(p: ConsoleModelProps) {
     if (e.button > 0 || sw.current.down || !root.current) return;
     e.stopPropagation();
     const s = sw.current;
-    Object.assign(s, { down: true, dragged: false, target: 0, topSince: -1, fired: false, wasPowered: latest.current.powered });
+    Object.assign(s, { down: true, dragged: false, target: 0 });
+    let actuated = false;
     latest.current.onGrab?.(true);
     const rootM = root.current.matrixWorld.clone();
     const pointAt = (v: number) => new THREE.Vector3(LITE_BASE_WIDTH / 2 + 0.06, BASE_TOP - TB / 2, POWER_Z - v * POWER_TRAVEL * 2.5).applyMatrix4(rootM);
     const start = solveParam(tools, tools.ndc(e), pointAt, 0, 1);
-    followPointer(e.pointerId, (ev) => {
+    const toggle = () => {
+      actuated = true;
+      s.fired = true;
+      latest.current.onPower();
+    };
+    const move = (ev: PointerEvent) => {
       if (!s.dragged && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 4) return;
       s.dragged = true;
       s.target = THREE.MathUtils.clamp((solveParam(tools, tools.ndc(ev), pointAt, 0, 1) - start) * 2.5, 0, 1);
-    }, (event) => {
-      latest.current.onGrab?.(false);
-      s.down = false;
-      s.target = 0;
-      // A plain click flicks the switch: enough to turn the console on, not off.
-      if (event && !s.dragged && !s.fired) {
-        powerKick.current = clock.elapsedTime;
-        if (!s.wasPowered) latest.current.onPower();
+      if (!actuated && s.target >= 0.9) toggle();
+    };
+    followPointer(e.pointerId, move, (event) => {
+      if (event) {
+        move(event);
+        if (!s.dragged) {
+          powerKick.current = clock.elapsedTime;
+          toggle();
+        }
       }
+      s.down = false;
+      latest.current.onGrab?.(false);
     });
   };
 

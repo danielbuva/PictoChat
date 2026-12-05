@@ -301,7 +301,7 @@ test.describe("two-finger DSi hardware controls", () => {
     const position = () => page.evaluate(() => (window as any).__scene.camera.position.toArray());
     const beforeOrbit = await position();
     await contact("touchMove", 2, { x: pts.lcd.x + 30, y: pts.lcd.y });
-    expect(await position()).not.toEqual(beforeOrbit);
+    await expect.poll(position).not.toEqual(beforeOrbit);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 
     const lock = page.getByRole("button", { name: "Lock camera", exact: true });
