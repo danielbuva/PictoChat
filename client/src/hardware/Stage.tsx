@@ -1,3 +1,4 @@
+import { willLidOpen, type LidDrag } from "./lidGrab";
 import { hasRoomLighting, useRoom, type Room } from "../environments/preference";
 import { registerPhotoSource } from "../photography/source";
 import { useGraphics } from "../graphics/store";
@@ -266,7 +267,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
   const lid = useRef(lidOpen ? (flatterLid ? 1 : normalOpening) : 0);
   const lidVel = useRef(0);
   const lidRest = useRef<{ model: Hardware["model"]; open: boolean } | null>(null);
-  const drag = useRef<{ active: boolean; value: number }>({ active: false, value: 0 });
+  const drag = useRef<number | null>(null);
   const backlight = useRef(0);
   const [volume, setVol] = useState(getVolume);
   const latest = useRef({ lidOpen, mode, onLidToggle });
@@ -421,22 +422,19 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
 
     // ---- lid: direct drag, else a slightly under-damped spring (tiny physical overshoot) ----
     const target = latest.current.lidOpen ? (flatterLid ? 1 : normalOpening) : 0;
-    if (drag.current.active) {
-      const v = drag.current.value;
-      lidVel.current = THREE.MathUtils.lerp(lidVel.current, (v - lid.current) / Math.max(dt, 1e-3), 0.5);
-      lid.current = v;
-    } else {
-      if (reducedMotion) {
-        lid.current = target;
-        lidVel.current = 0;
-      } else {
-        advanceLidSpring(lid, lidVel, target, dims ? 1 : 1.015, rawDt);
-      }
-    }
+    const grip = drag.current;
+    if (grip !== null) {
+      lid.current = reducedMotion || Math.abs(grip - lid.current) < 0.0003
+        ? grip : THREE.MathUtils.damp(lid.current, grip, 45, dt);
+      if (lid.current !== grip) frame.request();
+    } else if (reducedMotion) {
+      lid.current = target;
+      lidVel.current = 0;
+    } else advanceLidSpring(lid, lidVel, target, dims ? 1 : 1.015, rawDt);
     const rest = lidRest.current;
     if (rest) {
       if (rest.model !== hw.model || rest.open !== latest.current.lidOpen) lidRest.current = null;
-      else if (!drag.current.active && lid.current === target && lidVel.current === 0) {
+      else if (grip === null && lid.current === target && lidVel.current === 0) {
         lidRest.current = null;
         hardwareFeedback(hw.model, "hinge");
       } else frame.request();
@@ -496,16 +494,18 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
     setVol(getVolume());
   };
 
-  const onLidDrag: NonNullable<ConsoleModelProps["onLidDrag"]> = (phase, value) => {
-    if (phase === "start" || phase === "move") {
+  const onLidDrag: LidDrag = (value, velocity) => {
+    frame.request();
+    if (velocity === undefined) {
       lidRest.current = null;
-      drag.current = { active: true, value };
+      drag.current = value;
       return;
     }
-    drag.current.active = false;
-    if (phase === "cancel") return;
+    drag.current = null;
+    lidVel.current = velocity ?? 0;
+    if (velocity === null) return;
     // Fling-aware decision: where would the lid be in ~0.15 s?
-    const open = value + lidVel.current * 0.15 > 0.5;
+    const open = willLidOpen(value, velocity);
     lidRest.current = { model: hw.model, open };
     if (open && dims) setReleasedPose({ model: hw.model, angle: releasedLidAngle(dims, value) });
     if (open !== latest.current.lidOpen) latest.current.onLidToggle();
@@ -552,8 +552,8 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
                 if (system.awake && !system.shuttingDownNow) { hardwareFeedback(hw.model, "power"); system.transition("menu"); }
               },
               onStylusRest: () => hardwareFeedback(hw.model, "stylus"),
-              onLidToggle: () => { lidRest.current = { model: hw.model, open: !lidOpen }; onLidToggle(); },
-              onLidDrag, onGrab, requestMotion: frame.request, volume, wireless, indicatorBrightness, onVolume,
+              onLidDrag, onLidTap: () => onLidDrag(normalOpening, 0),
+              onGrab, requestMotion: frame.request, volume, wireless, indicatorBrightness, onVolume,
               onVolumeStep: (delta) => {
                 if (!system.adjustBrightnessWithSelect(Math.sign(delta))) onVolume(getVolume() + delta);
               }, colors: shell,

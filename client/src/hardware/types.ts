@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import type { LidDrag } from "./lidGrab";
 import type * as THREE from "three";
 import type { Button } from "../os/types";
 import type { ClamshellDimensions } from "./models/dimensions";
@@ -62,9 +63,8 @@ export interface ConsoleModelProps {
   onPower(): void;
   /** Short press of a power/reset button while running. */
   onReset?(): void;
-  onLidToggle(): void;
-  /** Direct manipulation of the lid: value is the requested 0..1 opening. */
-  onLidDrag?(phase: "start" | "move" | "end" | "cancel", value: number): void;
+  onLidDrag: LidDrag;
+  onLidTap(): void;
   /** A pointer is manipulating a part of the console (camera controls should ignore it). */
   onGrab?(active: boolean): void;
   /** Wake the scene when a control starts moving outside a canvas pointer event. */
