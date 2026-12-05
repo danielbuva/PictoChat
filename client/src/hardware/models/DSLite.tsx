@@ -153,7 +153,7 @@ export const LITE_STRAP_ATTACHMENT: StrapAttachment = {
 };
 
 export const LITE_CARTRIDGE_SLOTS: CartridgeSlots = {
-  ds: { position: [0, BASE_TOP - TB * 0.46, -R - 0.008], inward: [0, 0, 1], labelNormal: [0, -1, 0], depth: 3.09 },
+  ds: { position: [0, BASE_TOP - TB * 0.46, -R - 0.008], inward: [0, 0, 1], labelNormal: [0, -1, 0], depth: 3.09, release: "push" },
   gba: { position: [0, BASE_TOP - TB * 0.62, FRONT], inward: [0, 0, -1], labelNormal: [0, -1, 0], depth: 3.65 },
 };
 

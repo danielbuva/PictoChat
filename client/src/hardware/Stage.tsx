@@ -594,9 +594,8 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
         {hasFloor && graphics.shadows !== "off" && <GroundShadows dims={dims} floor={floor} palette={palette} dynamic={graphics.shadows === "dynamic"} />}
       </group>
       {cartridgeShelf && (
-        <CartridgeShelf {...cartridgeShelf} consoleRef={modelGroup} slot={cartridgeSlots.ds}
+        <CartridgeShelf {...cartridgeShelf} consoleRef={modelGroup} model={hw.model} slot={cartridgeSlots.ds}
           consoleWidth={dims?.width ?? W} tableY={TABLE_Y} powered={system.power !== "off"}
-          onInsert={id => { hardwareFeedback(hw.model, "cartridge"); cartridgeShelf.onInsert?.(id); }}
           onMotion={frame.request}
           onGrab={(active) => {
             if (active) primeHardwareAudio();

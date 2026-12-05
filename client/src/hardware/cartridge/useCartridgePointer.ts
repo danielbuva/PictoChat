@@ -2,11 +2,11 @@ import { useThree } from "@react-three/fiber";
 import { useLayoutEffect, useRef } from "react";
 import { Raycaster, Vector2 } from "three";
 
-type Gesture = "move" | "rotate" | "pull" | "press";
+type Gesture = "move" | "rotate" | "press" | "blocked";
 
 interface CartridgePointerInput {
   down(ray: Raycaster, rotate: boolean): Gesture | null;
-  move(ray: Raycaster, gesture: "move" | "pull"): void;
+  move(ray: Raycaster, gesture: "move" | "press"): void;
   rotate(dx: number, dy: number): void;
   canRotate(): boolean;
   finish(gesture: Gesture, moved: boolean, cancelled: boolean): void;
@@ -36,9 +36,9 @@ export function useCartridgePointer(enabled: boolean, input: CartridgePointerInp
     const ray = new Raycaster();
     const ndc = new Vector2();
     let primary: number | null = null;
+    let bounds: DOMRect;
 
     function rayAt(event: PointerEvent) {
-      const bounds = canvas.getBoundingClientRect();
       ndc.set(2 * (event.clientX - bounds.left) / bounds.width - 1, 1 - 2 * (event.clientY - bounds.top) / bounds.height);
       ray.setFromCamera(ndc, camera);
       return ray;
@@ -53,9 +53,10 @@ export function useCartridgePointer(enabled: boolean, input: CartridgePointerInp
       if (event.target !== canvas) return;
       const first = pointers.size === 0;
       if (first && (!event.isPrimary || (event.button !== 0 && event.button !== 2))) return;
+      if (first) bounds = canvas.getBoundingClientRect();
       const gesture = first
         ? latest.current.down(rayAt(event), event.shiftKey || event.button === 2)
-        : latest.current.canRotate() ? "rotate" : "press";
+        : latest.current.canRotate() ? "rotate" : "blocked";
       if (!gesture) return;
       consume(event);
       const { pointerId: id, clientX: x, clientY: y } = event;
@@ -76,7 +77,7 @@ export function useCartridgePointer(enabled: boolean, input: CartridgePointerInp
       if (pointer.gesture === "move" && Array.from(pointers.values()).some((other) => other.gesture === "rotate")) return;
       pointer.moved = true;
       if (pointer.gesture === "rotate") latest.current.rotate(x - pointer.x, y - pointer.y);
-      if (pointer.gesture === "pull" || pointer.gesture === "move") {
+      if (pointer.gesture === "press" || pointer.gesture === "move") {
         latest.current.move(rayAt(event), pointer.gesture);
       }
       pointer.x = x;

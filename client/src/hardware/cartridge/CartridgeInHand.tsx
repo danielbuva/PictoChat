@@ -1,16 +1,22 @@
-import { useLayoutEffect, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 import type { Mesh } from "three";
 import type { CartridgeRecord } from "../../library/types";
 import { cartridgeGeometry, cartridgeMaterial } from "./cardGeometry";
 import { createCardTexture } from "./labelTexture";
 
 /** Use the same mesh on the tray, in hand, and in the slot. */
-export function CartridgeInHand({ record, artwork, meshRef }: {
+export default function CartridgeInHand({ record, artwork, meshRef }: {
   record: CartridgeRecord;
   artwork?: ImageBitmap;
   meshRef(mesh: Mesh | null): void;
 }) {
   const mesh = useRef<Mesh>(null);
+  const register = useRef(meshRef);
+  register.current = meshRef;
+  const attach = useCallback((object: Mesh | null) => {
+    mesh.current = object;
+    register.current(object);
+  }, []);
 
   useLayoutEffect(() => {
     const object = mesh.current!;
@@ -25,8 +31,6 @@ export function CartridgeInHand({ record, artwork, meshRef }: {
     };
   }, [record.label, record.labelColor, artwork]);
 
-  return <mesh ref={(object) => {
-    mesh.current = object;
-    meshRef(object);
-  }} geometry={cartridgeGeometry} material={cartridgeMaterial} dispose={null} castShadow receiveShadow />;
+  return <mesh name="Game card" ref={attach} geometry={cartridgeGeometry} material={cartridgeMaterial}
+    dispose={null} castShadow receiveShadow />;
 }
