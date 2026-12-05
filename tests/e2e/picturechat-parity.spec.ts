@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { COMPOSE_H, COMPOSE_LINE_H, COMPOSE_W, INK_BLACK, INK_RAINBOW_FIRST, createBitmap, decodeBitmap } from "@dualscreen/shared";
 import { KEYBOARDS, K_ENTER } from "../../client/src/apps/picturechat/keyboard";
-import { INK_AREA, KB, SIDE_BTNS, TOOLS, roomRect } from "../../client/src/apps/picturechat/layout";
+import { INK_AREA, KB, SIDE_BTNS, TOOLS, CHAT_EXIT, roomRect } from "../../client/src/apps/picturechat/layout";
 import { bootIntoPictureChat, center, collectMessages, events, messages, netState, recordEvents, stroke, tap } from "./helpers";
 import { test } from "./peers";
 
@@ -346,7 +346,8 @@ test("rooms E–H can be reached using the touch screen and D-pad", async ({ pag
   await tap(page, 186, 13);
   await tap(page, 120, center(roomRect(3)).y);
   await expect.poll(() => netState(page, "net.room")).toBe(7);
-  await press(page, "B");
+  await tap(page, center(CHAT_EXIT).x, center(CHAT_EXIT).y);
+  await expect.poll(() => netState(page, "net.room")).toBeNull();
   await press(page, "Down");
   await press(page, "A");
   await expect.poll(() => netState(page, "net.room")).toBe(0);

@@ -93,7 +93,7 @@ and avoids using that allowance for draws. Production internet p95 and hosted
 Convex performance remain unverified. [Probe methodology, limitations and quota arithmetic](TRANSPORT_PROBE.md)
 
 The current Workers relay routes each invitation to its own object. Inside the
-invitation, the Hub preserves the existing four rooms, per-room ordering and
+invitation, the Hub preserves the private rooms A through H, per-room ordering and
 the 16-member cap. Deployment and load evidence are in the Cloudflare runbook.
 [Deployment](DEPLOYMENT.md#architecture)
 
