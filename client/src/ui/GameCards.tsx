@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { exportGameSave } from "../apps/game";
 import { getLibrary } from "../library";
 import { useLibrary } from "../library/useLibrary";
+import { seatedGameId } from "../library/seated";
 
 import type { InsertRequest } from "./Games";
 
@@ -139,7 +140,7 @@ export default function GameCards({ physical, open, children }: {
     const gameId = saveTarget.current;
     if (!file || !gameId) return;
     // A seated card's game keeps its save in memory and would write it back over the import.
-    if (useLibrary.getState().insertedId === gameId) return setNotice("Take the card out before importing its save.");
+    if (seatedGameId(useLibrary.getState()) === gameId) return setNotice("Take the card out before importing its save.");
     try {
       await getLibrary().importSave(gameId, file);
       setNotice("Save imported.");
