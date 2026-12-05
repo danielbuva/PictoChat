@@ -1,9 +1,8 @@
-import { bodyCutSamples } from "../geometry";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { BASE_BOTTOM, DEPTH, R, W } from "../dims";
-import { canvasTexture, faceDecal, mergeRigidGeometry, mergeVertices } from "../geometry";
+import { bodyCutSamples, canvasTexture, faceDecal, mergeRigidGeometry, mergeVertices, SHOULDER_IDS, shoulderCap, shoulderMount, shoulderSeat } from "../geometry";
 import { geometryPart, persistentCache, useGeometryPart } from "./persistentMemo";
 import { NO_RAYCAST, ShoulderButton, type Press } from "./parts";
 import { LITE_BASE_FRONT_RADIUS, LITE_BASE_REAR_RADIUS, LITE_BASE_WIDTH, liteBaseFrontSetback } from "./liteDeck";
@@ -199,17 +198,6 @@ const band: Profile = (e, s) => {
     [W - END - 0.012 - s, REAR - s * 0.25, 0.035], [END + 0.012 + s, REAR - s * 0.25, 0.035],
   ]);
 };
-
-function shoulder(right: boolean): Profile {
-  return (e, s) => {
-    const inner = END - 0.011 - s;
-    const jointZ = REAR - 0.040 - s * 0.20;
-    const capEdge = (x: number) => jointZ - 0.030 * (1 - x / inner);
-    const points = outline([[e, e, LITE_BASE_REAR_RADIUS - e], [0.78, e], [1.18, e], [inner, e, 0.04],
-      [inner, capEdge(inner), 0.035], [1.18, capEdge(1.18)], [0.78, capEdge(0.78)], [e, capEdge(e), 0.05]]);
-    return right ? points.reverse().map(p => new THREE.Vector2(W - p.x, p.y)) : points;
-  };
-}
 
 const filler: Profile = e => {
   // The leading edge follows the shell roll. At the same height on the
@@ -432,16 +420,6 @@ function makeUnderside(preview = false) {
   add(walls([{ points: backing, h: LITE_PAN_HEIGHT - 0.12 }, { points: backing, h: LITE_PAN_HEIGHT + 0.008 }]), "shade");
   // Close the back of the channels where the moldings meet.
   add(face(backing, LITE_PAN_HEIGHT), "shade");
-  // A recessed return closes the shoulder joint just inside the bottom roll.
-  for (const right of [false, true]) {
-    const lip: Profile = e => {
-      const x = 0.021 + e;
-      return rect(right ? W - END - 0.019 : x, REAR - 0.079, END + 0.019 - x, 0.146, 0.018);
-    };
-    const returnRings = molding(lip, 0.031, LITE_PAN_HEIGHT, PAN_ROLL, PAN_ROLL_HEIGHT);
-    add(face(returnRings[0].points, returnRings[0].h), "shade");
-    add(walls(returnRings), "joint");
-  }
   const pan = molding(mainPanel, 0, LITE_PAN_HEIGHT, PAN_ROLL, PAN_ROLL_HEIGHT,
     [0.12, 0.22, 0.35, 0.52, 0.65, 0.70, 0.735, 0.75, 0.765, 0.80, 0.86, 0.90, 0.94, 0.97]);
   const doorLip = [[-0.025, 0], [-0.018, 0.002], [-0.009, 0.008], [-0.003, 0.018]];
@@ -535,15 +513,6 @@ function makeUnderside(preview = false) {
   rigid = true;
   add(sleeve([[-0.018, sleeveRadius], [-1.18, sleeveRadius]], Math.PI), "sleeve");
   add(sleeve([[-1.18, sleeveRadius], [-stylusLength - 0.12, sleeveRadius], [-stylusLength - 0.12, 0]], Math.PI * 2), "sleeve");
-  const shoulders = [false, true].map(right => {
-    const rings = molding(shoulder(right), 0.010, LITE_PAN_HEIGHT - 0.018, PAN_ROLL, PAN_ROLL_HEIGHT);
-    const top = rings[rings.length - 1];
-    return mergeParts([
-      walls(rings, false, true, (p, h) => cornerRoll(p, h, rings[0].h)),
-      face(rings[0].points, rings[0].h),
-      face(top.points, top.h, [], true),
-    ]);
-  });
   const finishes = [...new Set(pieces.map(p => p.finish))];
   return {
     pieces: finishes.map(finish => {
@@ -557,7 +526,6 @@ function makeUnderside(preview = false) {
       if (preview && finish === "sleeve") geometry.userData.previewLockMaterial = 0;
       return { finish, geometry };
     }),
-    shoulders,
   };
 }
 
@@ -623,6 +591,9 @@ export function LiteUnderside({ shell, joint, shade, foot, steel, black, dark, h
   steel: THREE.Material; black: THREE.Material; dark: boolean; held: ReadonlySet<Button>; press: Press;
 }) {
   const model = useGeometryPart(litePanPart);
+  const shoulders = useMemo(() => SHOULDER_IDS.map(id => shoulderCap("lite", id)), []);
+  const shoulderSeats = useMemo(() => SHOULDER_IDS.map(id => shoulderSeat("lite", id)), []);
+  useEffect(() => () => [...shoulders, ...shoulderSeats].forEach(geometry => geometry.dispose()), [shoulders, shoulderSeats]);
   const panRoll = useMemo(() => {
     const material = shell.clone();
     material.vertexColors = true;
@@ -647,7 +618,9 @@ export function LiteUnderside({ shell, joint, shade, foot, steel, black, dark, h
   const finishes = { shell, bore, panRoll, joint, shade, sleeve: shade, foot: rubber, steel, nickel, black };
   return <group>
     {model.pieces.map(({ geometry, finish }) => <mesh key={finish} geometry={geometry} material={finishes[finish]} castShadow receiveShadow raycast={NO_RAYCAST} />)}
-    {(["R", "L"] as const).map((id, i) => <ShoulderButton key={id} id={id} geometry={model.shoulders[i]} material={shell} position={[0, 0, 0]} held={held.has(id)} press={press} />)}
+    {shoulderSeats.map((geometry, i) => <mesh key={i} geometry={geometry} material={shade} raycast={NO_RAYCAST} receiveShadow />)}
+    {SHOULDER_IDS.map((id, i) => <ShoulderButton key={id} id={id} {...shoulderMount("lite", id)}
+      geometry={shoulders[i]} material={shell} held={held.has(id)} press={press} />)}
     <mesh geometry={decal} rotation-z={Math.PI} position={[0, BASE_BOTTOM - 0.003, DEPTH / 2 - R]} raycast={NO_RAYCAST}>
       <meshStandardMaterial map={print} transparent depthWrite={false} roughness={0.9} />
     </mesh>

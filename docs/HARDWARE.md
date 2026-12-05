@@ -188,3 +188,19 @@ E2E_PORT=9005 E2E_PREBUILT=1 npx playwright test tests/e2e/hardware-feedback.spe
 VITE_SCENE_HOOK=1 npm run build -w client -- --manifest
 node scripts/check-hardware-feedback.mjs http://127.0.0.1:9005
 ```
+
+## Surface audit
+
+| Model | Visible issue | Fix |
+| --- | --- | --- |
+| DualScreen | The rear trigger thinned at the corner and exposed the lower housing during travel. | A closed cap follows the sloped silver parting line. The lower tray turns inward behind the cap, with a matte lining between its upper and lower returns. |
+| DualScreen Lite | The pressed cap opened a bright seam along the rear band and underside. | A round-ended solid cap turns on an inboard pivot. A dark liner backs the joint above and below the travel path. |
+| DualScreen Camera | The short rear cap sat over the same surface as the case wall. | The lower case steps forward behind the button. The cap has clearance inside a shallow, backed recess. |
+| DualScreen Camera XL | The cap and sidewall shared a plane and relied on polygon offset. The audio socket relied on a back-face material. | The rounded cap and sidewall have separate edges, with clearance in the lower pan. The audio socket has inward-facing walls, an open mouth and a closed floor using front-face rendering. |
+| Camera and Camera XL | Pale shell showed through the outlined cartridge mouth. | A shallow socket insert matches the cartridge opening, with inward-facing walls and a dark floor. |
+| Camera and Camera XL | The lower sidewall included a top face under the deck. | The deck closes the top of the lower sidewall. The buried cap is omitted and the perimeter still casts shadows. |
+| All four | The shoulder legends were missing. | Small original L and R reliefs are part of the button mesh, so they move with the caps and use the same finish. |
+
+The shape review used the supplied DualScreen close-up and rear photos of the physical Lite, Camera and Camera XL. The solid caps follow each version’s corner shape and use the original placement of the underside-facing letters. Cap clearances and pivot travel are model estimates. [Lite rear controls](https://retrorevolution.shop/products/repair-service-for-ds-lite-broken-buttons-abxy-dpad-l-r), [Camera rear controls](https://www.pawnamerica.com/Product/Nintendo_TWL_001_Dual_Screen_Handheld_Video_Game_System_DSi_1696_23222051696), [Camera XL shoulder assembly](https://www.ifixit.com/Guide/Nintendo%2BDSi%2BXL%2BRight%2BShoulder%2BButton%2BReplacement/3244).
+
+The orbit checks cover open and closed lids, both book orientations, pressed shoulder and face buttons, the cartridge mouth, stylus opening, ports and underside. The stylus travel tests also check the chambers with the pen withdrawn. The two-sided stylus pointer hint remains an intentional overlay. Closure and winding of the shoulder solids are checked by their triangle edges, including around the molded letters. [Surface tests](../tests/unit/hardware/shoulders.test.ts), [stylus travel tests](../tests/e2e/stylus-accessibility.spec.ts).

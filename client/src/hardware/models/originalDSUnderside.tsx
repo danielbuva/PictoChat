@@ -1,8 +1,8 @@
 import { useEffect, useMemo } from "react";
 import { geometryPart, persistentCache, useGeometryPart } from "./persistentMemo";
 import * as THREE from "three";
-import { canvasTexture, indexedMesh, profiledSlab, surfaceNoise, type FaceHeight } from "../geometry";
-import { DS_DIMENSIONS } from "./dimensions";
+import { canvasTexture, indexedMesh, surfaceNoise, type FaceHeight } from "../geometry";
+import { DS_DIMENSIONS, shoulderProfiles } from "./dimensions";
 import { DS_FRONT_CORNER, DS_FRONT_CORNER_DEPTH, dsDeckJointDrop } from "./originalDSDeck";
 import type { ConsoleModelProps } from "../types";
 import { NO_RAYCAST, SlidingStylus } from "./parts";
@@ -92,20 +92,20 @@ const tunnelStops = [-1.001, ...Array.from({ length: 25 }, (_, i) => -Math.cos(i
 const rollHeight = 0.86;
 // The last narrow turn meets the control deck at its parting line.
 const sideRollWidth = 0.205;
-const shoulderWidth = 2.29;
-export const DS_SHOULDER_X = W / 2 - shoulderWidth / 2 + 0.020;
-export const DS_SHOULDER_Z = -hingeRadius + 0.520;
-const shoulderDepth = 1.11;
+const shoulder = shoulderProfiles.phat;
+// Move the pan inboard of the full throw. The tray remains continuous through
+// the lower return, the inner wall and the mating face beneath the deck.
+const shoulderJoint = shoulder.inner - 0.045;
+const shoulderBack = centreZ - (shoulder.front + shoulder.travel + 0.039);
 
 function perimeter(roll: number, landInset: number, slotFront: number, cardDepth: number, stylusDepth: number, stylusWidth: number, seat: number, joint: number) {
   const points: Loop = [];
   const side = (z: number) => 0.014 + (1 - joint) * (0.10
     + 0.36 * smooth(centreZ - 0.38, centreZ - 0.17, z)) + roll * sideRollWidth;
-  const tabInset = 0.0015 * D * seat;
   const panRadius = 0.96 + 0.12 * roll;
   const frontRadius = THREE.MathUtils.lerp(panRadius, DS_FRONT_CORNER, joint);
   const frontDepth = THREE.MathUtils.lerp(panRadius, DS_FRONT_CORNER_DEPTH, joint);
-  const rearRadius = 0.94 + 0.13 * roll;
+  const rearRadius = 0.47 + 0.13 * roll;
   const edge = (x: number, front: boolean) => {
     const u = x / W + 0.5;
     if (front) {
@@ -113,9 +113,7 @@ function perimeter(roll: number, landInset: number, slotFront: number, cardDepth
       const wing = 0.043 * roll + 0.003 * seat;
       return -D / 2 + (1 - relief - land) * wing + relief * slotFront + land * landInset;
     }
-    const endDistance = Math.min(u, 1 - u);
-    const shoulderReturn = 1 - smooth(0.145, 0.162, endDistance);
-    const buttonSeat = 1 - smooth(0.145, 0.162, endDistance);
+    const shoulderReturn = smooth(shoulderJoint - 0.067, shoulderJoint, Math.abs(x));
     const card = smooth(0.37, 0.373, u) * (1 - smooth(0.627, 0.63, u));
     const distance = Math.abs(x - X(0.497));
     const halfSpan = 0.94, rise = 0.27;
@@ -124,8 +122,8 @@ function perimeter(roll: number, landInset: number, slotFront: number, cardDepth
     const gap = Math.abs(x - stylusX) / stylusWidth;
     const tunnel = gap < 1.00001 && stylusDepth > 0
       ? stylusDepth - (stylusWidth * smooth(0.20, 0.96, stylusDepth) + 0.24 * smooth(1.03, 1.85, stylusDepth)) * (1 - Math.sqrt(Math.max(0, 1 - gap * gap))) : 0;
-    const shoulder = (0.009 + 0.14 * shoulderReturn) * roll + buttonSeat * (tabInset + 0.115 * seat);
-    return D / 2 - shoulder - THREE.MathUtils.lerp(scallop, 1.24, card * cardDepth) - tunnel;
+    const rear = THREE.MathUtils.lerp(D / 2 - 0.009 * roll, shoulderBack - 0.09 * roll, shoulderReturn);
+    return rear - THREE.MathUtils.lerp(scallop, 1.24, card * cardDepth) - tunnel;
   };
   // Keep corresponding samples on both sides of each bend, even as the
   // stylus tunnel narrows. Long wall quads follow the straight runs.
@@ -134,8 +132,10 @@ function perimeter(roll: number, landInset: number, slotFront: number, cardDepth
     const stops = front
       ? [0.110, 0.129, slotLeft, slotLeft + slotTaper, slotRight - slotTaper, slotRight, 0.871, 0.890].map(X)
         .concat([-0.68, -0.59, 0.59, 0.68].map(dx => sliderCentreX + dx)).sort((a, b) => a - b)
-      : [0.145, 0.162, 0.180, 0.218, 0.37, 0.373, 0.4225, 0.439, 0.541, 0.5575, 0.627, 0.63].map(X).concat(
-        tunnelStops.map(t => stylusX + t * stylusWidth), [0.782, 0.820, 0.838, 0.855].map(X));
+      : [0.180, 0.218, 0.37, 0.373, 0.4225, 0.439, 0.541, 0.5575, 0.627, 0.63].map(X).concat(
+        tunnelStops.map(t => stylusX + t * stylusWidth), [0.782, 0.820].map(X),
+        [-shoulderJoint, -shoulderJoint + 0.067, shoulderJoint - 0.067, shoulderJoint],
+      ).sort((a, b) => a - b);
     const xs = [-bound];
     for (const stop of [...stops, bound]) {
       const start = xs[xs.length - 1];
@@ -179,7 +179,8 @@ function perimeter(roll: number, landInset: number, slotFront: number, cardDepth
     }
   };
   const sidewall = (sign: number) => {
-    const start = D / 2 - 1.38 - 0.02 * D, end = edge(W / 2 - rearRadius, false) - rearRadius;
+    const end = edge(W / 2 - rearRadius, false) - rearRadius;
+    const start = end - 0.55;
     const front = -D / 2 + frontDepth;
     const zs = [...Array.from({ length: 32 }, (_, i) => front + (start - front) * i / 32),
       ...Array.from({ length: 12 }, (_, i) => start + (end - start) * i / 11)];
@@ -386,7 +387,9 @@ export function trayGeometry(thickness: number) {
         const stylusSlot = z > Z(0.74) && Math.abs(x - stylusX) <= 0.155 && h <= -0.325 && h >= -0.69;
         const shelfWall = row >= 3 && row <= 7 && z < 0 && x > X(slotLeft) && x < X(slotRight);
         const sill = z > Z(0.94) && Math.abs(x - stylusX) <= 0.155 && h <= -0.70 && h >= -0.704;
-        const target = batches[sill ? Finish.Bore : gbaSlot || cardSlot || stylusSlot ? Finish.Well : shelfWall ? Finish.SlotWall : Finish.Shell];
+        const shoulderPocket = Math.abs(x) > shoulderJoint - 0.067 && z > shoulderBack - 0.28;
+        const target = batches[sill ? Finish.Bore : gbaSlot || cardSlot || stylusSlot || shoulderPocket
+          ? Finish.Well : shelfWall ? Finish.SlotWall : Finish.Shell];
         target.push(prior[i], prior[j], next[i], prior[j], next[j], next[i]);
       }
     }
@@ -725,29 +728,6 @@ function moldedLegendsGeometry() {
   patch(0.493, 0.901, 2.47, 0.54, 80, 178);
   patch(0.287, 0.925, 3.02, 0.48, 180, 256);
   return indexedMesh(positions, indices, uvs);
-}
-
-/** The moving shoulders wrap the rear corners of the pan. Both lower faces
- * follow the transverse crown and taper up into the stationary silver deck. */
-export function dsShoulderGeometry(side: number) {
-  const { baseThickness } = DS_DIMENSIONS;
-  const thickness = baseThickness * 0.46;
-  const centerX = side * DS_SHOULDER_X;
-  const centerZ = DS_SHOULDER_Z;
-  const bottom = -baseThickness * 0.445 - pan;
-  return profiledSlab({
-    w: shoulderWidth, d: shoulderDepth, t: thickness, rRear: 0.455, rFront: 0.20,
-    bevelBottom: 0.092, bevelTop: 0.12, bottomRoll: [0.105, 0.066, 0.105],
-    depthProfile: {
-      axis: "x", sections: [-1.08, -0.90, -0.65, -0.35, 0, 0.35, 0.65, 0.90, 1.08],
-      crossSections: [-0.54, -0.45, -0.35, -0.25, -0.14, 0, 0.26, 0.46],
-      height: (y, z, x) => {
-        const fitted = Math.min(thickness / 2 - 0.105, bottom - dsOuterBottomHeight(x + centerX, z + centerZ) + 0.069);
-        return THREE.MathUtils.lerp(fitted, thickness / 2, y / thickness + 0.5);
-      },
-      preserveNormals: true,
-    },
-  });
 }
 
 const built = persistentCache("originalDSUnderside");

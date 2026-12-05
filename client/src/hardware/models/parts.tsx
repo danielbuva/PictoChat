@@ -428,46 +428,29 @@ export function DPad({
 }
 
 
-/**
- * L / R shoulder button. It travels straight down toward the table, staying
- * parallel to the bottom case (no tilt): with the console lying flat, the
- * button's top stays level as it sinks.
- */
-export function ShoulderButton({
-  id,
-  position,
-  geometry,
-  material,
-  held,
-  press,
-  travel = 0.09,
-}: {
+/** A sprung cap turns in toward the case about its inboard pin. */
+export function ShoulderButton({ id, pivot, angle, geometry, material, held, press }: {
   id: Button;
-  /** Centre of the button at rest. */
-  position: [number, number, number];
+  pivot: [number, number, number];
+  angle: number;
   geometry: THREE.BufferGeometry;
   material: THREE.Material;
   held: boolean;
   press: Press;
-  /** Front-to-back size of the button (kept for callers; unused by the straight travel). */
-  depth?: number;
-  /** Forward travel into the shell at full press, cm. */
-  travel?: number;
 }) {
   const mesh = useRef<THREE.Mesh>(null);
   const off = useRef({ x: 0, v: 0 });
-  const [x, y, z] = position;
   useModelFrame((_, dt) => {
-    // Shoulder buttons slide straight into the shell, parallel to the table when the console lies flat.
-    if (mesh.current) mesh.current.position.z = z + buttonTravel(off.current, Number(held), dt) * travel;
+    if (mesh.current) mesh.current.rotation.y = angle * THREE.MathUtils.clamp(buttonTravel(off.current, Number(held), dt), 0, 1);
   });
   return (
     <mesh
       ref={mesh}
       geometry={geometry}
       material={material}
-      position={[x, y, z]}
+      position={pivot}
       castShadow
+      receiveShadow
       userData={{ button: id }}
       onPointerDown={(e) => press(id, e)}
     />

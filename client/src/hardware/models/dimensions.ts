@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { ReliefCapProfile } from "../geometry";
 import { BASE_BOTTOM, liteConsolePoints } from "../dims";
 
 export interface ClamshellDimensions {
@@ -70,3 +71,32 @@ export function modelPoints(dims?: ClamshellDimensions, flat = false, lidOpen = 
   }
   return points;
 }
+
+const phat = DS_DIMENSIONS;
+const dsi = DSI_DIMENSIONS;
+const xl = DSI_XL_DIMENSIONS;
+
+// Cap profiles in hinge coordinates, measured in cm. The hinge pin is near
+// the inner end of the cap, where the external seam moves the least.
+export const shoulderProfiles = {
+  phat: {
+    inner: 5.19, outer: phat.width / 2 - 0.045, rear: -phat.hingeRadius - 0.031, front: 0.46,
+    bottom: -2.172, top: -1.194, outerRadius: 0.51, innerRadius: 0.19,
+    bottomRoll: 0.108, topRoll: 0.075, rise: 0.13, fall: 0.225, glyph: [6.10, -1.690, 0.247], travel: 0.070,
+  },
+  lite: {
+    inner: 4.62, outer: 6.61, rear: -0.481, front: 0.331,
+    bottom: BASE_BOTTOM + 0.035, top: BASE_BOTTOM + 0.676, outerRadius: 0.362, innerRadius: 0.056,
+    bottomRoll: 0.110, topRoll: 0.029, glyph: [5.67, BASE_BOTTOM + 0.335, 0.216], travel: 0.044,
+  },
+  dsi: {
+    inner: 5.13, outer: dsi.width / 2 - 0.014, rear: -dsi.hingeRadius - 0.015, front: 0.195,
+    bottom: -dsi.lidThickness / 2 - dsi.baseThickness + 0.152, top: -0.817, outerRadius: 0.249, innerRadius: 0.059,
+    bottomRoll: 0.075, topRoll: 0.031, glyph: [6.10, -1.072, 0.181], travel: 0.046,
+  },
+  dsixl: {
+    inner: 6.06, outer: xl.width / 2 - 0.014, rear: -xl.hingeRadius - 0.011, front: 0.234,
+    bottom: -xl.lidThickness / 2 - xl.baseThickness + 0.105, top: -0.934, outerRadius: 0.427, innerRadius: 0.060,
+    bottomRoll: 0.111, topRoll: 0.040, glyph: [7.19, -1.281, 0.187], travel: 0.049,
+  },
+} satisfies Record<string, ReliefCapProfile & { travel: number }>;

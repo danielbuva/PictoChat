@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { shoulderProfiles } from "./models/dimensions";
 import { mergeGeometries, mergeVertices as threeMergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 /** All geometry here is procedural (original), built from simple profiles. */
@@ -525,6 +526,8 @@ export interface ProfiledSlabOptions {
   wallBandMaterial?: (y: number) => number;
   /** Recesses in a flat top, in slab-local XZ coordinates. Material 0 is the shell. */
   topRecesses?: FaceRecess[];
+  /** Omit the buried cap where the deck closes the slab. */
+  openTop?: boolean;
   /** Omit the underside where a separate molding closes the slab. */
   openBottom?: boolean;
   /** Optional material index for the underside, up to its perimeter bevel. */
@@ -798,7 +801,7 @@ export function profiledSlab(o: ProfiledSlabOptions) {
       else index.push(prev + j, next, centre);
     }
   };
-  face(true);
+  if (!o.openTop) face(true);
   if (!o.openBottom) {
     const start = index.length;
     face(false);
@@ -959,4 +962,200 @@ export function conformToFace(geometry: THREE.BufferGeometry, height: FaceHeight
 export function faceDecal(w: number, d: number, height: FaceHeight, x: number, z: number) {
   const plane = new THREE.PlaneGeometry(w, d, Math.ceil(w / 0.23), Math.ceil(d / 0.23)).rotateX(-Math.PI / 2);
   return conformToFace(plane, height, x, z);
+}
+
+/** Front-facing walls and floor of an opening cut in a +Z wall. */
+export function recessedOpening(path: THREE.Path, depth: number) {
+  const rim = path.getPoints(10);
+  if (rim[0].equals(rim[rim.length - 1])) rim.pop();
+  if (THREE.ShapeUtils.isClockWise(rim)) rim.reverse();
+  const vertices = [0, -depth, -depth].flatMap(z => rim.flatMap(({ x, y }) => [x, y, z]));
+  const sides = rim.flatMap((_, i) => {
+    const j = (i + 1) % rim.length;
+    return [i, j, i + rim.length, j, j + rim.length, i + rim.length];
+  });
+  const floor = THREE.ShapeUtils.triangulateShape(rim, []).flat().map(i => i + rim.length * 2);
+  return indexedMesh(vertices, [...sides, ...floor]);
+}
+
+export interface ReliefCapProfile {
+  inner: number;
+  outer: number;
+  rear: number;
+  front: number;
+  bottom: number;
+  top: number;
+  outerRadius: number;
+  innerRadius: number;
+  bottomRoll: number;
+  topRoll: number;
+  rise?: number;
+  fall?: number;
+  glyph: [x: number, y: number, height: number];
+}
+
+// Original stroke outlines. The glyph is read from behind with the underside up.
+function legend(id: "L" | "R", x: number, y: number, h: number) {
+  const l = [[0, 0], [0.51, 0], [0.51, 0.14], [0.15, 0.14], [0.15, 1], [0, 1]];
+  const r = [[0, 0], [0.14, 0], [0.14, 0.40], [0.26, 0.40], [0.47, 0], [0.64, 0],
+    [0.40, 0.43], [0.52, 0.49], [0.60, 0.61], [0.60, 0.82], [0.53, 0.94], [0.40, 1], [0, 1]];
+  const counter = [[0.14, 0.54], [0.14, 0.86], [0.37, 0.86], [0.45, 0.79], [0.45, 0.62], [0.37, 0.54]];
+  const make = (outline: number[][]) => outline.map(([u, v]) => new THREE.Vector2(
+    x + (u - (id === "L" ? 0.255 : 0.32)) * h * (id === "L" ? -1 : 1), y + (0.5 - v) * h,
+  ));
+  return [make(id === "L" ? l : r), ...(id === "R" ? [make(counter)] : [])];
+}
+
+// A closed loft. The flat rear wall includes the beveled relief in its own
+// triangles so the legend has no coplanar decal or extra draw call.
+function moldedCapWithRelief(p: ReliefCapProfile, id: "L" | "R") {
+  const { inner, outer, rear, front } = p;
+  const positions: number[] = [], indices: number[] = [], uvs: number[] = [];
+  const vertex = (x: number, y: number, z: number) => {
+    const i = positions.length / 3;
+    positions.push(x, y, z);
+    uvs.push(x * 0.09, (y + z) * 0.09);
+    return i;
+  };
+  const roll = (radius: number, top: boolean) => {
+    const count = 4;
+    return Array.from({ length: count + 1 }, (_, i) => {
+      const a = i / count * Math.PI / 2;
+      return top
+        ? [radius * (1 - Math.cos(a)), p.top - radius * (1 - Math.sin(a))]
+        : [radius * (1 - Math.sin(a)), p.bottom + radius * (1 - Math.cos(a))];
+    });
+  };
+  const sections = [...roll(p.bottomRoll, false), ...roll(p.topRoll, true)];
+  const rows = sections.map(([inset, y]) => {
+    const corners = [
+      [outer, rear, p.outerRadius, -1],
+      [outer, front, 0.095, 0],
+      [inner, front, 0.110, 1],
+      [inner, rear, p.innerRadius, 2],
+    ];
+    return corners.flatMap(([edgeX, edgeZ, r, quadrant]) => {
+      // The small inboard radius tightens as the taller outboard roll turns in.
+      const radius = Math.max(0.012, r - inset);
+      const x = edgeX + (edgeX === outer ? -1 : 1) * (inset + radius);
+      const z = edgeZ + (edgeZ === rear ? 1 : -1) * (inset + radius);
+      const count = 6;
+      return Array.from({ length: count + 1 }, (_, i) => {
+        const a = (quadrant + i / count) * Math.PI / 2;
+        const px = x + radius * Math.cos(a);
+        const lift = (p.rise ?? 0) * THREE.MathUtils.smoothstep(px, outer - 1.05, outer);
+        const fall = (p.fall ?? 0) * THREE.MathUtils.smoothstep(px, inner + 0.71, outer - 0.19);
+        return vertex(px, y + THREE.MathUtils.lerp(lift, -fall, (y - p.bottom) / (p.top - p.bottom)), z + radius * Math.sin(a));
+      });
+    });
+  });
+  const strip = (lower: number[], upper: number[], close: boolean) => {
+    for (let i = 0; i < lower.length - (close ? 0 : 1); i++) {
+      const j = (i + 1) % lower.length;
+      indices.push(lower[i], upper[i], lower[j], lower[j], upper[i], upper[j]);
+    }
+  };
+  const face = (loop: number[], holes: number[][], axes: [number, number], flip = false) => {
+    const points = (ids: number[]) => ids.map(i => new THREE.Vector2(positions[i * 3 + axes[0]], positions[i * 3 + axes[1]]));
+    const vertices = [loop, ...holes].flat();
+    for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(points(loop), holes.map(points))) {
+      indices.push(vertices[a], vertices[flip ? c : b], vertices[flip ? b : c]);
+    }
+  };
+  const bottomWall = 4;
+  const topWall = bottomWall + 1;
+  for (let i = 1; i < rows.length; i++) {
+    strip(rows[i - 1], rows[i], i !== topWall);
+  }
+  face(rows[0], [], [0, 2]);
+  face(rows[rows.length - 1], [], [0, 2], true);
+
+  // Share the perimeter with the bevels. Duplicate the four corners for a
+  // flat wall normal along the long face so it reads as a solid block.
+  const rearWall = [rows[bottomWall][0], rows[bottomWall].at(-1)!, rows[topWall].at(-1)!, rows[topWall][0]]
+    .map(i => vertex(positions[3 * i], positions[3 * i + 1], positions[3 * i + 2]));
+  const letters = legend(id, ...p.glyph);
+  const raised = letters.map((loop, i) => {
+    if (THREE.ShapeUtils.isClockWise(loop) !== (i === 0)) loop.reverse();
+    return [
+      loop.map(({ x, y }) => vertex(x, y, rear)),
+      loop.map((point, i) => {
+        // Offset the contour along its inward bisector, keeping stroke width
+        // on straight runs and leaving the R's counter open.
+        const before = loop[(i + loop.length - 1) % loop.length];
+        const after = loop[(i + 1) % loop.length];
+        const incoming = point.clone().sub(before).normalize();
+        const outgoing = after.clone().sub(point).normalize();
+        const tangent = incoming.add(outgoing).normalize();
+        return vertex(point.x + tangent.y * 0.005, point.y - tangent.x * 0.005, rear - 0.009);
+      }),
+    ];
+  });
+  face(rearWall, [raised[0][0]], [0, 1], true);
+  if (raised[1]) face(raised[1][0], [], [0, 1], true);
+  for (const [base, crest] of raised) strip(crest, base, true);
+  face(raised[0][1], raised.slice(1).map(([, crest]) => crest), [0, 1], true);
+
+  const side = id === "L" ? -1 : 1;
+  for (let i = 0; i < positions.length; i += 3) positions[i] *= side;
+  if (side < 0) indices.reverse();
+  return indexedMesh(positions, indices, uvs);
+}
+
+export type ShoulderId = "L" | "R";
+
+type ShoulderModel = keyof typeof shoulderProfiles;
+
+export function shoulderMount(model: ShoulderModel, id: ShoulderId) {
+  const side = id === "L" ? -1 : 1;
+  const { inner, outer, front, travel } = shoulderProfiles[model];
+  return {
+    pivot: [side * (inner + 0.105), 0, front - 0.10] as [number, number, number],
+    angle: -side * Math.asin(travel / (outer - inner - 0.105)),
+  };
+}
+
+export const SHOULDER_IDS = ["L", "R"] as const;
+
+export function shoulderCap(model: ShoulderModel, id: ShoulderId) {
+  const { pivot: [x, , z] } = shoulderMount(model, id);
+  return moldedCapWithRelief(shoulderProfiles[model], id).translate(-x, 0, -z);
+}
+
+// The shelf, inner wall and roof line the recess around the swept cap.
+export function shoulderSeat(model: ShoulderModel, id: ShoulderId) {
+  const profile: ReliefCapProfile & { travel: number } = shoulderProfiles[model];
+  const { inner, outer, rear, front, bottom, top, travel } = profile;
+  const back = front + travel + 0.036;
+  // Leave enough room inside the rounded end of the cap to hide the two
+  // edges of the liner, including from just below the rear silhouette.
+  const outerInset = model === "phat" ? 0.26 : 0.12;
+  const opening = rear + travel + outerInset;
+  const shelf = model === "phat" ? opening : front - 0.024;
+  const inboard = inner - 0.080;
+  const roof = top + 0.012;
+  // The original deck already overhangs the pocket in a curved roof.
+  const crown = model === "phat" ? [[back + 0.07, top - 0.16], [back, top - 0.16]]
+    : [[back + 0.07, roof + 0.018], [opening, roof + 0.018], [opening, roof], [back, roof]];
+  const outline = [[shelf, bottom - 0.045], [back + 0.07, bottom - 0.045],
+    ...crown, [back, bottom - 0.015], [shelf, bottom - 0.015]];
+  const floor = new THREE.Shape(outline.map(([z, y]) => new THREE.Vector2(z, y)));
+  const geometry = new THREE.ExtrudeGeometry(floor, { depth: outer - inboard - outerInset, bevelEnabled: false })
+    .rotateY(-Math.PI / 2).translate(id === "L" ? -inboard : outer - outerInset, 0, 0);
+  const points = geometry.attributes.position;
+  const side = id === "L" ? -1 : 1;
+  for (let i = 0; i < points.count; i++) {
+    const x = Math.abs(points.getX(i));
+    const y = points.getY(i);
+    if (profile.rise && y < bottom) {
+      points.setY(i, y + profile.rise * THREE.MathUtils.smoothstep(x, outer - 1.05, outer));
+    }
+    // Extend the stationary return into the pan's edge. Leave the front
+    // of the liner inset so it clears the round cap and its pivot travel.
+    if ((model === "dsi" || model === "dsixl") && points.getZ(i) >= back - 0.001 && x > outer - outerInset - 0.001) {
+      points.setX(i, side * (outer - 0.018));
+    }
+  }
+  geometry.computeVertexNormals();
+  return geometry;
 }

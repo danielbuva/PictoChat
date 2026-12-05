@@ -1,15 +1,16 @@
+import { CARD_THICKNESS, CARD_WIDTH } from "../cartridge/slot";
 import { grabLid } from "../lidGrab";
 import { useModelFrame } from "./modelActivity";
 import { type ThreeEvent } from "@react-three/fiber";
-import { useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { barrelGeometry, batchMaterialGroups, buttonGeometry, conformToFace, luminance, mergeRigidGeometry, profiledSlab, surfaceNoise, type FaceHeight } from "../geometry";
+import { barrelGeometry, batchMaterialGroups, buttonGeometry, conformToFace, luminance, mergeRigidGeometry, profiledSlab, recessedOpening, roundedRectShape, SHOULDER_IDS, shoulderCap, shoulderMount, shoulderSeat, surfaceNoise, type FaceHeight } from "../geometry";
 import { staticTransform } from "../sceneMotion";
 import type { CartridgeSlotGeometry, CartridgeSlots, ConsoleModelDefinition, ConsoleModelProps, StrapAttachment } from "../types";
 import { FacePrint, Indicators } from "./details";
 import { useModelMaterials } from "./modelMaterials";
 import { geometryPart, persistentCache, useGeometryPart } from "./persistentMemo";
-import { DS_DIMENSIONS, DSI_DIMENSIONS, DSI_XL_DIMENSIONS, type ClamshellDimensions } from "./dimensions";
+import { DS_DIMENSIONS, DSI_DIMENSIONS, DSI_XL_DIMENSIONS, shoulderProfiles, type ClamshellDimensions } from "./dimensions";
 import { DPad, FaceButton, NO_RAYCAST, ScreenAssembly, ScreenMesh, ShoulderButton, usePointerTracking, type Press } from "./parts";
 import { FacePower, FrontVolumeSlider, SideVolumeButtons } from "./Switches";
 
@@ -70,7 +71,7 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
     DSI_BASE_FRONT_RADIUS, DSI_BASE_REAR_RADIUS, DSI_CAMERA, DSI_CAMERA_ANGLE, DSI_FLAP_CENTER_Z,
     DSI_KNUCKLE_LENGTH, DSI_LCD_BORDER, DSI_LCD_VERTICAL_BORDER, DSI_LCD_Y, DSI_LCD_Z, DSI_LED, DSI_MIC_X,
     DSI_OUTER_COLLAR_X, DSI_PAN_HEIGHT, DSI_TOUCH_OFFSET, DSI_TOUCH_VERTICAL_BORDER, DS_CONTROLS,
-    DS_HINGE_POCKET_WIDTH, DS_LID_BUMPERS, DS_LID_FRONT, DS_LID_REAR, DS_SHOULDER_X, DS_SHOULDER_Z, DS_TOP_BEZEL_Y,
+    DS_HINGE_POCKET_WIDTH, DS_LID_BUMPERS, DS_LID_FRONT, DS_LID_REAR, DS_TOP_BEZEL_Y,
     DS_TOP_LCD_X, DS_TOP_LCD_Y, DS_TOP_LCD_Z, DS_TOP_VISIBLE_HEIGHT, DS_TOP_VISIBLE_WIDTH, DS_TOUCH_ACTIVE_AREA,
     DS_TOUCH_HEIGHT, DS_TOUCH_WIDTH, DS_TOUCH_Y, DsiHingeCamera, DsiIndicatorSymbols, DsiUnderside, DsiXLUnderside,
     OriginalDSUnderside, XL_BASE_FRONT_RADIUS, XL_CAMERA_ANGLE, XL_CAMERA_LENS, XL_DIGITIZER_MARGIN,
@@ -78,7 +79,7 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
     XL_PAN_REAR_RADIUS, XL_POWER_RADIUS, XL_SMALL_RADIUS, XL_TOUCH_Y, dsActionCap, dsActionX, dsCapLettering,
     dsDeckGeometry, dsDpadCap, dsHingeCover, dsHingeKnuckleGeometry, dsHingeReturn, dsHingeSupport,
     dsInnerBottomHeight, dsInnerLidGeometry, dsInnerTopHeight, dsLidBezelGeometry, dsLidBumperGeometry,
-    dsLidGlassGeometry, dsLidGrain, dsOuterLidGeometry, dsOuterTopHeight, dsPowerCap, dsShoulderGeometry,
+    dsLidGlassGeometry, dsLidGrain, dsOuterLidGeometry, dsOuterTopHeight, dsPowerCap,
     dsSmallCap, dsTouchSurround, dsiActionPrint, dsiDeckGeometry, dsiEndKnuckle, dsiHingeFoot, dsiHingeLand,
     dsiHingePin, dsiIndicatorKnuckle, dsiInnerBarrel, dsiInnerBottomHeight, dsiInnerLidGeometry, dsiInnerTopHeight,
     dsiKnuckleSkirt, dsiLedFlange, dsiLedSurface, dsiLensFloor, dsiMicFloor, dsiMicStamp, dsiOuterCollar,
@@ -214,15 +215,21 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
     const faceRadius = original ? DS_CONTROLS.actionRadius : xl ? width * 0.0232 : 0.384;
     const parting = original ? 0.02 : xl ? 0.004 : 0.010;
     const socket = xl ? xlAudioOpening(socketX, socketHeight - XL_PAN_HEIGHT - baseWallHeight / 2) : null;
+    const model = original ? "phat" : xl ? "dsixl" : "dsi";
+    const shoulder = shoulderProfiles[model];
+    const shoulderBack = shoulder.front + shoulder.travel + 0.035;
+    const panRear = -r + (xl ? XL_PAN_REAR_INSET : 0);
     const bottomSeat = dsi ? dsiTouchSeat(innerBottom, screenWidth, bottomSupportZ) : null;
     if (bottomSeat) batchMaterialGroups(bottomSeat.geometry);
     return {
       bottomSeat,
-      base: original ? null : profiledSlab({ ...base, preview, t: baseWallHeight, bevelTop: xl ? 0.006 : parting, bevelBottom: 0, openBottom: true,
+      base: original ? null : profiledSlab({ ...base, preview, t: baseWallHeight, bevelTop: xl ? 0.006 : parting, bevelBottom: 0, openBottom: true, openTop: true,
+        rearEndRelief: { startX: shoulder.inner - 0.036, depth: shoulderBack - panRear },
         ...(dsi ? { sidewallSegments: 4 } : {}),
         ...(xl ? { frontOpening: socket ?? undefined, d: depth - XL_PAN_REAR_INSET, rRear: XL_PAN_REAR_RADIUS,
           topRoll: [0.008, parting, 0.008] as [number, number, number], depthProfile: xlLowerWallProfile(baseWallHeight) } : {}) }),
-      audioSocket: xl ? new THREE.ExtrudeGeometry(xlAudioOpening(0, 0), { depth: 0.18, bevelEnabled: false, curveSegments: 10 }) : null,
+      cardSocket: original ? null : recessedOpening(roundedRectShape(CARD_WIDTH + 0.08, CARD_THICKNESS + 0.05, 0.019), 0.018).rotateY(Math.PI),
+      audioSocket: xl ? recessedOpening(xlAudioOpening(0, 0), 0.18) : null,
       outer: batchMaterialGroups(xl ? xlOuterLid(lidThickness - lip, outerTop) : original ? dsOuterLidGeometry(lidThickness - lip, preview) : dsiOuterLid(lidThickness - lip, lidCentre, outerTop)),
       outerCollar: dsi ? dsiOuterCollar() : null,
       inner: batchMaterialGroups(original ? dsInnerLidGeometry(lip, preview) : xl ? xlInsidePlate(lip) : dsiInnerLidGeometry(lip, lidCentre, lidDepth)),
@@ -241,11 +248,6 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
       knuckle: xl ? xlHingeEnd(r, knobLength, [], preview) : dsi ? dsiKnuckleSkirt(dsiEndKnuckle(r, knobLength, [], preview).rotateY(Math.PI), knobX) : barrelGeometry(r, knobLength, 0.032, 0.032),
       pin: dsi ? dsiSweepBarrelEnds(dsiHingePin(r, barrelLength, hingeJoint)) : xl ? xlHingePin(r * 0.82, width - 0.32)
         : new THREE.CylinderGeometry(r * 0.61, r * 0.61, width - 0.32, 22).rotateZ(Math.PI / 2),
-      dsShoulders: original ? [-1, 1].map(dsShoulderGeometry) : [],
-      shoulder: original ? null : xl ? profiledSlab({ w: width * 0.13, d: 0.72, t: baseThickness * 0.52,
-        rRear: 0.41, rFront: 0.07, bevelBottom: 0.12, bevelTop: 0.085,
-        bottomRoll: [0.17, 0.060, 0.12],
-      }) : profiledSlab({ w: 1.92, d: 0.64, t: baseThickness * 0.56, rRear: 0.17, rFront: 0.22, bevelBottom: 0.095, bevelTop: 0.12 }),
       faceButtons: original ? FACE.map(([, dx, dz]) => dsActionCap(dx, dz))
         : [xl ? buttonGeometry(faceRadius, 0.135, 0.010, 0.040,
           { height: 0.078, inset: 0.018, bevel: 0.005, taper: 0.006 }) : buttonGeometry(faceRadius, 0.25, 0.032, 0.032)],
@@ -281,6 +283,7 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
   const dims = definitions[variant].dims;
   const layout = handheldLayout(dims, variant === "ds", variant === "dsixl");
   const shellPart = geometryPart(shells, variant, (preview = false) => buildHandheldShell(layout, preview));
+  const shoulderModel = layout.original ? "phat" : layout.xl ? "dsixl" : "dsi";
   // The XL deck stays browser-side because its analytic normals vary between engines.
   const deckPart = geometryPart(shells, `${variant}:deck`, (preview = false) => buildHandheldDeck(layout, preview));
 
@@ -357,12 +360,8 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
       }
       const xlHingeColor = new THREE.Color(inner).lerp(new THREE.Color(shell), 0.78).getStyle();
       const xlHingeEndMaterial = xl ? plastic(xlHingeColor, 0.58) : null;
-      const xlShoulder = xl ? plastic(xlPanColor(shell, inner), 0.56) : null;
-      if (xlShoulder) {
-        // The button flank and the lower shell share the maximum-width plane.
-        xlShoulder.polygonOffset = true;
-        xlShoulder.polygonOffsetUnits = -2;
-      }
+      const shoulder = plastic(original ? base.color.clone().lerp(new THREE.Color("#505154"), 0.64).getStyle()
+        : xl ? xlPanColor(shell, inner) : inner, original ? 0.59 : 0.65);
       const xlBarrel = xlHingeEndMaterial?.clone() ?? null;
       if (xlBarrel) {
         xlBarrel.vertexColors = true;
@@ -390,7 +389,8 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
         speakerLip: dsi ? plastic(new THREE.Color(inner).multiplyScalar(1.23).getStyle(), 0.45) : null,
         xlBarrel,
         xlHingeEndMaterial,
-        xlShoulder,
+        shoulder,
+        shoulderSeat: plastic(shoulder.color.clone().multiplyScalar(0.40).getStyle(), 0.94),
         xlFacePlate,
         xlOuterFrame: xl ? plastic(new THREE.Color(shell).lerp(new THREE.Color(inner), 0.55).getStyle(), 0.51) : null,
         cameraWindow: !original ? new THREE.MeshPhysicalMaterial({ color: "#0c0b0e", roughness: 0.20, specularIntensity: 0.18, envMapIntensity: 0.18 }) : null,
@@ -459,10 +459,9 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
       body: root.current, shell: lid.current, screenTop: topOfLcd,
     }, follow, p);
 
-    // Leave room for the cap's rounded edge and its rearward silhouette at rest.
-    const shoulderX = original ? DS_SHOULDER_X : width / 2 - (xl ? width * 0.065 - 0.025 : 0.944);
-    const shoulderY = sideY - baseThickness * (original ? 0.055 : xl ? 0.10 : 0) + (original ? 0.025 : xl ? -0.018 : 0);
-    const shoulderZ = original ? DS_SHOULDER_Z : -r + (xl ? 0.315 : 0.259);
+    const shoulders = useMemo(() => SHOULDER_IDS.map(id => shoulderCap(shoulderModel, id)), []);
+    const shoulderSeats = useMemo(() => SHOULDER_IDS.map(id => shoulderSeat(shoulderModel, id)), []);
+    useEffect(() => () => [...shoulders, ...shoulderSeats].forEach(geometry => geometry.dispose()), [shoulders, shoulderSeats]);
     const legend = luminance(inner) > 0.35 ? "#56555b" : "#acaaac";
     const angleLoss = original ? 0.65 : xl ? 0.12 : 0.55;
     const bumperMaterial = mats.lidBumper;
@@ -552,8 +551,8 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
         )}
         {geo.audioSocket ? (
           <group position={[socketX, baseTop - baseThickness + socketHeight, front]}>
-            <mesh geometry={geo.audioSocket} position-z={-0.18} raycast={NO_RAYCAST}>
-              <meshStandardMaterial color="#201b1e" roughness={0.69} side={THREE.BackSide} />
+            <mesh geometry={geo.audioSocket} raycast={NO_RAYCAST}>
+              <meshStandardMaterial color="#201b1e" roughness={0.69} />
             </mesh>
             <mesh position={[0.37, 0, -0.15]} material={mats.dark} raycast={NO_RAYCAST}>
               <circleGeometry args={[0.150, 48]} />
@@ -572,12 +571,18 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
           </mesh>
         )}
         <group rotation={[0, Math.PI, 0]} position={[0, sideY - (xl ? 0.075 : 0), -r + (xl ? XL_PAN_REAR_INSET + 0.025 : 0)]}>
-          {!original && <Port position={[0, 0.09, 0]} width={3.9} height={0.25} />}
           <Port position={[2.88, 0.11, 0]} width={0.86} height={0.31} />
         </group>
-        {(["L", "R"] as const).map((id, i) => (
-          <ShoulderButton key={id} id={id} position={[(i * 2 - 1) * shoulderX, shoulderY, shoulderZ]} travel={original ? 0.065 : 0.04}
-            geometry={original ? geo.dsShoulders[i] : geo.shoulder!} material={original ? mats.base : mats.xlShoulder ?? mats.hinge} held={p.held.has(id)} press={press} />
+        {geo.cardSocket && (
+          <mesh geometry={geo.cardSocket} material={mats.dark} raycast={NO_RAYCAST}
+            position={[0, definitions[variant].cartridgeSlots.ds.position[1], -r - 0.062]} />
+        )}
+        {shoulderSeats.map((geometry, i) => (
+          <mesh key={i} geometry={geometry} material={mats.shoulderSeat} raycast={NO_RAYCAST} receiveShadow />
+        ))}
+        {SHOULDER_IDS.map((id, i) => (
+          <ShoulderButton key={id} id={id} {...shoulderMount(shoulderModel, id)}
+            geometry={shoulders[i]} material={mats.shoulder} held={p.held.has(id)} press={press} />
         ))}
 
         {original ? (

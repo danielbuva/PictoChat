@@ -6,6 +6,8 @@ import type { ConsoleModelDefinition } from "./types";
 import { bakedGeometry, storedDigests } from "./models/geometryMetadata";
 import type { DownloadGeometry } from "./models/geometryStorage";
 
+const loadStorage = () => import("./models/geometryStorage");
+
 const loaders = {
   lite: () => import("./models/DSLite").then(({ DSLite, LITE_STRAP_ATTACHMENT, LITE_CARTRIDGE_SLOTS }) => ({
     View: DSLite, strapAttachment: LITE_STRAP_ATTACHMENT, cartridgeSlots: LITE_CARTRIDGE_SLOTS,
@@ -192,7 +194,7 @@ export function loadModel(model: ConsoleModel, detail: Graphics["detail"], stage
   const holdPreview = import.meta.env.VITE_SCENE_HOOK && digest && new URLSearchParams(location.search).has("holdPreview");
   if (holdPreview) onCacheMiss?.();
   const geometry = holdPreview ? new Promise<undefined>(() => {}) : stored.has(model) ? undefined
-    : import("./models/geometryStorage").then(({ readStartupGeometry, readSwitchGeometry }) => stageImports
+    : loadStorage().then(({ readStartupGeometry, readSwitchGeometry }) => stageImports
       ? readStartupGeometry(model, importsReady, onCacheMiss, download, startupCancel)
       : readSwitchGeometry(model, onCacheMiss, download, (signal) => buildInWorker(model, signal)));
   const final: Promise<void> = Promise.all([importsReady, geometry, memo]).then(async ([definition, result, { installModelGeometry }]) => {
@@ -234,7 +236,7 @@ async function buildInWorker(model: ConsoleModel, cancel?: AbortSignal) {
 /** Read saved shapes off the critical path. Missing models are fetched on selection. */
 export async function prefetchStoredModels() {
   if (useGraphics.getState().effective.detail === "low") return;
-  const { HAS_STORAGE, readCachedGeometry } = await import("./models/geometryStorage");
+  const { HAS_STORAGE, readCachedGeometry } = await loadStorage();
   if (!HAS_STORAGE) return;
   const { installModelGeometry } = await import("./models/persistentMemo");
   for (const model of Object.keys(loaders) as ConsoleModel[]) {
