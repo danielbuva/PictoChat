@@ -149,7 +149,7 @@ function payload(ink: number) {
   return Buffer.from(runs).toString("base64");
 }
 
-test("PictureChat plays distinct sounds for entering, drawing, clear, copy, scroll and rainbow messages", async ({ page: ami, newPeer }) => {
+test("PictureChat draws silently and plays distinct action and message sounds", async ({ page: ami, newPeer }) => {
   const session = "SND" + Math.random().toString(36).slice(2, 8).toUpperCase();
   const bob = await newPeer();
   await bootIntoPictureChat(ami, session, "Ami", 3);
@@ -167,20 +167,21 @@ test("PictureChat plays distinct sounds for entering, drawing, clear, copy, scro
   await ami.keyboard.press("Backspace");
   expect(await sounds(ami)).toEqual(["key", "key"]);
 
-  await clearSounds(ami);
-  // A hand-speed stroke (~0.5 s), so the 45 ms scratch throttle lets sounds through.
   const box = (await ami.getByTestId("flat-bottom").boundingBox())!;
   const at = (x: number, y: number) => [box.x + ((INK_AREA.x + x) / 256) * box.width, box.y + ((INK_AREA.y + y) / 192) * box.height] as const;
-  await ami.mouse.move(...at(20, 20));
-  await ami.mouse.down();
-  for (let i = 1; i <= 25; i++) {
-    await ami.mouse.move(...at(20 + i * 7, 20 + (i % 2) * 30));
-    await ami.waitForTimeout(20);
-  }
-  await ami.mouse.up();
-  const drawn = await sounds(ami);
-  expect(drawn[0]).toBe("pen");
-  expect(drawn.filter((s) => s === "scribble").length).toBeGreaterThan(0);
+  const silentStroke = async () => {
+    await clearSounds(ami);
+    await ami.mouse.move(...at(20, 20));
+    await ami.mouse.down();
+    await ami.waitForTimeout(60);
+    await ami.mouse.move(...at(40, 30), { steps: 6 });
+    await ami.mouse.up();
+    expect(await sounds(ami)).toEqual([]);
+  };
+  await silentStroke();
+  const eraser = center(TOOLS.find((t) => t.id === "eraser")!.r);
+  await tap(ami, eraser.x, eraser.y);
+  await silentStroke();
 
   await clearSounds(ami);
   const clear = btn("clear");
@@ -204,4 +205,9 @@ test("PictureChat plays distinct sounds for entering, drawing, clear, copy, scro
   const copy = btn("copy");
   await tap(ami, copy.x, copy.y);
   await expect.poll(() => sounds(ami)).toContain("copy");
+
+  await clearSounds(ami);
+  const send = btn("send");
+  await tap(ami, send.x, send.y);
+  await expect.poll(() => sounds(ami)).toContain("send");
 });

@@ -17,11 +17,12 @@ import {
   type Member,
 } from "@dualscreen/shared";
 import { CHAT_NAME } from "../../brand";
-import { Tween, duration, motionMs, stagger } from "../../motion/tokens";
+import { Tween, duration, prefersReducedMotion, stagger } from "../../motion/tokens";
 import { ScreenChange, type App, type AppContext, type Button, type TextModifiers, type TouchEvent } from "../../os/types";
 import { FONT_HEIGHT, drawText, measure } from "../../screens/font";
 import { useStore } from "../../store/profile";
 import { Composer } from "./composer";
+import type { DraggedKey, ReturningKey } from "./keyboard";
 import {
   K_BACK,
   K_CAPS,
@@ -108,6 +109,8 @@ const FLIP_FRAME_MS = 150;
 const LOG_LIMIT = 200;
 const SCROLL_STEP_MS = duration.quick - stagger;
 const KEY_DEPRESSION_MS = duration.instant + stagger;
+const RAINBOW_CYCLE_MS = 6000;
+const PEN_TOOL = TOOLS.find((tool) => tool.id === "pen")!.r;
 
 type Keyboard = typeof import("./keyboard");
 let loadedKeyboard: Keyboard | undefined;
@@ -147,14 +150,13 @@ export class PictureChatApp implements App {
   private roomSlide = new Tween(duration.short);
   private presentedRoomY = 0;
   private readonly keysDown = new Map<number, number>();
-  private returningKey: { key: Key; start: number } | null = null;
+  private returningKey: ReturningKey | null = null;
   private toolPress: { id: string; until: number } | null = null;
+  private rainbowHue: number | null = null;
   private drawing = false;
-  /** Throttle for the pencil/eraser scratch sound while the stylus moves. */
-  private scratch = { t: 0, x: 0, y: 0 };
   private pressed: string | null = null;
   /** Key being held / dragged out of the keyboard for drag-and-drop typing. */
-  private drag: { key: Key; x: number; y: number; out: boolean } | null = null;
+  private drag: DraggedKey | null = null;
   /** +Control Pad key cursor (index into current page keys), null until the pad is used. */
   private kbCursor: number | null = null;
   private selectHoldUntil: number | null = null;
@@ -249,18 +251,6 @@ export class PictureChatApp implements App {
     }
     const more = i < members.length ? i : start > 0 ? 0 : null;
     return { chips, more };
-  }
-
-  /**
-   * Paper-scratch feedback while drawing: at most every 45 ms and only after
-   * the stylus has actually travelled, so a still pen stays silent.
-   */
-  private scratchSound(x: number, y: number) {
-    const now = performance.now();
-    const moved = Math.hypot(x - this.scratch.x, y - this.scratch.y);
-    if (now - this.scratch.t < 45 || moved < 3) return;
-    this.scratch = { t: now, x, y };
-    this.ctx.sound(this.composer.tool === "eraser" ? "erase" : "scribble");
   }
 
   private enterChat(room: number, birthday?: boolean) {
@@ -397,8 +387,8 @@ export class PictureChatApp implements App {
     this.dirty |= ScreenChange.Bottom;
   }
 
-  private releaseKey() {
-    if (this.drag?.out) this.returningKey = { key: this.drag.key, start: performance.now() };
+  private releaseKey(returnGlyph = true) {
+    if (returnGlyph && this.drag?.out) this.returningKey = { ...this.drag, start: performance.now() };
     this.drag = null;
   }
 
@@ -448,13 +438,12 @@ export class PictureChatApp implements App {
         }
       }
       if (e.phase === "up") {
-        if (d.out) {
-          if (inside(x, y, BOX) && this.composer.drop(d.key.key, x - INK_AREA.x, y - INK_AREA.y)) {
-            this.ctx.sound("drop");
-            this.afterChar();
-          }
-        } else if (this.drag) this.pressKey(d.key.key, d.key);
-        this.releaseKey();
+        const placed = d.out && inside(x, y, BOX) && this.composer.drop(d.key.key, x - INK_AREA.x, y - INK_AREA.y);
+        if (placed) {
+          this.ctx.sound("drop");
+          this.afterChar();
+        } else if (!d.out && this.drag) this.pressKey(d.key.key, d.key);
+        this.releaseKey(!placed);
         this.pressed = null;
       }
       this.dirty |= ScreenChange.Bottom;
@@ -466,15 +455,12 @@ export class PictureChatApp implements App {
     const by = y - INK_AREA.y;
     if (e.phase === "down" && inside(x, y, BOX)) {
       this.drawing = true;
-      this.scratch = { t: performance.now(), x, y };
-      this.ctx.sound(this.composer.tool === "eraser" ? "erase" : "pen");
       this.composer.strokeStart(bx, by);
       this.dirty |= ScreenChange.Bottom;
       return;
     }
     if (this.drawing) {
       this.composer.strokeMove(bx, by);
-      this.scratchSound(x, y);
       if (e.phase === "up") {
         this.composer.strokeEnd();
         this.drawing = false;
@@ -893,7 +879,8 @@ export class PictureChatApp implements App {
     // The flat and 3D frame clocks have different origins. Input and motion
     // share the browser's monotonic clock in both views.
     const inputNow = performance.now();
-    if (!motionMs(1)) {
+    const reducedMotion = prefersReducedMotion();
+    if (reducedMotion) {
       this.roomSlide.retarget(0, inputNow, 0);
       this.logPosition.retarget(this.logPosition.target, inputNow, 0);
     }
@@ -936,7 +923,7 @@ export class PictureChatApp implements App {
       this.dirty |= ScreenChange.Bottom;
     }
     if (this.returningKey) {
-      if (inputNow - this.returningKey.start >= motionMs(duration.quick)) this.returningKey = null;
+      if (reducedMotion || inputNow - this.returningKey.start >= duration.quick) this.returningKey = null;
       this.dirty |= ScreenChange.Bottom;
     }
     if (this.toolPress && inputNow >= this.toolPress.until) {
@@ -960,7 +947,17 @@ export class PictureChatApp implements App {
       if (dirty & ScreenChange.Bottom) this.renderRoomsBottom();
     } else {
       if (dirty & ScreenChange.Top) this.renderLog();
-      if (dirty & ScreenChange.Bottom) this.renderComposer(inputNow);
+      const hue = this.composer.rainbow
+        ? reducedMotion ? 180 : Math.floor((inputNow % RAINBOW_CYCLE_MS) * 360 / RAINBOW_CYCLE_MS)
+        : null;
+      const hueChanged = hue !== this.rainbowHue;
+      this.rainbowHue = hue;
+      if (dirty & ScreenChange.Bottom || (hueChanged && this.drag?.out)) {
+        this.renderComposer(inputNow);
+      } else if (hueChanged) {
+        this.renderTool(this.ctx.screens.bottom.ctx, "pen", PEN_TOOL);
+      }
+      if (hueChanged) return dirty | ScreenChange.Bottom;
     }
     return dirty;
   }
@@ -1140,6 +1137,20 @@ export class PictureChatApp implements App {
 
   // ---- bottom screen: composer ---------------------------------------------------
 
+  private renderTool(c: CanvasRenderingContext2D, id: string, { x, y, w, h }: Rect) {
+    const comp = this.composer;
+    const on = id === comp.tool || id === comp.size || id === "kb:" + this.kbMode;
+    const state: ButtonState = this.pressed === id || this.toolPress?.id === id ? "down" : on ? "on" : "up";
+    const background = id === "pen" && this.rainbowHue !== null
+      ? `hsl(${this.rainbowHue}, 70%, ${state === "down" ? 68 : 82}%)`
+      : undefined;
+    button(c, x, y, w, h, state, undefined, background);
+    const cx = x + Math.floor(w / 2);
+    const cy = y + Math.floor(h / 2) + (state === "down" ? 1 : 0);
+    if (id.startsWith("kb:")) label(c, KB_ICON[id.slice(3) as KeyboardMode], x, y, w, h, state);
+    else this.keyboard?.toolIcon(c, id, cx, cy);
+  }
+
   private renderComposer(now: number) {
     const { bottom } = this.ctx.screens;
     const c = bottom.ctx;
@@ -1162,20 +1173,7 @@ export class PictureChatApp implements App {
       c.fillStyle = PAL.tealDark;
       c.fillRect(2, thumb + 3, 4, 1);
     }
-    for (const t of TOOLS) {
-      const { x, y, w, h } = t.r;
-      const on =
-        (t.id === "pen" && comp.tool === "pen") ||
-        (t.id === "eraser" && comp.tool === "eraser") ||
-        t.id === comp.size ||
-        t.id === "kb:" + this.kbMode;
-      const state: ButtonState = this.pressed === t.id || this.toolPress?.id === t.id ? "down" : on ? "on" : "up";
-      button(c, x, y, w, h, state);
-      const cx = x + Math.floor(w / 2);
-      const cy = y + Math.floor(h / 2) + (state === "down" ? 1 : 0);
-      if (t.id.startsWith("kb:")) label(c, KB_ICON[t.id.slice(3) as KeyboardMode], x, y, w, h, state);
-      else this.keyboard?.toolIcon(c, t.id, cx, cy, t.id === "pen" && comp.rainbow);
-    }
+    for (const { id, r } of TOOLS) this.renderTool(c, id, r);
 
     // Composition box.
     const me = this.me();
@@ -1201,7 +1199,7 @@ export class PictureChatApp implements App {
         cursor: this.kbCursor,
         down: this.keysDown,
         returning: this.returningKey,
-      }, now);
+      });
     } else {
       label(c, this.keyboardFailed ? "Reload to use the keyboard." : "Loading keyboard…", KB.x, KB.y, KB.w, KB.h, "up");
     }
@@ -1217,7 +1215,7 @@ export class PictureChatApp implements App {
       }
     }
 
-    this.keyboard?.drawDraggedGlyph(c, this.drag);
+    this.keyboard?.drawDraggedGlyph(c, this.drag, this.returningKey, now);
     if (this.notice) this.renderNotice(c);
     if (this.profileMember) {
       const { x, y, w, h } = PROFILE_CLOSE;
