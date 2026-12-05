@@ -81,7 +81,7 @@ export function useSystemSnapshot() {
 }
 
 /** Soft radial "table" that fades into the page background. */
-function Table({ palette }: { palette: ScenePalette }) {
+function Table({ floor, palette }: { floor: number; palette: ScenePalette }) {
   const tex = useMemo(
     () =>
       canvasTexture(512, 512, (g) => {
@@ -109,7 +109,7 @@ function Table({ palette }: { palette: ScenePalette }) {
   );
   useEffect(() => () => tex.dispose(), [tex]);
   return (
-    <mesh {...staticTransform} name="Console table" rotation={[-Math.PI / 2, 0, 0]} position={[0, TABLE_Y - 0.002, 2]} raycast={() => null}>
+    <mesh {...staticTransform} name="Console table" rotation={[-Math.PI / 2, 0, 0]} position={[0, floor, 2]} raycast={() => null}>
       <planeGeometry args={[90, 90]} />
       <meshBasicMaterial map={tex} toneMapped={false} />
     </mesh>
@@ -121,7 +121,7 @@ function Table({ palette }: { palette: ScenePalette }) {
  * shadow-catcher that receives the key light's real shadow (the lid's shadow moves as it opens).
  * Cheaper and steadier than re-rendering the scene for a contact-shadow pass every frame.
  */
-function GroundShadows({ dims, palette, dynamic }: { dims?: ClamshellDimensions; palette: ScenePalette; dynamic: boolean }) {
+function GroundShadows({ dims, floor, palette, dynamic }: { dims?: ClamshellDimensions; floor: number; palette: ScenePalette; dynamic: boolean }) {
   const pad = 1.6;
   const width = dims?.width ?? W;
   const depth = dims?.depth ?? DEPTH;
@@ -147,11 +147,11 @@ function GroundShadows({ dims, palette, dynamic }: { dims?: ClamshellDimensions;
   useEffect(() => () => tex.dispose(), [tex]);
   return (
     <>
-      <mesh {...staticTransform} name="Console ground contact" rotation={[-Math.PI / 2, 0, 0]} position={[0, TABLE_Y + 0.003, depth / 2 - radius]} raycast={() => null} renderOrder={1}>
+      <mesh {...staticTransform} name="Console ground contact" rotation={[-Math.PI / 2, 0, 0]} position={[0, floor + 0.003, depth / 2 - radius]} raycast={() => null} renderOrder={1}>
         <planeGeometry args={[width + pad * 2, depth + pad * 2]} />
         <meshBasicMaterial map={tex} transparent depthWrite={false} toneMapped={false} />
       </mesh>
-      {dynamic && <mesh {...staticTransform} name="Console ground shadow" rotation={[-Math.PI / 2, 0, 0]} position={[0, TABLE_Y + 0.006, 0]} receiveShadow raycast={() => null} renderOrder={1}>
+      {dynamic && <mesh {...staticTransform} name="Console ground shadow" rotation={[-Math.PI / 2, 0, 0]} position={[0, floor + 0.006, 0]} receiveShadow raycast={() => null} renderOrder={1}>
         <planeGeometry args={[40, 40]} />
         <shadowMaterial transparent opacity={palette.shadowOpacity} color={palette.shadowColor} depthWrite={false} />
       </mesh>}
@@ -219,6 +219,8 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
   const lastModel = useRef({ model: hw.model, maxOpening });
   const swapTime = useRef(1);
   const atTable = dims ? tableOffset(dims) : 0;
+  // Keep both shadow surfaces below the resting shell and the deeper Lite feet.
+  const floor = TABLE_Y - (dims ? 0.012 : 0.07);
   const [releasedPose, setReleasedPose] = useState<{ model: Hardware["model"]; angle: number }>();
   const manualAngle = releasedPose?.model === hw.model ? releasedPose.angle : undefined;
   const poseDims = useMemo(() => dims && manualAngle !== undefined
@@ -534,7 +536,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
       <directionalLight position={[-9, 7, 3]} intensity={light?.fillIntensity ?? 0.45} color={light?.fill ?? "#e8efff"} />
       <directionalLight position={[0, 6, -12]} intensity={light?.rim ?? 0.5} />
       <StudioEnvironment invalidate={frame.invalidate} resolution={graphics.reflections} intensity={light?.reflections} />
-      {RoomView ? <RoomView low={graphics.detail === "low"} anisotropy={graphics.anisotropy} floor={TABLE_Y - 0.002} /> : hasFloor && <Table palette={palette} />}
+      {RoomView ? <RoomView low={graphics.detail === "low"} anisotropy={graphics.anisotropy} floor={floor} /> : hasFloor && <Table floor={floor} palette={palette} />}
       <group ref={orientationGroup} rotation-y={initialYaw}>
         <group ref={modelGroup} position={[0, atTable, 0]}>
           <ModelBodies retain={detail === "final"} activeRoot={activeBody} id={hw.model} View={View} preview={preview}
@@ -560,7 +562,7 @@ export function Stage({ mode, lidOpen, onLidToggle, onFirstDraw, topTexture, bot
             }} />
           <ConsoleAccessories consoleRef={modelGroup} attachment={strapAttachment} hardware={hw} dims={dims} lid={lid} tableY={TABLE_Y} motionPreference={motionPreference} />
         </group>
-        {hasFloor && graphics.shadows !== "off" && <GroundShadows dims={dims} palette={palette} dynamic={graphics.shadows === "dynamic"} />}
+        {hasFloor && graphics.shadows !== "off" && <GroundShadows dims={dims} floor={floor} palette={palette} dynamic={graphics.shadows === "dynamic"} />}
       </group>
       {cartridgeShelf && (
         <CartridgeShelf {...cartridgeShelf} consoleRef={modelGroup} slot={cartridgeSlots.ds}

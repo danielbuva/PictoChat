@@ -93,8 +93,8 @@ const rollHeight = 0.86;
 // The last narrow turn meets the control deck at its parting line.
 const sideRollWidth = 0.205;
 const shoulderWidth = 2.29;
-export const DS_SHOULDER_X = W / 2 - shoulderWidth / 2 - 0.018;
-export const DS_SHOULDER_Z = -hingeRadius + 0.555;
+export const DS_SHOULDER_X = W / 2 - shoulderWidth / 2 + 0.020;
+export const DS_SHOULDER_Z = -hingeRadius + 0.520;
 const shoulderDepth = 1.11;
 
 function perimeter(roll: number, landInset: number, slotFront: number, cardDepth: number, stylusDepth: number, stylusWidth: number, seat: number, joint: number) {
@@ -736,7 +736,7 @@ export function dsShoulderGeometry(side: number) {
   const centerZ = DS_SHOULDER_Z;
   const bottom = -baseThickness * 0.445 - pan;
   return profiledSlab({
-    w: shoulderWidth, d: shoulderDepth, t: thickness, rRear: 0.53, rFront: 0.20,
+    w: shoulderWidth, d: shoulderDepth, t: thickness, rRear: 0.455, rFront: 0.20,
     bevelBottom: 0.092, bevelTop: 0.12, bottomRoll: [0.105, 0.066, 0.105],
     depthProfile: {
       axis: "x", sections: [-1.08, -0.90, -0.65, -0.35, 0, 0.35, 0.65, 0.90, 1.08],

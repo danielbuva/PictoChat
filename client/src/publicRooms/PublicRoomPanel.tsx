@@ -30,13 +30,16 @@ export default function PublicRoomPanel({ discovery, close }: { discovery: Disco
   const [reason, setReason] = useState<Reason | "">("");
   const [now, setNow] = useState(Date.now);
   const session = usePublicRoom();
-  const { view, pending } = session;
+  const { view, pending, reportedGuests } = session;
   const connected = view.status === "connected";
+  const idle = view.status === "idle";
   const title = discovery.rooms.find(({ id }) => id === room)?.name;
   const busy = pending !== undefined;
   const joining = view.status === "joining";
   const consented = ageConfirmed && accepted;
   const waitSeconds = Math.max(0, Math.ceil(((view.postAfter ?? 0) - now) / 1000));
+  const postingPaused = waitSeconds > 0;
+  const typing = compose === "text";
   const preferred = new Map(view.preferences.map((setting) => [setting.targetGuestId, setting]));
 
   useEffect(() => {
@@ -45,12 +48,12 @@ export default function PublicRoomPanel({ discovery, close }: { discovery: Disco
     return () => { panel?.close(); };
   }, []);
   useEffect(() => {
-    if (view.status === "idle") {
+    if (idle) {
       setReport(undefined);
       setCompose("drawing");
       setOpenedText(false);
     }
-  }, [view.status]);
+  }, [idle]);
   useEffect(() => { if (connected) heading.current?.focus(); }, [connected]);
   useEffect(() => {
     if (session.lastReportAck) setReport(undefined);
@@ -75,7 +78,7 @@ export default function PublicRoomPanel({ discovery, close }: { discovery: Disco
 
   function join(event: FormEvent) {
     event.preventDefault();
-    if (!consented || !turnstileToken || view.status !== "idle") return;
+    if (!consented || !turnstileToken || !idle) return;
     const clean = sanitizeNickname(nickname);
     if (!clean) {
       setJoinError("Choose a public nickname of 1 to 10 characters.");
@@ -106,7 +109,7 @@ export default function PublicRoomPanel({ discovery, close }: { discovery: Disco
 
   const visible = view.drawings.filter(({ author }) => {
     const preference = preferred.get(author.guestId);
-    return !session.reportedGuests.has(author.guestId) && !preference?.muted && !preference?.blocked;
+    return !reportedGuests.has(author.guestId) && !preference?.muted && !preference?.blocked;
   });
   const remainingPreferences = view.preferences.filter(({ targetGuestId }) =>
     !view.members.some(({ guestId }) => guestId === targetGuestId));
@@ -174,7 +177,7 @@ export default function PublicRoomPanel({ discovery, close }: { discovery: Disco
           drawingId: reason === "inappropriate_name" ? undefined : report.drawingId, reason,
         });
       }}>
-        <h3 id="public-report-heading">{session.reportedGuests.has(report.guest.guestId) ? "Report guest" : `Report ${report.guest.nickname}`}</h3>
+        <h3 id="public-report-heading">{reportedGuests.has(report.guest.guestId) ? "Report guest" : `Report ${report.guest.nickname}`}</h3>
         <p>{report.drawingId && reason !== "inappropriate_name"
           ? "The report includes a copy of this message."
           : "The report includes this guest’s nickname."}</p>
@@ -192,18 +195,18 @@ export default function PublicRoomPanel({ discovery, close }: { discovery: Disco
       </form>}
       <div className="public-layout">
         <div>
-          {waitSeconds > 0 && <p className="public-note">New guests can post in {waitSeconds} seconds.</p>}
+          {postingPaused && <p className="public-note">New guests can post in {waitSeconds} seconds.</p>}
           <div className="public-actions public-compose-options" role="group" aria-label="Message type">
-            <button type="button" aria-pressed={compose === "drawing"} onClick={() => setCompose("drawing")}>Draw</button>
-            <button type="button" aria-pressed={compose === "text"} onClick={() => { setOpenedText(true); setCompose("text"); }}>Type</button>
+            <button type="button" aria-pressed={!typing} onClick={() => setCompose("drawing")}>Draw</button>
+            <button type="button" aria-pressed={typing} onClick={() => { setOpenedText(true); setCompose("text"); }}>Type</button>
           </div>
-          <div hidden={compose !== "drawing"}>
-            <DrawingPad sent={session.lastDrawingAck} busy={busy} postingPaused={waitSeconds > 0}
+          <div hidden={typing}>
+            <DrawingPad sent={session.lastDrawingAck} busy={busy} postingPaused={postingPaused}
               send={(drawing) => session.request({ t: "send", ...drawing })} />
           </div>
-          {openedText && <div hidden={compose !== "text"}>
+          {openedText && <div hidden={!typing}>
             <Suspense fallback={<p role="status">Loading keyboard…</p>}>
-              <PublicTextPad sent={session.lastTextAck} busy={busy} postingPaused={waitSeconds > 0}
+              <PublicTextPad sent={session.lastTextAck} busy={busy} postingPaused={postingPaused}
                 send={(text) => session.request({ t: "text", text })} />
             </Suspense>
           </div>}
@@ -227,7 +230,7 @@ export default function PublicRoomPanel({ discovery, close }: { discovery: Disco
         <aside aria-labelledby="public-guest-heading">
           <h3 id="public-guest-heading">People <span aria-live="polite">({view.members.length})</span></h3>
           <ul className="public-roster">
-            {view.members.filter(({ guestId }) => !session.reportedGuests.has(guestId)).map((guest) => {
+            {view.members.filter(({ guestId }) => !reportedGuests.has(guestId)).map((guest) => {
               const setting = preferred.get(guest.guestId);
               const mine = guest.guestId === view.guest?.guestId;
               return <li key={guest.guestId}>

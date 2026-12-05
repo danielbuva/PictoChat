@@ -14,7 +14,9 @@ const worker = (index: string, extra: Record<string, string> = {}) => `const VER
   shell: ["index.html", entry.slice(1)], files: { "index.html": hash(index), [entry.slice(1)]: hash(entryBody), ...extra },
 })};\n`;
 
-function fixture(overrides: { csp?: string; worker?: string; workerCache?: string; wrongGzip?: boolean; meshImmutable?: boolean; healthy?: boolean; edgeManaged?: boolean; identityOnly?: boolean } = {}) {
+function fixture(overrides: { preloadQuote?: string; csp?: string; worker?: string; workerCache?: string; wrongGzip?: boolean; meshImmutable?: boolean; healthy?: boolean; edgeManaged?: boolean; identityOnly?: boolean } = {}) {
+  const servedPreload = overrides.preloadQuote ? preload.replaceAll('"', overrides.preloadQuote) : preload;
+  const servedHtml = html.replace(preload, servedPreload);
   return async (path: string, method = "GET", encoding = "identity") => {
     const respond = (body: string | Buffer, contentType: string, headers: Record<string, string> = {}) => ({
       status: 200, body: Buffer.from(body), headers: { "content-type": contentType, ...headers },
@@ -22,11 +24,11 @@ function fixture(overrides: { csp?: string; worker?: string; workerCache?: strin
     if (path === "/health") return respond(JSON.stringify({
       ok: overrides.healthy ?? true, ...(overrides.edgeManaged && { relay: "durable-object" }),
     }), "application/json", { "cache-control": "no-store" });
-    if (path === "/") return respond(html, "text/html", {
-      "cache-control": "no-cache", "content-security-policy": `${overrides.csp ?? `script-src 'self' '${hash(preload)}'`}; frame-ancestors 'none'`,
+    if (path === "/") return respond(servedHtml, "text/html", {
+      "cache-control": "no-cache", "content-security-policy": `${overrides.csp ?? `script-src 'self' '${hash(servedPreload)}'`}; frame-ancestors 'none'`,
       "referrer-policy": "strict-origin", "x-frame-options": "DENY",
     });
-    if (path === "/service-worker.js") return respond(overrides.worker ?? worker(html), "text/javascript", {
+    if (path === "/service-worker.js") return respond(overrides.worker ?? worker(servedHtml), "text/javascript", {
       "cache-control": overrides.workerCache ?? "no-cache", "x-content-type-options": "nosniff",
     });
     const identityOnly = path === entry && overrides.identityOnly;
@@ -56,6 +58,10 @@ it("requires HTTPS by default and restricts loopback mode to a local HTTP origin
 
 it("accepts one consistent release with literal CSP and both compressed variants", async () => {
   await expect(checkStaticRelease(fixture())).resolves.toMatchObject({ release: version, preloadHash: hash(preload), workerCacheControl: "no-cache" });
+});
+
+it.each(["'", "`"])("reads a minified preload with %s string delimiters", async preloadQuote => {
+  await expect(checkStaticRelease(fixture({ preloadQuote }))).resolves.toMatchObject({ release: version });
 });
 
 it("checks the packaged release ID and rejects a healthy older release", async () => {

@@ -174,6 +174,7 @@ function panGeometry(preview = false) {
         else indices.push(a + i, a + j, b + i, a + j, b + j, b + i);
       }
     }
+    return starts;
   }
   // The narrower round shaft is visible between the pull tab and the socket wall.
   function shaftSection(x: number, radius: number, first = -0.5, steps = 40): Section {
@@ -212,7 +213,20 @@ function panGeometry(preview = false) {
     ...plugs.map(u => circle(u * W, D * 0.050, plug)), ...dimples.map(u => circle(u * W, D * 0.965, dimpleRadius))]);
   const rolls = preview ? 4 : 7;
   const rim = quarterRoll(rolls, (inset, rise) => [shellRim(roll * inset, -0.020 * inset), roll * rise]);
-  loft([...rim, [shellRim(0, 0), DSI_PAN_HEIGHT]], Finish.Shell, false, false);
+  const wall = shellRim(0, 0);
+  const wallRows = loft([...rim, [wall, DSI_PAN_HEIGHT]], Finish.Shell, false, false);
+  // Follow the perimeter and the roll so the grain has two varying axes on
+  // the vertical sidewall. The printed underside still uses the photo axes.
+  const rollLength = Math.PI * roll / 2;
+  let around = 0;
+  for (let i = 0; i < wall.length; i++) {
+    if (i) around += wall[i].distanceTo(wall[i - 1]);
+    for (const [row, start] of wallRows.entries()) {
+      const uvIndex = (start + i) * 2;
+      uv[uvIndex] = around / W;
+      uv[uvIndex + 1] = (row > rolls ? rollLength + DSI_PAN_HEIGHT - roll : rollLength * row / rolls) / D;
+    }
+  }
 
   // The sidewall continues behind the narrow clearances around the edge inserts.
   face(card(0.002, -0.025), cardFloor, Finish.Well);
@@ -400,7 +414,7 @@ export function DsiUnderside({ base, y, controls }: { base: THREE.MeshStandardMa
       let seed = 157;
       for (let i = 0; i < pixels.data.length; i += 4) {
         seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-        const value = 221 + (seed >>> 24) * 0.13;
+        const value = 234 + (seed >>> 24) * 0.034;
         pixels.data.set([value, value, value, 255], i);
       }
       g.putImageData(pixels, 0, 0);
@@ -411,7 +425,7 @@ export function DsiUnderside({ base, y, controls }: { base: THREE.MeshStandardMa
       const m = base.clone();
       m.color.multiplyScalar(scale * 1.16);
       m.map = m.bumpMap = grain;
-      m.bumpScale = 0.002;
+      m.bumpScale = 0.001;
       m.roughness = roughness;
       return m;
     };

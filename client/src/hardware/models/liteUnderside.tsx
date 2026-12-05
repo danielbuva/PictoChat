@@ -93,10 +93,10 @@ function rect(x: number, z: number, w: number, d: number, r: number) {
   return outline([[x, z, r], [x + w, z, r], [x + w, z + d, r], [x, z + d, r]]);
 }
 
-function face(perimeter: Point[], h: number, holes: Point[][] = []) {
+function face(perimeter: Point[], h: number, holes: Point[][] = [], top = false) {
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute([perimeter, ...holes].flatMap(loop => loop.flatMap(p => vertex(p, h))), 3));
-  g.setIndex(THREE.ShapeUtils.triangulateShape(perimeter, holes).flatMap(([a, b, c]) => [a, c, b]));
+  g.setIndex(THREE.ShapeUtils.triangulateShape(perimeter, holes).flatMap(([a, b, c]) => top ? [a, b, c] : [a, c, b]));
   g.computeVertexNormals();
   return g;
 }
@@ -537,8 +537,12 @@ function makeUnderside(preview = false) {
   add(sleeve([[-1.18, sleeveRadius], [-stylusLength - 0.12, sleeveRadius], [-stylusLength - 0.12, 0]], Math.PI * 2), "sleeve");
   const shoulders = [false, true].map(right => {
     const rings = molding(shoulder(right), 0.010, LITE_PAN_HEIGHT - 0.018, PAN_ROLL, PAN_ROLL_HEIGHT);
-    // One indexed mesh per moving button, including its lower face and sidewall.
-    return mergeParts([walls(rings, false, true, (p, h) => cornerRoll(p, h, rings[0].h)), face(rings[0].points, rings[0].h)]);
+    const top = rings[rings.length - 1];
+    return mergeParts([
+      walls(rings, false, true, (p, h) => cornerRoll(p, h, rings[0].h)),
+      face(rings[0].points, rings[0].h),
+      face(top.points, top.h, [], true),
+    ]);
   });
   const finishes = [...new Set(pieces.map(p => p.finish))];
   return {

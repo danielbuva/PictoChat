@@ -153,7 +153,10 @@ function liteDeckProfile(thickness: number) {
       .sort((a, b) => a - b),
     height: (y: number, localZ: number, x: number) => {
       const offset = liteInnerBottomHeight(x, deckZ(x, localZ + baseCentre));
-      return y + offset * MathUtils.smoothstep(y, -thickness / 2, -thickness / 2 + 0.20);
+      // Spread the full deck relief across the wall. A short blend can fold
+      // the rear skirt back through the shoulder when the relief is deep.
+      const wall = MathUtils.clamp((y + thickness / 2) / thickness, 0, 1);
+      return y + offset * wall;
     },
   };
 }

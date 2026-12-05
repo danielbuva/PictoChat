@@ -121,7 +121,7 @@ export async function checkStaticRelease(request, { expectPrivateOnly = false, e
   assert(!scriptSources.includes("'unsafe-inline'") && !scriptSources.includes("'unsafe-eval'"), "CSP must lock down inline scripts and JavaScript evaluation");
 
   const entry = html.match(/<script\b[^>]*\btype="module"[^>]*\bsrc="(\/assets\/index-[\w-]+\.js)"/)?.[1];
-  const geometry = preload.match(/"(assets\/console-lite-[\da-f]{64}\.meshbin)"/)?.[1];
+  const geometry = preload.match(/(["'`])(assets\/console-lite-[\da-f]{64}\.meshbin)\1/)?.[2];
   assert(entry && geometry, "Missing the fingerprinted entry script or default geometry");
   const source = worker.body.toString();
   const version = source.match(/^const VERSION = "([\da-f]{24})";$/m)?.[1];

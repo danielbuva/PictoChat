@@ -4,7 +4,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join, normalize, resolve } from "node:path";
 import { promisify } from "node:util";
 import { brotliCompress, constants as zlib, gzip } from "node:zlib";
-import { defineConfig, normalizePath, runnerImport, type Plugin } from "vite";
+import { defineConfig, minifySync, normalizePath, runnerImport, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 import { REVISION } from "three";
@@ -140,7 +140,10 @@ function bakeConsoleGeometry(): Plugin {
           const preview = assets.find((asset) => asset.preview && asset.model === model)!;
           return [model, { imports, digest, low: `assets/console-preview-${model}-${preview.digest}.meshbin`, geometry: `assets/console-${model}-${digest}.meshbin` }];
         }));
-        const script = savedConsolePreloads(base, [...common], warm, manifests);
+        const source = savedConsolePreloads(base, [...common], warm, manifests);
+        const preload = minifySync("console-preload.js", source, { compress: true, mangle: true });
+        if (preload.errors.length) throw new Error(`Could not minify the console preload: ${preload.errors[0].message}`);
+        const script = `<script data-console-preload>${preload.code.replace(/<\/script/gi, "<\\/script")}</script>`;
         html.source = html.source.replace(/<script\b[^>]*type="module"/, (entry) => `${script}\n    ${entry}`);
         this.emitFile({ type: "asset", fileName: "service-worker.js", source: buildOfflineWorker(here, bundle, [...common, ...warm], manifests) });
       },
@@ -152,7 +155,7 @@ function bakeConsoleGeometry(): Plugin {
 function savedConsolePreloads(base: string, stage: string[], warm: string[], models: Record<string, { imports: string[]; digest: string; geometry: string }>) {
   const preloadModels = Object.fromEntries(Object.entries(models).map(([id, { imports, digest, geometry }]) => [id, { imports, digest, geometry }]));
   const data = JSON.stringify({ base, stage, warm, models: preloadModels }).replaceAll("<", "\\u003c");
-  return `<script data-console-preload>(()=>{try{
+  return `(()=>{try{
     if(navigator.locks){
       const opening=new Promise((resolve,reject)=>{
         const finished=navigator.locks.request("dualscreen-device-session",{mode:"shared"},()=>new Promise(release=>resolve({release,finished})));
@@ -184,7 +187,7 @@ function savedConsolePreloads(base: string, stage: string[], warm: string[], mod
     const controller=new AbortController();
     const response=fetch(url,{credentials:"same-origin",priority:"low",signal:controller.signal}).catch(()=>undefined);
     window.__dualscreenGeometryPreload={url,controller,response};
-  }catch{}})()</script>`;
+  }catch{}})()`;
 }
 
 /**

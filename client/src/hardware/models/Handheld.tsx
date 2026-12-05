@@ -460,6 +460,10 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
       body: root.current, shell: lid.current, screenTop: topOfLcd,
     }, follow, p);
 
+    // Leave room for the cap's rounded edge and its rearward silhouette at rest.
+    const shoulderX = original ? DS_SHOULDER_X : width / 2 - (xl ? width * 0.065 - 0.025 : 0.944);
+    const shoulderY = sideY - baseThickness * (original ? 0.055 : xl ? 0.10 : 0) + (original ? 0.025 : xl ? -0.018 : 0);
+    const shoulderZ = original ? DS_SHOULDER_Z : -r + (xl ? 0.315 : 0.259);
     const legend = luminance(inner) > 0.35 ? "#56555b" : "#acaaac";
     const angleLoss = original ? 0.65 : xl ? 0.12 : 0.55;
     const bumperMaterial = mats.lidBumper;
@@ -573,8 +577,7 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
           <Port position={[2.88, 0.11, 0]} width={0.86} height={0.31} />
         </group>
         {(["L", "R"] as const).map((id, i) => (
-          <ShoulderButton key={id} id={id} position={[(i * 2 - 1) * (original ? DS_SHOULDER_X : width / 2 - (xl ? width * 0.065 : 0.99)),
-            sideY - baseThickness * (original ? 0.055 : xl ? 0.10 : 0), original ? DS_SHOULDER_Z : -r + (xl ? 0.36 : 0.32)]} depth={original ? 1.11 : xl ? 0.72 : 0.64}
+          <ShoulderButton key={id} id={id} position={[(i * 2 - 1) * shoulderX, shoulderY, shoulderZ]} travel={original ? 0.065 : 0.04}
             geometry={original ? geo.dsShoulders[i] : geo.shoulder!} material={original ? mats.base : mats.xlShoulder ?? mats.hinge} held={p.held.has(id)} press={press} />
         ))}
 
