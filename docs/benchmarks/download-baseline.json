@@ -501,13 +501,13 @@
       "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. Generated import references in the moderated public package measured 20,347 B Brotli."
     },
     "feature/offline-shell": {
-      "br": 155252,
-      "gzip": 180039,
+      "br": 155405,
+      "gzip": 180172,
       "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest size measured on CI (Node 22) plus 0.5% headroom across the private, feedback/analytics and public packages."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1752,
-      "gzip": 2002,
+      "gzip": 2006,
       "reason": "The Accessories dialog keeps the keyboard stylus entry. The branded builds change shared import references. The private and opt-in public builds set the gzip cap."
     },
     "first-view/flat": {
@@ -567,12 +567,12 @@
     },
     "lazy/src/hardware/loadModel.ts": {
       "br": 2884,
-      "gzip": 3170,
+      "gzip": 3174,
       "reason": "The loader cancels speculative High geometry on software Auto. The Worker client build changes generated import references, adding 17 B Brotli in the default package."
     },
     "lazy/src/ui/GameCards.tsx": {
-      "br": 2651,
-      "gzip": 2991,
+      "br": 2759,
+      "gzip": 3111,
       "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest size measured on CI (Node 22) plus 0.5% headroom across the private, feedback/analytics and public packages."
     },
     "lazy/src/publicRooms/PublicRoomDiscovery.tsx": {
@@ -626,9 +626,9 @@
       "gzip": 898
     },
     "lazy/src/debug/trace.ts": {
-      "br": 2452,
+      "br": 2454,
       "reason": "v1 polish (Dec 2026): menu, hardware feel and review fixes. Largest local measurement across the private, feedback/analytics and public packages plus 1% headroom for CI's gzip.",
-      "gzip": 2791
+      "gzip": 2792
     }
   }
 }
