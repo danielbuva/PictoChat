@@ -505,7 +505,7 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
             const z = actionZ + dz * faceSpacing;
             return (
               <group key={id}>
-                <FaceButton id={id} position={[x, innerBottom(x, z) - (original ? 0.207 : dsi ? 0.15 : 0.077), z]} geometry={geo.faceButtons[original ? i : 0]} material={mats.letters[id]} held={p.held.has(id)} press={press} />
+                <FaceButton id={id} position={[x, innerBottom(x, z) - (original ? 0.154 : dsi ? 0.15 : 0.077), z]} geometry={geo.faceButtons[original ? i : 0]} material={mats.letters[id]} held={p.held.has(id)} press={press} />
               </group>
             );
           })}

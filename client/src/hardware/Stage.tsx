@@ -305,6 +305,7 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
     swapTime.current = 0;
   }, [hw.model, maxOpening]);
   const snapped = useRef(false);
+  const framingElapsed = useRef(0);
   // Manual camera gestures pause framing until Focus or a console orientation change.
   const userCamera = useRef(false);
   const touchOrbit = useRef(false);
@@ -334,6 +335,7 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
   }), [gl, camera, scene]);
   useLayoutEffect(() => {
     userCamera.current = false;
+    framingElapsed.current = 0;
   }, [viewKey, hw.model, orientation]);
   useLayoutEffect(() => {
     function applyLock() {
@@ -494,7 +496,9 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
         tgt.copy(goal.target);
         camera.position.copy(goal.position);
       } else {
-        const a = 1 - Math.exp(-dt * 5);
+        framingElapsed.current = Math.min(0.3, framingElapsed.current + dt);
+        const easeIn = THREE.MathUtils.smoothstep(framingElapsed.current, 0, 0.3);
+        const a = 1 - Math.exp(-dt * 6 * easeIn);
         tgt.lerp(goal.target, a);
         sph.cur.setFromVector3(sph.off.subVectors(camera.position, tgt));
         sph.goal.setFromVector3(sph.off.subVectors(goal.position, goal.target));
