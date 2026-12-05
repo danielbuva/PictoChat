@@ -22,7 +22,7 @@ test("the DS Lite stylus can be removed and returned from the keyboard", async (
   if (process.env.VITE_SCENE_HOOK === "1") expect(inspectScene).toBe(true);
   const travel = () => page.evaluate(() => {
     let position = -1;
-    (window as any).__scene.model.traverseVisible((part: {
+    (window as any).__scene.model.traverse((part: {
       userData: { control?: string };
       parent?: { position: { x: number } };
     }) => {
@@ -123,6 +123,7 @@ for (const [model, label, distance] of [["lite", "DS Lite", 8.85], ["phat", "Ori
       point.y = rear ? bounds.max.y : bounds.min.y;
       // Frame the underside and the complete pull within the canvas.
       const points = [0, distance / 2, distance].map(x => stylus.localToWorld(point.clone().add(point.clone().set(x, 0, 0))));
+      controls.dispatchEvent({ type: "start" });
       controls.maxPolarAngle = Math.PI;
       controls.target.copy(points[1]);
       camera.position.copy(controls.target).add(point.clone().set(12, -17, rear ? -24 : 24));
@@ -142,11 +143,69 @@ for (const [model, label, distance] of [["lite", "DS Lite", 8.85], ["phat", "Ori
     await page.mouse.move(withdrawn.x, withdrawn.y, { steps: 5 });
     await page.mouse.up();
     await expect.poll(travel).toBeCloseTo(distance, 2);
-    await page.mouse.down();
-    await page.mouse.move(seated.x, seated.y, { steps: 10 });
-    await page.mouse.up();
+    const silo = await page.waitForFunction(() => {
+      const { model, camera, gl } = (window as any).__scene;
+      const opening = model.getObjectsByProperty("isMesh", true)
+        .find((part: any) => part.userData.control === "stylus-silo");
+      if (!opening?.visible) return null;
+      const point = opening.getWorldPosition(opening.position.clone()).project(camera);
+      const rect = gl.domElement.getBoundingClientRect();
+      return { x: rect.left + (point.x + 1) * rect.width / 2, y: rect.top + (1 - point.y) * rect.height / 2 };
+    });
+    const opening = await silo.jsonValue();
+    await page.mouse.click(opening.x, opening.y);
     await expect.poll(travel, { timeout: 10_000 }).toBe(0);
     await openConsoleMenu(page);
     await expect(page.getByTestId(`console-model-${model}`)).toHaveAttribute("aria-pressed", "true");
   });
 }
+
+test("an undocked stylus tracks the pointer and sends strokes at the tip", async ({ page }) => {
+  test.skip(process.env.VITE_SCENE_HOOK !== "1", "Projects the stylus tip using the instrumented scene.");
+  test.setTimeout(85_000);
+  await page.addInitScript(() =>
+    localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "low", overrides: {} })));
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await page.goto("/?s=STYLUSSTROKE");
+  await page.waitForFunction(() => (window as any).__scene?.rendered);
+  await openConsoleMenu(page);
+  await page.getByRole("button", { name: "Accessories", exact: true }).click();
+  await page.getByRole("button", { name: "Remove stylus" }).click();
+  await page.getByTestId("side-menu-toggle").click();
+
+  await page.evaluate(() => {
+    const { system } = (window as any).__dualscreen;
+    const touches: unknown[] = [];
+    system.register("stylus-probe", () => ({
+      id: "stylus-probe", start() {}, stop() {}, frame: () => false,
+      touch(event: unknown) { touches.push(event); }, button() {}, touches,
+    }));
+    system.powerOn("stylus-probe");
+  });
+  const start = { x: 88, y: 102 }, end = { x: 164, y: 120 };
+  const [a, b] = await page.evaluate(points => points.map(p => (window as any).__dualscreen.projectScreens(p).touchPoint), [start, end]);
+  await page.mouse.move(a.x, a.y);
+  const tip = () => page.evaluate(() => {
+    const { model, camera, gl } = (window as any).__scene;
+    const pen = model.getObjectByName("Stylus pointer");
+    if (!pen.visible) return null;
+    const point = pen.localToWorld(pen.position.clone().fromArray(pen.userData.tip)).project(camera);
+    const rect = gl.domElement.getBoundingClientRect();
+    return [rect.left + (point.x + 1) * rect.width / 2, rect.top + (1 - point.y) * rect.height / 2];
+  });
+  await expect.poll(async () => {
+    const point = await tip();
+    return point ? Math.hypot(point[0] - a.x, point[1] - a.y) : Infinity;
+  }).toBeLessThan(1);
+  const canvas = page.locator(".stage canvas");
+  await expect(canvas).toHaveCSS("cursor", "none");
+  await page.mouse.down();
+  await page.mouse.move(b.x, b.y);
+  await page.mouse.up();
+  const touches = await page.evaluate(() => (window as any).__dualscreen.system.app.touches);
+  expect(touches.map(({ phase }: { phase: string }) => phase)).toEqual(["down", "move", "up"]);
+  expect(touches[0].x).toBeCloseTo(start.x, 0);
+  expect(touches[0].y).toBeCloseTo(start.y, 0);
+  expect(touches[2].x).toBeCloseTo(end.x, 0);
+  expect(touches[2].y).toBeCloseTo(end.y, 0);
+});

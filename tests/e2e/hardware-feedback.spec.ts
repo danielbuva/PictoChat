@@ -33,25 +33,25 @@ async function pressLiteA(page: Page) {
   await page.mouse.up();
 }
 
-test("physical button feedback is one-shot, optional and safe without vibration", async ({ page }) => {
+test("buttons have distinct press and release cues, with optional feedback", async ({ page }) => {
   test.setTimeout(100_000);
   const errors: string[] = [];
   page.on("pageerror", e => errors.push(e.message));
   await observe(page);
   await pressLiteA(page);
-  expect(await values(page, "sound")).toEqual([2438]);
+  await expect.poll(() => values(page, "sound")).toEqual([2438, 1908]);
   expect(await values(page, "vibrate")).toEqual([6]);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await pressLiteA(page);
   expect(await values(page, "vibrate")).toEqual([6]);
-  expect(await values(page, "sound")).toEqual([2438, 2438]);
+  expect(await values(page, "sound")).toEqual([2438, 1908, 2438, 1908]);
 
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.evaluate(() => Object.defineProperty(navigator, "vibrate", { configurable: true, value: undefined }));
   await pressLiteA(page);
   await page.evaluate(() => Object.defineProperty(navigator, "vibrate", { configurable: true, value: () => { throw Error("Disabled by embedder"); } }));
   await pressLiteA(page);
-  expect(await values(page, "sound")).toHaveLength(4);
+  expect(await values(page, "sound")).toHaveLength(8);
   expect(errors).toEqual([]);
 
   await openConsoleMenu(page);
@@ -75,7 +75,7 @@ test("rolling a held D-pad to a new direction stays quiet", async ({ page }) => 
   await page.mouse.move(right.x, right.y, { steps: 10 });
   await page.mouse.up();
   expect(await values(page, "vibrate")).toEqual([6]);
-  expect(await values(page, "sound")).toEqual([2438]);
+  await expect.poll(() => values(page, "sound")).toEqual([2438, 1908]);
 });
 
 test("the lid clicks at its rest only after a completed physical gesture", async ({ page }) => {
@@ -107,7 +107,7 @@ test("the lid clicks at its rest only after a completed physical gesture", async
   expect(await values(page, "vibrate")).toEqual([]);
   await page.mouse.up();
   await expect.poll(() => values(page, "vibrate"), { timeout: 12_000 }).toEqual([12]);
-  expect(await values(page, "sound")).toEqual([890]);
+  expect(await values(page, "sound")).toEqual([1134]);
 
   // Release the same short drag that the blur cancelled above. There is no second
   // click while the pointer is held, and the selected stop gets exactly one cue.
@@ -116,7 +116,7 @@ test("the lid clicks at its rest only after a completed physical gesture", async
   expect(await values(page, "vibrate")).toEqual([12]);
   await page.mouse.up();
   await expect.poll(() => values(page, "vibrate"), { timeout: 12_000 }).toEqual([12, 12]);
-  expect(await values(page, "sound")).toEqual([890, 890]);
+  expect(await values(page, "sound")).toEqual([1134, 890]);
 });
 
 test("physical cartridge seating emits once after travel and stays silent on restore", async ({ page }) => {
@@ -301,7 +301,7 @@ test.describe("two-finger DSi hardware controls", () => {
     const position = () => page.evaluate(() => (window as any).__scene.camera.position.toArray());
     const beforeOrbit = await position();
     await contact("touchMove", 2, { x: pts.lcd.x + 30, y: pts.lcd.y });
-    expect(await position()).not.toEqual(beforeOrbit);
+    await expect.poll(position).not.toEqual(beforeOrbit);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 
     const lock = page.getByRole("button", { name: "Lock camera", exact: true });
