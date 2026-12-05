@@ -57,6 +57,7 @@ for (const [name, engine] of [["chromium", chromium], ["webkit", webkit]]) {
       try {
         await scan("Flat shell with collapsed menu");
         await setConsoleMenu(page, true);
+        await page.getByRole("group", { name: "Console model" }).waitFor();
         await scan("Expanded console menu");
         await page.getByTestId("power-on").press("Enter");
         await page.getByTestId("power-on").waitFor({ state: "hidden" });

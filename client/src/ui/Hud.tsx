@@ -158,42 +158,44 @@ export function Hud({
               setMenuOpen(false);
               menuButton.current?.focus();
             }}>
-            {power === "off" && <button type="button" data-testid="power-on" onClick={() => {
-              system.powerOn();
-              setMenuOpen(false);
-              menuButton.current?.focus();
-            }}>Power on</button>}
-            {webgl && (
-              <button onClick={() => setView(view === "3d" ? "flat" : "3d")} title="Switch between 3D and a flat, enlarged view" data-testid="toggle-view">
-                {view === "3d" ? "Flat view" : "3D view"}
-              </button>
-            )}
-            {view === "flat" && menuOpen && <Suspense><FlatLayoutMenu /></Suspense>}
-            <SetupEntry fallback={modelPicker} />
-            {menuOpen && <Suspense><ConsoleChoices modelPicker={modelPicker} /></Suspense>}
-            {view === "3d" && webgl && <AccessoryPicker />}
-            <button type="button" aria-expanded={themeOpen} aria-controls="menu-theme" onClick={() => setThemeOpen(!themeOpen)}>Theme</button>
-            {themeOpen && <Suspense><ThemeMenu /></Suspense>}
-            {menuOpen && <Suspense><ControlsMenu /></Suspense>}
-            {import.meta.env.VITE_PUBLIC_ROOMS === "true" ? <PublicRoomsEntry /> : <PublicGuestDataEntry />}
-            <ChatControls />
-            {view === "3d" && webgl && <>
-              <button type="button" ref={graphicsTrigger} aria-expanded={graphicsOpen} onClick={() => void openGraphics()}
-                onKeyDown={(event) => event.stopPropagation()}>Graphics</button>
-              {graphicsOpen && GraphicsSettings && <GraphicsSettings close={closeGraphics} />}
-              {graphicsOpen && graphicsError && <p role="alert">Graphics settings could not load. Reconnect and try again.</p>}
-            </>}
-            {children}
-            <InviteControls menuButton={menuButton} openLid={() => {
-              if (view === "flat") system.setLid(true);
-              setLidOpen(true);
-            }} />
-            <footer className="disclaimer">
-              <div><a href="/licenses/index.html" title="Licences and attribution" aria-label={`${PRODUCT_NAME} licences and attribution`}>
-                {PRODUCT_NAME}
-              </a>{" · "}DualScreen Space is independently developed and unaffiliated with Nintendo.</div>
-              <Feedback />
-            </footer>
+            <Suspense>
+              {power === "off" && <button type="button" data-testid="power-on" onClick={() => {
+                system.powerOn();
+                setMenuOpen(false);
+                menuButton.current?.focus();
+              }}>Power on</button>}
+              {webgl && (
+                <button onClick={() => setView(view === "3d" ? "flat" : "3d")} title="Switch between 3D and a flat, enlarged view" data-testid="toggle-view">
+                  {view === "3d" ? "Flat view" : "3D view"}
+                </button>
+              )}
+              {view === "flat" && menuOpen && <FlatLayoutMenu />}
+              <SetupEntry fallback={modelPicker} />
+              {menuOpen && <ConsoleChoices modelPicker={modelPicker} />}
+              {view === "3d" && webgl && <AccessoryPicker />}
+              <button type="button" aria-expanded={themeOpen} aria-controls="menu-theme" onClick={() => setThemeOpen(!themeOpen)}>Theme</button>
+              {themeOpen && <ThemeMenu />}
+              {menuOpen && <ControlsMenu />}
+              {import.meta.env.VITE_PUBLIC_ROOMS === "true" ? <PublicRoomsEntry /> : <PublicGuestDataEntry />}
+              <ChatControls />
+              {view === "3d" && webgl && <>
+                <button type="button" ref={graphicsTrigger} aria-expanded={graphicsOpen} onClick={() => void openGraphics()}
+                  onKeyDown={(event) => event.stopPropagation()}>Graphics</button>
+                {graphicsOpen && GraphicsSettings && <GraphicsSettings close={closeGraphics} />}
+                {graphicsOpen && graphicsError && <p role="alert">Graphics settings could not load. Reconnect and try again.</p>}
+              </>}
+              {children}
+              <InviteControls menuButton={menuButton} openLid={() => {
+                if (view === "flat") system.setLid(true);
+                setLidOpen(true);
+              }} />
+              <footer className="disclaimer">
+                <div><a href="/licenses/index.html" title="Licences and attribution" aria-label={`${PRODUCT_NAME} licences and attribution`}>
+                  {PRODUCT_NAME}
+                </a>{" · "}DualScreen Space is independently developed and unaffiliated with Nintendo.</div>
+                <Feedback />
+              </footer>
+            </Suspense>
           </aside>
         </MenuSurface>
       </div>

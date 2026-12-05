@@ -124,3 +124,25 @@ test("flat layouts independently reorder screens and switch the visible single s
   await expect(bottom).toBeVisible();
   await expect(top).toBeHidden();
 });
+
+test("opening the menu waits for its model controls before exposing launchers", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("dualscreen:v1", JSON.stringify({ version: 5, state: { view: "flat" } })));
+  const requested = Promise.withResolvers<void>();
+  const response = Promise.withResolvers<void>();
+  await page.route("**/MenuPreferences-*.js", async (route) => {
+    requested.resolve();
+    await response.promise;
+    await route.continue();
+  });
+  await page.goto("/");
+  try {
+    await page.getByTestId("side-menu-toggle").click();
+    await requested.promise;
+    await expect(page.getByTestId("games-chip")).toBeHidden();
+  } finally {
+    response.resolve();
+  }
+  await expect(page.getByRole("group", { name: "Console model" })).toBeVisible();
+  await page.getByTestId("games-chip").click();
+  await expect(page.getByTestId("games-import")).toBeVisible();
+});
