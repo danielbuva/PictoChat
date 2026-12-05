@@ -7,6 +7,7 @@ import { retainLegacySuspension } from "./model/suspensions";
 import { v } from "convex/values";
 
 const BATCH_SIZE = 8;
+const PREFERENCE_BATCH = 32;
 
 export const expire = internalMutation({
   args: {},
@@ -55,6 +56,7 @@ export const expire = internalMutation({
       await limits.reset(ctx, "report", { key: guest._id });
       await limits.reset(ctx, "preference", { key: guest._id });
       await ctx.db.delete("guests", guest._id);
+      await ctx.scheduler.runAfter(0, internal.retention.removeIncomingPreferences, { guestId: guest._id });
     }
     for (const record of cases) {
       await retainLegacySuspension(ctx, record, now);
@@ -66,6 +68,21 @@ export const expire = internalMutation({
     }
     if ([guests, members, drawings, cases, suspensions, removals, cohorts, alerts, audit].some((rows) => rows.length === BATCH_SIZE)) {
       await ctx.scheduler.runAfter(0, internal.retention.expire, {});
+    }
+    return null;
+  },
+});
+
+export const removeIncomingPreferences = internalMutation({
+  args: { guestId: v.id("guests") },
+  returns: v.null(),
+  handler: async (ctx, { guestId }) => {
+    const rows = await ctx.db.query("preferences")
+      .withIndex("by_targetGuestId", (q) => q.eq("targetGuestId", guestId))
+      .take(PREFERENCE_BATCH);
+    for (const row of rows) await ctx.db.delete("preferences", row._id);
+    if (rows.length === PREFERENCE_BATCH) {
+      await ctx.scheduler.runAfter(0, internal.retention.removeIncomingPreferences, { guestId });
     }
     return null;
   },

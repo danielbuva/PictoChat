@@ -27,7 +27,8 @@ export interface Backend {
   "ack-alert": { args: { lease: string; ids: string[] }; result: null };
   visibility: { args: Record<string, never>; result: number };
   enroll: { args: { credential: string; cohort: string; cohortKnown: boolean }; result: { guestId: string } };
-  join: { args: Lease & Pick<Hello, "room" | "nickname" | "color" | "rulesVersion"> & { cohort: string; cohortKnown: boolean }; result: Member };
+  join: { args: Lease & Pick<Hello, "room" | "nickname" | "color" | "rulesVersion"> &
+    { cohort: string; cohortKnown: boolean; enroll?: boolean }; result: Member };
   leave: { args: Lease; result: null };
   heartbeat: { args: Lease; result: null };
   replay: { args: Lease; result: Entry[] };
@@ -73,7 +74,8 @@ export function validResponse(operation: keyof Backend, result: unknown): boolea
     case "ack-alert": return result === null;
     case "alerts": return result === null || isObject(result) &&
       (result.kind === "child_safety" || result.kind === "digest") && Array.isArray(result.ids) &&
-      result.ids.length > 0 && result.ids.length <= 100 && result.ids.every(isId) && result.count === result.ids.length;
+      result.ids.length > 0 && result.ids.length <= 100 && result.ids.every(isId) &&
+      typeof result.count === "number" && Number.isSafeInteger(result.count) && result.count > 0;
     case "visibility": return Number.isSafeInteger(result);
     case "enroll": return isObject(result) && isId(result.guestId);
     case "join": return isMember(result);

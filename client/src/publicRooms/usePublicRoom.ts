@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { PublicReportReason } from "@dualscreen/shared";
+import { uuid } from "../util/uuid";
 import { forgetPublicGuest, publicCredentialFormat, readPublicGuest, storePublicGuest, subscribePublicGuest } from "./guestData";
 
 export type RoomId = "public:lobby" | "public:sketch";
@@ -247,7 +248,7 @@ export function usePublicRoom() {
   function request(input: Operation) {
     const channel = socket.current;
     if (!channel || channel.readyState !== WebSocket.OPEN || operation.current || view.status !== "connected") return;
-    const id = crypto.randomUUID();
+    const id = uuid();
     operation.current = { id, type: input.t };
     if (input.t === "report") {
       setReportedGuests((current) => new Set([...current, input.targetGuestId]));

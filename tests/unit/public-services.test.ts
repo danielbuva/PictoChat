@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
+import { validResponse } from "../../shared/relay/publicProtocol";
 import { drainPublicAlerts, publicServices, type PublicBindings } from "../../worker/src/publicServices";
 
 const base = {
@@ -64,4 +65,28 @@ test("acknowledges a child-safety escalation only after the email is accepted", 
   expect(String(claimUrl)).toMatch(/\/alerts$/);
   expect(String(ackUrl)).toMatch(/\/ack-alert$/);
   expect(JSON.parse(String(ack?.body))).toEqual({ ...JSON.parse(String(claim?.body)), ids: alert.ids });
+});
+
+test("sends and acknowledges a digest with multiple items in one alert row", async () => {
+  const alert = { kind: "digest", ids: ["syntheticalert1"], count: 2 };
+  const outbound = vi.fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json(alert))
+    .mockResolvedValueOnce(Response.json(null));
+  const send = vi.fn();
+  vi.stubGlobal("fetch", outbound);
+
+  await drainPublicAlerts({ ...base, PUBLIC_MODERATION_EMAIL: { send }, OPERATOR_ALERT_EMAIL: "operator@example.test" });
+
+  expect(send).toHaveBeenCalledWith(expect.objectContaining({
+    subject: "DualScreen Space moderation digest",
+    text: expect.stringContaining("2 moderation item(s)"),
+  }));
+  const [, claim] = outbound.mock.calls[0];
+  const [ackUrl, ack] = outbound.mock.calls[1];
+  expect(String(ackUrl)).toMatch(/\/ack-alert$/);
+  expect(JSON.parse(String(ack?.body))).toEqual({ ...JSON.parse(String(claim?.body)), ids: alert.ids });
+});
+
+test.each([0, -1, 1.5, "2", Number.MAX_SAFE_INTEGER + 1])("rejects invalid alert count %s", (count) => {
+  expect(validResponse("alerts", { kind: "digest", ids: ["syntheticalert1"], count })).toBe(false);
 });

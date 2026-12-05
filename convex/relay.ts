@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { publicNicknameAllowed, publicTextAllowed } from "../shared/src/publicPolicy";
 import { parseClientMsg, sanitizeNickname, validColor } from "../shared/src/protocol";
+import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery } from "./_generated/server";
 import {
@@ -80,10 +81,16 @@ export const join = internalMutation({
     rulesVersion: v.number(),
     nickname: v.string(),
     color: v.number(),
+    enroll: v.optional(v.boolean()),
   },
   returns: relayMember,
   handler: async (ctx, args) => {
     await requirePublicEnabled(ctx);
+    if (args.enroll) {
+      const { credential, cohort, cohortKnown } = args;
+      // A failed join rolls back the guest and the enrollment rate limits.
+      await ctx.runMutation(internal.relay.enroll, { credential, cohort, cohortKnown });
+    }
     const guest = await requireGuest(ctx, args.credential);
     const now = Date.now();
     requireEligibleGuest(guest, now);
@@ -139,9 +146,7 @@ export const heartbeat = internalMutation({
     await requirePublicEnabled(ctx);
     const now = Date.now();
     const member = await requireMember(ctx, args.credential, args.lease, now);
-    if (member.expiresAt < now + LEASE_DURATION / 2) {
-      await ctx.db.patch("members", member._id, { expiresAt: now + LEASE_DURATION });
-    }
+    await ctx.db.patch("members", member._id, { expiresAt: now + LEASE_DURATION });
     return null;
   },
 });

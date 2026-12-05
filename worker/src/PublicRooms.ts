@@ -251,12 +251,10 @@ export class PublicRooms extends DurableObject<PublicBindings> {
     const { cohort, cohortKnown } = peer;
     const credential = hello.credential ?? hex(crypto.getRandomValues(new Uint8Array(32)));
     const lease = { credential, lease: crypto.randomUUID() };
-    let postAfter: number | undefined;
-    if (!hello.credential) {
-      await this.backend.call("enroll", { credential, cohort, cohortKnown });
-      postAfter = Date.now() + 30_000;
-    }
-    const member = await this.backend.call("join", { ...lease, room, nickname, color, rulesVersion, cohort, cohortKnown });
+    const member = await this.backend.call("join", {
+      ...lease, room, nickname, color, rulesVersion, cohort, cohortKnown, enroll: hello.credential ? undefined : true,
+    });
+    const postAfter = hello.credential ? undefined : Date.now() + 30_000;
     if (!this.open || ws.readyState !== WebSocket.OPEN) {
       await this.backend.call("leave", lease).catch(() => {});
       return;
@@ -268,7 +266,7 @@ export class PublicRooms extends DurableObject<PublicBindings> {
         this.presence(prior.peer.room);
       }
     }
-    const preferences = await this.backend.call("preferences", { credential });
+    const preferences = hello.credential ? await this.backend.call("preferences", { credential }) : [];
     send(ws, { t: "welcome", member, room, ...lease, preferences, postAfter });
     send(ws, { t: "snapshot", drawings: [] });
     this.presence(room);

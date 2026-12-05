@@ -3,7 +3,7 @@ import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { internal } from "../../convex/_generated/api";
 import { decayedStrikes, hasIndependentConsensus, penaltyForStrike } from "../../convex/model/enforcement";
-import { DAY, DRAWING_RETENTION, ENROLLMENT_COOLDOWN, FRESH_DEVICE_COOLDOWN, HOUR, MINUTE, REPORT_WINDOW, RULES_VERSION, STRIKE_DECAY } from "../../convex/model/policy";
+import { DAY, DRAWING_RETENTION, ENROLLMENT_COOLDOWN, FRESH_DEVICE_COOLDOWN, HOUR, LEASE_DURATION, MINUTE, REPORT_WINDOW, ROOM_CAPACITY, RULES_VERSION, STRIKE_DECAY } from "../../convex/model/policy";
 import schema from "../../convex/schema";
 import { createBitmap, encodeBitmap } from "../../shared/src/bitmap";
 
@@ -54,6 +54,39 @@ describe("public moderation", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.useRealTimers();
+  });
+
+  it("rolls back enrollment and its quota when a public room is full", async () => {
+    const t = await start();
+    await t.run(async (ctx) => {
+      for (let n = 1; n <= ROOM_CAPACITY; n++) {
+        const expiresAt = Date.now() + LEASE_DURATION;
+        const guestId = await ctx.db.insert("guests", { credentialHash: hex(n), expiresAt });
+        await ctx.db.insert("members", {
+          guestId, room: lobby, generation: 0, lease: uuid(n), cohort: hex(n), nickname: `Guest ${n}`, color: 0, expiresAt,
+        });
+      }
+    });
+    const entrant = { lease: uuid(99), cohort: "f".repeat(64), cohortKnown: true,
+      room: lobby, nickname: "New guest", color: 0, rulesVersion: RULES_VERSION, enroll: true };
+
+    for (let n = 0; n < 4; n++) {
+      await expect(t.mutation(internal.relay.join, { ...entrant, credential: hex(100 + n) })).rejects.toThrow("full");
+    }
+    expect(await t.run((ctx) => ctx.db.query("guests").take(ROOM_CAPACITY + 1))).toHaveLength(ROOM_CAPACITY);
+    await expect(t.mutation(internal.relay.join, { ...entrant, credential: hex(104), room: sketch }))
+      .resolves.toMatchObject({ nickname: entrant.nickname });
+  });
+
+  it("renews a lease even when the heartbeat arrives just before its half-life", async () => {
+    const t = await start();
+    const { member } = await guest(t, 1);
+    const lease = await t.run((ctx) => ctx.db.query("members").unique());
+
+    vi.setSystemTime(lease!.expiresAt - LEASE_DURATION / 2 - 50);
+    await t.mutation(internal.relay.heartbeat, member);
+    vi.setSystemTime(lease!.expiresAt + 50);
+    await expect(t.mutation(internal.relay.heartbeat, member)).resolves.toBeNull();
   });
 
   it("blocks only new enrollment on the full cohort and reverses without reinstating the suspended guest", async () => {
@@ -547,6 +580,26 @@ describe("public moderation", () => {
     await t.mutation(internal.retention.expire, {});
     expect(await t.mutation(internal.moderation.evidence, { caseId: record.caseId })).toEqual([]);
     expect(await caseQueue(t, "suspended")).toEqual([]);
+  });
+
+  it("removes incoming preferences for expired guests while keeping other preferences", async () => {
+    const t = await start();
+    const expired = await guest(t, 1);
+    const owner = await guest(t, 2);
+    const other = await guest(t, 3);
+    const spare = { targetGuestId: other.guestId, muted: true, blocked: false };
+    await t.mutation(internal.publicRooms.setPreference, { credential: owner.member.credential, ...spare });
+    await t.mutation(internal.publicRooms.setPreference, {
+      credential: owner.member.credential, targetGuestId: expired.guestId, muted: false, blocked: true,
+    });
+    await t.run((ctx) => ctx.db.patch("guests", expired.guestId, { expiresAt: Date.now() }));
+
+    await t.mutation(internal.retention.expire, {});
+    await t.finishAllScheduledFunctions(() => vi.runAllTimers());
+
+    expect(await t.run((ctx) => ctx.db.query("preferences").take(3))).toEqual([
+      expect.objectContaining({ guestId: owner.guestId, ...spare }),
+    ]);
   });
 
   it("erases only the authenticated guest and their durable room data even with discovery disabled", async () => {
