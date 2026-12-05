@@ -9,7 +9,7 @@
   --surface-wash: rgb(0 0 0 / 14%);
 }
 
-.hud :is(button, select), .side-menu {
+.hud :is(button, select) {
   box-shadow: inset 0 1px var(--surface-glint), inset 0 -1px var(--surface-edge);
 }
 .hud :is(button, select):not(.on, [aria-pressed="true"]) {
@@ -112,37 +112,6 @@ dialog[data-state="closing"]::backdrop { pointer-events: none; opacity: 0; trans
 @media (forced-colors: active) {
   .shell-range i { display: none; }
   .shell-range input[type="range"] { appearance: auto; }
-}
-
-.side-menu > :nth-child(-n+7):not(.shell-section) { translate: 0 var(--menu-item-y); }
-.side-menu > :nth-child(2) { --item-step: 1; }
-.side-menu > :nth-child(3) { --item-step: 2; }
-.side-menu > :nth-child(4) { --item-step: 3; }
-.side-menu > :nth-child(5) { --item-step: 4; }
-.side-menu > :nth-child(6) { --item-step: 5; }
-.side-menu > :nth-child(7) { --item-step: 6; }
-[data-state="open"] > .side-menu > :nth-child(-n+7):not(.shell-section) {
-  translate: none;
-  transition: translate var(--motion-travel-quick) var(--motion-out) calc(var(--item-step, 0) * var(--motion-item-delay)),
-    scale var(--button-release, var(--motion-travel-quick)) var(--motion-out);
-}
-@starting-style {
-  [data-state="open"] > .side-menu > :nth-child(-n+7):not(.shell-section) { translate: 0 var(--menu-item-y); }
-}
-
-.model-picker { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px; }
-.hud .model-step { display: block; min-width: 26px; padding-inline: 4px; font: 700 18px/1 system-ui; }
-.model-step:disabled { opacity: .45; }
-.model-rail {
-  display: flex; gap: 6px; padding: 3px 0; overflow-x: auto;
-  scrollbar-width: none; overscroll-behavior-inline: contain; scroll-snap-type: x mandatory;
-  background: var(--surface-wash); border-radius: min(var(--menu-radius), 6px);
-}
-.hud .model-rail button { flex: 0 0 calc(50% - 3px); min-height: 40px; line-height: 1.15; padding-inline: 4px; overflow-wrap: anywhere; }
-.model-rail button:nth-child(odd) { scroll-snap-align: start; }
-.hud .model-rail button[data-state="selected"] { background: var(--chip-on); color: var(--chip-on-ink); }
-@media (prefers-reduced-motion: no-preference) {
-  .model-rail button[data-state="selected"]:not(:active) { scale: 1.025; }
 }
 
 .public-compose-pages { display: grid; }

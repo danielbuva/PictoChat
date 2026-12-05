@@ -207,9 +207,9 @@ export class RawClient {
 export async function openConsoleMenu(page: Page) {
   const toggle = page.getByTestId("side-menu-toggle");
   if (await toggle.getAttribute("aria-expanded") === "false") await toggle.click();
-  await page.getByRole("group", { name: "Console model" }).waitFor();
-  await page.locator(".menu-motion").evaluate(async (menu) => {
-    await Promise.all(menu.getAnimations().map((animation) => animation.finished.catch(() => {})));
+  await page.locator(".menu-model-tray .console-models").waitFor({ state: "attached" });
+  await page.locator(".menu-plate").evaluate(async (plate) => {
+    await Promise.all(plate.getAnimations().map((animation) => animation.finished.catch(() => {})));
   });
 }
 

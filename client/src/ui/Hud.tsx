@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { lazy, Suspense, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { PRODUCT_NAME } from "../brand";
 import { useCameraLock } from "../hardware/cameraLock";
 import { Feedback } from "../feedback/Feedback";
@@ -12,7 +12,7 @@ import type { Orientation } from "../orientation";
 import { PublicGuestDataEntry } from "../publicRooms/PublicGuestDataEntry";
 import { SetupEntry } from "./SetupEntry";
 import { moveRadio } from "./moveRadio";
-import { MenuSurface } from "./MenuSurface";
+import { MenuBranch, MenuSurface } from "./MenuSurface";
 import "./hud.css";
 
 const preferences = () => import("./MenuPreferences");
@@ -53,29 +53,17 @@ export function Hud({
   const orientation = useStore((s) => s.orientation);
   const setOrientation = useStore((s) => s.setOrientation);
   const hw = useStore((s) => s.hardware);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [menuVisited, setMenuVisited] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
-  const sideMenu = useRef<HTMLElement>(null);
   const modelPicker = useRef<HTMLButtonElement>(null);
-  const surface = useRef<HTMLDivElement>(null);
-  const [themeOpen, setThemeOpen] = useState(false);
   const power = useSyncExternalStore(
     (cb) => system.subscribe(cb),
     () => system.power,
   );
   const [GraphicsSettings, setGraphicsSettings] = useState<typeof import("./GraphicsSettings").default>();
   const [graphicsError, setGraphicsError] = useState(false);
-  const [graphicsOpen, setGraphicsOpen] = useState(false);
-  const graphicsTrigger = useRef<HTMLButtonElement>(null);
-  function closeGraphics() {
-    setGraphicsOpen(false);
-    graphicsTrigger.current?.focus();
-  }
-  useEffect(() => { if (!menuOpen) setGraphicsOpen(false); }, [menuOpen, graphicsOpen]);
   async function openGraphics() {
-    setGraphicsOpen(!graphicsOpen);
-    if (graphicsOpen || GraphicsSettings) return;
+    if (GraphicsSettings) return;
+    setGraphicsError(false);
     try {
       const { default: Settings } = await import("./GraphicsSettings");
       setGraphicsSettings(() => Settings);
@@ -85,41 +73,6 @@ export function Hud({
       setGraphicsError(true);
     }
   }
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    // Focus can enter from the browser chrome without a related blur target.
-    function revealFlatPad({ target }: FocusEvent) {
-      if (!(target instanceof HTMLElement) || !target.matches(".flat-controls .pad:focus-visible")) return;
-      const area = sideMenu.current!.getBoundingClientRect();
-      const pad = target.getBoundingClientRect();
-      if (pad.left < area.right && pad.right > area.left && pad.top < area.bottom && pad.bottom > area.top) setMenuOpen(false);
-    }
-    let start: PointerEvent | undefined;
-    function outside(event: Event) {
-      const target = event.target;
-      if (!(target instanceof Element)) return false;
-      if (event.composedPath().includes(surface.current!) || target.closest("dialog[open]")) return false;
-      return true;
-    }
-    function pointerDown(event: PointerEvent) {
-      start = outside(event) && event.isPrimary && event.button === 0 ? event : undefined;
-    }
-    function pointerUp(event: PointerEvent) {
-      if (start?.pointerId !== event.pointerId) return;
-      const tap = Math.hypot(start.clientX - event.clientX, start.clientY - event.clientY) < 8;
-      start = undefined;
-      if (tap && outside(event)) setMenuOpen(false);
-    }
-    document.addEventListener("focusin", revealFlatPad);
-    document.addEventListener("pointerdown", pointerDown, true);
-    document.addEventListener("pointerup", pointerUp, true);
-    return () => {
-      document.removeEventListener("focusin", revealFlatPad);
-      document.removeEventListener("pointerdown", pointerDown, true);
-      document.removeEventListener("pointerup", pointerUp, true);
-    };
-  }, [menuOpen]);
 
   return (
     <div className="hud" data-console={hw.model}>
@@ -148,63 +101,59 @@ export function Hud({
           </button>
         ))}
       </span>
-      <div ref={surface} className="menu-surface" data-open={menuOpen}>
-        <button className="menu-toggle" ref={menuButton} type="button" aria-expanded={menuOpen}
-          aria-controls="side-menu" data-testid="side-menu-toggle" onClick={() => {
-            setMenuVisited(true);
-            setMenuOpen(open => !open);
-          }}><ToolbarLabel icon="menu">Menu</ToolbarLabel></button>
-        <MenuSurface open={menuOpen} view={view} trigger={menuButton}>
-          <aside id="side-menu" className="side-menu" aria-label="Console menu" aria-hidden={!menuOpen} ref={sideMenu}
-            onKeyDownCapture={event => {
-              if (event.key !== "Escape" || !(event.target instanceof Element) ||
-                  event.target.closest('dialog, [role="dialog"], .accessory-panel, .games:has([aria-expanded="true"]), .controls-body button[aria-pressed="true"]')) return;
-              event.preventDefault();
-              event.stopPropagation();
-              setMenuOpen(false);
-              menuButton.current?.focus();
-            }}>
-            {power === "off" && <button type="button" data-testid="power-on" onClick={() => {
-              system.powerOn();
-              setMenuOpen(false);
-              menuButton.current?.focus();
-            }}>Power on</button>}
-            {webgl && (
-              <button onClick={() => setView(view === "3d" ? "flat" : "3d")} title="Switch between 3D and a flat, enlarged view" data-testid="toggle-view">
-                {view === "3d" ? "Flat view" : "3D view"}
-              </button>
-            )}
-            <SetupEntry fallback={modelPicker} />
-            <Suspense>
-              {view === "flat" && menuVisited && <FlatLayoutMenu />}
-              {menuVisited && <ConsoleChoices modelPicker={modelPicker} />}
-              {view === "3d" && webgl && <AccessoryPicker />}
-              <button type="button" aria-expanded={themeOpen} aria-controls="menu-theme" onClick={() => setThemeOpen(!themeOpen)}>Theme</button>
-              {menuVisited && <ThemeMenu open={themeOpen} />}
-              {menuVisited && <ControlsMenu />}
-              {PublicRoomsEntry ? menuVisited && <PublicRoomsEntry /> : <PublicGuestDataEntry />}
-              <ChatControls />
-              {view === "3d" && webgl && <>
-                <button type="button" ref={graphicsTrigger} aria-expanded={graphicsOpen} onClick={() => void openGraphics()}
-                  onKeyDown={(event) => event.stopPropagation()}>Graphics</button>
-                {GraphicsSettings && <GraphicsSettings open={graphicsOpen} close={closeGraphics} />}
-                {graphicsOpen && graphicsError && <p role="alert">Graphics settings could not load. Reconnect and try again.</p>}
-              </>}
-              {children}
-              <InviteControls menuButton={menuButton} openLid={() => {
-                if (view === "flat") system.setLid(true);
-                setLidOpen(true);
-              }} />
-              <footer className="disclaimer">
-                <div><a href="/licenses/index.html" title="Licences and attribution" aria-label={`${PRODUCT_NAME} licences and attribution`}>
-                  {PRODUCT_NAME}
-                </a>{" · "}DualScreen Space is independently developed and unaffiliated with Nintendo.</div>
-                <Feedback />
-              </footer>
+      <MenuSurface trigger={menuButton} label={<ToolbarLabel icon="menu">Menu</ToolbarLabel>}>
+        {(closeMenu, visited) => <>
+          <div className="menu-root menu-model-tray" hidden={!visited}>
+            <Suspense fallback={<p role="status">Loading console models…</p>}>
+              {visited && <ConsoleChoices modelPicker={modelPicker} />}
             </Suspense>
-          </aside>
-        </MenuSurface>
-      </div>
+          </div>
+          {power === "off" && <button className="menu-root menu-power" type="button" data-testid="power-on" onClick={() => {
+            system.powerOn();
+            closeMenu();
+          }}>Power on</button>}
+          {webgl && (
+            <button className="menu-root" onClick={() => setView(view === "3d" ? "flat" : "3d")}
+              title="Switch between 3D and a flat, enlarged view" data-testid="toggle-view">
+              {view === "3d" ? "Flat view" : "3D view"}
+            </button>
+          )}
+          <div className="menu-root menu-slot"><SetupEntry fallback={modelPicker} /></div>
+          {view === "flat" && <MenuBranch route="layout" button={{ children: "Screen layout" }}>
+            {(open) => open && <Suspense fallback={<p role="status">Loading screen layouts…</p>}><FlatLayoutMenu /></Suspense>}
+          </MenuBranch>}
+          {view === "3d" && webgl && <AccessoryPicker />}
+          <MenuBranch route="theme" button={{ children: "Theme" }}>
+            {(open) => open && <Suspense fallback={<p role="status">Loading theme…</p>}><ThemeMenu /></Suspense>}
+          </MenuBranch>
+          <MenuBranch route="controls" button={{ children: "Controls settings" }}>
+            {(open) => open && <Suspense fallback={<p role="status">Loading controls…</p>}><ControlsMenu /></Suspense>}
+          </MenuBranch>
+          {view === "3d" && webgl && <MenuBranch route="graphics" button={{ children: "Graphics" }}
+            onEnter={() => void openGraphics()}>
+            {(open, back) => open && (GraphicsSettings ? <GraphicsSettings open={open} close={back} /> :
+              graphicsError ? <p role="alert">Graphics settings could not load. <button onClick={() => void openGraphics()}>Retry</button></p> :
+                <p role="status">Loading graphics settings…</p>)}
+          </MenuBranch>}
+          {children}
+          <div className="menu-root menu-slot">
+            {PublicRoomsEntry ? visited && <Suspense><PublicRoomsEntry /></Suspense> : <PublicGuestDataEntry />}
+          </div>
+          <div className="menu-root menu-slot"><ChatControls /></div>
+          <div className="menu-root menu-session">
+            <InviteControls menuButton={menuButton} openLid={() => {
+              if (view === "flat") system.setLid(true);
+              setLidOpen(true);
+            }} />
+          </div>
+          <footer className="menu-root disclaimer">
+            <div><a href="/licenses/index.html" title="Licences and attribution" aria-label={`${PRODUCT_NAME} licences and attribution`}>
+              {PRODUCT_NAME}
+            </a></div>
+            <Feedback />
+          </footer>
+        </>}
+      </MenuSurface>
     </div>
   );
 }

@@ -35,11 +35,7 @@ export default function GraphicsSettings({ open, close }: { open: boolean; close
   useEffect(() => { void openEnvironments(); }, []);
   useEffect(() => { if (open) dismiss.current?.focus(); }, [open]);
   return <section className="graphics-dialog shell-section with-header" role="dialog" aria-labelledby="graphics-title"
-    data-state={open ? "open" : "closed"} inert={!open}
-    onKeyDown={(event) => {
-      if (event.key === "Escape" && !event.defaultPrevented) close();
-      event.stopPropagation();
-    }}>
+    data-state={open ? "open" : "closed"} inert={!open}>
     <header><h2 id="graphics-title">Graphics</h2><button ref={dismiss} data-controller-back type="button" onClick={close} aria-label="Close graphics settings">Close</button></header>
     <div className="section-body">
       <label>Preset <select value={prefs.preset} onChange={(event) => saveGraphics({ preset: event.target.value as Preset, overrides: {} })}>

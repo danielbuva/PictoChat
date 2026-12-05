@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useStore, type FlatLayout } from "../store/profile";
 import { useThemeMode, type Appearance } from "./theme";
 import { moveRadio } from "./moveRadio";
+import "./panelMotion";
 
 export { ConsoleChoices } from "./ShellSwatches";
 
@@ -24,15 +25,17 @@ export function FlatLayoutMenu() {
   const setFlatSwap = useStore((s) => s.setFlatSwap);
   return (
     <div className="menu-section" role="group" aria-label="Flat screen layout">
-      <div className="console-models">
+      <div className="console-models layout-choices">
         {FLAT_CHOICES.map(([id, label]) => (
           <button
             type="button"
             key={id}
+            data-layout={id}
             aria-pressed={flatLayout === id}
             onClick={() => setFlatLayout(id)}
           >
-            {label}
+            <span className="layout-miniature" aria-hidden="true" />
+            <span>{label}</span>
           </button>
         ))}
       </div>
@@ -47,14 +50,14 @@ export function FlatLayoutMenu() {
   );
 }
 
-export function ThemeMenu({ open }: { open: boolean }) {
+export function ThemeMenu() {
   const appearance = useStore((s) => s.appearance);
   const setAppearance = useStore((s) => s.setAppearance);
   const oled = useStore((s) => s.oled);
   const setOled = useStore((s) => s.setOled);
   const themeMode = useThemeMode();
   return (
-    <div className="menu-section shell-section" id="menu-theme" data-state={open ? "open" : "closed"} inert={!open}>
+    <div className="menu-section menu-theme">
       <span
         className="appearance"
         role="radiogroup"
@@ -107,49 +110,21 @@ export function ThemeMenu({ open }: { open: boolean }) {
 }
 
 export function ControlsMenu() {
-  const [controlsOpen, setControlsOpen] = useState(false);
-  const [Controls, setControls] =
-    useState<typeof import("./Controls").default>();
-  const [controlsError, setControlsError] = useState(false);
+  const [Controls, setControls] = useState<typeof import("./Controls").default>();
+  const [failed, setFailed] = useState(false);
 
-  function toggleControls() {
-    setControlsOpen(!controlsOpen);
-    if (!controlsOpen && !Controls) {
-      setControlsError(false);
-      void import("./Controls").then(
-        ({ default: Panel }) => setControls(() => Panel),
-        () => setControlsError(true),
-      );
-    }
+  function load() {
+    setFailed(false);
+    void import("./Controls").then(
+      ({ default: Panel }) => setControls(() => Panel),
+      () => setFailed(true),
+    );
   }
-  return (
-    <>
-      <button
-        type="button"
-        aria-expanded={controlsOpen}
-        aria-controls="menu-controls"
-        onClick={toggleControls}
-      >
-        Controls settings
-      </button>
-      {(controlsOpen || Controls) && (
-        <section
-          id="menu-controls"
-          className="menu-section shell-section"
-          data-state={controlsOpen ? "open" : "closed"}
-          inert={!controlsOpen}
-          aria-label="Controls settings"
-          onKeyDown={(event) => event.stopPropagation()}
-        >
-          {Controls ? (
-            <Controls />
-          ) : controlsError ? (
-            <p role="alert">Couldn’t open controls settings. Try again.</p>
-          ) : (
-            <p role="status">Loading controls…</p>
-          )}
-        </section>
-      )}
-    </>
-  );
+
+  useEffect(load, []);
+  return <section id="menu-controls" aria-label="Controls settings">
+    {Controls ? <Controls /> : failed
+      ? <p role="alert">Couldn’t open controls settings. <button onClick={load}>Retry</button></p>
+      : <p role="status">Loading controls…</p>}
+  </section>;
 }

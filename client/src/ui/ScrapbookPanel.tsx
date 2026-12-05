@@ -68,18 +68,6 @@ export function ScrapbookPanel({ selection, open, onClose }: { selection: Scrapb
   }, []);
   useEffect(() => { if (open) closeButton.current?.focus(); }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    function escape(event: KeyboardEvent) {
-      if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
-      event.preventDefault();
-      event.stopPropagation();
-      if (!busy) onClose();
-    }
-    document.addEventListener("keydown", escape, true);
-    return () => document.removeEventListener("keydown", escape, true);
-  }, [busy, open, onClose]);
-
   async function save(kind: keyof ScrapbookSelection, card: DrawingCard) {
     setBusy(true);
     try {

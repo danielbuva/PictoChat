@@ -29,12 +29,14 @@ async function checkPanels(page: Page, baseURL: string, touch: boolean) {
     await page.getByRole("button", { name: trigger, exact: true }).click();
     const panel = page.getByRole("dialog", { name, exact: true });
     await expect(panel).toBeVisible();
-    // Games replaces a loading flyout with the game cards as soon as its code arrives.
+    // Wait for the loaded shelf before taking the outside-tap coordinates.
     if (trigger === "Games") await expect(panel.getByTestId("games-import")).toBeVisible();
     const [x, y] = await backdropPoint(page, panel);
     if (touch) await page.touchscreen.tap(x, y);
     else await page.mouse.click(x, y);
     await expect(panel).toBeHidden();
+    const menu = page.getByTestId("side-menu-toggle");
+    await expect(menu).toHaveAttribute("aria-expanded", ["Games", "Graphics", "Scrapbook"].includes(trigger) ? "false" : "true");
   }
 }
 

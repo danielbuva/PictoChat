@@ -8,44 +8,56 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/?s=MOTION23");
 });
 
-test("a drawer reverses from its current fold and leaves closed controls inert", async ({ page }) => {
+test("an interrupted workspace returns from its painted geometry and restores its key", async ({ page }) => {
   await openConsoleMenu(page);
-  const drawer = page.locator(".menu-motion");
-  await expect(drawer).toHaveCSS("transform", "none");
-  const frame = await drawer.evaluate(async (element) => {
-    const trigger = document.querySelector<HTMLButtonElement>(".menu-toggle")!;
-    document.documentElement.style.setProperty("--motion-travel-quick", "500ms");
-    trigger.click();
-    await new Promise(requestAnimationFrame);
-    getComputedStyle(element).transform;
-    const fold = element.getAnimations().find((animation) => (animation as CSSTransition).transitionProperty === "transform")!;
-    fold.pause();
-    fold.currentTime = 250;
-    const before = new DOMMatrix(getComputedStyle(element).transform).d;
-    const inert = element.inert;
-    trigger.click();
+  const key = page.getByRole("button", { name: "Theme", exact: true });
+  const plate = page.locator(".menu-plate");
+  const before = await plate.evaluate(async (element) => {
+    const theme = [...document.querySelectorAll<HTMLButtonElement>(".menu-key")]
+      .find(button => button.textContent === "Theme")!;
+    theme.click();
     await Promise.resolve();
-    const after = new DOMMatrix(getComputedStyle(element).transform).d;
-    return { before, after, inert };
+    const fold = element.getAnimations()[0];
+    fold.pause();
+    fold.currentTime = 60;
+    const visible = element.getBoundingClientRect();
+    theme.click();
+    await Promise.resolve();
+    const reverse = element.getAnimations()[0];
+    reverse.pause();
+    reverse.currentTime = 0;
+    const returned = element.getBoundingClientRect();
+    reverse.play();
+    return [visible.x - returned.x, visible.y - returned.y, visible.width - returned.width, visible.height - returned.height];
   });
-  expect(frame.inert).toBe(true);
-  expect(frame.before).toBeGreaterThan(0.9);
-  expect(frame.before).toBeLessThan(1);
-  expect(frame.after).toBeCloseTo(frame.before, 2);
-  await expect(drawer).toHaveAttribute("data-state", "open");
-  await expect(drawer).toHaveCSS("transform", "none");
+  for (const delta of before) expect(delta).toBeCloseTo(0, 1);
+  await expect(key).toBeFocused();
+  await expect(page.getByRole("radiogroup", { name: "Appearance" })).toBeHidden();
+  await key.press("Escape");
+  await expect(page.locator(".menu-motion")).toHaveJSProperty("inert", true);
+  await expect(page.getByTestId("side-menu-toggle")).toBeFocused();
 });
 
-test("model navigation snaps between pages and reduced motion keeps travel instant", async ({ page }) => {
+test("arrow keys reach all four visible models and reduced motion skips geometric travel", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openConsoleMenu(page);
-  const rail = page.getByRole("group", { name: "Console model" });
-  await expect(rail).toHaveCSS("scroll-snap-type", "x mandatory");
-  await page.getByRole("button", { name: "Next console model" }).press("Enter");
-  await expect(rail.getByRole("button", { name: "DualScreen Camera", exact: true })).toHaveAttribute("aria-pressed", "true");
-  expect(await rail.evaluate(el => el.scrollLeft > 0)).toBe(true);
-  await expect(page.locator(".menu-motion")).toHaveCSS("transform", "none");
-  await expect(rail.getByRole("button", { name: "DualScreen Camera", exact: true })).toHaveCSS("scale", "none");
+  const models = page.getByRole("group", { name: "Console model" }).getByRole("button");
+  await expect(models).toHaveCount(4);
+  for (let i = 0; i < 4; i++) await expect(models.nth(i)).toBeInViewport();
+  await models.first().press("ArrowRight");
+  await expect(models.nth(1)).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await expect(models.nth(2)).toHaveAttribute("aria-pressed", "true");
+
+  const theme = page.getByRole("button", { name: "Theme", exact: true });
+  await theme.press("Enter");
+  await expect(theme).toBeFocused();
+  await expect(page.locator(".menu-plate")).toHaveCSS("transform", "none");
+  await expect(page.getByRole("radiogroup", { name: "Appearance" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(theme).toBeFocused();
+  await expect(models.first()).toBeVisible();
 });
 
 test("modal exit stays in the top layer while immediately releasing focus", async ({ page }) => {

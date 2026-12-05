@@ -201,9 +201,7 @@ test("a controller with no spare button reaches the 3D HUD using the right stick
   };
   await expect(menu).toBeFocused();
   await press(page, 1);
-  await direction(1, 1);
-  await expect(page.getByTestId("power-on")).toBeFocused();
-  await direction(1, 0);
+  await focusWithPad(page, page.getByTestId("power-on"));
   await press(page, 1);
   await expect(page.getByTestId("power-on")).toHaveCount(0);
   await expect(page.locator(".controller-hint")).toHaveCount(0);

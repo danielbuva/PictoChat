@@ -507,12 +507,13 @@ test.describe("game lifecycle", () => {
     const notice = page.getByTestId("games-save-error");
     await expect(notice).toContainText("out of storage space");
     for (const theme of ["light", "dark", "oled"]) {
-      await openConsoleMenu(page);
+      await games.click();
       const themeButton = page.getByRole("button", { name: "Theme", exact: true });
-    if (await themeButton.getAttribute("aria-expanded") === "false") await themeButton.click();
+      await themeButton.click();
       await page.getByTestId(`appearance-${theme}`).click();
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       await expect(notice).toBeHidden();
+      await themeButton.press("Escape");
       await games.click();
       const { foreground, ratio } = await notice.evaluate((message) => {
         const luminance = (color: string) => {
@@ -524,7 +525,7 @@ test.describe("game lifecycle", () => {
         };
         const foreground = getComputedStyle(message).color;
         const text = luminance(foreground);
-        const panel = luminance(getComputedStyle(message.closest(".games-panel")!).backgroundColor);
+        const panel = luminance(getComputedStyle(message.closest(".menu-motion")!.querySelector(".menu-plastic")!).backgroundColor);
         return { foreground, ratio: (Math.max(text, panel) + 0.05) / (Math.min(text, panel) + 0.05) };
       });
       expect(ratio, `${theme} save warning contrast`).toBeGreaterThanOrEqual(4.5);

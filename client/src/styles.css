@@ -109,15 +109,7 @@ body { background: var(--paper); -webkit-tap-highlight-color: transparent; }
   .sound-unlock { top: max(12px, env(safe-area-inset-top)); bottom: auto; min-height: 44px; }
 }
 .hud button.on, .session[data-solo] button[aria-haspopup="dialog"] { background: var(--chip-on); color: var(--chip-on-ink); }
-.side-menu:not([hidden]), .session {
-  display: flex; flex-direction: column; gap: 6px;
-}
-.side-menu {
-  overflow: auto; overscroll-behavior: contain; padding: 10px; scrollbar-width: thin;
-  background: var(--panel); border: 1px solid var(--chip-border);
-}
-.side-menu > * { flex-shrink: 0; }
-.side-menu :is(.people-chip, .games-chip, .scrapbook-chip) { width: 100%; }
+.session { display: flex; flex-direction: column; gap: 6px; }
 .session { font-size: 13px; color: var(--muted); }
 .session-copy-status:empty { position: absolute; }
 .session button svg { display: block; }

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { NetEvent } from "../../client/src/apps/picturechat/net";
 import { attachKeyboard } from "../../client/src/input/keyboard";
 import type { System } from "../../client/src/os/System";
+import { MenuSurface } from "../../client/src/ui/MenuSurface";
 import { People } from "../../client/src/ui/People";
 import type PeoplePanel from "../../client/src/ui/PeoplePanel";
 
@@ -31,6 +32,7 @@ vi.mock("react", async (original) => ({
   useReducer: () => [0, () => {}],
   useRef: (current: unknown) => ({ current }),
   useEffect: (effect: () => void | (() => void)) => { effects.push(effect); },
+  useLayoutEffect: () => {},
   useSyncExternalStore: (_subscribe: unknown, getSnapshot: () => unknown) => getSnapshot(),
   useState: (initial: unknown) => {
     const componentStates = states;
@@ -43,6 +45,7 @@ vi.mock("react", async (original) => ({
 }));
 
 type Element = ReactElement<{ children?: unknown; onClick?: () => void; onKeyDown?: (e: Event) => void; disabled?: boolean }>;
+type Launcher = ReactElement<{ onEnter(): void; children(open: boolean, back: () => void): unknown }>;
 type PanelElement = ReactElement<ComponentProps<typeof PeoplePanel>, typeof PeoplePanel>;
 
 function render(component: () => ReactElement | null, componentStates: unknown[]) {
@@ -53,12 +56,12 @@ function render(component: () => ReactElement | null, componentStates: unknown[]
 }
 
 function renderLauncher() {
-  return render(People, launcherStates);
+  return render(People, launcherStates) as Launcher;
 }
 
-function panelElement(launcher: Element) {
-  return (launcher.props.children as unknown[]).find((child): child is PanelElement =>
-    isValidElement(child) && typeof child.type === "function");
+function panelElement(launcher: Launcher) {
+  const panel = launcher.props.children(true, () => {});
+  return isValidElement(panel) && typeof panel.type === "function" ? panel as PanelElement : undefined;
 }
 
 function renderPanel(launcher = renderLauncher()) {
@@ -94,7 +97,7 @@ beforeEach(async () => {
   net.report.mockReset();
   const closed = renderLauncher();
   mountEffects();
-  (closed.props.children as Element[])[0].props.onClick!();
+  closed.props.onEnter();
   await vi.waitFor(() => expect(panelElement(renderLauncher())).toBeDefined());
   renderPanel();
   mountEffects();
@@ -130,7 +133,8 @@ it.each(["Mute", "Report"])("keeps Enter on the People %s button out of console 
   const tree = renderLauncher();
   expect(button(label, renderPanel(tree))).toBeDefined();
   const window = new EventTarget();
-  vi.stubGlobal("HTMLElement", class {});
+  class Button { closest() { return null; } }
+  vi.stubGlobal("HTMLElement", Button);
   vi.stubGlobal("addEventListener", window.addEventListener.bind(window));
   vi.stubGlobal("removeEventListener", window.removeEventListener.bind(window));
   const text = vi.fn();
@@ -138,7 +142,13 @@ it.each(["Mute", "Report"])("keeps Enter on the People %s button out of console 
   try {
     const enter = Object.assign(new Event("keydown", { bubbles: true, cancelable: true }), { key: "Enter", code: "Enter" });
     const stop = vi.spyOn(enter, "stopPropagation");
-    tree.props.onKeyDown?.(enter);
+    const target = new Button();
+    const menu = render(() => MenuSurface({ trigger: { current: null }, label: "Menu", children: () => null }), []);
+    const frame = (menu.props.children as Element[])[1];
+    const aside = (frame.props.children as Element[])[1];
+    Object.defineProperty(enter, "target", { value: target });
+    Object.defineProperty(enter, "currentTarget", { value: { contains: () => true } });
+    aside.props.onKeyDown!(enter);
     if (!stop.mock.calls.length) window.dispatchEvent(enter);
     expect(text).not.toHaveBeenCalled();
     expect(enter.defaultPrevented).toBe(false);
