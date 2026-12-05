@@ -1,7 +1,8 @@
 import { expect, type Page } from "@playwright/test";
+import { fileURLToPath } from "node:url";
 import { test } from "./peers";
 import { INK_AREA, SIDE_BTNS, TOOLS } from "../../client/src/apps/picturechat/layout";
-import { bootIntoPictureChat, center, tap } from "./helpers";
+import { bootIntoPictureChat, center, closeConsoleMenu, openConsoleMenu, tap } from "./helpers";
 
 const btn = (id: string) => center(SIDE_BTNS.find((b) => b.id === id)!.r);
 
@@ -14,6 +15,125 @@ async function recordSounds(page: Page) {
 }
 const sounds = (page: Page): Promise<string[]> => page.evaluate(() => (window as any).__sounds.slice());
 const clearSounds = (page: Page) => page.evaluate(() => ((window as any).__sounds.length = 0));
+
+const homebrewTone = fileURLToPath(new URL("../fixtures/roms/dist/dual-screen-input.nds", import.meta.url));
+
+async function observeAudio(page: Page) {
+  await page.addInitScript(() => {
+    localStorage.setItem("dualscreen:v1", JSON.stringify({
+      state: { profile: { nickname: "Tester", color: 4, message: "", birthMonth: 1, birthDay: 1, configured: true }, view: "flat" },
+      version: 4,
+    }));
+    const contexts: AudioContext[] = [];
+    const outputs: AnalyserNode[] = [];
+    Object.assign(window, { audioProbe: { contexts, outputs } });
+    window.AudioContext = class extends AudioContext {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        contexts.push(this);
+      }
+    };
+    // Observe each output bus independently while leaving the native graph live.
+    GainNode.prototype.connect = new Proxy(GainNode.prototype.connect, {
+      apply(connect, source: GainNode, args) {
+        const ctx = source.context as AudioContext;
+        if (args[0] === ctx.destination) {
+          const analyser = ctx.createAnalyser();
+          outputs.push(analyser);
+          Reflect.apply(connect, source, [analyser]);
+        }
+        return Reflect.apply(connect, source, args);
+      },
+    });
+  });
+  await page.goto("/?s=AUDIO");
+}
+
+const audioStates = (page: Page): Promise<AudioContextState[]> => page.evaluate(() =>
+  (window as any).audioProbe.contexts.map((ctx: AudioContext) => ctx.state));
+
+const gamePeak = (page: Page): Promise<number> => page.evaluate(() => {
+  const output: AnalyserNode | undefined = (window as any).audioProbe.outputs[1];
+  if (!output) return 0;
+  const samples = new Float32Array(output.fftSize);
+  output.getFloatTimeDomainData(samples);
+  return samples.reduce((peak, sample) => Math.max(peak, Math.abs(sample)), 0);
+});
+
+test("a trusted click unlocks the only audio context", async ({ page }) => {
+  await observeAudio(page);
+  const enable = page.getByRole("button", { name: "Enable sound" });
+  await expect(enable).toBeVisible();
+  await enable.evaluate(button => (button as HTMLButtonElement).click());
+  expect(await audioStates(page)).toEqual([]);
+  await enable.click();
+  await expect.poll(() => audioStates(page)).toEqual(["running"]);
+  await expect(enable).toBeHidden();
+  await page.evaluate(() => (window as any).audioProbe.contexts[0].suspend());
+  await expect(enable).toBeVisible();
+  await enable.click();
+  await expect.poll(() => audioStates(page)).toEqual(["running"]);
+  await expect(enable).toBeHidden();
+});
+
+test("keyboard activation enables sound", async ({ page }) => {
+  await observeAudio(page);
+  const enable = page.getByRole("button", { name: "Enable sound" });
+  await enable.focus();
+  await expect(enable).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => audioStates(page)).toEqual(["running"]);
+  await expect(enable).toBeHidden();
+});
+
+test.describe("touch unlock", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test("one tap enables sound", async ({ page }) => {
+    await observeAudio(page);
+    const enable = page.getByRole("button", { name: "Enable sound" });
+    await enable.tap();
+    await expect.poll(() => audioStates(page)).toEqual(["running"]);
+    await expect(enable).toBeHidden();
+  });
+});
+
+test("the game launch gesture unlocks audio, with volume and lid and power gating", async ({ page }) => {
+  await observeAudio(page);
+  await openConsoleMenu(page);
+  await page.getByTestId("games-chip").click();
+  await page.getByTestId("games-file").setInputFiles(homebrewTone);
+  await page.getByTestId("games-insert").click();
+  await expect.poll(() => page.evaluate(() => !!(window as any).__dualscreen.system.cartridge)).toBe(true);
+  await page.reload();
+  await page.waitForFunction(() => (window as any).__dualscreen?.system.cartridge);
+  await page.evaluate(() => (window as any).__dualscreen.system.powerOn("menu"));
+  await closeConsoleMenu(page);
+  expect(await audioStates(page)).toEqual([]);
+
+  await tap(page, 128, 30);
+  await expect.poll(() => audioStates(page)).toEqual(["running"]);
+  // The test cartridge plays a steady homebrew tone through the real core.
+  await expect.poll(() => gamePeak(page)).toBeGreaterThan(0.01);
+  const normal = await gamePeak(page);
+
+  await page.getByRole("button", { name: "System controls", exact: true }).click();
+  const controls = page.getByRole("dialog", { name: "System controls" });
+  const volume = controls.getByRole("slider", { name: "Volume" });
+  await volume.press("Home");
+  await expect.poll(() => gamePeak(page)).toBe(0);
+  await volume.press("End");
+  await expect.poll(() => gamePeak(page)).toBeGreaterThan(normal * 1.5);
+  await controls.getByRole("button", { name: "Close lid" }).click();
+  await expect.poll(() => gamePeak(page)).toBe(0);
+  expect(await audioStates(page)).toEqual(["running"]);
+  await controls.getByRole("button", { name: "Open lid" }).click();
+  await expect.poll(() => gamePeak(page)).toBeGreaterThan(0.01);
+  await controls.getByRole("button", { name: "Power off" }).click();
+  await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.system.power)).toBe("off");
+  await expect.poll(() => gamePeak(page)).toBe(0);
+  expect(await audioStates(page)).toEqual(["running"]);
+});
 
 /** One-line payload whose single inked pixel uses the given ink index. */
 function payload(ink: number) {

@@ -227,6 +227,7 @@ export class GameApp implements CartridgeAwareApp {
       this.savePoll = null;
       for (const off of this.offs.splice(0)) off();
       this.host?.detach();
+      this.core?.pause();
       await this.flush().catch(() => {});
       this.phase = "stopped";
       const core = this.core;
