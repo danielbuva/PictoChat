@@ -10,6 +10,7 @@ export interface PublicBindings {
   DUALSCREEN_TURNSTILE_SITE_KEY?: string;
   DUALSCREEN_TURNSTILE_SECRET_KEY?: string;
   DUALSCREEN_PUBLIC_OPERATOR_SECRET?: string;
+  OPERATOR_ALERT_EMAIL?: string;
   PUBLIC_MODERATION_EMAIL?: SendEmail;
 }
 
@@ -91,13 +92,14 @@ export function publicError(error: unknown) {
 
 export async function drainPublicAlerts(env: PublicBindings) {
   const services = publicServices(env);
-  if (env.DUALSCREEN_PUBLIC_RELAY !== "true" || !env.PUBLIC_MODERATION_EMAIL || !services) return;
+  const recipient = env.OPERATOR_ALERT_EMAIL?.trim();
+  if (env.DUALSCREEN_PUBLIC_RELAY !== "true" || !env.PUBLIC_MODERATION_EMAIL || !recipient || !services) return;
   const lease = crypto.randomUUID();
   const alert = await services.call("alerts", { lease });
   if (!alert) return;
   const urgent = alert.kind === "child_safety";
   await env.PUBLIC_MODERATION_EMAIL.send({
-    to: "privacy@dualscreen.space",
+    to: recipient,
     from: "moderation@dualscreen.space",
     subject: urgent ? "DualScreen Space child safety escalation" : "DualScreen Space moderation digest",
     text: `${alert.count} moderation item(s) need review in the protected Convex owner queue.`,

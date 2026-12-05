@@ -3,7 +3,6 @@ import { PROTOCOL_VERSION, type ClientMsg, type ServerMsg } from "@dualscreen/sh
 
 const SITE = "https://dualscreen.space";
 const FROM = "health@dualscreen.space";
-const TO = "privacy@dualscreen.space";
 const PROBE_TIMEOUT_MS = 5_000;
 const MAX_HTML_BYTES = 64 * 1024;
 const ALERT_COOLDOWN_MS = 6 * 60 * 60_000;
@@ -26,6 +25,7 @@ export class HealthAlert extends DurableObject {
 }
 
 export interface HealthEnvironment {
+  OPERATOR_ALERT_EMAIL?: string;
   HEALTH_EMAIL?: SendEmail;
   HEALTH_ALERTS?: Pick<DurableObjectNamespace<HealthAlert>, "getByName">;
 }
@@ -173,6 +173,8 @@ async function checkPrivateRelay(request: typeof fetch): Promise<boolean> {
 
 export async function runScheduledHealth(env: HealthEnvironment, request: typeof fetch = fetch) {
   if (!env.HEALTH_EMAIL || !env.HEALTH_ALERTS) return;
+  const recipient = env.OPERATOR_ALERT_EMAIL?.trim();
+  if (!recipient) throw new Error("Scheduled health alert recipient is not configured");
   const [site, relay] = await Promise.all([checkSite(request), checkPrivateRelay(request)]);
   const failures = [site, relay ? undefined : "private WebSocket"].filter(Boolean);
   if (!failures.length) return;
@@ -181,7 +183,7 @@ export async function runScheduledHealth(env: HealthEnvironment, request: typeof
   if (!await env.HEALTH_ALERTS.getByName("production").claim()) return;
   await env.HEALTH_EMAIL.send({
     from: FROM,
-    to: TO,
+    to: recipient,
     subject: "DualScreen Space health check failed",
     text: SITE + "\nFailed checks: " + failures.join(", ") + "\nUTC: " + new Date().toISOString(),
   }).catch(() => { throw new Error("Scheduled health alert email failed"); });

@@ -1,16 +1,18 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import { on, once } from "node:events";
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { request as httpRequest } from "node:http";
 import { connect as http2Connect } from "node:http2";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { setTimeout as sleep } from "node:timers/promises";
 import { brotliDecompressSync, gunzipSync } from "node:zlib";
 import WebSocket from "ws";
 
 const timeoutMs = 10_000;
 const maxBodyBytes = 2 * 1024 * 1024;
+const serviceWorkerVersion = /^const VERSION = "([\da-f]{24})";$/m;
 const encodings = { br: brotliDecompressSync, gzip: gunzipSync };
 const sha256 = (bytes) => `sha256-${createHash("sha256").update(bytes).digest("base64")}`;
 const directives = (headers) => new Set(String(headers["cache-control"] ?? "").toLowerCase().split(",").map((part) => part.trim()));
@@ -94,7 +96,7 @@ function checkImmutableAsset(response, path, mime, encoding, edgeManaged = false
   return received;
 }
 
-export async function checkStaticRelease(request, { expectPrivateOnly = false, expectRelease } = {}) {
+export async function checkStaticRelease(request, { expectPrivateOnly = false, expectPublicClosed = false, expectedVersion, expectRelease = expectedVersion } = {}) {
   const javascript = /^(?:text|application)\/javascript(?:;|$)/i;
   const [health, document, worker] = await Promise.all([request("/health"), request("/"), request("/service-worker.js")]);
   checkResponse(health, "/health", /^application\/json(?:;|$)/i);
@@ -124,7 +126,7 @@ export async function checkStaticRelease(request, { expectPrivateOnly = false, e
   const geometry = preload.match(/(["'`])(assets\/console-lite-[\da-f]{64}\.meshbin)\1/)?.[2];
   assert(entry && geometry, "Missing the fingerprinted entry script or default geometry");
   const source = worker.body.toString();
-  const version = source.match(/^const VERSION = "([\da-f]{24})";$/m)?.[1];
+  const version = source.match(serviceWorkerVersion)?.[1];
   const manifest = source.match(/^const RELEASE = (.*);$/m)?.[1];
   assert(version && manifest, "Service worker is missing its build-versioned release manifest");
   if (expectRelease !== undefined) {
@@ -136,6 +138,9 @@ export async function checkStaticRelease(request, { expectPrivateOnly = false, e
   if (expectPrivateOnly) {
     assert(!Object.keys(release.files).some((path) => /^assets\/PublicRoomPanel-[\w-]+\.js$/.test(path)),
       "Private-only deployment must omit the opt-in public room panel");
+  } else if (expectPublicClosed) {
+    assert(Object.keys(release.files).some((path) => /^assets\/PublicRoomPanel-[\w-]+\.js$/.test(path)),
+      "The v1 deployment must include the public room panel");
   }
 
   const identity = await request(entry);
@@ -176,7 +181,7 @@ async function checkUpgradeRejection(origin, path, browserOrigin, expectedStatus
   }
 }
 
-async function checkOriginRejections(origin, request, expectPrivateOnly, expectHostedFeedback) {
+async function checkOriginRejections(origin, request, { expectPrivateOnly, expectPublicClosed, expectHostedFeedback }) {
   const foreignOrigin = "https://dualscreen-smoke.invalid";
   const [feedback, erasure] = await Promise.all([
     request("/api/feedback/prepare", "POST", "identity", foreignOrigin),
@@ -185,17 +190,20 @@ async function checkOriginRejections(origin, request, expectPrivateOnly, expectH
   ]);
   assert.equal(feedback.status, 403, "Feedback must reject cross-origin preparation");
   assert.equal(erasure.status, 403, "Public guest erasure must reject cross-origin requests");
-  if (expectPrivateOnly) {
-    const [discovery, feedbackPrepare, feedbackSubmit, guestErasure, previewProbe] = await Promise.all([
+  if (expectPrivateOnly || expectPublicClosed) {
+    const [discovery] = await Promise.all([
       request("/api/public-rooms"),
-      request("/api/feedback/prepare", "POST", "identity", origin.origin),
-      request("/api/feedback", "POST", "identity", origin.origin),
-      request("/api/public-rooms/delete", "POST", "identity", origin.origin),
-      request("/api/feedback/preview/prepare", "POST", "identity", origin.origin),
       checkUpgradeRejection(origin, "/ws/public", origin.origin, 404),
     ]);
-    assert.equal(discovery.status, 404, "Private-only deployment must keep public discovery closed");
+    assert.equal(discovery.status, 404, "Deployment must keep public discovery closed");
     assert.deepEqual(JSON.parse(discovery.body.toString()), { rooms: [] }, "Closed public discovery must return an empty room list");
+  }
+  if (expectPrivateOnly || expectPublicClosed || expectHostedFeedback) {
+    const [feedbackPrepare, feedbackSubmit, previewProbe] = await Promise.all([
+      request("/api/feedback/prepare", "POST", "identity", origin.origin),
+      request("/api/feedback", "POST", "identity", origin.origin),
+      request("/api/feedback/preview/prepare", "POST", "identity", origin.origin),
+    ]);
     if (expectHostedFeedback) {
       assert.equal(feedbackPrepare.status, 200, "Production feedback must provide an available challenge");
       const { available, challenge } = JSON.parse(feedbackPrepare.body.toString());
@@ -207,6 +215,9 @@ async function checkOriginRejections(origin, request, expectPrivateOnly, expectH
       assert.equal(feedbackSubmit.status, 503, "This deployment must keep hosted feedback submission closed");
     }
     assert.equal(previewProbe.status, 404, "The synthetic preview probe must be closed to unauthenticated requests");
+  }
+  if (expectPrivateOnly) {
+    const guestErasure = await request("/api/public-rooms/delete", "POST", "identity", origin.origin);
     assert.equal(guestErasure.status, 503, "A valid guest-erasure request must report that public service is unavailable");
   }
 }
@@ -267,9 +278,9 @@ async function chatSmoke(origin) {
   }
 }
 
-export async function checkRelease(input, { loopback = false, expectPrivateOnly = false, expectHostedFeedback = false, expectRelease } = {}) {
+export async function checkRelease(input, { loopback = false, expectPrivateOnly = false, expectPublicClosed = false, expectHostedFeedback = false, expectedVersion, expectRelease = expectedVersion } = {}) {
+  assert(!(expectPrivateOnly && expectPublicClosed), "Select one public-room package expectation");
   assert(expectRelease === undefined || /^[0-9a-f]{24}$/.test(expectRelease), "Supply a 24-digit hexadecimal release ID");
-  assert(!expectHostedFeedback || expectPrivateOnly, "Use --expect-hosted-feedback with --expect-private-only");
   const origin = releaseOrigin(input, loopback);
   const session = loopback ? undefined : http2Connect(origin.origin);
   try {
@@ -280,12 +291,22 @@ export async function checkRelease(input, { loopback = false, expectPrivateOnly 
     }
     const request = (path, method = "GET", encoding = "identity", browserOrigin) => session
       ? requestHttp2(session, path, method, encoding, browserOrigin) : requestLocal(origin, path, method, encoding, browserOrigin);
-    const release = await checkStaticRelease(request, { expectPrivateOnly, expectRelease });
-    await Promise.all([chatSmoke(origin), checkOriginRejections(origin, request, expectPrivateOnly, expectHostedFeedback)]);
+    const staticOptions = { expectPrivateOnly, expectPublicClosed, expectRelease };
+    let release;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        release = await checkStaticRelease(request, staticOptions);
+        break;
+      } catch (error) {
+        if (!expectRelease || attempt >= 6) throw error;
+        await sleep(3_000);
+      }
+    }
+    await Promise.all([chatSmoke(origin), checkOriginRejections(origin, request, { expectPrivateOnly, expectPublicClosed, expectHostedFeedback })]);
     return {
       origin: origin.origin, transport: loopback ? "HTTP/1.1 (loopback only)" : "HTTPS / HTTP/2", ...release,
-      privateChat: "passed", originRejections: "passed", ...(expectPrivateOnly && { publicRoomsClosed: "passed" }),
-      ...(expectPrivateOnly && { [expectHostedFeedback ? "hostedFeedbackAvailable" : "hostedFeedbackClosed"]: "passed" }),
+      privateChat: "passed", originRejections: "passed", ...((expectPrivateOnly || expectPublicClosed) && { publicRoomsClosed: "passed" }),
+      ...((expectPrivateOnly || expectPublicClosed || expectHostedFeedback) && { [expectHostedFeedback ? "hostedFeedbackAvailable" : "hostedFeedbackClosed"]: "passed" }),
     };
   } finally {
     session?.destroy();
@@ -295,17 +316,23 @@ export async function checkRelease(input, { loopback = false, expectPrivateOnly 
 if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const { values, positionals } = parseArgs({
-      options: { loopback: { type: "boolean" }, "expect-private-only": { type: "boolean" },
-        "expect-hosted-feedback": { type: "boolean" }, "expect-release": { type: "string" }, help: { type: "boolean" } },
+      options: { loopback: { type: "boolean" }, "expect-private-only": { type: "boolean" }, "expect-public-closed": { type: "boolean" },
+        "expect-hosted-feedback": { type: "boolean" }, "expect-built-release": { type: "boolean" }, "expect-release": { type: "string" }, help: { type: "boolean" } },
       allowPositionals: true,
     });
-    const usage = "Usage: node scripts/check-release.mjs [--loopback] [--expect-private-only [--expect-hosted-feedback]] [--expect-release id] <app-origin>";
+    const usage = "Usage: node scripts/check-release.mjs [--loopback] [--expect-private-only | --expect-public-closed] [--expect-hosted-feedback] [--expect-built-release] <app-origin>";
     if (values.help) console.log(usage);
     else {
       assert.equal(positionals.length, 1, usage);
+      let expectedVersion;
+      if (values["expect-built-release"]) {
+        const worker = readFileSync(new URL("../client/dist/service-worker.js", import.meta.url), "utf8");
+        expectedVersion = worker.match(serviceWorkerVersion)?.[1];
+        assert(expectedVersion, "The local build is missing its service worker version");
+      }
       console.log(JSON.stringify(await checkRelease(positionals[0], {
         loopback: values.loopback, expectPrivateOnly: values["expect-private-only"],
-        expectHostedFeedback: values["expect-hosted-feedback"], expectRelease: values["expect-release"],
+        expectPublicClosed: values["expect-public-closed"], expectHostedFeedback: values["expect-hosted-feedback"], expectedVersion, expectRelease: values["expect-release"] ?? expectedVersion,
       }), null, 2));
     }
   } catch (error) {

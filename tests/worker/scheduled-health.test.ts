@@ -5,6 +5,7 @@ import worker from "../../worker/src/index";
 import { runScheduledHealth } from "../../worker/src/scheduledHealth";
 
 const SITE = "https://dualscreen.space";
+const OPERATOR_ALERT_EMAIL = "operator@example.test";
 const ENTRY = "/assets/index-A1b2C3d4.js";
 const html = (body: string) => new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8" } });
 const script = (source: string) => '<script type="module" src="' + source + '"></script>';
@@ -32,7 +33,7 @@ function fixture(overrides: { page?: () => Response; asset?: () => Response; rel
     }
     throw new Error("Unexpected probe path");
   };
-  return { calls, send, throttle, HEALTH_ALERTS, check: () => runScheduledHealth({ HEALTH_EMAIL: { send }, HEALTH_ALERTS }, request) };
+  return { calls, send, throttle, HEALTH_ALERTS, check: () => runScheduledHealth({ HEALTH_EMAIL: { send }, HEALTH_ALERTS, OPERATOR_ALERT_EMAIL }, request) };
 }
 
 test("uses an actual local private join and echoes a nonce without sending mail on success", async () => {
@@ -58,7 +59,7 @@ test("ignores comment text, query strings, foreign origins and non-hashed module
   expect(probe.send).toHaveBeenCalledOnce();
   expect(probe.send).toHaveBeenCalledWith({
     from: "health@dualscreen.space",
-    to: "privacy@dualscreen.space",
+    to: OPERATOR_ALERT_EMAIL,
     subject: "DualScreen Space health check failed",
     text: expect.stringContaining("Failed checks: hashed JavaScript asset"),
   });

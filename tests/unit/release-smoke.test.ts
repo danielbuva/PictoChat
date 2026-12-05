@@ -80,6 +80,13 @@ it("rejects an opt-in public panel in the private-only package", async () => {
   await expect(checkStaticRelease(publicPack, { expectPrivateOnly: true })).rejects.toThrow("omit the opt-in public room panel");
 });
 
+it("requires the public package and matches its release to the deployed build", async () => {
+  const publicPack = fixture({ worker: worker(html, { "assets/PublicRoomPanel-optin.js": "" }) });
+  await expect(checkStaticRelease(publicPack, { expectPublicClosed: true, expectedVersion: version })).resolves.toMatchObject({ release: version });
+  await expect(checkStaticRelease(fixture(), { expectPublicClosed: true })).rejects.toThrow("must include the public room panel");
+  await expect(checkStaticRelease(publicPack, { expectedVersion: "a".repeat(24) })).rejects.toThrow("locally built release");
+});
+
 it.each([
   [{ healthy: false }, "/health must report ok"],
   [{ csp: `script-src 'self' '${hash(preload.trim())}'` }, "literal inline preload hash"],

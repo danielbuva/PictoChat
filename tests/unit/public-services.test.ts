@@ -13,6 +13,15 @@ const base = {
 
 afterEach(() => vi.unstubAllGlobals());
 
+test("leaves a queued moderation alert unclaimed when the operator recipient is missing", async () => {
+  const outbound = vi.fn<typeof fetch>();
+  const send = vi.fn();
+  vi.stubGlobal("fetch", outbound);
+  await drainPublicAlerts({ ...base, PUBLIC_MODERATION_EMAIL: { send } });
+  expect(outbound).not.toHaveBeenCalled();
+  expect(send).not.toHaveBeenCalled();
+});
+
 test("validates the Turnstile response hostname and action", async () => {
   const verify = vi.fn<typeof fetch>();
   vi.stubGlobal("fetch", verify);
@@ -33,7 +42,7 @@ test("acknowledges a child-safety escalation only after the email is accepted", 
   const outbound = vi.fn<typeof fetch>();
   vi.stubGlobal("fetch", outbound);
   const send = vi.fn();
-  const env = { ...base, PUBLIC_MODERATION_EMAIL: { send } } as PublicBindings;
+  const env = { ...base, PUBLIC_MODERATION_EMAIL: { send }, OPERATOR_ALERT_EMAIL: "operator@example.test" } as PublicBindings;
   const alert = { kind: "child_safety", ids: ["syntheticcase1"], count: 1 };
   outbound.mockResolvedValueOnce(Response.json(alert));
   send.mockRejectedValueOnce(new Error("mail temporarily unavailable"));
@@ -45,7 +54,7 @@ test("acknowledges a child-safety escalation only after the email is accepted", 
   await drainPublicAlerts(env);
   const message = send.mock.calls[1][0];
   expect(message).toMatchObject({
-    to: "privacy@dualscreen.space",
+    to: "operator@example.test",
     from: "moderation@dualscreen.space",
     subject: "DualScreen Space child safety escalation",
   });
