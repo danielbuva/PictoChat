@@ -2,7 +2,6 @@
 .hud[data-console="phat"] .menu-surface, .hud[data-console="lite"] .menu-surface { --menu-radius: 0px; }
 .hud .menu-surface .menu-toggle {
   position: relative; z-index: 1; border-radius: var(--menu-radius); background: var(--panel-button);
-  transition: background-color 160ms ease;
 }
 .hud .menu-surface[data-open="true"] .menu-toggle {
   background: var(--panel); border-bottom-color: transparent;
@@ -54,7 +53,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hud .menu-toggle, .menu-motion, .menu-motion[data-open] { transition: none; }
+  .menu-motion, .menu-motion[data-open] { transition: none; }
 }
 @media (max-width: 375px) {
   .menu-motion:has(.people-chip[aria-expanded="true"]) { width: 64vw; }
