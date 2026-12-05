@@ -9,8 +9,8 @@ import "./setup-panel.css";
 const COLORS = ["Grey", "Brown", "Red", "Pink", "Orange", "Yellow", "Lime", "Green", "Dark green", "Sea green", "Turquoise", "Blue", "Navy", "Purple", "Violet", "Magenta"];
 const ERRORS = {
   nickname: `Enter a nickname with 1 to ${NICKNAME_MAX} visible characters.`,
-  message: `Use up to ${PROFILE_MESSAGE_MAX} visible characters for the personal message.`,
-  wait: "Wait for the console to finish starting, then try again.",
+  message: `Use up to ${PROFILE_MESSAGE_MAX} characters.`,
+  wait: "Try again when the console is ready.",
 };
 
 function BootNotice({ app }: { app: BootApp }) {
@@ -46,7 +46,7 @@ function ProfileForm({ app }: { app: SettingsApp }) {
   }
 
   return <form onSubmit={submit} noValidate>
-    <p id="setup-profile-help">People in your chat room can see your nickname (up to {NICKNAME_MAX} characters) and personal message (up to {PROFILE_MESSAGE_MAX} characters).</p>
+    <p id="setup-profile-help">Your room can see your nickname ({NICKNAME_MAX} characters max) and personal message ({PROFILE_MESSAGE_MAX} max).</p>
     <label>
       Nickname (required)
       <input ref={nickname} value={values.nickname} required maxLength={NICKNAME_MAX * 8}

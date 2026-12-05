@@ -158,19 +158,19 @@ export function Hud({
               setMenuOpen(false);
               menuButton.current?.focus();
             }}>
+            {power === "off" && <button type="button" data-testid="power-on" onClick={() => {
+              system.powerOn();
+              setMenuOpen(false);
+              menuButton.current?.focus();
+            }}>Power on</button>}
+            {webgl && (
+              <button onClick={() => setView(view === "3d" ? "flat" : "3d")} title="Switch between 3D and a flat, enlarged view" data-testid="toggle-view">
+                {view === "3d" ? "Flat view" : "3D view"}
+              </button>
+            )}
+            <SetupEntry fallback={modelPicker} />
             <Suspense>
-              {power === "off" && <button type="button" data-testid="power-on" onClick={() => {
-                system.powerOn();
-                setMenuOpen(false);
-                menuButton.current?.focus();
-              }}>Power on</button>}
-              {webgl && (
-                <button onClick={() => setView(view === "3d" ? "flat" : "3d")} title="Switch between 3D and a flat, enlarged view" data-testid="toggle-view">
-                  {view === "3d" ? "Flat view" : "3D view"}
-                </button>
-              )}
               {view === "flat" && menuOpen && <FlatLayoutMenu />}
-              <SetupEntry fallback={modelPicker} />
               {menuOpen && <ConsoleChoices modelPicker={modelPicker} />}
               {view === "3d" && webgl && <AccessoryPicker />}
               <button type="button" aria-expanded={themeOpen} aria-controls="menu-theme" onClick={() => setThemeOpen(!themeOpen)}>Theme</button>

@@ -139,6 +139,11 @@ test("opening the menu waits for its model controls before exposing launchers", 
     await page.getByTestId("side-menu-toggle").click();
     await requested.promise;
     await expect(page.getByTestId("games-chip")).toBeHidden();
+    const power = page.getByTestId("power-on");
+    await expect(power).toBeVisible();
+    await power.press("Enter");
+    await expect(power).toHaveCount(0);
+    await page.getByTestId("side-menu-toggle").click();
   } finally {
     response.resolve();
   }
