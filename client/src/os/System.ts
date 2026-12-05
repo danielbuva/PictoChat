@@ -1,5 +1,6 @@
-import { Screen } from "../screens/Screen";
-import { isDSiModel, ScreenChange, type App, type AppContext, type Button, type CartridgeAwareApp, type FrameChanges, type InsertedCartridge, type Screens, type SoundName, type TouchEvent, type TransitionOptions } from "./types";
+import { Screen, screenBuffer } from "../screens/Screen";
+import { duration, ease, prefersReducedMotion, stagger, Tween } from "../motion/tokens";
+import { isDSiModel, ScreenChange, type App, type AppContext, type Button, type CartridgeAwareApp, type FrameChanges, type InsertedCartridge, type Screens, type SoundName, type TouchEvent } from "./types";
 import { sfx } from "./sound";
 import { useStore, type ConsoleModel } from "../store/profile";
 import { virtualNow } from "./time";
@@ -17,15 +18,16 @@ export function backlightIntensity(storedStep: number) {
 }
 const CONSOLE_BUTTONS = Symbol("console buttons");
 
+const LCDS = ["top", "bottom"] as const;
+// A brisk cover followed by a slightly longer reveal, on both displays.
+const APP_COVER_MS = duration.quick;
+const APP_REVEAL_MS = duration.short + stagger;
+const SHUTDOWN_MS = duration.long + duration.instant;
+
 interface Fade {
-  phase: "out" | "in";
-  t: number;
-  dur: number;
-  color: string;
-  /** Run when the "out" half completes (switch app / power off). */
-  then?: () => void;
-  /** No fade-in afterwards (power off). */
-  final?: boolean;
+  target: string;
+  cover: Tween;
+  phase: "cover" | "reveal" | "reverse";
 }
 
 /**
@@ -36,34 +38,39 @@ export class System {
   readonly screens: Screens = { top: new Screen("top"), bottom: new Screen("bottom") };
   power: PowerState = "off";
   lidOpen = true;
-  private registry = new Map<string, AppFactory>();
+  #registry = new Map<string, AppFactory>();
   private app: App | null = null;
-  private appId: string | null = null;
-  private model: ConsoleModel | undefined;
-  private listeners = new Set<() => void>();
-  private soundListeners = new Set<(n: SoundName) => void>();
+  #appId: string | null = null;
+  #model: ConsoleModel | undefined;
+  #listeners = new Set<() => void>();
+  #soundListeners = new Set<(n: SoundName) => void>();
 
   /** Observe UI sounds (accessibility captions, tests). Returns an unsubscribe. */
   onSound(fn: (n: SoundName) => void) {
-    this.soundListeners.add(fn);
-    return () => this.soundListeners.delete(fn);
+    this.#soundListeners.add(fn);
+    return () => this.#soundListeners.delete(fn);
   }
-  private held = new Set<Button>();
-  private buttonOwners = new Map<Button, Set<symbol>>();
-  private touching = false;
-  private frameTime = 0;
-  private deferredDt = 0;
-  private flushedTouch = false;
-  private fade: Fade | null = null;
-  private snaps: { top: HTMLCanvasElement; bottom: HTMLCanvasElement } | null = null;
-  private shuttingDown = false;
+  #held = new Set<Button>();
+  #buttonOwners = new Map<Button, Set<symbol>>();
+  #touching = false;
+  #frameTime = 0;
+  #deferredDt = 0;
+  #flushedTouch = false;
+  #motionTime = 0;
+  #handoffTime = 0;
+  #lastCursor = -Infinity;
+  #fade: Fade | null = null;
+  #veil = new Tween(duration.short, ease.inOut);
+  #snaps?: Record<keyof Screens, CanvasRenderingContext2D>;
+  #covered = false;
+  #shuttingDown = false;
 
   // ---- DS card slot -------------------------------------------------------
-  private card: InsertedCartridge | null = null;
+  #card: InsertedCartridge | null = null;
 
   /** The card currently in the DS slot, if any. Independent of power state. */
   get cartridge(): InsertedCartridge | null {
-    return this.card;
+    return this.#card;
   }
 
   /**
@@ -71,17 +78,17 @@ export class System {
    * time; the system menu notices it when it next draws.
    */
   insertCartridge(card: InsertedCartridge) {
-    if (this.card?.cartridgeId === card.cartridgeId) return;
-    if (this.card) throw new Error("slot occupied");
-    this.card = card;
-    this.emit();
+    if (this.#card?.cartridgeId === card.cartridgeId) return;
+    if (this.#card) throw new Error("slot occupied");
+    this.#card = card;
+    this.#emit();
   }
 
   /** The user renamed the card that is in the slot. */
   relabelCartridge(cartridgeId: string, label: string) {
-    if (this.card?.cartridgeId !== cartridgeId) return;
-    this.card = { ...this.card, label };
-    this.emit();
+    if (this.#card?.cartridgeId !== cartridgeId) return;
+    this.#card = { ...this.#card, label };
+    this.#emit();
   }
 
   /**
@@ -89,26 +96,26 @@ export class System {
    * chance to flush its save, then the console shows the hardware-style error.
    */
   async ejectCartridge() {
-    if (!this.card) return;
+    if (!this.#card) return;
     const app = this.app as Partial<CartridgeAwareApp> | null;
-    this.card = null;
+    this.#card = null;
     if (app && typeof app.cartridgeRemoved === "function") {
       await app.cartridgeRemoved();
-      if (this.registry.has("card-error")) this.launch("card-error");
+      if (this.#registry.has("card-error")) this.launch("card-error");
     }
-    this.emit();
+    this.#emit();
   }
 
   hasApp(id: string) {
-    return this.registry.has(id);
+    return this.#registry.has(id);
   }
 
   register(id: string, factory: AppFactory) {
-    this.registry.set(id, factory);
+    this.#registry.set(id, factory);
   }
 
   get activeAppId() {
-    return this.appId;
+    return this.#appId;
   }
 
   /** The running app instance (tests and dev tools). */
@@ -117,41 +124,50 @@ export class System {
   }
 
   subscribe(fn: () => void) {
-    this.listeners.add(fn);
-    return () => this.listeners.delete(fn);
+    this.#listeners.add(fn);
+    return () => this.#listeners.delete(fn);
   }
 
-  private emit() {
-    for (const l of this.listeners) l();
+  #emit() {
+    for (const l of this.#listeners) l();
   }
 
-  private ctx(): AppContext {
+  #sound(n: SoundName) {
+    if (n === "cursor") {
+      if (this.#motionTime - this.#lastCursor < duration.instant) return;
+      this.#lastCursor = this.#motionTime;
+    }
+    sfx(n);
+    for (const listener of this.#soundListeners) listener(n);
+  }
+
+  #ctx(owner: App): AppContext {
+    const route = (action: () => void) => queueMicrotask(() => {
+      if (this.app === owner && !this.#shuttingDown) action();
+    });
     return {
       screens: this.screens,
-      launch: (id) => queueMicrotask(() => this.launch(id)),
-      sound: (n: SoundName) => {
-        sfx(n);
-        for (const l of this.soundListeners) l(n);
-      },
-      transition: (id, opts) => queueMicrotask(() => this.transition(id, opts)),
+      launch: (id) => route(() => id === "menu" ? this.transition(id, true) : this.launch(id)),
+      sound: (n) => this.#sound(n),
+      transition: (id) => route(() => this.transition(id, true)),
     };
   }
 
   // ---- backlight ----------------------------------------------------------
 
-  private get minimumBrightnessStep() {
+  get #minimumBrightnessStep() {
     return isDSiModel(this.displayedModel) ? -1 : 0;
   }
 
   get brightnessLevels() {
-    return this.displayedModel === "phat" ? 2 : 4 - this.minimumBrightnessStep;
+    return this.displayedModel === "phat" ? 2 : 4 - this.#minimumBrightnessStep;
   }
 
   /** Zero-based position in the displayed console's brightness control. */
   get brightness(): number {
     const { settings } = useStore.getState();
     if (this.displayedModel === "phat") return Number(settings.originalDisplayLight !== false);
-    return Math.max(0, settings.brightness - this.minimumBrightnessStep);
+    return Math.max(0, settings.brightness - this.#minimumBrightnessStep);
   }
 
   set brightness(level: number) {
@@ -164,15 +180,15 @@ export class System {
     if (b === this.brightness) return;
     useStore.getState().setSettings(this.displayedModel === "phat"
       ? { originalDisplayLight: b === 1 }
-      : { brightness: b + this.minimumBrightnessStep });
-    this.emit();
+      : { brightness: b + this.#minimumBrightnessStep });
+    this.#emit();
   }
 
   /** The DSi rocker adjusts brightness while SELECT is held. Cancel PictureChat's
    * SELECT gesture so the same chord cannot subsequently clear a drawing. */
   adjustBrightnessWithSelect(direction: number) {
-    if (!this.awake || !isDSiModel(this.displayedModel) || !this.held.has("SELECT")) return false;
-    if (this.appId === "picturechat") this.app?.button("SELECT", false, true);
+    if (!this.awake || !isDSiModel(this.displayedModel) || !this.#held.has("SELECT")) return false;
+    if (this.#appId === "picturechat") this.app?.button("SELECT", false, true);
     this.setBrightness(this.brightness + direction);
     return true;
   }
@@ -186,7 +202,7 @@ export class System {
     if (!this.awake) return 0;
     // Ambient light keeps the original DS's transflective LCD readable with its lamp off.
     if (this.displayedModel === "phat") return this.brightness ? 1 : backlightIntensity(0);
-    return backlightIntensity(Math.max(this.minimumBrightnessStep, useStore.getState().settings.brightness));
+    return backlightIntensity(Math.max(this.#minimumBrightnessStep, useStore.getState().settings.brightness));
   }
 
   // ---- virtual clock ------------------------------------------------------
@@ -198,161 +214,168 @@ export class System {
 
   setClock(target: Date) {
     useStore.getState().setSettings({ clockOffsetMs: target.getTime() - Date.now() });
-    this.emit();
+    this.#emit();
   }
 
   // ---- apps ---------------------------------------------------------------
 
   launch(id: string) {
-    const factory = this.registry.get(id);
+    const factory = this.#registry.get(id);
     if (!factory) throw new Error(`unknown app ${id}`);
-    // An explicit launch cancels any pending transition.
-    if (this.fade && !this.fade.final) this.fade = null;
-    this.startApp(id, factory);
+    if (this.#shuttingDown) return;
+    this.#fade = null;
+    this.#restoreScreens();
+    this.#startApp(id, factory);
   }
 
   get displayedModel() {
-    return this.model ?? useStore.getState().hardware.model;
+    return this.#model ?? useStore.getState().hardware.model;
   }
 
   /** Commit firmware style in the same render that makes this model visible. */
   setDisplayedModel(model: ConsoleModel) {
-    const previous = this.model;
-    this.model = model;
-    if (model === previous || this.shuttingDown || !this.app) return;
+    const previous = this.#model;
+    this.#model = model;
+    if (model === previous || this.#shuttingDown || !this.app) return;
     if (previous !== undefined && isDSiModel(previous) === isDSiModel(model)) return;
-    const menu = this.appId === "menu" ? this.registry.get("menu") : undefined;
+    const menu = this.#appId === "menu" ? this.#registry.get("menu") : undefined;
     const app = this.app;
     if (menu) {
       const selection = app.menuSelection?.();
-      this.startApp("menu", menu, (next) => next.restoreMenuSelection?.(selection));
+      this.#startApp("menu", menu, (next) => next.restoreMenuSelection?.(selection));
     } else if (app.setModel) {
       app.setModel(model);
     } else {
       return;
     }
-    // Preserve an existing in-app transition without adding another animation.
-    const fade = this.fade;
-    if (fade) this.restoreSnapshot();
-    const changed = this.app.frame(0, this.frameTime);
-    if (fade) {
-      if (changed) this.snapshot();
-      const progress = Math.min(1, fade.t / fade.dur);
-      this.compositeFade(fade.phase === "out" ? progress : 1 - progress);
-    } else {
-      this.presentScreens(changed);
-    }
+    // A hardware swap still uses the current frame of an in-progress handoff.
+    this.#drawFrame(0);
   }
 
-  private startApp(id: string, factory: AppFactory, configure?: (app: App) => void) {
-    this.cancelTouch();
+  #startApp(id: string, factory: AppFactory, configure?: (app: App) => void) {
+    this.#cancelTouch();
     this.app?.stop();
     this.app = factory(this.displayedModel);
     configure?.(this.app);
-    this.appId = id;
-    this.deferredDt = 0;
-    this.flushedTouch = false;
-    this.app.start(this.ctx());
-    this.emit();
+    this.#appId = id;
+    this.#deferredDt = 0;
+    this.#flushedTouch = false;
+    this.app.start(this.#ctx(this.app));
+    this.#emit();
   }
 
-  /** Fade out, switch to `id`, fade in. Input is ignored while fading. */
-  transition(id: string, opts: TransitionOptions = {}) {
-    const factory = this.registry.get(id);
+  /** Cover both LCDs, switch routes at full white, then reveal the first frame. */
+  transition(id: string, appCue = false) {
+    const factory = this.#registry.get(id);
     if (!factory) throw new Error(`unknown app ${id}`);
-    if (!this.app || this.shuttingDown) return this.launch(id);
-    this.beginFade(opts.color ?? "#fff", opts.duration ?? 0.25, () => this.startApp(id, factory));
+    if (this.#shuttingDown) return;
+    if (id === this.#appId) {
+      if (this.#fade?.phase === "cover") {
+        this.#fade.phase = "reverse";
+        this.#fade.cover.retarget(0, this.#handoffTime, APP_COVER_MS);
+        this.app?.transitionCancelled?.();
+      }
+      return;
+    }
+    if (!this.app) return this.launch(id);
+    if (this.#fade?.phase === "cover" && this.#fade.target === id) return;
+    this.#cancelTouch();
+    if (id === "menu" && !appCue) this.#sound("close");
+    if (prefersReducedMotion()) return this.launch(id);
+    const cover = this.#fade?.cover ?? new Tween(APP_COVER_MS, ease.inOut);
+    cover.retarget(1, this.#handoffTime, APP_COVER_MS);
+    this.#fade = { target: id, cover, phase: "cover" };
   }
 
   get transitioning() {
-    return !!this.fade;
+    return !!this.#fade || this.#shuttingDown;
   }
 
-  private beginFade(color: string, dur: number, then: () => void, final = false) {
-    this.cancelTouch();
-    this.fade = { phase: "out", t: 0, dur, color, then, final };
-    this.snapshot();
+  #restoreScreens() {
+    if (!this.#covered || !this.#snaps) return;
+    for (const k of LCDS) this.screens[k].ctx.drawImage(this.#snaps[k].canvas, 0, 0);
+    this.#covered = false;
   }
 
-  private snapshot() {
-    if (typeof document === "undefined") return;
-    if (!this.snaps) {
-      const mk = (s: Screen) => {
-        const c = document.createElement("canvas");
-        c.width = s.canvas.width;
-        c.height = s.canvas.height;
-        return c;
-      };
-      this.snaps = { top: mk(this.screens.top), bottom: mk(this.screens.bottom) };
-    }
-    for (const k of ["top", "bottom"] as const) {
-      const g = this.snaps[k].getContext("2d")!;
-      g.clearRect(0, 0, this.snaps[k].width, this.snaps[k].height);
-      g.drawImage(this.screens[k].canvas, 0, 0);
-    }
-  }
-
-  /** Composite the last clean app frame with the fade colour at `alpha`. */
-  private compositeFade(alpha: number) {
-    if (!this.snaps || !this.fade) return;
-    for (const k of ["top", "bottom"] as const) {
+  #coverScreens(alpha: number, black: number) {
+    const snaps = this.#snaps ??= { top: screenBuffer(), bottom: screenBuffer() };
+    for (const k of LCDS) {
       const s = this.screens[k];
-      s.ctx.globalAlpha = 1;
-      s.ctx.drawImage(this.snaps[k], 0, 0);
-      s.ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-      s.ctx.fillStyle = this.fade.color;
-      s.ctx.fillRect(0, 0, s.canvas.width, s.canvas.height);
-      s.ctx.globalAlpha = 1;
-      s.present();
+      snaps[k].drawImage(s.canvas, 0, 0);
+      const c = s.ctx;
+      c.save();
+      if (alpha > 0) {
+        c.globalAlpha = alpha;
+        s.clear("#fff");
+      }
+      if (black > 0) {
+        c.globalAlpha = black;
+        s.clear("#000");
+      }
+      c.restore();
     }
+    this.#covered = true;
+    this.#presentScreens(true);
   }
 
   // ---- power --------------------------------------------------------------
 
   powerOn(bootApp = "boot") {
+    if (this.#shuttingDown) {
+      this.#shuttingDown = false;
+      this.#veil = new Tween(duration.short, ease.out, this.#veil.value(this.#motionTime));
+      this.#veil.retarget(0, this.#motionTime);
+      this.#emit();
+      return;
+    }
     if (this.power !== "off") return;
-    this.fade = null;
-    this.shuttingDown = false;
+    this.#lastCursor = -Infinity;
     this.power = "booting";
     this.launch(bootApp);
     this.power = this.lidOpen ? "on" : "sleep";
-    this.emit();
+    this.#emit();
   }
 
-  /** Power off with a short fade to black (instant if nothing is running). */
+  /** Begin the blackout, keeping the running app available if power is toggled back. */
   powerOff() {
-    if (this.power === "off" || this.shuttingDown) return;
-    if (!this.app || !this.awake) return this.powerOffNow();
-    this.shuttingDown = true;
-    this.beginFade("#000", 0.35, () => this.powerOffNow(), true);
-    this.emit();
+    if (this.power === "off" || this.#shuttingDown) return;
+    this.#sound("powerOff");
+    if (!this.app || !this.awake || prefersReducedMotion()) return this.powerOffNow();
+    this.#shuttingDown = true;
+    this.#cancelTouch();
+    this.#releaseButtons();
+    this.#veil = new Tween(SHUTDOWN_MS, ease.inOut, this.#veil.value(this.#motionTime));
+    this.#veil.retarget(1, this.#motionTime);
+    this.#emit();
   }
 
   /** Immediate power cut. */
   powerOffNow() {
-    this.cancelTouch();
+    this.#cancelTouch();
     this.app?.stop();
     closeNet();
     this.app = null;
-    this.appId = null;
-    this.fade = null;
-    this.shuttingDown = false;
+    this.#appId = null;
+    this.#fade = null;
+    this.#veil = new Tween(duration.short, ease.inOut);
+    this.#covered = false;
+    this.#shuttingDown = false;
     this.power = "off";
-    this.buttonOwners.clear();
-    this.held.clear();
+    this.#buttonOwners.clear();
+    this.#held.clear();
     this.screens.top.clear("#000");
     this.screens.bottom.clear("#000");
     this.screens.top.present();
     this.screens.bottom.present();
-    this.emit();
+    this.#emit();
   }
 
   get shuttingDownNow() {
-    return this.shuttingDown;
+    return this.#shuttingDown;
   }
 
   togglePower() {
-    if (this.power === "off") this.powerOn();
+    if (this.power === "off" || this.#shuttingDown) this.powerOn();
     else this.powerOff();
   }
 
@@ -367,14 +390,24 @@ export class System {
     if (this.power === "on" && !open) this.power = "sleep";
     else if (this.power === "sleep" && open) {
       this.power = "on";
-      sfx("wake");
+      if (!this.#shuttingDown) {
+        this.#veil = new Tween(duration.short, ease.out, 1);
+        this.#veil.retarget(0, this.#motionTime);
+        this.#drawFrame(0);
+        this.#sound("wake");
+      }
     }
     if (!open) {
-      this.cancelTouch();
-      this.buttonOwners.clear();
-      for (const b of this.held) this.setButtonHeld(b, false, true);
+      this.#cancelTouch();
+      this.#releaseButtons();
+      if (!this.#shuttingDown) this.#veil = new Tween(duration.short, ease.inOut);
     }
-    this.emit();
+    this.#emit();
+  }
+
+  #releaseButtons() {
+    this.#buttonOwners.clear();
+    for (const b of this.#held) this.#setButtonHeld(b, false, true);
   }
 
   get awake() {
@@ -386,127 +419,134 @@ export class System {
   }
 
   frame(dt: number, now: number) {
-    this.frameTime = now;
-    // Apps keep running while asleep (network stays connected) but screens are dark.
+    this.#frameTime = now;
     if (!this.app) return;
-    const app = this.app;
-    const f = this.fade;
-    const alreadyPresented = this.flushedTouch;
-    this.flushedTouch = false;
-    this.deferredDt += dt;
-    if (alreadyPresented && !f) return;
-    dt = this.deferredDt;
-    this.deferredDt = 0;
-    // While fading, the screens hold "snapshot + overlay". Put the clean
-    // snapshot back first so apps that draw incrementally stay correct.
-    if (f) this.restoreSnapshot();
-    const changed = app.frame(dt, now);
-    if (!f) {
-      this.presentScreens(changed);
+    const alreadyPresented = this.#flushedTouch;
+    this.#flushedTouch = false;
+    this.#deferredDt += dt;
+    if (alreadyPresented && !this.#fade && !this.#covered) return;
+    dt = this.#deferredDt;
+    this.#deferredDt = 0;
+    this.#drawFrame(dt);
+  }
+
+  #drawFrame(dt: number) {
+    if (!this.app) return;
+    this.#motionTime += dt * 1000;
+    if (!this.#shuttingDown) this.#handoffTime += dt * 1000;
+    const black = this.#veil.value(this.#motionTime);
+    if (this.#shuttingDown && this.#veil.done(this.#motionTime)) {
+      this.powerOffNow();
       return;
     }
-    if (changed) this.snapshot();
-    f.t += dt;
-    const k = Math.min(1, f.t / f.dur);
-    if (f.phase === "out") {
-      this.compositeFade(k);
-      if (k >= 1) {
-        const then = f.then;
-        if (f.final) {
-          this.fade = null;
-          then?.();
-          return;
-        }
-        then?.();
-        // New app: render its first frame under a full overlay.
-        this.fade = { ...f, phase: "in", t: 0, then: undefined };
-        if (this.app && this.app !== app) {
-          this.restoreSnapshot();
-          this.app.frame(0, now);
-          this.snapshot();
-          this.compositeFade(1);
+
+    const wasCovered = this.#covered;
+    this.#restoreScreens();
+    const fade = this.#fade;
+    let alpha = 0;
+    if (fade) {
+      // Pause the white handoff under a shutdown so a reversal resumes it.
+      alpha = prefersReducedMotion() ? 0 : fade.cover.value(this.#handoffTime);
+      if (fade.phase !== "reveal") this.app.transitionProgress?.(alpha);
+      if (fade.cover.done(this.#handoffTime) && !this.#shuttingDown) {
+        if (fade.phase === "cover") {
+          this.#startApp(fade.target, this.#registry.get(fade.target)!);
+          fade.phase = "reveal";
+          fade.cover.retarget(0, this.#handoffTime, APP_REVEAL_MS);
+          if (!alpha) this.#fade = null;
+          dt = 0;
+        } else {
+          this.#fade = null;
         }
       }
+    }
+    const changed = this.app.frame(dt, this.#frameTime);
+    if (alpha > 0 || black > 0) {
+      this.#coverScreens(alpha, black);
     } else {
-      this.compositeFade(1 - k);
-      if (k >= 1) this.fade = null;
+      this.#presentScreens(wasCovered || changed);
     }
   }
 
-  private restoreSnapshot() {
-    if (!this.snaps) return;
-    for (const k of ["top", "bottom"] as const) this.screens[k].ctx.drawImage(this.snaps[k], 0, 0);
-  }
-
-  private get inputBlocked() {
-    return !this.awake || !this.app || !!this.fade || this.shuttingDown;
+  get #inputBlocked() {
+    return !this.awake || !this.app || this.#fade?.phase === "cover" || this.#shuttingDown;
   }
 
   touch(e: TouchEvent) {
-    if (e.phase === "cancel") return this.cancelTouch();
-    if (this.inputBlocked || !this.app) {
-      if (e.phase === "up") this.touching = false;
+    if (e.phase === "cancel") return this.#cancelTouch();
+    if (this.#inputBlocked || !this.app) {
+      if (e.phase === "up") this.#touching = false;
       return;
     }
-    if (e.phase === "down") this.touching = true;
-    else if (!this.touching) return;
-    if (e.phase === "up") this.touching = false;
+    if (e.phase === "down") this.#touching = true;
+    else if (!this.#touching) return;
+    if (e.phase === "up") this.#touching = false;
     this.app.touch(e);
   }
 
   /** Present touch feedback once after dispatching a browser pointer batch. */
   flushTouch() {
-    if (this.inputBlocked || !this.app) return;
+    if (this.#inputBlocked || !this.app) return;
     // Stay on the view's frame clock and catch up any tick skipped after a present.
-    const dt = this.deferredDt;
-    this.deferredDt = 0;
-    const changed = this.app.frame(dt, this.frameTime);
+    const dt = this.#deferredDt;
+    this.#deferredDt = 0;
+    if (this.#fade || this.#covered) {
+      this.#drawFrame(dt);
+      return;
+    }
+    const changed = this.app.frame(dt, this.#frameTime);
     if (!changed) return;
-    this.flushedTouch = true;
-    this.presentScreens(changed);
+    this.#flushedTouch = true;
+    this.#presentScreens(changed);
   }
 
-  private presentScreens(changed: FrameChanges) {
+  #presentScreens(changed: FrameChanges) {
     if (!changed) return;
     const screens = changed === true ? ScreenChange.Both : changed;
     if (screens & ScreenChange.Top) this.screens.top.present();
     if (screens & ScreenChange.Bottom) this.screens.bottom.present();
   }
 
-  private cancelTouch() {
-    if (!this.touching || !this.app) return;
-    this.touching = false;
+  #cancelTouch() {
+    if (!this.#touching || !this.app) return;
+    this.#touching = false;
     if (this.app.cancelTouch) this.app.cancelTouch();
     else this.app.touch({ phase: "up", x: -1, y: -1 });
   }
 
   button(b: Button, down: boolean, source = CONSOLE_BUTTONS, cancelled?: boolean) {
-    const owners = this.buttonOwners.get(b);
+    const owners = this.#buttonOwners.get(b);
     if (down) {
       if (owners) {
         owners.add(source);
         return;
       }
-      this.buttonOwners.set(b, new Set([source]));
+      this.#buttonOwners.set(b, new Set([source]));
     } else {
       if (!owners?.delete(source) || owners.size > 0) return;
-      this.buttonOwners.delete(b);
+      this.#buttonOwners.delete(b);
     }
-    this.setButtonHeld(b, down, cancelled);
+    this.#setButtonHeld(b, down, cancelled);
   }
 
-  private setButtonHeld(b: Button, down: boolean, cancelled?: boolean) {
-    if (down) this.held.add(b);
-    else this.held.delete(b);
-    this.emit();
-    if (!this.app || this.shuttingDown) return;
+  #setButtonHeld(b: Button, down: boolean, cancelled?: boolean) {
+    if (down) this.#held.add(b);
+    else this.#held.delete(b);
+    this.#emit();
+    if (!this.app) return;
+    if (down && b === "B" && this.awake && !this.#shuttingDown &&
+      this.#appId === "menu" && this.#fade?.phase === "cover") {
+      this.#sound("close");
+      this.transition("menu");
+      return;
+    }
     // Releases always reach the app (so nothing stays "held"); presses only when awake.
-    if (down && this.inputBlocked) return;
+    if (down && this.#inputBlocked) return;
     this.app.button(b, down, cancelled);
   }
 
   get heldButtons(): ReadonlySet<Button> {
-    return this.held;
+    return this.#held;
   }
 
   /** Whether the active app currently wants printable keys as text input. */
@@ -515,7 +555,7 @@ export class System {
   }
 
   text(ch: string) {
-    if (this.inputBlocked || !this.app) return;
+    if (this.#inputBlocked || !this.app) return;
     this.app.text?.(ch);
   }
 }
