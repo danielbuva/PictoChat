@@ -1,6 +1,12 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "dev", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 5173 }
+    { "name": "dev", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 8787 },
+    {
+      "name": "prebuilt",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["wrangler", "dev", "--local", "--env", "test", "--port", "8950", "--inspector-port", "0", "--persist-to", ".wrangler/preview", "--show-interactive-dev-session=false"],
+      "port": 8950
+    }
   ]
 }
