@@ -510,6 +510,8 @@ test.describe("game lifecycle", () => {
       await openConsoleMenu(page);
       await page.getByTestId(`appearance-${theme}`).click();
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await expect(notice).toBeHidden();
+      await games.click();
       const { foreground, ratio } = await notice.evaluate((message) => {
         const luminance = (color: string) => {
           const [r, g, b] = color.match(/\d+/g)!.map((value) => {

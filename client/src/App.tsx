@@ -1,5 +1,6 @@
 import { useRoom } from "./environments/preference";
 import { PRODUCT_NAME } from "./brand";
+import { useModalBackdrop } from "./ui/useModalBackdrop";
 import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import { loadSceneModules } from "./hardware/sceneImports";
 import { noteFeedbackError } from "./feedback/recentErrors";
@@ -285,6 +286,7 @@ function hasWebGL() {
 }
 
 export default function App({ initialWebGL }: { initialWebGL?: boolean }) {
+  useModalBackdrop();
   const view = useStore((s) => s.view);
   useThemeDocument(useThemeMode());
   const setView = useStore((s) => s.setView);
