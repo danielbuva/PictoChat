@@ -95,18 +95,18 @@ export function rrect(c: CanvasRenderingContext2D, x: number, y: number, w: numb
 export type ButtonState = "up" | "down" | "on";
 
 /** A rounded button sprite: raised when up, sunk + teal when pressed, teal when toggled on. */
-export function button(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, state: ButtonState, accent = chatAccent) {
+export function button(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, state: ButtonState, accent = chatAccent, background?: string) {
   if (state === "up") {
-    rrect(c, x, y, w, h, PAL.key, PAL.keyEdge);
+    rrect(c, x, y, w, h, background ?? PAL.key, PAL.keyEdge);
     c.fillStyle = PAL.keyShade;
     c.fillRect(x + 1, y + h - 2, w - 2, 1);
     c.fillRect(x + w - 2, y + 1, 1, h - 3);
   } else if (state === "down") {
-    rrect(c, x, y, w, h, accent.press, accent.dark);
+    rrect(c, x, y, w, h, background ?? accent.press, accent.dark);
     c.fillStyle = accent.base;
     c.fillRect(x + 1, y + 1, w - 2, 1);
   } else {
-    rrect(c, x, y, w, h, accent.light, accent.dark);
+    rrect(c, x, y, w, h, background ?? accent.light, accent.dark);
     c.fillStyle = "#ffffff";
     c.fillRect(x + 1, y + 1, w - 2, 1);
   }

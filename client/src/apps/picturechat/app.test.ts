@@ -1,12 +1,12 @@
 import { COMPOSE_LINE_H, COMPOSE_W, createBitmap, encodeBitmap, type Member } from "@dualscreen/shared";
 import { expect, it, vi } from "vitest";
 import { duration } from "../../motion/tokens";
-import type { AppContext } from "../../os/types";
-import { HISTORY_RAIL, TOOLS } from "./layout";
+import { ScreenChange, type AppContext, type TouchEvent } from "../../os/types";
+import { HISTORY_RAIL, INK_AREA, TOOLS } from "./layout";
 import type { NetEvent } from "./net";
 import { useStore } from "../../store/profile";
 import { PictureChatApp } from "./PictureChatApp";
-import { roomAccent } from "./ui";
+import { PAL, roomAccent } from "./ui";
 
 const net = vi.hoisted(() => ({
   status: "online",
@@ -28,7 +28,7 @@ function emit(e: NetEvent) {
   for (const listener of net.listeners) listener(e);
 }
 
-function screen() {
+function screen(paint?: (color: string, x: number, y: number, w: number, h: number) => void) {
   const borders: string[] = [];
   const ctx = {
     fillStyle: "",
@@ -42,6 +42,7 @@ function screen() {
     createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
     fillRect(x: number, y: number, w: number, h: number) {
       if (x === 0 && y === 0 && w === 256 && h === 1) borders.push(this.fillStyle);
+      paint?.(this.fillStyle, x, y, w, h);
     },
   };
   return { ctx, borders, getContext: () => ctx };
@@ -68,10 +69,93 @@ it("repaints both room-list frames when the saved profile color changes", () => 
   }
 });
 
+it("draws and erases silently while keeping action cues", () => {
+  let now = 1000;
+  const clock = vi.spyOn(performance, "now").mockImplementation(() => now);
+  const app = new PictureChatApp();
+  const sound = vi.fn();
+  const draw = (phase: TouchEvent["phase"], x: number) => {
+    now += 60;
+    app.touch({ phase, x: INK_AREA.x + x, y: INK_AREA.y + 30 });
+  };
+  try {
+    app.start({ sound } as unknown as AppContext);
+    emit({ t: "joined", room: 0, members: [] });
+    draw("down", 40);
+    draw("move", 50);
+    draw("up", 60);
+    expect(app.scrapbookSelection().draft?.bmp.px[30 * COMPOSE_W + 55]).toBeTruthy();
+    app.chatControls("eraser");
+    draw("down", 40);
+    draw("move", 50);
+    draw("up", 60);
+    expect(app.scrapbookSelection().draft).toBeUndefined();
+    app.chatControls("clear");
+    expect(sound.mock.calls).toEqual([["enter"], ["tap"], ["clear"]]);
+  } finally {
+    app.stop();
+    clock.mockRestore();
+  }
+});
+
+it("cycles only the pencil button's background and freezes its hue for reduced motion", async () => {
+  let now = 1000;
+  const clock = vi.spyOn(performance, "now").mockImplementation(() => now);
+  const motion = { matches: false };
+  vi.stubGlobal("matchMedia", () => motion);
+  vi.stubGlobal("document", { createElement: () => screen() });
+  const app = new PictureChatApp();
+  const { x, y, w, h } = TOOLS.find(({ id }) => id === "pen")!.r;
+  let background = "";
+  let pencil = "";
+  let fullRepaints = 0;
+  const bottom = screen((color, px, py, width, height) => {
+    if (px === x + 1 && py === y + 1 && width === w - 2 && height === h - 2) background = color;
+    if (px === x + 6 && py === y + 9 && width === 2 && height === 1) pencil = color;
+    if (px === 0 && py === 0 && width === 256 && height === 192) fullRepaints++;
+  });
+  try {
+    app.start({ screens: { top: screen(), bottom }, sound: vi.fn() } as unknown as AppContext);
+    await vi.dynamicImportSettled();
+    emit({ t: "joined", room: 0, members: [] });
+    app.frame(0, 0);
+    expect([background, pencil]).toEqual([PAL.tealLight, PAL.text]);
+
+    app.chatControls("pen");
+    now = 1500;
+    app.frame(0, 0);
+    expect([background, pencil]).toEqual(["hsl(90, 70%, 82%)", PAL.text]);
+    const repaints = fullRepaints;
+    now = 3000;
+    expect(app.frame(0, 0)).toBe(ScreenChange.Bottom);
+    expect([background, pencil]).toEqual(["hsl(180, 70%, 82%)", PAL.text]);
+    expect(fullRepaints).toBe(repaints);
+    now = 7500;
+    app.frame(0, 0);
+    expect(background).toBe("hsl(90, 70%, 82%)");
+
+    motion.matches = true;
+    app.frame(0, 0);
+    expect(background).toBe("hsl(180, 70%, 82%)");
+    now += 1000;
+    expect(app.frame(0, 0)).toBe(ScreenChange.None);
+
+    app.chatControls("pen");
+    now += duration.instant;
+    app.frame(0, 0);
+    expect([background, pencil]).toEqual([PAL.tealLight, PAL.text]);
+  } finally {
+    app.stop();
+    motion.matches = false;
+    clock.mockRestore();
+    vi.unstubAllGlobals();
+  }
+});
+
 it("retargets history, accelerates a held arrow and follows the scrub rail without easing", () => {
   let now = 1000;
   const clock = vi.spyOn(performance, "now").mockImplementation(() => now);
-  vi.stubGlobal("document", { createElement: screen });
+  vi.stubGlobal("document", { createElement: () => screen() });
   const app = new PictureChatApp();
   const state = app as unknown as { scroll: number; presentedLogPosition: number };
   const frame = (ms: number) => {

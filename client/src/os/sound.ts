@@ -90,7 +90,7 @@ export function getVolume() {
 
 /**
  * One voice: an oscillator note, or band-passed white noise when `type` is
- * "noise" (freq = band centre). Noise gives the paper-scratch textures.
+ * "noise" (freq = band centre).
  */
 export type Note = readonly [freq: number, durationMs: number, startMs?: number, type?: OscillatorType | "noise", gain?: number];
 
@@ -117,7 +117,6 @@ const receive = phrase(59, 1320, 990);
 const SOUNDS: Record<SoundName, readonly Note[]> = {
   tap: [[1220, 32]],
   key: [[1510, 24]],
-  pen: [[2030, 14, 0, "sine"]],
   cursor: [[925, 24]],
   select: phrase(35, 840, 1210),
   back: phrase(30, 960, 640),
@@ -141,8 +140,9 @@ const SOUNDS: Record<SoundName, readonly Note[]> = {
   // PictureChat textures and room notifications.
   enter: phrase(75, 510, 751, 1020, 1510),
   birthday: [[980, 70, 300], [1220, 70, 365], [1520, 70, 430], [2060, 220, 495, "sine"]],
-  scribble: [[2940, 30, 0, "noise", 0.105]],
-  erase: [[850, 43, 0, "noise"]],
+  pen: [],
+  scribble: [],
+  erase: [],
   clear: [[1740, 120, 0, "noise"], [670, 112, 44, "noise"]],
   copy: phrase(43, 1120, 1120, 1600),
   scroll: [[1840, 18]],

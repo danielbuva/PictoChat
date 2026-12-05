@@ -1,7 +1,7 @@
 import { duration, ease } from "../../motion/tokens";
 import { drawText, glyph } from "../../screens/font";
 import { KB } from "./layout";
-import { PAL, button, frame, label, rrect, type ButtonState } from "./ui";
+import { PAL, button, frame, label, type ButtonState } from "./ui";
 import {
   KB_ROW_H,
   K_BACK, K_CAPS, K_DAKUTEN, K_ENTER, K_HANDAKUTEN,
@@ -202,6 +202,7 @@ export function moveCursor(mode: KeyboardMode, shift: boolean, idx: number, dir:
 }
 
 export type DraggedKey = { key: Key; x: number; y: number; out: boolean };
+export type ReturningKey = { key: Key; x: number; y: number; start: number };
 
 interface KeyAppearance {
   shift: boolean;
@@ -210,46 +211,45 @@ interface KeyAppearance {
   drag: DraggedKey | null;
   cursor: number | null;
   down: ReadonlyMap<number, number>;
-  returning: { key: Key; start: number } | null;
+  returning: ReturningKey | null;
 }
 
-export function drawKeys(c: CanvasRenderingContext2D, keys: Key[], state: KeyAppearance, now: number) {
+export function drawKeys(c: CanvasRenderingContext2D, keys: Key[], state: KeyAppearance) {
   keys.forEach((k, i) => {
     const x = KB.x + k.x;
     const y = KB.y + k.y;
     const here = (key: Key | undefined) => key?.x === k.x && key.y === k.y;
     const dragging = here(state.drag?.key);
-    if (dragging && state.drag?.out) {
-      c.fillStyle = PAL.panel;
-      c.fillRect(x, y + 1, k.w - 1, k.h - 2);
-      return;
-    }
-    const down = dragging || state.down.has(k.y * KB.w + k.x);
+    const empty = (dragging && state.drag?.out) || here(state.returning?.key);
+    const down = dragging || empty || state.down.has(k.y * KB.w + k.x);
     const on = (k.key === K_SHIFT && state.shift) || (k.key === K_CAPS && state.caps) ||
       (k.key === K_HIRAGANA && !state.katakana) || (k.key === K_KATAKANA && state.katakana);
     const style: ButtonState = down ? "down" : on ? "on" : "up";
-    const r = state.returning;
-    const inset = r && here(r.key) ? Math.ceil(2 * (1 - ease.out((now - r.start) / duration.quick))) : 0;
-    const w = k.w - 1 - inset * 2;
-    button(c, x + inset, y + 1 + inset, w, k.h - 2 - inset * 2, style);
+    button(c, x, y + 1, k.w - 1, k.h - 2, style);
     if (state.cursor === i) frame(c, x - 1, y, k.w + 1, k.h, PAL.tealDark);
-    label(c, k.label ?? k.key, x + inset, y + 1, w, k.h - 2, style);
+    if (!empty) label(c, k.label ?? k.key, x, y + 1, k.w - 1, k.h - 2, style);
   });
 }
 
-export function drawDraggedGlyph(c: CanvasRenderingContext2D, drag: DraggedKey | null) {
-  if (!drag?.out) return;
-  const g = glyph(drag.key.key);
-  const x = Math.round(drag.x - g.w / 2);
-  const y = Math.round(drag.y - g.h / 2);
-  rrect(c, x - 2, y - 1, g.w + 4, g.h + 2, PAL.tealLight, PAL.tealDark);
-  drawText(c, drag.key.key, x, y, PAL.text);
+export function drawDraggedGlyph(c: CanvasRenderingContext2D, drag: DraggedKey | null, returning: ReturningKey | null, now: number) {
+  const held = drag?.out ? drag : returning;
+  if (!held) return;
+  const { key } = held;
+  const g = glyph(key.key);
+  let x = held.x - g.w / 2;
+  let y = held.y - g.h / 2;
+  if (returning) {
+    const t = ease.out((now - returning.start) / duration.quick);
+    x += (KB.x + key.x + Math.floor((key.w - 1 - g.w) / 2) - x) * t;
+    y += (KB.y + key.y + 1 + Math.floor((key.h - 2 - g.h) / 2) - y) * t;
+  }
+  drawText(c, key.key, x, y, PAL.text);
 }
 
 // ---- tool icons ------------------------------------------------------------
 
 /** Tiny pixel-art icons for the tool column. (cx, cy) is the icon centre. */
-export function toolIcon(c: CanvasRenderingContext2D, id: string, cx: number, cy: number, rainbow = false) {
+export function toolIcon(c: CanvasRenderingContext2D, id: string, cx: number, cy: number) {
   c.fillStyle = PAL.text;
   const px = (x: number, y: number, w = 1, h = 1) => c.fillRect(cx + x, cy + y, w, h);
   switch (id) {
@@ -259,20 +259,16 @@ export function toolIcon(c: CanvasRenderingContext2D, id: string, cx: number, cy
     case "down":
       for (let i = 0; i < 5; i++) px(-i, 2 - i, i * 2 + 1, 1);
       break;
-    case "pen": {
+    case "pen":
       // pencil, tip bottom-left
-      const body = rainbow ? ["#fb0018", "#fb9200", "#f3e300", "#00fb00", "#30baf3", "#8a00d3"] : null;
       for (let i = 0; i < 6; i++) {
-        c.fillStyle = body ? body[i] : PAL.text;
         px(-2 + i, 3 - i, 2, 1);
         px(-1 + i, 3 - i, 2, 1);
       }
-      c.fillStyle = PAL.text;
       px(-4, 4, 1, 1);
       px(-3, 4, 1, 1);
       px(-3, 3, 1, 1);
       break;
-    }
     case "eraser":
       px(-4, -2, 9, 1);
       px(-4, 3, 9, 1);

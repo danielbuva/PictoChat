@@ -123,7 +123,7 @@ test("the physical keyboard depresses the canvas keys and types on the active pa
   expect(await keyboardState(page)).toMatchObject({ text: "qQ W#@" });
 });
 
-test("dragging a letter leaves a slot until drop or pointer cancellation", async ({ page }) => {
+test("dragging a letter keeps its key in place and restores it on release", async ({ page }) => {
   await page.clock.install();
   await bootIntoPictureChat(page, code(), "A");
   await joinRoom(page);
@@ -140,7 +140,8 @@ test("dragging a letter leaves a slot until drop or pointer cancellation", async
     await move(x + 8, y + 8);
     await page.mouse.down();
     await move(INK_AREA.x + 110, INK_AREA.y + 28);
-    expect(await pixel(page, x + 2, y + 2)).toBe(PAL.panel);
+    expect(await pixel(page, x, y + 5)).toBe(PAL.tealDark);
+    expect(await pixel(page, x + 2, y + 3)).toBe(PAL.tealPress);
   };
   await pick();
   await display.evaluate((canvas) => canvas.dispatchEvent(new PointerEvent("pointercancel", {
@@ -152,10 +153,16 @@ test("dragging a letter leaves a slot until drop or pointer cancellation", async
   expect(await pixel(page, x + 2, y + 2)).toBe(PAL.key);
 
   await pick();
+  await move(x + 24, y + 8);
+  await page.mouse.up();
+  expect(await draft(page)).toEqual([]);
+  expect(await pixel(page, x, y + 5)).toBe(PAL.tealDark);
+  await page.clock.runFor(100);
+  expect(await pixel(page, x, y + 5)).toBe(PAL.keyEdge);
+
+  await pick();
   await page.mouse.up();
   expect((await draft(page)).length).toBeGreaterThan(0);
-  expect(await pixel(page, x, y + 5)).toBe(PAL.paper);
-  await page.clock.runFor(100);
   expect(await pixel(page, x, y + 5)).toBe(PAL.keyEdge);
 });
 
