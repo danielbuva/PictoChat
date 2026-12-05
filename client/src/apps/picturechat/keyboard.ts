@@ -1,38 +1,20 @@
+import { duration, ease } from "../../motion/tokens";
+import { drawText, glyph } from "../../screens/font";
+import { KB } from "./layout";
+import { PAL, button, frame, label, rrect, type ButtonState } from "./ui";
+import {
+  KB_ROW_H,
+  K_BACK, K_CAPS, K_DAKUTEN, K_ENTER, K_HANDAKUTEN,
+  K_HIRAGANA, K_KATAKANA, K_SHIFT, K_SMALL, K_SPACE,
+  SPECIAL_KEYS, type Key, type KeyboardMode,
+} from "./keys";
+
+export * from "./keys";
+
 /**
  * On-screen keyboard pages. Geometry is in keyboard-local logical pixels:
  * 5 rows of 18px, 16px key unit, 192px wide.
  */
-export const KEYBOARD_MODES = ["roman", "accent", "kana", "symbol", "emoji"] as const;
-export type KeyboardMode = (typeof KEYBOARD_MODES)[number];
-
-/** Special key ids. Everything else is a character to type. */
-export const K_BACK = "⌫";
-export const K_ENTER = "↵";
-export const K_SHIFT = "⇧";
-export const K_CAPS = "CAPS";
-export const K_SPACE = "SPACE";
-export const K_HIRAGANA = "hiragana";
-export const K_KATAKANA = "katakana";
-export const K_DAKUTEN = "dakuten";
-export const K_HANDAKUTEN = "handakuten";
-export const K_SMALL = "small";
-export const SPECIAL_KEYS = new Set([
-  K_BACK, K_ENTER, K_SHIFT, K_CAPS, K_SPACE, K_HIRAGANA, K_KATAKANA, K_DAKUTEN, K_HANDAKUTEN, K_SMALL,
-]);
-
-export interface Key {
-  key: string;
-  label?: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  row: number;
-}
-
-export const KB_ROW_H = 18;
-export const KB_W = 192;
-export const KB_H = KB_ROW_H * 5;
 const UNIT = 16;
 
 type RowSpec = (string | [string, number, string?])[];
@@ -62,23 +44,23 @@ const SPACE: [string, number, string] = [K_SPACE, 6, "SPACE"];
 const romanLower = build(
   [
     s("1234567890-="),
-    [...s("qwertyuiop"), BACK],
+    [...s("qwertyuiop"), [K_BACK, 1.5, "←"]],
     [CAPS, ...s("asdfghjkl"), ENTER],
     [SHIFT, ...s("zxcvbnm,./")],
     [...s(";'"), SPACE, ...s("[]")],
   ],
-  [0, 0, 0, 0, 16],
+  [0, 8, 0, 0, 16],
 );
 
 const romanUpper = build(
   [
     s("!@#$%^&*()_+"),
-    [...s("QWERTYUIOP"), BACK],
+    [...s("QWERTYUIOP"), [K_BACK, 1.5, "←"]],
     [CAPS, ...s("ASDFGHJKL"), ENTER],
     [SHIFT, ...s("ZXCVBNM<>?")],
     [...s(':"'), SPACE, ...s("{}")],
   ],
-  [0, 0, 0, 0, 16],
+  [0, 8, 0, 0, 16],
 );
 
 const accentLower = build(
@@ -176,6 +158,20 @@ export function keyAt(mode: KeyboardMode, x: number, y: number, shift: boolean):
   return null;
 }
 
+/** Map a browser key to the current page and the slot to acknowledge on the LCD. */
+export function physicalKey(mode: KeyboardMode, shifted: boolean, ch: string): Key | undefined {
+  const keys = KEYBOARDS[mode].keys(shifted);
+  const command = ch === "\b" ? K_BACK : ch === "\n" ? K_ENTER : ch === " " ? K_SPACE : undefined;
+  if (command) return keys.find((k) => k.key === command);
+  if (SPECIAL_KEYS.has(ch)) return;
+  const exact = keys.find((k) => k.key === ch);
+  if (exact || !KEYBOARDS[mode].shiftable) return exact;
+  // A browser can deliver an already-shifted character (for example via a
+  // dead key). Both layers occupy the same slots on these pages.
+  const alternate = KEYBOARDS[mode].keys(!shifted).findIndex((k) => k.key === ch);
+  return alternate < 0 ? undefined : shifted ? keys[alternate] : KEYBOARDS[mode].keys(true)[alternate];
+}
+
 /**
  * +Control Pad navigation: move a key cursor (index into the page's key list)
  * one step in a direction; vertical moves pick the key whose centre is
@@ -203,4 +199,106 @@ export function moveCursor(mode: KeyboardMode, shift: boolean, idx: number, dir:
     }
   }
   return keys.indexOf(best);
+}
+
+export type DraggedKey = { key: Key; x: number; y: number; out: boolean };
+
+interface KeyAppearance {
+  shift: boolean;
+  caps: boolean;
+  katakana: boolean;
+  drag: DraggedKey | null;
+  cursor: number | null;
+  down: ReadonlyMap<number, number>;
+  returning: { key: Key; start: number } | null;
+}
+
+export function drawKeys(c: CanvasRenderingContext2D, keys: Key[], state: KeyAppearance, now: number) {
+  keys.forEach((k, i) => {
+    const x = KB.x + k.x;
+    const y = KB.y + k.y;
+    const here = (key: Key | undefined) => key?.x === k.x && key.y === k.y;
+    const dragging = here(state.drag?.key);
+    if (dragging && state.drag?.out) {
+      c.fillStyle = PAL.panel;
+      c.fillRect(x, y + 1, k.w - 1, k.h - 2);
+      return;
+    }
+    const down = dragging || state.down.has(k.y * KB.w + k.x);
+    const on = (k.key === K_SHIFT && state.shift) || (k.key === K_CAPS && state.caps) ||
+      (k.key === K_HIRAGANA && !state.katakana) || (k.key === K_KATAKANA && state.katakana);
+    const style: ButtonState = down ? "down" : on ? "on" : "up";
+    const r = state.returning;
+    const inset = r && here(r.key) ? Math.ceil(2 * (1 - ease.out((now - r.start) / duration.quick))) : 0;
+    const w = k.w - 1 - inset * 2;
+    button(c, x + inset, y + 1 + inset, w, k.h - 2 - inset * 2, style);
+    if (state.cursor === i) frame(c, x - 1, y, k.w + 1, k.h, PAL.tealDark);
+    label(c, k.label ?? k.key, x + inset, y + 1, w, k.h - 2, style);
+  });
+}
+
+export function drawDraggedGlyph(c: CanvasRenderingContext2D, drag: DraggedKey | null) {
+  if (!drag?.out) return;
+  const g = glyph(drag.key.key);
+  const x = Math.round(drag.x - g.w / 2);
+  const y = Math.round(drag.y - g.h / 2);
+  rrect(c, x - 2, y - 1, g.w + 4, g.h + 2, PAL.tealLight, PAL.tealDark);
+  drawText(c, drag.key.key, x, y, PAL.text);
+}
+
+// ---- tool icons ------------------------------------------------------------
+
+/** Tiny pixel-art icons for the tool column. (cx, cy) is the icon centre. */
+export function toolIcon(c: CanvasRenderingContext2D, id: string, cx: number, cy: number, rainbow = false) {
+  c.fillStyle = PAL.text;
+  const px = (x: number, y: number, w = 1, h = 1) => c.fillRect(cx + x, cy + y, w, h);
+  switch (id) {
+    case "up":
+      for (let i = 0; i < 5; i++) px(-i, -2 + i, i * 2 + 1, 1);
+      break;
+    case "down":
+      for (let i = 0; i < 5; i++) px(-i, 2 - i, i * 2 + 1, 1);
+      break;
+    case "pen": {
+      // pencil, tip bottom-left
+      const body = rainbow ? ["#fb0018", "#fb9200", "#f3e300", "#00fb00", "#30baf3", "#8a00d3"] : null;
+      for (let i = 0; i < 6; i++) {
+        c.fillStyle = body ? body[i] : PAL.text;
+        px(-2 + i, 3 - i, 2, 1);
+        px(-1 + i, 3 - i, 2, 1);
+      }
+      c.fillStyle = PAL.text;
+      px(-4, 4, 1, 1);
+      px(-3, 4, 1, 1);
+      px(-3, 3, 1, 1);
+      break;
+    }
+    case "eraser":
+      px(-4, -2, 9, 1);
+      px(-4, 3, 9, 1);
+      px(-4, -2, 1, 6);
+      px(4, -2, 1, 6);
+      px(-1, -2, 1, 6);
+      c.fillStyle = PAL.keyShade;
+      px(0, -1, 4, 4);
+      break;
+    case "thick":
+      px(-1, -1, 3, 3);
+      break;
+    case "thin":
+      px(0, 0);
+      break;
+    case "send":
+    case "copy": {
+      const dy = id === "send" ? 1 : -1;
+      for (let i = 0; i < 4; i++) px(-i, (i - 4) * dy, 2 * i + 1, 1);
+      px(-1, id === "send" ? 0 : -3, 3, 4);
+      px(-5, 5, 11, 1);
+      break;
+    }
+    case "clear":
+      for (const [x, y] of [[-5, 0], [5, 0], [0, -5], [0, 5], [-3, -3], [3, -3], [-3, 3], [3, 3]]) px(x, y);
+      px(-2, -1, 5, 3);
+      break;
+  }
 }

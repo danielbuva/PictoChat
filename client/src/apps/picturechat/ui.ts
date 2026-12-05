@@ -45,6 +45,19 @@ export function inkFor(color: number) {
   return lum > 150 ? shade(c, 0.55) : lum > 100 ? shade(c, 0.25) : c;
 }
 
+export function roomAccent(color: number) {
+  const base = FAVORITE_COLORS[color] ?? FAVORITE_COLORS[0];
+  return {
+    base,
+    dark: shade(base, 0.48),
+    light: tint(base, 0.75),
+    press: tint(base, 0.5),
+  };
+}
+
+type Accent = ReturnType<typeof roomAccent>;
+const chatAccent: Accent = { base: PAL.teal, dark: PAL.tealDark, light: PAL.tealLight, press: PAL.tealPress };
+
 /** The striped "notepad" background used on both screens. */
 export function paperBg(c: CanvasRenderingContext2D, x = 0, y = 0, w = SCREEN_W, h = SCREEN_H) {
   c.fillStyle = PAL.paper;
@@ -82,18 +95,18 @@ export function rrect(c: CanvasRenderingContext2D, x: number, y: number, w: numb
 export type ButtonState = "up" | "down" | "on";
 
 /** A rounded button sprite: raised when up, sunk + teal when pressed, teal when toggled on. */
-export function button(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, state: ButtonState) {
+export function button(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, state: ButtonState, accent = chatAccent) {
   if (state === "up") {
     rrect(c, x, y, w, h, PAL.key, PAL.keyEdge);
     c.fillStyle = PAL.keyShade;
     c.fillRect(x + 1, y + h - 2, w - 2, 1);
     c.fillRect(x + w - 2, y + 1, 1, h - 3);
   } else if (state === "down") {
-    rrect(c, x, y, w, h, PAL.tealPress, PAL.tealDark);
-    c.fillStyle = PAL.teal;
+    rrect(c, x, y, w, h, accent.press, accent.dark);
+    c.fillStyle = accent.base;
     c.fillRect(x + 1, y + 1, w - 2, 1);
   } else {
-    rrect(c, x, y, w, h, PAL.tealLight, PAL.tealDark);
+    rrect(c, x, y, w, h, accent.light, accent.dark);
     c.fillStyle = "#ffffff";
     c.fillRect(x + 1, y + 1, w - 2, 1);
   }
@@ -109,10 +122,10 @@ export function label(c: CanvasRenderingContext2D, text: string, x: number, y: n
 }
 
 /** Room letter tile, e.g. the ■ in "Now entering ■". */
-export function roomTile(c: CanvasRenderingContext2D, x: number, y: number, letter: string, size = 11) {
-  rrect(c, x, y, size, size, PAL.teal, PAL.tealDark);
+export function roomTile(c: CanvasRenderingContext2D, x: number, y: number, letter: string, size = 11, accent = chatAccent) {
+  rrect(c, x, y, size, size, accent.light, accent.dark);
   const g = measure(letter) - 1;
-  drawText(c, letter, x + Math.floor((size - g) / 2), y + Math.floor((size - 12) / 2) - 1 + (size >= 14 ? 1 : 0), "#ffffff");
+  drawText(c, letter, x + Math.floor((size - g) / 2), y + Math.floor((size - 12) / 2), accent.dark);
 }
 
 /** Signal-strength bars (0..4). */
@@ -185,60 +198,7 @@ export function drawMessage(c: CanvasRenderingContext2D, x: number, y: number, f
   c.fillStyle = tint(col, 0.62);
   c.fillRect(x + 1, y + 1, tagW, COMPOSE_LINE_H - 1);
   c.fillStyle = col;
-  c.fillRect(x + 1 + tagW, y + 1, 1, COMPOSE_LINE_H - 1);
-  c.fillRect(x + 1, y + COMPOSE_LINE_H, tagW + 1, 1);
+  c.fillRect(x + 1 + tagW, y + 1, 1, COMPOSE_LINE_H - 2);
+  c.fillRect(x + 1, y + COMPOSE_LINE_H, tagW, 1);
   drawText(c, from.nickname, x + 4, y + 2, inkFor(from.color));
-}
-
-// ---- tool icons ------------------------------------------------------------
-
-/** Tiny pixel-art icons for the tool column. (cx, cy) is the icon centre. */
-export function toolIcon(c: CanvasRenderingContext2D, id: string, cx: number, cy: number, rainbow = false) {
-  c.fillStyle = PAL.text;
-  const px = (x: number, y: number, w = 1, h = 1) => c.fillRect(cx + x, cy + y, w, h);
-  switch (id) {
-    case "up":
-      for (let i = 0; i < 5; i++) px(-i, -2 + i, i * 2 + 1, 1);
-      break;
-    case "down":
-      for (let i = 0; i < 5; i++) px(-i, 2 - i, i * 2 + 1, 1);
-      break;
-    case "pen": {
-      // pencil, tip bottom-left
-      const body = rainbow ? ["#fb0018", "#fb9200", "#f3e300", "#00fb00", "#30baf3", "#8a00d3"] : null;
-      for (let i = 0; i < 6; i++) {
-        c.fillStyle = body ? body[i] : PAL.text;
-        px(-2 + i, 3 - i, 2, 1);
-        px(-1 + i, 3 - i, 2, 1);
-      }
-      c.fillStyle = PAL.text;
-      px(-4, 4, 1, 1);
-      px(-3, 4, 1, 1);
-      px(-3, 3, 1, 1);
-      break;
-    }
-    case "eraser":
-      px(-4, -2, 9, 1);
-      px(-4, 3, 9, 1);
-      px(-4, -2, 1, 6);
-      px(4, -2, 1, 6);
-      px(-1, -2, 1, 6);
-      c.fillStyle = PAL.keyShade;
-      px(0, -1, 4, 4);
-      break;
-    case "thick":
-      px(-2, -2, 4, 4);
-      break;
-    case "thin":
-      px(-1, -1, 2, 2);
-      break;
-    case "exit":
-      for (let i = 0; i < 7; i++) {
-        px(-3 + i, -3 + i, 1, 1);
-        px(3 - i, -3 + i, 1, 1);
-        px(-3 + i + 1, -3 + i, 1, 1);
-        px(3 - i - 1, -3 + i, 1, 1);
-      }
-      break;
-  }
 }

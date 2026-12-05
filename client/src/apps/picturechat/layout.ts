@@ -1,11 +1,13 @@
 import { COMPOSE_H, COMPOSE_W, SCREEN_H, SCREEN_W } from "@dualscreen/shared";
-import { KB_H, KB_W, KEYBOARD_MODES } from "./keyboard";
+import { KB_H, KB_W, KEYBOARD_MODES } from "./keys";
 
 export type Rect = { x: number; y: number; w: number; h: number };
 
 // Nintendo DS Instruction Booklet, p. 17, illustration 18. Logical screen pixels.
 const TOOL_W = 20;
 export const TOOL_COLUMN: Rect = { x: 0, y: 0, w: 24, h: SCREEN_H };
+// The upper LCD is read-only. The touch rail mirrors the position on that LCD.
+export const HISTORY_RAIL: Rect = { x: 0, y: 36, w: 9, h: 152 };
 export const MEMBER_HEADER: Rect = { x: TOOL_COLUMN.w, y: 0, w: SCREEN_W - TOOL_COLUMN.w, h: 14 };
 export const CHAT_EXIT: Rect = { x: SCREEN_W - 18, y: 1, w: 16, h: 12 };
 export const MEMBER_CHIPS: Rect = {
@@ -38,7 +40,7 @@ export const SIDE_BTNS = [
   { id: "clear", label: "CLEAR", r: { ...SEND, y: SEND.y + 60 } },
 ] as const;
 
-export const TOOL_DIVIDERS: readonly Rect[] = [35, KB_PANEL.y - 1].map((y) => ({ x: 2, y, w: TOOL_W, h: 1 }));
+export const TOOL_DIVIDERS: readonly Rect[] = [35, KB_PANEL.y - 1].map((y) => ({ x: 9, y, w: 13, h: 1 }));
 export const TOOLS: readonly { id: string; r: Rect }[] = [
   { id: "up", y: 2, h: 15 },
   { id: "down", y: 18, h: 15 },
@@ -47,8 +49,8 @@ export const TOOLS: readonly { id: string; r: Rect }[] = [
   { id: "thick", y: 75, h: 10 },
   { id: "thin", y: 86, h: 10 },
   ...KEYBOARD_MODES.map((mode, i) => ({ id: "kb:" + mode, y: KB.y + i * 18, h: 17 })),
-].map(({ id, y, h }) => ({ id, r: { x: 2, y, w: TOOL_W, h } }));
+].map(({ id, y, h }) => ({ id, r: y < HISTORY_RAIL.y ? { x: 2, y, w: TOOL_W, h } : { x: 9, y, w: 13, h } }));
 
-export const roomRect = (i: number): Rect => ({ x: 20, y: 30 + i * 37, w: 216, h: 33 });
-export const ROOM_EXIT: Rect = { x: 222, y: 4, w: 30, h: 19 };
-export const ROOM_PAGE: Rect = { x: 155, y: 4, w: 60, h: 19 };
+export const roomRect = (i: number): Rect => ({ x: 30, y: 24 + i * 35, w: 196, h: 32 });
+export const ROOM_EXIT: Rect = { x: 30, y: 169, w: 75, h: 20 };
+export const ROOM_PAGE: Rect = { x: 151, y: 169, w: 75, h: 20 };

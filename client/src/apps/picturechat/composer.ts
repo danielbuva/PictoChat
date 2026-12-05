@@ -16,6 +16,9 @@ import { glyph, measure } from "../../screens/font";
 export type Tool = "pen" | "eraser";
 export type PenSize = "thin" | "thick";
 
+/** Logical pixels of stylus travel per rainbow swatch. */
+const RAINBOW_SPAN = 4;
+
 /**
  * Message composition state: the ink bitmap plus a text cursor for keyboard
  * entry. Coordinates are composition-local logical pixels.
@@ -30,6 +33,7 @@ export class Composer {
   cursorX = 0;
   cursorLine = 0;
   private rainbowIdx = INK_RAINBOW_FIRST;
+  private rainbowStep = 0;
   private last: { x: number; y: number } | null = null;
   private drawing = false;
   dirty = true;
@@ -128,16 +132,15 @@ export class Composer {
       }
   }
 
-  private line(x0: number, y0: number, x1: number, y1: number, v: number) {
+  private line(x0: number, y0: number, x1: number, y1: number) {
     // Bresenham — guarantees continuous strokes regardless of pointer event rate.
     let dx = Math.abs(x1 - x0);
     let dy = -Math.abs(y1 - y0);
     const sx = x0 < x1 ? 1 : -1;
     const sy = y0 < y1 ? 1 : -1;
     let err = dx + dy;
-    for (;;) {
-      this.plot(x0, y0, v);
-      if (x0 === x1 && y0 === y1) break;
+    // The start pixel was already painted by the preceding sample.
+    while (x0 !== x1 || y0 !== y1) {
       const e2 = 2 * err;
       if (e2 >= dy) {
         err += dy;
@@ -147,6 +150,11 @@ export class Composer {
         err += dx;
         y0 += sy;
       }
+      if (this.rainbow && this.tool === "pen" && ++this.rainbowStep === RAINBOW_SPAN) {
+        this.rainbowStep = 0;
+        this.rainbowIdx = this.rainbowIdx >= INK_RAINBOW_LAST ? INK_RAINBOW_FIRST : this.rainbowIdx + 1;
+      }
+      this.plot(x0, y0, this.ink());
     }
   }
 
@@ -162,11 +170,8 @@ export class Composer {
     if (!this.last) return;
     const p = { x: Math.floor(x), y: Math.floor(y) };
     if (p.x === this.last.x && p.y === this.last.y) return;
-    this.line(this.last.x, this.last.y, p.x, p.y, this.ink());
+    this.line(this.last.x, this.last.y, p.x, p.y);
     this.last = p;
-    if (this.rainbow && this.tool === "pen") {
-      this.rainbowIdx = this.rainbowIdx >= INK_RAINBOW_LAST ? INK_RAINBOW_FIRST : this.rainbowIdx + 1;
-    }
     this.dirty = true;
   }
 

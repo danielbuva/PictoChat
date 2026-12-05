@@ -1,5 +1,5 @@
 import { Screen } from "../screens/Screen";
-import { isDSiModel, ScreenChange, type App, type AppContext, type Button, type CartridgeAwareApp, type FrameChanges, type InsertedCartridge, type Screens, type SoundName, type TouchEvent, type TransitionOptions } from "./types";
+import { isDSiModel, ScreenChange, type App, type AppContext, type Button, type CartridgeAwareApp, type FrameChanges, type InsertedCartridge, type Screens, type SoundName, type TextModifiers, type TouchEvent, type TransitionOptions } from "./types";
 import { sfx } from "./sound";
 import { useStore, type ConsoleModel } from "../store/profile";
 import { virtualNow } from "./time";
@@ -514,9 +514,9 @@ export class System {
     return !!this.app?.wantsText?.();
   }
 
-  text(ch: string) {
+  text(ch: string, modifiers?: TextModifiers) {
     if (this.inputBlocked || !this.app) return;
-    this.app.text?.(ch);
+    this.app.text?.(ch, modifiers);
   }
 }
 
