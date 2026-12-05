@@ -17,8 +17,6 @@ export function setHardwareFeedback(enabled: boolean) {
 export function primeHardwareAudio() {
   if (getVolume() > 0 && hardwareFeedbackEnabled()) unlockAudio();
 }
-type Action = "button" | "power" | "hinge" | "cartridge" | "stylus";
-
 // Original mechanical transients. Frequencies and envelopes are design choices in Hz and seconds.
 const cues = {
   button:    { band: 2300, decay: 0.014, gain: 0.042, pulse: 6 },
@@ -26,17 +24,25 @@ const cues = {
   hinge:     { band: 840,  decay: 0.044, gain: 0.070, pulse: 12 },
   cartridge: { band: 1710, decay: 0.028, gain: 0.066, pulse: 10 },
   stylus:    { band: 3150, decay: 0.017, gain: 0.034, pulse: 5 },
+  // Temporary shared-contract cues until the dedicated audio branch lands.
+  buttonUp:  { band: 1800, decay: 0.013, gain: 0.023, pulse: 0 },
+  powerOff:  { band: 1240, decay: 0.029, gain: 0.047, pulse: 9 },
+  lidOpen:   { band: 1070, decay: 0.027, gain: 0.052, pulse: 12 },
+  lidClose:  { band: 840,  decay: 0.044, gain: 0.070, pulse: 12 },
+  stylusOut: { band: 2860, decay: 0.022, gain: 0.035, pulse: 5 },
+  stylusIn:  { band: 3150, decay: 0.016, gain: 0.038, pulse: 5 },
+  stylusTap: { band: 2580, decay: 0.012, gain: 0.030, pulse: 0 },
 };
 const resonance: Record<ConsoleModel, number> = { phat: 0.83, lite: 1.06, dsi: 1, dsixl: 0.89 };
 
-export function hardwareFeedback(model: ConsoleModel, action: Action) {
+export function hardwareFeedback(model: ConsoleModel, action: keyof typeof cues) {
   if (!hardwareFeedbackEnabled()) return;
   const { band, decay, gain, pulse } = cues[action];
   if (getVolume() > 0) {
     const frequency = band * resonance[model];
     playNotes([[frequency, 0, decay, "noise", gain], [frequency * 0.20, 0, decay * 0.85, "sine", gain * 0.46]]);
   }
-  if (typeof navigator.vibrate === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (pulse && typeof navigator.vibrate === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     try { navigator.vibrate(pulse); } catch { /* Embedded browsers can deny vibration. */ }
   }
 }
