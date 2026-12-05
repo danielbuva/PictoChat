@@ -7,6 +7,8 @@ const TEXT_MODE_BUTTONS = new Map<string, Button>([
   ["ArrowUp", "UP"], ["ArrowDown", "DOWN"], ["ArrowLeft", "LEFT"], ["ArrowRight", "RIGHT"],
 ]);
 
+const textModifiers = (e: KeyboardEvent) => ({ shift: !!e.shiftKey, caps: e.getModifierState?.("CapsLock") ?? false });
+
 export function attachKeyboard(system: System) {
   const held = new Map<string, { button: Button; source: symbol }>();
   const escape = Symbol("Escape");
@@ -14,11 +16,13 @@ export function attachKeyboard(system: System) {
     t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
 
   const down = (e: KeyboardEvent) => {
-    if (e.defaultPrevented || isFormField(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.defaultPrevented || isFormField(e.target) || e.metaKey) return;
+    const wantsText = system.wantsText;
+    const chat = wantsText && system.activeAppId === "picturechat";
+    if ((e.ctrlKey || e.altKey) && !(chat && e.getModifierState?.("AltGraph"))) return;
     // Leave native activation keys with the focused web control.
     if ((e.key === "Enter" || e.key === " ") && e.target instanceof HTMLElement
       && e.target.closest("button, a[href], summary")) return;
-    const wantsText = system.wantsText;
     const keyboard = useControls.getState().keyboard;
     const slot = wantsText ? undefined : KEYBOARD_SLOTS.find((slot) => keyboard[slot] === e.code);
     const button = wantsText ? TEXT_MODE_BUTTONS.get(e.code) : slot === "B_ALTERNATE" ? "B" : slot;
@@ -32,19 +36,27 @@ export function attachKeyboard(system: System) {
       return;
     }
     if (wantsText) {
-      if (e.key === "Backspace") system.text("\b");
-      else if (e.key === "Enter") system.text("\n");
-      else if (e.key === "Escape" && system.activeAppId === "picturechat") system.text("\x1b");
+      const modifiers = chat ? textModifiers(e) : undefined;
+      if (e.key === "Backspace") system.text("\b", modifiers);
+      else if (e.key === "Enter") system.text("\n", modifiers);
+      else if (e.key === "Escape" && chat) system.text("\x1b");
       else if (e.key === "Escape") {
         system.button("SELECT", true, escape);
         system.button("SELECT", false, escape);
       }
-      else if (e.key.length === 1 || Array.from(e.key).length === 1) system.text(e.key);
+      else if (chat && (e.key === "Shift" || e.key === "CapsLock")) {
+        if (!e.repeat) system.text(e.key, modifiers);
+        return;
+      }
+      else if ((!chat || !e.isComposing) && Array.from(e.key).length === 1) system.text(e.key, modifiers);
       else return;
       e.preventDefault();
     }
   };
   const up = (e: KeyboardEvent) => {
+    if ((e.key === "Shift" || e.key === "CapsLock") && system.activeAppId === "picturechat" && system.wantsText) {
+      system.text("", textModifiers(e));
+    }
     const hold = held.get(e.code);
     if (!hold) return;
     held.delete(e.code);
@@ -53,6 +65,7 @@ export function attachKeyboard(system: System) {
   const blur = () => {
     for (const { button, source } of held.values()) system.button(button, false, source, true);
     held.clear();
+    if (system.activeAppId === "picturechat" && system.wantsText) system.text("", { shift: false, caps: false });
   };
   addEventListener("keydown", down);
   addEventListener("keyup", up);

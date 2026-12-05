@@ -54,6 +54,10 @@
       "br": 1889,
       "gzip": 2067
     },
+    "lazy/src/apps/picturechat/keyboard.ts": {
+      "br": 2712,
+      "gzip": 3220
+    },
     "lazy/src/apps/picturechat/privateSafety.ts": {
       "br": 1349,
       "gzip": 1510

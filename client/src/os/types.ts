@@ -44,6 +44,11 @@ export enum ScreenChange {
 
 export type FrameChanges = boolean | ScreenChange;
 
+export interface TextModifiers {
+  shift: boolean;
+  caps: boolean;
+}
+
 /**
  * The contract every piece of virtual software implements (system menu,
  * PictureChat, settings). Deliberately small: the OS owns screens and input
@@ -68,7 +73,7 @@ export interface App {
   /** A cancelled release ends a hold without activating a short press. */
   button(b: Button, down: boolean, cancelled?: boolean): void;
   /** Physical keyboard text entry and editing controls. */
-  text?(ch: string): void;
+  text?(ch: string, modifiers?: TextModifiers): void;
   /** True while the app wants the physical keyboard as a text device. */
   wantsText?(): boolean;
 }

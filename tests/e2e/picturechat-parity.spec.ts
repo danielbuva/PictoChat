@@ -1,7 +1,8 @@
 import { expect, type Page } from "@playwright/test";
-import { COMPOSE_H, COMPOSE_LINE_H, COMPOSE_W, INK_BLACK, INK_RAINBOW_FIRST, createBitmap, decodeBitmap } from "@dualscreen/shared";
+import { COMPOSE_H, COMPOSE_LINE_H, COMPOSE_W, FAVORITE_COLORS, INK_BLACK, INK_RAINBOW_FIRST, createBitmap, decodeBitmap } from "@dualscreen/shared";
 import { KEYBOARDS, K_ENTER } from "../../client/src/apps/picturechat/keyboard";
-import { INK_AREA, KB, SIDE_BTNS, TOOLS, CHAT_EXIT, roomRect } from "../../client/src/apps/picturechat/layout";
+import { INK_AREA, KB, SIDE_BTNS, TOOLS, CHAT_EXIT, HISTORY_RAIL, ROOM_PAGE, roomRect } from "../../client/src/apps/picturechat/layout";
+import { PAL, roomAccent } from "../../client/src/apps/picturechat/ui";
 import { bootIntoPictureChat, center, collectMessages, events, messages, netState, recordEvents, stroke, tap } from "./helpers";
 import { test } from "./peers";
 
@@ -50,6 +51,171 @@ const tapBoardAction = async (page: Page, id: "send" | "copy") => {
   const { x, y } = center(SIDE_BTNS.find((action) => action.id === id)!.r);
   await tap(page, x, y);
 };
+
+async function pixel(page: Page, x: number, y: number, screen = "bottom") {
+  return page.getByTestId("flat-" + screen).evaluate((canvas: HTMLCanvasElement, [x, y]) => {
+    const rgb = canvas.getContext("2d")!.getImageData(x, y, 1, 1).data.slice(0, 3);
+    return "#" + Array.from(rgb, (c) => c.toString(16).padStart(2, "0")).join("");
+  }, [x, y]);
+}
+
+async function bottomPointer(page: Page) {
+  const box = (await page.getByTestId("flat-bottom").boundingBox())!;
+  return (x: number, y: number) => page.mouse.move(box.x + x * box.width / 256, box.y + y * box.height / 192);
+}
+
+test("the room list uses the saved favorite color on both LCDs", async ({ page }) => {
+  await bootIntoPictureChat(page, code(), "A", 11);
+  const room = roomRect(0);
+  await expect.poll(() => pixel(page, room.x + 1, room.y + 3)).toBe(FAVORITE_COLORS[11]);
+  await expect.poll(() => pixel(page, 128, 0, "top")).toBe(roomAccent(11).dark);
+  await expect.poll(() => pixel(page, ROOM_PAGE.x, ROOM_PAGE.y + 3)).toBe(roomAccent(11).dark);
+});
+
+test("the physical keyboard depresses the canvas keys and types on the active page", async ({ page }) => {
+  await page.clock.install();
+  await bootIntoPictureChat(page, code(), "A");
+  await joinRoom(page);
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 500));
+  const q = KEYBOARDS.roman.keys(false).find((entry) => entry.key === "q")!;
+  const x = KB.x + q.x + 2;
+  const y = KB.y + q.y + 2;
+  await page.keyboard.press("q");
+  await page.clock.runFor(17);
+  expect(await pixel(page, x, y)).toBe(PAL.teal);
+  await page.clock.runFor(51);
+  expect(await pixel(page, x, y)).toBe(PAL.key);
+
+  await page.keyboard.down("Shift");
+  await page.keyboard.press("q");
+  await page.keyboard.up("Shift");
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("w");
+  await page.keyboard.press("Backspace");
+  expect(await keyboardState(page)).toMatchObject({ text: "qQ ", line: 1 });
+  await page.evaluate(() => {
+    document.body.dispatchEvent(new KeyboardEvent("keydown", {
+      key: "CapsLock", modifierCapsLock: true, bubbles: true,
+    }));
+    document.body.dispatchEvent(new KeyboardEvent("keydown", {
+      key: "w", modifierCapsLock: true, bubbles: true,
+    }));
+  });
+  expect(await keyboardState(page)).toMatchObject({ text: "qQ W" });
+
+  const symbols = center(TOOLS.find((tool) => tool.id === "kb:symbol")!.r);
+  await tap(page, symbols.x, symbols.y);
+  await page.keyboard.press("w");
+  await page.keyboard.press("#");
+  await page.evaluate(() => document.body.dispatchEvent(new KeyboardEvent("keydown", {
+    key: "@", altKey: true, ctrlKey: true, modifierAltGraph: true, bubbles: true,
+  })));
+  expect(await keyboardState(page)).toMatchObject({ text: "qQ W#@", mode: "symbol", line: 1 });
+  await page.evaluate(() => {
+    const input = document.createElement("input");
+    input.id = "test-input";
+    document.body.append(input);
+    input.focus();
+  });
+  await page.keyboard.type("#");
+  await expect(page.locator("#test-input")).toHaveValue("#");
+  expect(await keyboardState(page)).toMatchObject({ text: "qQ W#@" });
+});
+
+test("dragging a letter leaves a slot until drop or pointer cancellation", async ({ page }) => {
+  await page.clock.install();
+  await bootIntoPictureChat(page, code(), "A");
+  await joinRoom(page);
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 500));
+  const q = KEYBOARDS.roman.keys(false).find((entry) => entry.key === "q")!;
+  const x = KB.x + q.x;
+  const y = KB.y + q.y;
+  const move = await bottomPointer(page);
+  const display = page.getByTestId("flat-bottom");
+  await display.evaluate((canvas) => canvas.addEventListener("pointerdown", (event) => {
+    canvas.dataset.pointer = String(event.pointerId);
+  }));
+  const pick = async () => {
+    await move(x + 8, y + 8);
+    await page.mouse.down();
+    await move(INK_AREA.x + 110, INK_AREA.y + 28);
+    expect(await pixel(page, x + 2, y + 2)).toBe(PAL.panel);
+  };
+  await pick();
+  await display.evaluate((canvas) => canvas.dispatchEvent(new PointerEvent("pointercancel", {
+    pointerId: Number(canvas.dataset.pointer), bubbles: true,
+  })));
+  await page.mouse.up();
+  expect(await draft(page)).toEqual([]);
+  await page.clock.runFor(100);
+  expect(await pixel(page, x + 2, y + 2)).toBe(PAL.key);
+
+  await pick();
+  await page.mouse.up();
+  expect((await draft(page)).length).toBeGreaterThan(0);
+  expect(await pixel(page, x, y + 5)).toBe(PAL.paper);
+  await page.clock.runFor(100);
+  expect(await pixel(page, x, y + 5)).toBe(PAL.keyEdge);
+});
+
+test("history steps settle within five frames and retarget, repeat and scrub directly", async ({ page }) => {
+  await page.clock.install();
+  await bootIntoPictureChat(page, code(), "A");
+  await joinRoom(page);
+  await collectMessages(page);
+  for (const char of ["a", "b", "c", "d", "e"]) {
+    await page.keyboard.press(char);
+    await tapBoardAction(page, "send");
+  }
+  await expect.poll(async () => (await messages(page)).length).toBe(5);
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 500));
+  const move = await bottomPointer(page);
+  const state = () => page.evaluate(() => {
+    const app = (window as any).__dualscreen.app;
+    return { scroll: app.scroll, y: app.presentedLogPosition, target: app.logPosition.target, oldest: app.log[0].bottom };
+  });
+  const arrow = async (id: "up" | "down") => {
+    const { x, y } = center(TOOLS.find((tool) => tool.id === id)!.r);
+    await move(x, y);
+  };
+  await arrow("up");
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.clock.runFor(17);
+  const away = await state();
+  expect(away.scroll).toBe(1);
+  expect(away.y).toBeGreaterThan(away.target);
+  await arrow("down");
+  await page.mouse.down();
+  await page.mouse.up();
+  expect((await state()).y).toBeCloseTo(away.y);
+  await page.clock.runFor(80);
+  const latest = await state();
+  expect(latest).toMatchObject({ scroll: 0, y: latest.target });
+
+  await arrow("up");
+  await page.mouse.down();
+  await page.clock.runFor(180);
+  expect(await scroll(page)).toBe(1);
+  await page.clock.runFor(110);
+  expect(await scroll(page)).toBe(2);
+  await page.clock.runFor(160);
+  expect(await scroll(page)).toBeGreaterThanOrEqual(4);
+  await page.mouse.up();
+
+  // A track grab updates the upper LCD in the same pointer batch, with
+  // fractional position in between two rows and no clock advancement.
+  await move(4, HISTORY_RAIL.y + HISTORY_RAIL.h - 4);
+  await page.mouse.down();
+  const railStart = await state();
+  expect(railStart.y).toBeGreaterThan(latest.y - 2);
+  await move(4, HISTORY_RAIL.y + HISTORY_RAIL.h / 2);
+  const railMiddle = await state();
+  expect(railMiddle.y).toBeLessThan(railStart.y);
+  expect(Math.abs(railMiddle.y - (latest.y + latest.oldest) / 2)).toBeLessThan(2);
+  await page.mouse.up();
+});
 
 test("room buttons and the PictureChat keyboard follow the documented controls", async ({ page }) => {
   await bootIntoPictureChat(page, code(), "A");
@@ -101,7 +267,7 @@ test("START sends, R and L review messages, and SELECT copies or clears by hold 
   await collectMessages(page);
   await page.keyboard.type("first");
   const first = await draft(page);
-  await page.keyboard.press("Enter");
+  await tapBoardAction(page, "send");
   await expect.poll(async () => (await messages(page)).length).toBe(1);
 
   await bootIntoPictureChat(peer, session, "B");
@@ -233,7 +399,7 @@ test("a copy that cannot fit leaves the existing draft ready to send", async ({ 
   expect(decodeBitmap(reply.data, reply.w, reply.h)).toEqual(retained);
 });
 
-test("moving focus, cancelling a Select pointer or using the DSi rocker preserves the draft", async ({ page }) => {
+test("moving focus, cancelling a Select pointer or using the Camera rocker preserves the draft", async ({ page }) => {
   const time = new Date(2026, 5, 1, 12);
   await page.clock.install({ time });
   await bootIntoPictureChat(page, code(), "A", 3, "", "dsi");
@@ -241,7 +407,7 @@ test("moving focus, cancelling a Select pointer or using the DSi rocker preserve
   await collectMessages(page);
   await page.keyboard.type("earlier drawing");
   const previous = await draft(page);
-  await page.keyboard.press("Enter");
+  await tapBoardAction(page, "send");
   await expect.poll(async () => (await messages(page)).length).toBe(1);
   await page.keyboard.type("keep this draft");
   const composed = await draft(page);
@@ -289,14 +455,14 @@ test("moving focus, cancelling a Select pointer or using the DSi rocker preserve
   expect(await draft(page)).toEqual(overlaid(composed, previous));
 });
 
-test("DS and DS Lite send birthday greetings based on the virtual date", async ({ page, newPeer }) => {
+test("DualScreen and DualScreen Lite send birthday greetings based on the virtual date", async ({ page, newPeer }) => {
   const session = code();
   await page.clock.setFixedTime(new Date(2026, 5, 1, 12));
   await bootIntoPictureChat(page, session, "Reader");
   await joinRoom(page);
   await recordEvents(page);
 
-  for (const [model, name] of [["phat", "DS"], ["lite", "Lite"]] as const) {
+  for (const [model, name] of [["phat", "Original"], ["lite", "Lite"]] as const) {
     const birthday = await newPeer();
     await birthday.clock.setFixedTime(new Date(2026, 0, 1, 12));
     await bootIntoPictureChat(birthday, session, name, 3, "", model);
@@ -343,7 +509,8 @@ test("the DualScreen pen toggles rainbow ink even when returning from the eraser
 
 test("rooms E–H can be reached using the touch screen and D-pad", async ({ page }) => {
   await bootIntoPictureChat(page, code(), "A");
-  await tap(page, 186, 13);
+  const { x, y } = center(ROOM_PAGE);
+  await tap(page, x, y);
   await tap(page, 120, center(roomRect(3)).y);
   await expect.poll(() => netState(page, "net.room")).toBe(7);
   await tap(page, center(CHAT_EXIT).x, center(CHAT_EXIT).y);

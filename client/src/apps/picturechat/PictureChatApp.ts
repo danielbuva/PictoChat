@@ -17,8 +17,9 @@ import {
   type Member,
 } from "@dualscreen/shared";
 import { CHAT_NAME } from "../../brand";
-import { ScreenChange, type App, type AppContext, type Button, type TouchEvent } from "../../os/types";
-import { FONT_HEIGHT, drawText, glyph, measure } from "../../screens/font";
+import { Tween, duration, motionMs, stagger } from "../../motion/tokens";
+import { ScreenChange, type App, type AppContext, type Button, type TextModifiers, type TouchEvent } from "../../os/types";
+import { FONT_HEIGHT, drawText, measure } from "../../screens/font";
 import { useStore } from "../../store/profile";
 import { Composer } from "./composer";
 import {
@@ -32,17 +33,14 @@ import {
   K_SHIFT,
   K_SMALL,
   K_SPACE,
-  KEYBOARDS,
   KEYBOARD_MODES,
   SPECIAL_KEYS,
-  convertKana,
-  keyAt,
-  moveCursor,
   type Key,
   type KeyboardMode,
-} from "./keyboard";
+} from "./keys";
 import {
   BOX,
+  HISTORY_RAIL,
   INK_AREA,
   KB,
   KB_PANEL,
@@ -71,11 +69,11 @@ import {
   label,
   nameTagWidth,
   paperBg,
+  roomAccent,
   roomTile,
   rrect,
   signal,
   tint,
-  toolIcon,
   type ButtonState,
 } from "./ui";
 
@@ -96,16 +94,23 @@ const STRIP_W = 22; // left info strip: signal, room letter, scroll bar
 const LOG_X = 24;
 const LOG_TOP = 2;
 const LOG_BOTTOM = SCREEN_H - 2;
-const SCROLLBAR: Rect = { x: 6, y: 36, w: 10, h: SCREEN_H - 40 };
+const SCROLLBAR: Rect = { x: 6, y: 17, w: 10, h: 153 };
+const THUMB_H = 7;
 
 type LogEntry =
   | { kind: "msg"; from: Member; bmp: InkBitmap; seq: number; description?: string }
   | { kind: "notice"; verb: "entering" | "leaving" | "birthday"; room: number; who: Member };
 
-/** Scroll animation speed (px per ms), roughly the handheld's 4px/frame. */
-const SCROLL_SPEED = 0.24;
+type LogRow = LogEntry & { bottom: number };
+type ScrollButton = "up" | "down";
 const SELECT_HOLD_MS = 500;
 const FLIP_FRAME_MS = 150;
+const LOG_LIMIT = 200;
+const SCROLL_STEP_MS = duration.quick - stagger;
+const KEY_DEPRESSION_MS = duration.instant + stagger;
+
+type Keyboard = typeof import("./keyboard");
+let loadedKeyboard: Keyboard | undefined;
 
 function inside(x: number, y: number, r: Rect) {
   return x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h;
@@ -122,19 +127,28 @@ export class PictureChatApp implements App {
   private chatRoom: number | null = null;
   private composer = new Composer();
   private composerInk: InkCanvas | null = null;
+  private keyboard = loadedKeyboard;
+  private keyboardFailed = false;
   private kbMode: KeyboardMode = "roman";
   private shift = false;
   private caps = false;
+  private physical: TextModifiers = { shift: false, caps: false };
   private katakana = false;
   private memberOffset = 0;
   private profileId: string | null = null;
-  private log: LogEntry[] = [];
+  private log: LogRow[] = [];
   /** Entries hidden below the view (0 = pinned to newest). log[len-1-scroll] is the selected entry. */
   private scroll = 0;
-  /** The media query updates as the browser preference changes. */
-  private readonly motionPreference = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : undefined;
-  /** Vertical animation offset of the log in px; eases to 0. */
-  private animY = 0;
+  /** Virtual paper position measured from the first row's upper edge. */
+  private logPosition = new Tween(duration.quick);
+  private presentedLogPosition = 0;
+  private scrollHold: { button: ScrollButton; next: number; interval: number } | null = null;
+  private railGrab: { offset: number; y: number } | null = null;
+  private roomSlide = new Tween(duration.short);
+  private presentedRoomY = 0;
+  private readonly keysDown = new Map<number, number>();
+  private returningKey: { key: Key; start: number } | null = null;
+  private toolPress: { id: string; until: number } | null = null;
   private drawing = false;
   /** Throttle for the pencil/eraser scratch sound while the stylus moves. */
   private scratch = { t: 0, x: 0, y: 0 };
@@ -149,6 +163,7 @@ export class PictureChatApp implements App {
   private roomCursor = 0;
   private dirty: ScreenChange = ScreenChange.Both;
   private off: (() => void) | null = null;
+  private offColor: (() => void) | null = null;
   private notice: { text: string; until: number } | null = null;
   private now = 0;
   private blink = false;
@@ -156,8 +171,18 @@ export class PictureChatApp implements App {
 
   start(ctx: AppContext) {
     this.ctx = ctx;
+    if (!this.keyboard) {
+      void import("./keyboard").then((keyboard) => {
+        this.keyboard = loadedKeyboard = keyboard;
+      }, () => {
+        this.keyboardFailed = true;
+      }).then(() => { this.dirty |= ScreenChange.Bottom; });
+    }
     const net = getNet();
     this.off = net.on((e) => this.onNet(e));
+    this.offColor = useStore.subscribe(({ profile }, previous) => {
+      if (this.mode === "rooms" && profile.color !== previous.profile.color) this.dirty |= ScreenChange.Both;
+    });
     this.mode = "rooms";
     if (net.room !== null) this.enterChat(net.room);
     this.composer.rainbow = false;
@@ -167,8 +192,22 @@ export class PictureChatApp implements App {
   stop() {
     this.off?.();
     this.off = null;
+    this.offColor?.();
+    this.offColor = null;
     // A queued room choice belongs to this visit to the room list.
     if (this.mode === "rooms") currentNet()?.leave();
+  }
+
+  private get roomColors() {
+    return roomAccent(useStore.getState().profile.color);
+  }
+
+  private get keys() {
+    return this.keyboard?.KEYBOARDS[this.kbMode].keys(this.shifted) ?? [];
+  }
+
+  private get shiftable() {
+    return this.kbMode === "roman" || this.kbMode === "accent";
   }
 
   private get net() {
@@ -231,7 +270,8 @@ export class PictureChatApp implements App {
     this.chatRoom = room;
     this.log = [];
     this.scroll = 0;
-    this.animY = 0;
+    this.logPosition.retarget(0, performance.now(), 0);
+    this.presentedLogPosition = 0;
     this.kbCursor = null;
     this.memberOffset = 0;
     this.profileId = null;
@@ -239,14 +279,46 @@ export class PictureChatApp implements App {
     if (birthday) this.push({ kind: "notice", verb: "birthday", room, who: this.me() });
     this.composer.setNameTag(nameTagWidth(this.me().nickname) + 1);
     this.composer.clear();
+    this.slideRoom(9);
     this.dirty = ScreenChange.Both;
   }
 
+  private leaveChat() {
+    if (this.mode === "rooms") return;
+    this.cancelTouch();
+    this.cancelShortcuts();
+    this.mode = "rooms";
+    this.chatRoom = null;
+    this.slideRoom(-9);
+    this.dirty = ScreenChange.Both;
+  }
+
+  private slideRoom(offset: number) {
+    const now = performance.now();
+    const current = this.roomSlide.done(now) ? offset : this.roomSlide.value(now);
+    this.roomSlide.retarget(current, now, 0);
+    this.roomSlide.retarget(0, now, duration.short);
+    this.presentedRoomY = Math.round(this.roomSlide.value(now));
+    this.keysDown.clear();
+    this.returningKey = null;
+    this.toolPress = null;
+    this.physical = { shift: false, caps: false };
+  }
+
   private push(e: LogEntry) {
-    this.log.push(e);
-    if (this.log.length > 200) this.log.splice(0, this.log.length - 200);
-    if (this.scroll > 0) this.scroll = Math.min(this.scroll + 1, this.log.length - 1);
-    else if (!this.motionPreference?.matches) this.animY += entryHeight(e) + 2;
+    const bottom = (this.log.at(-1)?.bottom ?? 0) + entryHeight(e) + 2;
+    this.log.push({ ...e, bottom });
+    if (this.log.length > LOG_LIMIT) this.log.shift();
+    const now = performance.now();
+    if (this.railGrab) {
+      this.scrubRail(this.railGrab.y);
+    } else if (this.scroll > 0) {
+      this.scroll = Math.min(this.scroll + 1, this.log.length - 1);
+      const oldest = this.log[0].bottom;
+      if (this.logPosition.target < oldest) this.logPosition.retarget(oldest, now, duration.quick);
+    } else {
+      this.logPosition.retarget(bottom, now, duration.short);
+    }
   }
 
   private onNet(e: NetEvent) {
@@ -269,10 +341,7 @@ export class PictureChatApp implements App {
         this.flash("This chat room is full.");
         break;
       case "left":
-        this.cancelTouch();
-        this.cancelShortcuts();
-        this.mode = "rooms";
-        this.chatRoom = null;
+        this.leaveChat();
         break;
       case "member_update":
         if (e.member.id === this.net.me?.id) this.composer.setNameTag(nameTagWidth(e.member.nickname) + 1);
@@ -321,9 +390,16 @@ export class PictureChatApp implements App {
   cancelTouch() {
     this.composer.strokeEnd();
     this.drawing = false;
-    this.drag = null;
+    this.releaseKey();
+    this.finishRailGrab();
+    this.scrollHold = null;
     this.pressed = null;
     this.dirty |= ScreenChange.Bottom;
+  }
+
+  private releaseKey() {
+    if (this.drag?.out) this.returningKey = { key: this.drag.key, start: performance.now() };
+    this.drag = null;
   }
 
   touch(e: TouchEvent) {
@@ -338,6 +414,21 @@ export class PictureChatApp implements App {
         this.pressed = null;
       }
       this.dirty |= ScreenChange.Bottom;
+      return;
+    }
+
+    if (this.railGrab) {
+      this.scrubRail(y);
+      if (e.phase === "up") this.finishRailGrab();
+      return;
+    }
+    if (this.scrollHold) {
+      const button = this.scrollHold.button;
+      if (e.phase === "up" || this.hit(x, y) !== button) {
+        this.scrollHold = null;
+        this.pressed = null;
+        this.dirty |= ScreenChange.Bottom;
+      }
       return;
     }
 
@@ -362,8 +453,8 @@ export class PictureChatApp implements App {
             this.ctx.sound("drop");
             this.afterChar();
           }
-        } else if (this.drag) this.pressKey(d.key.key);
-        this.drag = null;
+        } else if (this.drag) this.pressKey(d.key.key, d.key);
+        this.releaseKey();
         this.pressed = null;
       }
       this.dirty |= ScreenChange.Bottom;
@@ -393,15 +484,26 @@ export class PictureChatApp implements App {
     }
 
     if (e.phase === "down") {
-      const k = keyAt(this.kbMode, x - KB.x, y - KB.y, this.shifted);
+      if (inside(x, y, HISTORY_RAIL) && this.log.length > 1) {
+        const thumb = this.railY(this.presentedLogPosition);
+        this.railGrab = { offset: Math.abs(y - thumb) < THUMB_H / 2 ? y - thumb : 0, y };
+        this.scrubRail(y);
+        return;
+      }
+      const k = this.keyboard?.keyAt(this.kbMode, x - KB.x, y - KB.y, this.shifted);
       if (k) {
         this.drag = { key: k, x, y, out: false };
-        this.pressed = "key:" + k.key;
+        this.returningKey = null;
         this.kbCursor = null;
         this.dirty |= ScreenChange.Bottom;
         return;
       }
       this.pressed = this.hit(x, y);
+      if (this.pressed === "up" || this.pressed === "down") {
+        const button = this.pressed;
+        this.scrollHold = { button, next: performance.now() + duration.medium, interval: duration.quick };
+        this.scrollBy(button === "up" ? 1 : -1);
+      }
       if (this.pressed) this.dirty |= ScreenChange.Bottom;
       return;
     }
@@ -436,7 +538,7 @@ export class PictureChatApp implements App {
 
   private get shifted() {
     if (this.kbMode === "kana") return this.katakana;
-    return KEYBOARDS[this.kbMode].shiftable && (this.shift !== this.caps);
+    return this.shiftable && ((this.shift || this.physical.shift) !== (this.caps || this.physical.caps));
   }
 
   private hit(x: number, y: number): string | null {
@@ -471,24 +573,24 @@ export class PictureChatApp implements App {
       case "pen":
         c.rainbow = !c.rainbow;
         c.tool = "pen";
+        this.settleTool(id);
         this.ctx.sound("tap");
         return;
       case "eraser":
         c.tool = "eraser";
+        this.settleTool(id);
         this.ctx.sound("tap");
         return;
       case "thick":
       case "thin":
         c.size = id;
+        this.settleTool(id);
         this.ctx.sound("tap");
         return;
-      case "up":
-        return this.scrollBy(1);
-      case "down":
-        return this.scrollBy(-1);
     }
     if (id.startsWith("member:")) {
       this.cancelShortcuts();
+      this.physical = { shift: false, caps: false };
       this.profileId = id.slice(7);
       this.ctx.sound("select");
       this.dirty = ScreenChange.Both;
@@ -497,24 +599,33 @@ export class PictureChatApp implements App {
     if (id.startsWith("kb:")) {
       const m = id.slice(3) as KeyboardMode;
       if (m !== this.kbMode) {
+        this.releaseKey();
         this.kbMode = m;
         this.shift = false;
         this.caps = false;
         this.kbCursor = null;
+        this.keysDown.clear();
+        this.returningKey = null;
       }
+      this.settleTool(id);
       this.ctx.sound("tap");
     }
+  }
+
+  private settleTool(id: string) {
+    this.toolPress = { id, until: performance.now() + duration.instant };
   }
 
   private afterChar() {
     this.shift = false;
   }
 
-  private pressKey(k: string) {
+  private pressKey(k: string, slot = this.keys.find((key) => key.key === k)) {
+    if (slot) this.keysDown.set(slot.y * KB.w + slot.x, performance.now() + KEY_DEPRESSION_MS);
     const c = this.composer;
     let ok = true;
     if (k === K_HIRAGANA || k === K_KATAKANA) this.katakana = k === K_KATAKANA;
-    else if (k === K_DAKUTEN || k === K_HANDAKUTEN || k === K_SMALL) ok = c.convertLastKana((ch) => convertKana(ch, k));
+    else if (k === K_DAKUTEN || k === K_HANDAKUTEN || k === K_SMALL) ok = c.convertLastKana((ch) => this.keyboard?.convertKana(ch, k) ?? ch);
     else if (k === K_SHIFT) this.shift = !this.shift;
     else if (k === K_CAPS) {
       this.caps = !this.caps;
@@ -530,21 +641,47 @@ export class PictureChatApp implements App {
     this.dirty |= ScreenChange.Bottom;
   }
 
-  private scrollBy(d: number, animate = !this.motionPreference?.matches) {
+  private scrollBy(d: number, ms: number = SCROLL_STEP_MS, quiet = false) {
     const max = Math.max(0, this.log.length - 1);
     const next = Math.max(0, Math.min(max, this.scroll + d));
     if (next === this.scroll) {
-      this.ctx.sound("error");
+      if (!quiet) this.ctx.sound("error");
       return;
     }
-    if (animate) {
-      // Ease from the old position: content moves by the height of the entry crossing the bottom edge.
-      const crossing = d > 0 ? this.log[this.log.length - 1 - this.scroll] : this.log[this.log.length - 1 - next];
-      this.animY += (d > 0 ? -1 : 1) * (entryHeight(crossing) + 2);
-    } else this.animY = 0;
     this.ctx.sound("scroll");
+    this.railGrab = null;
     this.scroll = next;
-    this.dirty |= ScreenChange.Top;
+    this.logPosition.retarget(this.log[this.log.length - 1 - next].bottom, performance.now(), ms);
+    this.dirty |= ScreenChange.Both;
+  }
+
+  private railY(position: number, rail = HISTORY_RAIL) {
+    const first = this.log[0]?.bottom ?? 0;
+    const last = this.log.at(-1)?.bottom ?? 0;
+    const progress = last > first ? Math.max(0, Math.min(1, (position - first) / (last - first))) : 1;
+    return rail.y + THUMB_H / 2 + progress * (rail.h - THUMB_H);
+  }
+
+  private scrubRail(y: number) {
+    const grab = this.railGrab!;
+    grab.y = y;
+    const first = this.log[0].bottom;
+    const last = this.log.at(-1)!.bottom;
+    const progress = (y - grab.offset - HISTORY_RAIL.y - THUMB_H / 2) / (HISTORY_RAIL.h - THUMB_H);
+    const position = first + Math.max(0, Math.min(1, progress)) * (last - first);
+    const match = this.log.findIndex((row) => row.bottom >= position);
+    let index = match < 0 ? this.log.length - 1 : match;
+    if (index > 0 && position - this.log[index - 1].bottom < this.log[index].bottom - position) index--;
+    this.scroll = this.log.length - 1 - index;
+    this.logPosition.retarget(position, performance.now(), 0);
+    this.dirty |= ScreenChange.Both;
+  }
+
+  private finishRailGrab() {
+    if (!this.railGrab) return;
+    this.railGrab = null;
+    this.logPosition.retarget(this.log[this.log.length - 1 - this.scroll].bottom, performance.now(), duration.quick);
+    this.dirty |= ScreenChange.Both;
   }
 
   private sendComposer(c: Composer, description?: string) {
@@ -559,7 +696,11 @@ export class PictureChatApp implements App {
       return false;
     }
     this.ctx.sound("send");
-    if (this.scroll !== 0) this.dirty |= ScreenChange.Top;
+    if (this.scroll !== 0 || this.railGrab) {
+      this.railGrab = null;
+      this.logPosition.retarget(this.log.at(-1)?.bottom ?? 0, performance.now(), duration.quick);
+      this.dirty |= ScreenChange.Top;
+    }
     this.scroll = 0;
     c.clear();
     this.dirty |= ScreenChange.Bottom;
@@ -661,11 +802,7 @@ export class PictureChatApp implements App {
     this.ctx.sound("back");
     if (this.mode === "chat") {
       this.net.leave();
-      this.mode = "rooms";
-      this.chatRoom = null;
-      this.cancelTouch();
-      this.cancelShortcuts();
-      this.dirty = ScreenChange.Both;
+      this.leaveChat();
     } else {
       this.ctx.launch("menu");
     }
@@ -696,21 +833,22 @@ export class PictureChatApp implements App {
       return;
     }
     // The D-pad and A/B operate the on-screen keyboard.
-    const keys = KEYBOARDS[this.kbMode].keys(this.shifted);
+    const keys = this.keys;
     if (b === "UP" || b === "DOWN" || b === "LEFT" || b === "RIGHT") {
-      this.kbCursor = this.kbCursor === null ? keys.findIndex((k) => k.key === (this.shifted ? "Q" : "q")) : moveCursor(this.kbMode, this.shifted, this.kbCursor, b);
+      if (!this.keyboard) return;
+      this.kbCursor = this.kbCursor === null ? keys.findIndex((k) => k.key === (this.shifted ? "Q" : "q")) : this.keyboard.moveCursor(this.kbMode, this.shifted, this.kbCursor, b);
       if (this.kbCursor < 0) this.kbCursor = 0;
       this.ctx.sound("tap");
     } else if (b === "A") {
       if (this.kbCursor === null) this.kbCursor = 0;
       else {
         const k = keys[this.kbCursor];
-        if (k) this.pressKey(k.key);
-        this.kbCursor = Math.min(this.kbCursor, KEYBOARDS[this.kbMode].keys(this.shifted).length - 1);
+        if (k) this.pressKey(k.key, k);
+        this.kbCursor = Math.min(this.kbCursor, this.keys.length - 1);
       }
     } else if (b === "B") this.pressKey(K_BACK);
     else if (b === "X") {
-      if (this.kbMode === "kana") this.ctx.sound(this.composer.convertLastKana(convertKana) ? "key" : "error");
+      if (this.kbMode === "kana" && this.keyboard) this.ctx.sound(this.composer.convertLastKana(this.keyboard.convertKana) ? "key" : "error");
       else if (this.kbMode === "roman") this.pressKey(this.shift || this.caps ? K_CAPS : K_SHIFT);
     } else if (b === "Y") {
       const index = KEYBOARD_MODES.indexOf(this.kbMode);
@@ -727,34 +865,52 @@ export class PictureChatApp implements App {
     return this.mode === "chat" && !this.profileMember;
   }
 
-  text(ch: string) {
+  text(ch: string, modifiers?: TextModifiers) {
     if (!this.wantsText()) return;
-    if (ch === "\b") this.pressKey(K_BACK);
-    else if (ch === "\n") this.send();
-    else if (ch === "\x1b") this.quit();
-    else {
-      if (!this.composer.type(ch)) this.ctx.sound("error");
-      else this.ctx.sound("key");
+    if (modifiers && (modifiers.shift !== this.physical.shift || modifiers.caps !== this.physical.caps)) {
+      this.physical = modifiers;
+      if (this.shiftable) this.dirty |= ScreenChange.Bottom;
     }
-    this.dirty |= ScreenChange.Bottom;
+    if (ch === "\x1b") return this.quit();
+    if (ch === "Shift" || ch === "CapsLock") {
+      const id = ch === "Shift" ? K_SHIFT : K_CAPS;
+      const slot = this.keys.find((k) => k.key === id);
+      if (slot) {
+        this.keysDown.set(slot.y * KB.w + slot.x, performance.now() + KEY_DEPRESSION_MS);
+        this.ctx.sound("key");
+        this.dirty |= ScreenChange.Bottom;
+      }
+      return;
+    }
+    const slot = this.keyboard?.physicalKey(this.kbMode, this.shifted, ch);
+    if (slot) this.pressKey(slot.key, slot);
   }
 
   // ---- rendering ------------------------------------------------------------
 
-  frame(dt: number, now: number) {
+  frame(_dt: number, now: number) {
     this.now = now;
+    // The flat and 3D frame clocks have different origins. Input and motion
+    // share the browser's monotonic clock in both views.
+    const inputNow = performance.now();
+    if (!motionMs(1)) {
+      this.roomSlide.retarget(0, inputNow, 0);
+      this.logPosition.retarget(this.logPosition.target, inputNow, 0);
+    }
     const flipping = this.heldShoulders.size === 2 && this.scroll > 0;
-    if (this.selectHoldUntil !== null || flipping) {
-      // Flat and 3D views use different frame clocks. Input shares a monotonic clock.
-      const inputNow = performance.now();
-      if (this.selectHoldUntil !== null && inputNow >= this.selectHoldUntil) {
-        this.selectHoldUntil = null;
-        this.activate("clear");
-      }
-      if (flipping && inputNow >= this.flipAt) {
-        this.flipAt = inputNow + FLIP_FRAME_MS;
-        this.scrollBy(-1, false);
-      }
+    if (this.selectHoldUntil !== null && inputNow >= this.selectHoldUntil) {
+      this.selectHoldUntil = null;
+      this.activate("clear");
+    }
+    if (flipping && inputNow >= this.flipAt) {
+      this.flipAt = inputNow + FLIP_FRAME_MS;
+      this.scrollBy(-1, 0);
+    }
+    if (this.scrollHold && inputNow >= this.scrollHold.next) {
+      const hold = this.scrollHold;
+      this.scrollBy(hold.button === "up" ? 1 : -1, Math.min(SCROLL_STEP_MS, hold.interval), true);
+      hold.next = inputNow + hold.interval;
+      hold.interval = Math.max(duration.instant, hold.interval - stagger);
     }
     if (this.notice && now > this.notice.until) {
       this.notice = null;
@@ -774,11 +930,28 @@ export class PictureChatApp implements App {
       this.dots = dots;
       this.dirty = ScreenChange.Both;
     }
-    if (this.animY !== 0) {
-      const step = Math.max(1, dt * SCROLL_SPEED);
-      const settled = this.motionPreference?.matches || Math.abs(this.animY) <= step;
-      this.animY = settled ? 0 : this.animY - Math.sign(this.animY) * step;
+    for (const [slot, until] of this.keysDown) {
+      if (inputNow < until) continue;
+      this.keysDown.delete(slot);
+      this.dirty |= ScreenChange.Bottom;
+    }
+    if (this.returningKey) {
+      if (inputNow - this.returningKey.start >= motionMs(duration.quick)) this.returningKey = null;
+      this.dirty |= ScreenChange.Bottom;
+    }
+    if (this.toolPress && inputNow >= this.toolPress.until) {
+      this.toolPress = null;
+      this.dirty |= ScreenChange.Bottom;
+    }
+    const roomY = Math.round(this.roomSlide.value(inputNow));
+    if (roomY !== this.presentedRoomY) {
+      this.presentedRoomY = roomY;
       this.dirty |= ScreenChange.Top;
+    }
+    if (this.mode === "chat") {
+      const position = this.logPosition.value(inputNow);
+      if (Math.round(position) !== Math.round(this.presentedLogPosition)) this.dirty |= ScreenChange.Both;
+      this.presentedLogPosition = position;
     }
     const dirty = this.dirty;
     this.dirty = ScreenChange.None;
@@ -787,7 +960,7 @@ export class PictureChatApp implements App {
       if (dirty & ScreenChange.Bottom) this.renderRoomsBottom();
     } else {
       if (dirty & ScreenChange.Top) this.renderLog();
-      if (dirty & ScreenChange.Bottom) this.renderComposer();
+      if (dirty & ScreenChange.Bottom) this.renderComposer(inputNow);
     }
     return dirty;
   }
@@ -800,17 +973,21 @@ export class PictureChatApp implements App {
 
     // Top: title card + instructions.
     const t = top.ctx;
+    const colors = this.roomColors;
+    const y = 58 + this.presentedRoomY;
     paperBg(t);
-    rrect(t, 48, 40, 160, 44, PAL.tealLight, PAL.tealDark);
+    frame(t, 0, 0, SCREEN_W, SCREEN_H, colors.dark);
+    rrect(t, 48, y, 160, 44, colors.light, colors.dark);
     t.fillStyle = "#ffffff";
-    t.fillRect(49, 41, 158, 1);
-    drawTitle(t, 128, 52);
-    drawText(t, "Choose a Chat Room to join.", Math.floor((SCREEN_W - measure("Choose a Chat Room to join.")) / 2), 112, PAL.text);
+    t.fillRect(49, y + 1, 158, 1);
+    drawTitle(t, 128, y + 12, colors);
     if (net.status !== "online") {
       const s = "Searching for Chat Rooms" + ".".repeat(this.dots);
       drawText(t, s, Math.floor((SCREEN_W - measure("Searching for Chat Rooms...")) / 2), 132, PAL.textSoft);
     }
-    drawText(t, `Session ${net.session}`, 4, SCREEN_H - 14, PAL.textSoft);
+    t.fillStyle = colors.light;
+    t.fillRect(1, SCREEN_H - 17, SCREEN_W - 2, 16);
+    drawText(t, `Session ${net.session}`, 6, SCREEN_H - 15, colors.dark);
   }
 
   private renderRoomsBottom() {
@@ -819,33 +996,39 @@ export class PictureChatApp implements App {
     const online = net.status === "online";
     // Bottom: four room panels with member count and signal icon.
     const b = bottom.ctx;
+    const colors = this.roomColors;
     paperBg(b);
-    b.fillStyle = PAL.panel;
-    b.fillRect(0, 0, SCREEN_W, 26);
-    b.fillStyle = PAL.panelEdge;
-    b.fillRect(0, 26, SCREEN_W, 1);
-    drawText(b, "Chat Room", 8, 7, PAL.text);
+    b.fillStyle = colors.light;
+    b.fillRect(0, 0, SCREEN_W, 19);
+    b.fillRect(0, 166, SCREEN_W, SCREEN_H - 166);
+    b.fillStyle = colors.base;
+    b.fillRect(1, 18, SCREEN_W - 2, 1);
+    b.fillRect(1, 166, SCREEN_W - 2, 1);
+    frame(b, 0, 0, SCREEN_W, SCREEN_H, colors.dark);
+    label(b, "Choose a Chat Room", 0, 0, SCREEN_W, 18, "up", colors.dark);
     const exitState: ButtonState = this.pressed === "exit" ? "down" : "up";
-    button(b, ROOM_EXIT.x, ROOM_EXIT.y, ROOM_EXIT.w, ROOM_EXIT.h, exitState);
-    toolIcon(b, "exit", ROOM_EXIT.x + 15, ROOM_EXIT.y + 9 + (exitState === "down" ? 1 : 0));
+    button(b, ROOM_EXIT.x, ROOM_EXIT.y, ROOM_EXIT.w, ROOM_EXIT.h, exitState === "down" ? "down" : "on", colors);
+    label(b, "Go back", ROOM_EXIT.x, ROOM_EXIT.y, ROOM_EXIT.w, ROOM_EXIT.h, exitState);
 
     const pageState: ButtonState = this.pressed === "page" ? "down" : "up";
-    button(b, ROOM_PAGE.x, ROOM_PAGE.y, ROOM_PAGE.w, ROOM_PAGE.h, pageState);
-    drawText(b, this.roomPageStart === 0 ? "E-H >" : "< A-D", ROOM_PAGE.x + 7, ROOM_PAGE.y + 4, PAL.text);
+    button(b, ROOM_PAGE.x, ROOM_PAGE.y, ROOM_PAGE.w, ROOM_PAGE.h, pageState === "down" ? "down" : "on", colors);
+    label(b, this.roomPageStart === 0 ? "E-H >" : "< A-D", ROOM_PAGE.x, ROOM_PAGE.y, ROOM_PAGE.w, ROOM_PAGE.h, pageState);
 
     for (let i = this.roomPageStart; i < this.roomPageStart + 4; i++) {
       const r = roomRect(i - this.roomPageStart);
       const count = online ? (net.counts[i] ?? 0) : 0;
       const full = count >= ROOM_CAPACITY;
       const state: ButtonState = this.pressed === "room:" + i ? "down" : "up";
-      button(b, r.x, r.y, r.w, r.h, state);
-      if (i === this.roomCursor && state === "up") frame(b, r.x + 1, r.y + 1, r.w - 2, r.h - 2, PAL.teal);
+      button(b, r.x, r.y, r.w, r.h, state, colors);
+      if (i === this.roomCursor && state === "up") frame(b, r.x + 1, r.y + 1, r.w - 2, r.h - 2, colors.base);
       const dy = state === "down" ? 1 : 0;
-      roomTile(b, r.x + 6, r.y + 7 + dy, ROOM_NAMES[i], 18);
+      roomTile(b, r.x + 5, r.y + 4 + dy, ROOM_NAMES[i], 24, colors);
       drawText(b, `Chat Room ${ROOM_NAMES[i]}`, r.x + 32, r.y + 10 + dy, PAL.text);
       const cnt = `${count}/${ROOM_CAPACITY}`;
-      drawText(b, cnt, r.x + r.w - 26 - measure(cnt), r.y + 10 + dy, full ? PAL.red : PAL.text);
-      signal(b, r.x + r.w - 18, r.y + 12 + dy, online ? (count > 0 ? 4 : 3) : (this.dots % 4));
+      const countX = r.x + r.w - 70;
+      rrect(b, countX, r.y + 8 + dy, 46, 15, PAL.panel, PAL.panelEdge);
+      label(b, cnt, countX, r.y + 8 + dy, 46, 15, "up", full ? PAL.red : PAL.text);
+      signal(b, r.x + r.w - 18, r.y + 12 + dy, online ? (count > 0 ? 4 : 3) : this.dots, colors.dark);
     }
     if (this.notice) this.renderNotice(b);
   }
@@ -854,8 +1037,9 @@ export class PictureChatApp implements App {
     if (!this.notice) return;
     const w = measure(this.notice.text) + 20;
     const x = Math.round((SCREEN_W - w) / 2);
-    rrect(c, x, 78, w, 30, PAL.paper, PAL.tealDark);
-    frame(c, x + 2, 80, w - 4, 26, PAL.tealLight);
+    const colors = this.mode === "rooms" ? this.roomColors : null;
+    rrect(c, x, 78, w, 30, PAL.paper, colors?.dark ?? PAL.tealDark);
+    frame(c, x + 2, 80, w - 4, 26, colors?.light ?? PAL.tealLight);
     drawText(c, this.notice.text, x + 10, 87, PAL.text);
   }
 
@@ -870,24 +1054,20 @@ export class PictureChatApp implements App {
     // Message display (clipped to the log viewport).
     c.save();
     c.beginPath();
-    c.rect(LOG_X, LOG_TOP, SCREEN_W - LOG_X, SCREEN_H - LOG_TOP);
+    c.rect(LOG_X, LOG_TOP, SCREEN_W - LOG_X, LOG_BOTTOM - LOG_TOP);
     c.clip();
-    let y = LOG_BOTTOM + Math.round(this.animY);
+    const position = Math.round(this.presentedLogPosition);
     const selectedDrawing = this.scroll > 0 ? this.copyTarget() : undefined;
-    for (let i = this.log.length - 1 - this.scroll; i >= 0 && y > LOG_TOP; i--) {
+    for (let i = this.log.length - 1; i >= 0; i--) {
       const e = this.log[i];
       const h = entryHeight(e);
-      y -= h;
-      if (y < SCREEN_H) {
-        if (e.kind === "notice") drawNotice(c, LOG_X, y, e);
-        else drawMessage(c, LOG_X, y, e.from, e.bmp);
-        if (e === selectedDrawing) {
-          // highlighted (selected) entry: double teal frame
-          frame(c, LOG_X - 1, y - 1, COMPOSE_W + 4, h + 2, PAL.teal);
-          frame(c, LOG_X, y, COMPOSE_W + 2, h, PAL.tealDark);
-        }
-      }
-      y -= 2;
+      const bottom = LOG_BOTTOM + e.bottom - position + this.presentedRoomY;
+      if (bottom <= LOG_TOP) break;
+      const y = bottom - h;
+      if (y >= LOG_BOTTOM) continue;
+      if (e.kind === "notice") drawNotice(c, LOG_X, y, e);
+      else drawMessage(c, LOG_X, y, e.from, e.bmp);
+      if (e === selectedDrawing) frame(c, LOG_X, y, COMPOSE_W + 2, h, PAL.tealDark);
     }
     c.restore();
 
@@ -897,24 +1077,18 @@ export class PictureChatApp implements App {
     c.fillStyle = PAL.panelEdge;
     c.fillRect(STRIP_W, 0, 1, SCREEN_H);
     signal(c, 5, 3, net.status === "online" ? 4 : net.status === "connecting" ? 1 : 0);
-    roomTile(c, 3, 15, ROOM_NAMES[net.room ?? 0], 16);
-    const sb = SCROLLBAR;
-    rrect(c, sb.x, sb.y, sb.w, sb.h, PAL.paper, PAL.keyEdge);
-    const msgIdx: number[] = [];
-    for (let i = 0; i < this.log.length; i++) if (this.log[i].kind === "msg") msgIdx.push(i);
-    const maxTicks = Math.floor((sb.h - 4) / 3);
-    const shown = msgIdx.slice(-maxTicks);
-    shown.forEach((li, k) => {
-      const e = this.log[li] as LogEntry & { kind: "msg" };
-      const ty = sb.y + sb.h - 3 - (shown.length - k) * 3;
+    roomTile(c, 3, SCREEN_H - 19, ROOM_NAMES[this.chatRoom ?? 0], 16);
+    rrect(c, SCROLLBAR.x, SCROLLBAR.y, SCROLLBAR.w, SCROLLBAR.h, PAL.paper, PAL.keyEdge);
+    for (const e of this.log) {
+      if (e.kind !== "msg") continue;
+      const y = Math.round(this.railY(e.bottom, SCROLLBAR));
       c.fillStyle = FAVORITE_COLORS[e.from.color];
-      c.fillRect(sb.x + 2, ty + 1, sb.w - 4, 2);
-      if (e === selectedDrawing) {
-        c.fillStyle = PAL.tealDark;
-        c.fillRect(sb.x - 4, ty, 2, 4);
-        c.fillRect(sb.x - 2, ty + 1, 1, 2);
-      }
-    });
+      c.fillRect(SCROLLBAR.x + 2, y - 1, SCROLLBAR.w - 4, 2);
+    }
+    const markerY = Math.round(this.railY(position, SCROLLBAR));
+    c.fillStyle = PAL.tealDark;
+    c.fillRect(SCROLLBAR.x - 4, markerY - 2, 2, 5);
+    c.fillRect(SCROLLBAR.x - 2, markerY - 1, 1, 3);
     const member = this.profileMember;
     if (member) this.renderProfile(c, member);
   }
@@ -966,7 +1140,7 @@ export class PictureChatApp implements App {
 
   // ---- bottom screen: composer ---------------------------------------------------
 
-  private renderComposer() {
+  private renderComposer(now: number) {
     const { bottom } = this.ctx.screens;
     const c = bottom.ctx;
     const comp = this.composer;
@@ -980,6 +1154,14 @@ export class PictureChatApp implements App {
     c.fillStyle = PAL.panelEdge;
     c.fillRect(column.x + column.w - 1, column.y, 1, column.h);
     for (const { x, y, w, h } of TOOL_DIVIDERS) c.fillRect(x, y, w, h);
+    if (this.log.length > 1) {
+      const rail = HISTORY_RAIL;
+      const thumb = Math.round(this.railY(this.presentedLogPosition) - THUMB_H / 2);
+      rrect(c, rail.x + 1, rail.y, rail.w - 3, rail.h, PAL.panel, PAL.keyEdge);
+      rrect(c, rail.x, thumb, rail.w - 1, THUMB_H, this.railGrab ? PAL.tealPress : PAL.tealLight, PAL.tealDark);
+      c.fillStyle = PAL.tealDark;
+      c.fillRect(2, thumb + 3, 4, 1);
+    }
     for (const t of TOOLS) {
       const { x, y, w, h } = t.r;
       const on =
@@ -987,12 +1169,12 @@ export class PictureChatApp implements App {
         (t.id === "eraser" && comp.tool === "eraser") ||
         t.id === comp.size ||
         t.id === "kb:" + this.kbMode;
-      const state: ButtonState = this.pressed === t.id ? "down" : on ? "on" : "up";
+      const state: ButtonState = this.pressed === t.id || this.toolPress?.id === t.id ? "down" : on ? "on" : "up";
       button(c, x, y, w, h, state);
       const cx = x + Math.floor(w / 2);
       const cy = y + Math.floor(h / 2) + (state === "down" ? 1 : 0);
       if (t.id.startsWith("kb:")) label(c, KB_ICON[t.id.slice(3) as KeyboardMode], x, y, w, h, state);
-      else toolIcon(c, t.id, cx, cy, t.id === "pen" && comp.rainbow);
+      else this.keyboard?.toolIcon(c, t.id, cx, cy, t.id === "pen" && comp.rainbow);
     }
 
     // Composition box.
@@ -1009,39 +1191,33 @@ export class PictureChatApp implements App {
     }
 
     // Keyboard.
-    rrect(c, KB_PANEL.x, KB_PANEL.y, KB_PANEL.w, KB_PANEL.h, PAL.panel, PAL.panelEdge);
-    const keys = KEYBOARDS[this.kbMode].keys(this.shifted);
-    keys.forEach((k, i) => {
-      const held =
-        this.pressed === "key:" + k.key ||
-        (k.key === K_SHIFT && this.shift) ||
-        (k.key === K_CAPS && this.caps) ||
-        (k.key === K_HIRAGANA && !this.katakana) ||
-        (k.key === K_KATAKANA && this.katakana);
-      const state: ButtonState = this.pressed === "key:" + k.key ? "down" : held ? "on" : "up";
-      const x = KB.x + k.x;
-      const y = KB.y + k.y;
-      button(c, x, y + 1, k.w - 1, k.h - 2, state);
-      if (this.kbCursor === i) frame(c, x - 1, y, k.w + 1, k.h, PAL.tealDark);
-      label(c, k.label ?? k.key, x, y + 1, k.w - 1, k.h - 2, state);
-    });
+    rrect(c, KB_PANEL.x, KB_PANEL.y, KB_PANEL.w, KB_PANEL.h, PAL.paper, PAL.panelEdge);
+    if (this.keyboard) {
+      this.keyboard.drawKeys(c, this.keys, {
+        shift: this.shift || this.physical.shift,
+        caps: this.caps || this.physical.caps,
+        katakana: this.katakana,
+        drag: this.drag,
+        cursor: this.kbCursor,
+        down: this.keysDown,
+        returning: this.returningKey,
+      }, now);
+    } else {
+      label(c, this.keyboardFailed ? "Reload to use the keyboard." : "Loading keyboard…", KB.x, KB.y, KB.w, KB.h, "up");
+    }
 
     // Exit / SEND / COPY / CLEAR.
     for (const { id, label: text, r: { x, y, w, h } } of SIDE_BTNS) {
       const state: ButtonState = this.pressed === id ? "down" : "up";
       button(c, x, y, w, h, state);
-      if (id === "exit") toolIcon(c, "exit", x + Math.floor(w / 2), y + Math.floor(h / 2) + (state === "down" ? 1 : 0));
-      else label(c, text, x, y, w, h, state);
+      if (id === "exit") label(c, "×", x, y, w, h, state);
+      else {
+        this.keyboard?.toolIcon(c, id, x + Math.floor(w / 2), y + 8 + (state === "down" ? 1 : 0));
+        label(c, text, x, y + 11, w, h - 11, state);
+      }
     }
 
-    // Character being dragged out of the keyboard.
-    if (this.drag?.out) {
-      const g = glyph(this.drag.key.key);
-      const gx = Math.round(this.drag.x - g.w / 2);
-      const gy = Math.round(this.drag.y - g.h / 2);
-      rrect(c, gx - 2, gy - 1, g.w + 4, g.h + 2, PAL.tealLight, PAL.tealDark);
-      drawText(c, this.drag.key.key, gx, gy, PAL.text);
-    }
+    this.keyboard?.drawDraggedGlyph(c, this.drag);
     if (this.notice) this.renderNotice(c);
     if (this.profileMember) {
       const { x, y, w, h } = PROFILE_CLOSE;
@@ -1058,26 +1234,26 @@ export class PictureChatApp implements App {
 function drawNotice(c: CanvasRenderingContext2D, x: number, y: number, e: LogEntry & { kind: "notice" }) {
   const col = FAVORITE_COLORS[e.who.color];
   const w = COMPOSE_W + 2;
-  rrect(c, x, y, w, 13, tint(col, 0.85), col);
+  rrect(c, x, y, w, 13, tint(col, 0.9), col);
   if (e.verb === "birthday") {
     const cx = drawText(c, "Happy birthday, ", x + 4, y, PAL.text);
     drawText(c, e.who.nickname + "!", cx, y, inkFor(e.who.color));
     return;
   }
   let cx = drawText(c, e.verb === "entering" ? "Now entering" : "Now leaving", x + 4, y, PAL.text);
-  roomTile(c, cx + 1, y + 1, ROOM_NAMES[e.room]);
+  roomTile(c, cx + 1, y + 1, ROOM_NAMES[e.room], 11, roomAccent(e.who.color));
   cx = drawText(c, ":", cx + 14, y, PAL.text);
   drawText(c, e.who.nickname, cx + 3, y, inkFor(e.who.color));
 }
 
 /** PictureChat title with an illustrated pencil underline. */
-function drawTitle(c: CanvasRenderingContext2D, cx: number, y: number) {
+function drawTitle(c: CanvasRenderingContext2D, cx: number, y: number, colors: ReturnType<typeof roomAccent>) {
   const s = CHAT_NAME;
   // double-strike for a bold title
   const x = Math.floor(cx - (measure(s) + 1) / 2);
-  drawText(c, s, x, y, PAL.tealDark);
-  drawText(c, s, x + 1, y, PAL.tealDark);
-  c.fillStyle = PAL.teal;
+  drawText(c, s, x, y, colors.dark);
+  drawText(c, s, x + 1, y, colors.dark);
+  c.fillStyle = colors.base;
   for (let i = 0; i < measure(s) + 1; i++) c.fillRect(x + i, y + 14 + (Math.floor(i / 3) % 2), 1, 1);
 }
 

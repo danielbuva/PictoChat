@@ -163,6 +163,11 @@ test("PictureChat plays distinct sounds for entering, drawing, clear, copy, scro
   await expect.poll(() => sounds(ami)).toContain("join");
 
   await clearSounds(ami);
+  await ami.keyboard.press("q");
+  await ami.keyboard.press("Backspace");
+  expect(await sounds(ami)).toEqual(["key", "key"]);
+
+  await clearSounds(ami);
   // A hand-speed stroke (~0.5 s), so the 45 ms scratch throttle lets sounds through.
   const box = (await ami.getByTestId("flat-bottom").boundingBox())!;
   const at = (x: number, y: number) => [box.x + ((INK_AREA.x + x) / 256) * box.width, box.y + ((INK_AREA.y + y) / 192) * box.height] as const;

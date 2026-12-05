@@ -100,7 +100,7 @@ test("private chat has keyboard room controls and a readable live message log", 
   await expect.poll(async () => (await messages(bob))[0]?.data.length ?? 0).toBeGreaterThan(0);
 
   await bob.keyboard.type("Hello from the console!");
-  await bob.keyboard.press("Enter");
+  await tap(bob, SEND_POINT.x, SEND_POINT.y);
   await expect(log).toContainText("Bob Hello from the console!");
   await expect(panel.getByRole("button", { name: "Send message" })).toBeFocused();
 
@@ -128,14 +128,15 @@ test("private chat has keyboard room controls and a readable live message log", 
 });
 
 test("an open chat honors live reduced-motion changes on arrival and history navigation", async ({ page }) => {
+  await page.clock.install();
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await bootIntoPictureChat(page, "MOTION" + Math.random().toString(36).slice(2, 8), "Artist");
   await tap(page, ROOM_A.x, ROOM_A.y);
   await expect.poll(() => netState(page, "net.room")).toBe(0);
   await collectMessages(page);
   const history = () => page.evaluate(() => {
-    const { animY, scroll } = (window as any).__dualscreen.system.app;
-    return { offset: animY, scroll };
+    const { logPosition, presentedLogPosition, scroll } = (window as any).__dualscreen.system.app;
+    return { offset: logPosition.target - presentedLogPosition, scroll };
   });
   const scrollHistory = async (direction: "up" | "down") => {
     const point = center(TOOLS.find(({ id }) => id === direction)!.r);
@@ -143,32 +144,27 @@ test("an open chat honors live reduced-motion changes on arrival and history nav
   };
 
   await expect.poll(history).toEqual({ offset: 0, scroll: 0 });
-  await page.evaluate(() => {
-    const debug = (window as any).__dualscreen;
-    const offsets: number[] = [];
-    debug.motionOffsets = offsets;
-    debug.system.screens.top.onPresent(() => offsets.push(debug.system.app.animY));
-  });
-  const presentedOffsets = (): Promise<number[]> => page.evaluate(() => (window as any).__dualscreen.motionOffsets);
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000));
   await stroke(page, [[INK_AREA.x + 120, INK_AREA.y + 3], [INK_AREA.x + 150, INK_AREA.y + 76]]);
-  await page.keyboard.press("Enter");
+  await tap(page, SEND_POINT.x, SEND_POINT.y);
   await expect.poll(async () => (await messages(page)).length).toBe(1);
-  // Wait for the LCD to show a slide before a preference change can interrupt it.
-  await expect.poll(async () => (await presentedOffsets()).at(-1) ?? 0).toBeGreaterThan(32);
+  await page.clock.runFor(17);
+  const incoming = (await history()).offset;
+  expect(incoming).toBeGreaterThan(0);
+  expect(incoming).toBeLessThan(84);
 
   await page.emulateMedia({ reducedMotion: "reduce" });
-  // A normal slide moves one pixel per frame. A larger jump to zero proves it was interrupted.
-  await expect.poll(async () => (await presentedOffsets()).some((offset, index, offsets) => offset === 0 && offsets[index - 1] > 4)).toBe(true);
+  await page.clock.runFor(17);
   expect(await history()).toEqual({ offset: 0, scroll: 0 });
   await page.keyboard.type("Second drawing");
-  await page.keyboard.press("Enter");
+  await tap(page, SEND_POINT.x, SEND_POINT.y);
   await expect.poll(async () => (await messages(page)).length).toBe(2);
+  await page.clock.runFor(17);
   expect(await history()).toEqual({ offset: 0, scroll: 0 });
   await scrollHistory("up");
   expect(await history()).toEqual({ offset: 0, scroll: 1 });
 
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await expect.poll(() => page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(false);
   await scrollHistory("down");
   const resumed = await history();
   expect(resumed.scroll).toBe(0);
