@@ -16,7 +16,7 @@ test("fresh Auto uses a Low 3D console on the Chromium software renderer", async
   await page.getByRole("button", { name: "Graphics", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Graphics" });
   await expect(dialog.getByRole("status").filter({ hasText: "Auto is using Low." })).toBeVisible();
-  await dialog.getByText("Advanced", { exact: true }).click();
+
   await expect(dialog.getByRole("combobox", { name: "Model detail" })).toHaveValue("");
   await expect(dialog.getByRole("combobox", { name: "Model detail" }).locator("option:checked")).toContainText("Low");
   await expect(dialog.getByRole("combobox", { name: "Shadows" }).locator("option:checked")).toContainText("Off");
@@ -36,11 +36,11 @@ test("Low loads only its small console and reopens offline with the same setting
   await page.goto("/?s=GRAPHICS");
   await expect(page.locator(".startup-scene.live")).toBeAttached({ timeout: 40_000 });
   await openConsoleMenu(page);
-  await page.getByLabel("Console model").focus();
+  await page.getByRole("group", { name: "Console model" }).locator('button[aria-pressed="true"]').focus();
   await page.getByRole("button", { name: "Graphics", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Graphics" });
   await expect(dialog.getByRole("combobox", { name: "Preset", exact: true })).toHaveValue("low");
-  await dialog.getByText("Advanced", { exact: true }).click();
+
   await dialog.getByRole("combobox", { name: "Shadows", exact: true }).selectOption("contact");
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
@@ -53,7 +53,7 @@ test("Low loads only its small console and reopens offline with the same setting
   await expect(page.locator(".startup-scene.live")).toBeAttached({ timeout: 40_000 });
   await openConsoleMenu(page);
   await page.getByRole("button", { name: "Graphics", exact: true }).click();
-  await dialog.getByText("Advanced", { exact: true }).click();
+
   await expect(dialog.getByRole("combobox", { name: "Shadows", exact: true })).toHaveValue("contact");
   expect(finals).toEqual([]);
 });

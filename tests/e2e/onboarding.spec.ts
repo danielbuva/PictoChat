@@ -110,7 +110,7 @@ test("the native setup completes first boot with labelled fields and keyboard su
   await message.pressSequentially("Hello!");
   await message.press("Enter");
   await expect(panel).toHaveCount(0);
-  await expect(page.getByRole("combobox", { name: "Console model" })).toBeFocused();
+  await expect(page.getByRole("group", { name: "Console model" }).locator('button[aria-pressed="true"]')).toBeFocused();
   await expect.poll(() => consoleState(page), { timeout: 15_000 }).toMatchObject({ app: "menu", transitioning: false });
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("dualscreen:v1")!).state.profile)).toMatchObject({
     nickname: "Key User", color: 12, birthMonth: 2, birthDay: 29, message: "Hello!", configured: true,

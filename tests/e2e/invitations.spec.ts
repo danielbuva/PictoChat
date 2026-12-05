@@ -53,6 +53,8 @@ test("keeps the room-code example and input boundary readable across themes", as
 
   for (const theme of ["light", "dark", "oled"]) {
     await openConsoleMenu(page);
+    const themeButton = page.getByRole("button", { name: "Theme", exact: true });
+    if (await themeButton.getAttribute("aria-expanded") === "false") await themeButton.click();
     if (theme === "oled") await page.getByRole("button", { name: "OLED", exact: true }).click();
     else await page.getByRole("radio", { name: theme === "light" ? "Light" : "Dark", exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
@@ -231,7 +233,7 @@ test("opens a legacy session without auto-joining, then accepts a room code from
   await openConsoleMenu(page);
   await page.getByRole("button", { name: "Invite a friend" }).click();
   const field = page.getByLabel("Enter a room code");
-  await field.fill(`${target}:E`);
+  await field.fill(`${target}:I`);
   await field.press("Enter");
   await expect(page.getByRole("alert")).toHaveText("Enter a room code like ABC234:B, or a private session code.");
   expect(await connection(page)).toBeNull();
@@ -350,12 +352,12 @@ test("copies the private session code without revealing it", async ({ page }) =>
   const visibility = controls.getByRole("button", { name: "Show private session code" });
   await expect(visibility).toHaveAttribute("aria-pressed", "false");
   await expect(code).toHaveCount(0);
-  await controls.getByRole("button", { name: "Copy code", exact: true }).click();
+  await controls.getByRole("button", { name: "Copy session code", exact: true }).click();
   await expect(page.locator("body")).toHaveAttribute("data-clipboard", session);
   await expect(controls.getByRole("status")).toHaveText("Code copied.");
   await expect(code).toHaveCount(0);
   await page.evaluate(() => { document.body.dataset.clipboardBlocked = "true"; });
-  await controls.getByRole("button", { name: "Copy code", exact: true }).click();
+  await controls.getByRole("button", { name: "Copy session code", exact: true }).click();
   await expect(controls.getByRole("status")).toHaveText("Couldn’t copy the code.");
   await expect(code).toHaveCount(0);
   await visibility.click();

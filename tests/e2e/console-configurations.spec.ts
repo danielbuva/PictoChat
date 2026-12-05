@@ -26,8 +26,9 @@ async function panel(page: Page) {
 test("saves separate consoles, renames, restores and round-trips a private appearance file", async ({ page }) => {
   test.setTimeout(100_000);
   await start(page);
-  await expect(page.getByLabel("Console model").locator("option")).toHaveText([
-    "DualScreen Lite", "DualScreen", "DualScreen Camera", "DualScreen Camera XL",
+  await openConsoleMenu(page);
+  await expect(page.getByRole("group", { name: "Console model" }).getByRole("button")).toHaveText([
+    "DualScreen", "DualScreen Lite", "DualScreen Camera", "DualScreen Camera XL",
   ]);
   let d = await panel(page);
   await d.getByRole("textbox", { name: "Configuration name" }).fill("Ice");
@@ -37,9 +38,9 @@ test("saves separate consoles, renames, restores and round-trips a private appea
   await d.getByRole("button", { name: "Close", exact: true }).click();
   await openConsoleMenu(page);
   await page.getByRole("button", { name: "Accessories", exact: true }).click();
-  await page.getByLabel("Console model").selectOption("dsixl");
+  await page.getByTestId("console-model-dsixl").click();
   await openConsoleMenu(page);
-  await page.getByLabel("Console colour").selectOption("bronze");
+  await page.getByTestId("console-shell-bronze").click();
   await page.getByRole("button", { name: "Accessories", exact: true }).click();
   await page.getByRole("button", { name: "Honey star" }).click();
   await page.getByRole("button", { name: "Lavender cat" }).click();
@@ -67,8 +68,8 @@ test("saves separate consoles, renames, restores and round-trips a private appea
   await selected.selectOption("Ice");
   await d.getByRole("button", { name: "Load", exact: true }).click();
   await openConsoleMenu(page);
-  await expect(page.getByLabel("Console model")).toHaveValue("lite");
-  await expect(page.getByLabel("Console colour")).toHaveValue("ice-blue");
+  await expect(page.getByTestId("console-model-lite")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("console-shell-ice-blue")).toHaveAttribute("aria-pressed", "true");
   const savedHardware = await page.evaluate(() => JSON.parse(localStorage.getItem("dualscreen:v1")!).state.hardware);
   expect(savedHardware).toMatchObject({ charms: ["star"], stylus: "silver", shellByModel: { dsixl: "bronze" } });
   await selected.selectOption("Weekend");
@@ -79,8 +80,8 @@ test("saves separate consoles, renames, restores and round-trips a private appea
   await expect(selected).toHaveValue("DualScreen Camera XL · Bronze");
   await d.getByRole("button", { name: "Load", exact: true }).click();
   await openConsoleMenu(page);
-  await expect(page.getByLabel("Console model")).toHaveValue("dsixl");
-  await expect(page.getByLabel("Console colour")).toHaveValue("bronze");
+  await expect(page.getByTestId("console-model-dsixl")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("console-shell-bronze")).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("Escape");
   await expect(d).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Saved consoles" })).toBeFocused();
@@ -99,5 +100,5 @@ test("invalid import leaves the selected console and saved collection intact", a
   await expect(d.getByRole("alert")).toContainText("shell colour");
   await expect(d.locator("select option")).toHaveText(["Original"]);
   await openConsoleMenu(page);
-  await expect(page.getByLabel("Console model")).toHaveValue("lite");
+  await expect(page.getByTestId("console-model-lite")).toHaveAttribute("aria-pressed", "true");
 });

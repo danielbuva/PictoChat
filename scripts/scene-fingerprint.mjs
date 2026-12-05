@@ -20,7 +20,7 @@ if (process.argv.includes("--prefetched")) {
   // prefetch time: the switches below then use shapes read back from storage.
   for (const model of ["phat", "dsi", "dsixl", "lite"]) {
     await page.evaluate(() => { window.__fpOld = window.__scene.model.getObjectByName("Console lid"); });
-    await page.getByLabel("Console model").selectOption(model);
+    await page.getByTestId(`console-model-${model}`).click();
     await page.waitForFunction(() => { const l = window.__scene?.model?.getObjectByName("Console lid"); return l && l !== window.__fpOld && window.__scene.rendered !== false; }, null, { timeout: 120000 });
     await page.evaluate(() => new Promise((r) => setTimeout(r, 5000)));
   }
@@ -30,7 +30,7 @@ if (process.argv.includes("--prefetched")) {
 }
 for (const model of ["phat", "dsi", "dsixl", "lite"]) {
   await page.evaluate(() => { window.__fpOld = window.__scene.model.getObjectByName("Console lid"); });
-  await page.getByLabel("Console model").selectOption(model);
+  await page.getByTestId(`console-model-${model}`).click();
   await page.waitForFunction(() => { const l = window.__scene?.model?.getObjectByName("Console lid"); return l && l !== window.__fpOld && window.__scene.rendered !== false; }, null, { timeout: 120000 });
   await page.evaluate(() => new Promise((r) => setTimeout(r, 3000)));
   if (warm) {

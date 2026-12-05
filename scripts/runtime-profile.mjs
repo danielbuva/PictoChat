@@ -276,7 +276,7 @@ export async function measureRuntime(browser, base, { cpu, durationMs, reference
     }
     progress("switching to original DS");
     await setConsoleMenu(returning, true);
-    await returning.getByLabel("Console model").selectOption("phat");
+    await returning.getByTestId("console-model-phat").click();
     await returning.waitForFunction(() => window.__perceived.switchFinal > 0, null, { timeout });
     await setConsoleMenu(returning, false);
     const modelSwitch = await returning.evaluate(() => {

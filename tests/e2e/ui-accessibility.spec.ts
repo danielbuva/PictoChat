@@ -10,6 +10,8 @@ test.beforeEach(async ({ page }) => {
 test("appearance radios use the arrow keys without operating the virtual D-pad", async ({ page }) => {
   await page.goto("/?s=A11Y234");
   await openConsoleMenu(page);
+  const themeButton = page.getByRole("button", { name: "Theme", exact: true });
+    if (await themeButton.getAttribute("aria-expanded") === "false") await themeButton.click();
   const group = page.getByRole("radiogroup", { name: "Appearance" });
   const system = group.getByRole("radio", { name: "System", exact: true });
   const dark = group.getByRole("radio", { name: "Dark", exact: true });
@@ -241,4 +243,24 @@ test.describe("short touch viewport", () => {
     await expect(panel).toHaveCount(0);
     await expect(trigger).toBeFocused();
   });
+});
+
+test("keyboard and controller remapping are available directly from the console menu", async ({ page }) => {
+  await page.goto("/");
+  await openConsoleMenu(page);
+  await page.getByRole("button", { name: "Controls settings", exact: true }).click();
+  const panel = page.getByRole("region", { name: "Controls settings" });
+  const key = panel.getByRole("button", { name: /^Keyboard A,/ });
+  await key.press("Enter");
+  await expect(key).toHaveText("Press a key…");
+  await page.keyboard.press("j");
+  await expect(key).toHaveAccessibleName("Keyboard A, J");
+  const controller = panel.getByRole("combobox", { name: "Controller A", exact: true });
+  await controller.selectOption("3");
+  await expect(panel.getByRole("status")).toContainText("A now uses");
+  await page.reload();
+  await openConsoleMenu(page);
+  await page.getByRole("button", { name: "Controls settings", exact: true }).click();
+  await expect(key).toHaveAccessibleName("Keyboard A, J");
+  await expect(controller).toHaveValue("3");
 });

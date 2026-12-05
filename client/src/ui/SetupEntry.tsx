@@ -7,7 +7,7 @@ function setupApp() {
   return system.awake && !system.shuttingDownNow && (app?.id === "boot" || app?.id === "setup") ? app : null;
 }
 
-export function SetupEntry({ fallback }: { fallback: RefObject<HTMLSelectElement | null> }) {
+export function SetupEntry({ fallback }: { fallback: RefObject<HTMLButtonElement | null> }) {
   const app = useSyncExternalStore(subscribe, setupApp);
   const [Panel, setPanel] = useState<typeof import("./SetupPanel").default>();
   const [failed, setFailed] = useState(false);

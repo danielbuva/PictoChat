@@ -24,3 +24,5 @@
   background: var(--panel-button); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer;
 }
 .scrapbook-panel button:is(:disabled, [aria-disabled="true"]) { opacity: 0.55; cursor: default; }
+
+.side-menu .scrapbook-panel { position: static; width: 100%; max-height: none; box-shadow: none; padding: 8px 0; border: none; }

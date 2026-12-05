@@ -60,9 +60,9 @@ export function InviteControls({ openLid, menuButton }: { openLid(): void; menuB
       <div className="session" data-solo={soloRoom !== null || undefined}>
         <span className="session-code" title="Private session — only people with the link or code can join">
           <span aria-hidden="true">🔒</span> <span className="session-label">Private session </span>
-          {revealCode && <b data-testid="session-code">{code}</b>}
         </span>
-        <button type="button" onClick={() => void copyCode()}>Copy code</button>
+        <div className="session-actions">
+        <button type="button" onClick={() => void copyCode()}>Copy session code</button>
         <button type="button" aria-label="Show private session code" aria-pressed={revealCode}
           onClick={() => setRevealCode(visible => !visible)}>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor">
@@ -71,7 +71,11 @@ export function InviteControls({ openLid, menuButton }: { openLid(): void; menuB
             {revealCode && <path d="M2 2l12 12" />}
           </svg>
         </button>
-        <span className="session-copy-status" role="status">{copyStatus}</span>
+        </div>
+        <span className="session-readout">
+          {revealCode && <b data-testid="session-code">{code}</b>}
+          <span className="session-copy-status" role="status">{!revealCode && copyStatus}</span>
+        </span>
         <button ref={trigger} type="button" aria-haspopup="dialog" disabled={loading} onClick={() => {
           setOpen(true);
           if (!Panel) void loadPanel();

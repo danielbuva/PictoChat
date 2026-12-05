@@ -1,39 +1,38 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { PRODUCT_NAME } from "../brand";
 import { useCameraLock } from "../hardware/cameraLock";
 import { Feedback } from "../feedback/Feedback";
 import { noteFeedbackError } from "../feedback/recentErrors";
-import { MODEL_NAMES, MODEL_SHELLS, isCustomShell } from "../hardware/palettes";
+import { MODEL_NAMES } from "../hardware/palettes";
 import { system } from "../os/System";
 import { useStore, type ConsoleModel } from "../store/profile";
 import { InviteControls } from "./InviteControls";
 import { ChatControls } from "./ChatControls";
 import { AccessoryPicker } from "../hardware/accessories/AccessoryPicker";
 import type { Orientation } from "../orientation";
-import { useThemeMode, type Appearance } from "./theme";
 import { PublicRoomsEntry } from "../publicRooms/PublicRoomsEntry";
 import { PublicGuestDataEntry } from "../publicRooms/PublicGuestDataEntry";
 import { SetupEntry } from "./SetupEntry";
+import { moveRadio } from "./moveRadio";
+import { ShellSwatches } from "./ShellSwatches";
+import { MenuSurface } from "./MenuSurface";
+import "./hud.css";
+
+const preferences = () => import("./MenuPreferences");
+const ThemeMenu = lazy(() => preferences().then(({ ThemeMenu }) => ({ default: ThemeMenu })));
+const FlatLayoutMenu = lazy(() => preferences().then(({ FlatLayoutMenu }) => ({ default: FlatLayoutMenu })));
+const MODELS: ConsoleModel[] = ["phat", "lite", "dsi", "dsixl"];
+const icons = { focus: "⊙", lock: "▣", normal: "▤", "book-right": "▥", "book-left": "◫", menu: "☰", lid: "⌃" };
+
+function ToolbarLabel({ icon, children }: { icon: keyof typeof icons; children: ReactNode }) {
+  return <><span className="toolbar-icon" aria-hidden="true">{icons[icon]}</span><span className="toolbar-label">{children}</span></>;
+}
 
 const ORIENTATIONS = [
   { id: "normal", text: "Normal", label: "Normal orientation" },
   { id: "book-right", text: "Book R", label: "Book R, touch screen on the right" },
   { id: "book-left", text: "Book L", label: "Book L, touch screen on the left" },
 ] as const satisfies readonly { id: Orientation; text: string; label: string }[];
-const APPEARANCES = ["system", "light", "dark"] as const satisfies readonly Appearance[];
-
-function moveRadio(event: KeyboardEvent<HTMLSpanElement>, index: number, count: number) {
-  if (event.key === "Enter" || event.key === " ") event.stopPropagation();
-  const forward = event.key === "ArrowRight" || event.key === "ArrowDown";
-  const backward = event.key === "ArrowLeft" || event.key === "ArrowUp";
-  if (!forward && !backward) return;
-  event.preventDefault();
-  event.stopPropagation();
-  const next = (index + (forward ? 1 : -1) + count) % count;
-  event.currentTarget.querySelectorAll("button")[next]?.focus();
-  return next;
-}
-
 export function Hud({
   focusCamera,
   lidOpen,
@@ -57,23 +56,40 @@ export function Hud({
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const sideMenu = useRef<HTMLElement>(null);
-  const modelPicker = useRef<HTMLSelectElement>(null);
+  const modelPicker = useRef<HTMLButtonElement>(null);
+  const surface = useRef<HTMLDivElement>(null);
+  const [themeOpen, setThemeOpen] = useState(false);
+  const [controlsOpen, setControlsOpen] = useState(false);
+  const [Controls, setControls] = useState<typeof import("./Controls").default>();
+  const [controlsError, setControlsError] = useState(false);
+
+  function toggleControls() {
+    setControlsOpen(!controlsOpen);
+    if (!controlsOpen && !Controls) {
+      setControlsError(false);
+      void import("./Controls").then(({ default: Panel }) => setControls(() => Panel), () => setControlsError(true));
+    }
+  }
   const power = useSyncExternalStore(
     (cb) => system.subscribe(cb),
     () => system.power,
   );
-  const appearance = useStore((s) => s.appearance);
-  const setAppearance = useStore((s) => s.setAppearance);
-  const oled = useStore((s) => s.oled);
-  const setOled = useStore((s) => s.setOled);
-  const themeMode = useThemeMode();
-  const warmPicker = (direction = 1) => {
-    if (view === "3d") void import("../hardware/loadModel")
-      .then(({ warmModelPicker }) => warmModelPicker(hw.model, direction)).catch(() => {});
+  const warmPicker = (model: ConsoleModel) => {
+    if (view === "3d" && model !== hw.model) void import("../hardware/loadModel")
+      .then(({ warmModelPicker }) => warmModelPicker(hw.model, model)).catch(() => {});
   };
   const [GraphicsSettings, setGraphicsSettings] = useState<typeof import("./GraphicsSettings").default>();
   const [graphicsError, setGraphicsError] = useState(false);
+  const [graphicsOpen, setGraphicsOpen] = useState(false);
+  const graphicsTrigger = useRef<HTMLButtonElement>(null);
+  function closeGraphics() {
+    setGraphicsOpen(false);
+    graphicsTrigger.current?.focus();
+  }
+  useEffect(() => { if (!menuOpen) setGraphicsOpen(false); }, [menuOpen, graphicsOpen]);
   async function openGraphics() {
+    setGraphicsOpen(!graphicsOpen);
+    if (graphicsOpen || GraphicsSettings) return;
     try {
       const { default: Settings } = await import("./GraphicsSettings");
       setGraphicsSettings(() => Settings);
@@ -93,18 +109,40 @@ export function Hud({
       const pad = target.getBoundingClientRect();
       if (pad.left < area.right && pad.right > area.left && pad.top < area.bottom && pad.bottom > area.top) setMenuOpen(false);
     }
+    let start: PointerEvent | undefined;
+    function outside(event: Event) {
+      const target = event.target;
+      if (!(target instanceof Element)) return false;
+      if (event.composedPath().includes(surface.current!) || target.closest("dialog[open]")) return false;
+      return true;
+    }
+    function pointerDown(event: PointerEvent) {
+      start = outside(event) && event.isPrimary && event.button === 0 ? event : undefined;
+    }
+    function pointerUp(event: PointerEvent) {
+      if (start?.pointerId !== event.pointerId) return;
+      const tap = Math.hypot(start.clientX - event.clientX, start.clientY - event.clientY) < 8;
+      start = undefined;
+      if (tap && outside(event)) setMenuOpen(false);
+    }
     document.addEventListener("focusin", revealFlatPad);
-    return () => document.removeEventListener("focusin", revealFlatPad);
+    document.addEventListener("pointerdown", pointerDown, true);
+    document.addEventListener("pointerup", pointerUp, true);
+    return () => {
+      document.removeEventListener("focusin", revealFlatPad);
+      document.removeEventListener("pointerdown", pointerDown, true);
+      document.removeEventListener("pointerup", pointerUp, true);
+    };
   }, [menuOpen]);
 
   return (
-    <div className="hud">
+    <div className="hud" data-console={hw.model}>
       {view === "3d" && (
         <>
-          <button type="button" onClick={focusCamera} title="Return the camera to the screens">Focus</button>
-          <button type="button" className={cameraLocked ? "on" : ""} aria-pressed={cameraLocked} onClick={toggleCameraLock}>Lock camera</button>
+          <button type="button" onClick={focusCamera} title="Return the camera to the screens"><ToolbarLabel icon="focus">Focus</ToolbarLabel></button>
+          <button type="button" className={cameraLocked ? "on" : ""} aria-pressed={cameraLocked} onClick={toggleCameraLock}><ToolbarLabel icon="lock">Lock camera</ToolbarLabel></button>
           <button onClick={() => setLidOpen(!lidOpen)} title="Open or close the lid">
-            {lidOpen ? "Close lid" : "Open lid"}
+            <ToolbarLabel icon="lid">{lidOpen ? "Close lid" : "Open lid"}</ToolbarLabel>
           </button>
         </>
       )}
@@ -120,89 +158,74 @@ export function Hud({
               setOrientation(id);
               if (e.detail > 0) e.currentTarget.blur();
             }} data-testid={`orientation-${id}`}>
-            {text}
+            <ToolbarLabel icon={id}>{text}</ToolbarLabel>
           </button>
         ))}
       </span>
-      <button className="menu-toggle" ref={menuButton} type="button" aria-expanded={menuOpen}
-        aria-controls="side-menu" data-testid="side-menu-toggle" onClick={() => setMenuOpen(open => !open)}>Menu</button>
-      <aside id="side-menu" className="side-menu" aria-label="Console menu" hidden={!menuOpen} ref={sideMenu}
-        onKeyDownCapture={event => {
-          if (event.key !== "Escape" || !(event.target instanceof Element) ||
-              event.target.closest('dialog, [role="dialog"], .accessory-panel, .games:has([aria-expanded="true"])')) return;
-          event.preventDefault();
-          event.stopPropagation();
-          setMenuOpen(false);
-          menuButton.current?.focus();
-        }}>
-        {power === "off" && <button type="button" data-testid="power-on" onClick={() => {
-          system.powerOn();
-          setMenuOpen(false);
-          menuButton.current?.focus();
-        }}>Power on</button>}
-        {webgl && (
-          <button onClick={() => setView(view === "3d" ? "flat" : "3d")} title="Switch between 3D and a flat, enlarged view" data-testid="toggle-view">
-            {view === "3d" ? "Flat view" : "3D view"}
-          </button>
-        )}
-        <SetupEntry fallback={modelPicker} />
-        <select ref={modelPicker} value={hw.model} onChange={(e) => setHardware({ model: e.target.value as ConsoleModel })} aria-label="Console model"
-          onPointerEnter={() => warmPicker()}
-          onPointerDown={() => warmPicker()}
-          onFocus={() => warmPicker()}
-          onKeyDown={(event) => {
-            if (event.key === "ArrowUp") warmPicker(-1);
-          }}
-          onBlur={() => { if (view === "3d") void import("../hardware/loadModel").then(({ clearPickerIntent }) => clearPickerIntent()).catch(() => {}); }}>
-          {Object.entries(MODEL_NAMES).map(([id, name]) => (
-            <option key={id} value={id}>{name}</option>
-          ))}
-        </select>
-        <select value={hw.shell} onChange={(e) => setHardware({ shell: e.target.value })} aria-label="Console colour">
-          {isCustomShell(hw.shell) && <option value={hw.shell}>Custom {hw.shell}</option>}
-          {Object.entries(MODEL_SHELLS[hw.model]).map(([id, s]) => (
-            <option key={id} value={id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-        {view === "3d" && webgl && <AccessoryPicker />}
-        <span className="appearance" role="radiogroup" aria-label="Appearance" onKeyDown={(e) => {
-          const next = moveRadio(e, APPEARANCES.indexOf(appearance), APPEARANCES.length);
-          if (next !== undefined) setAppearance(APPEARANCES[next]);
-        }}>
-          {APPEARANCES.map((a) => (
-            <button key={a} type="button" role="radio" aria-checked={appearance === a} tabIndex={appearance === a ? 0 : -1} className={appearance === a ? "on" : ""}
-              onClick={() => setAppearance(a)} data-testid={`appearance-${a}`}
-              title={a === "system" ? "Follow your device's light or dark setting" : `Always ${a}`}>
-              {a === "system" ? "System" : a === "light" ? "Light" : "Dark"}
-            </button>
-          ))}
-        </span>
-        <button className={`oled${oled ? " on" : ""}`} aria-pressed={oled} onClick={() => setOled(!oled)} data-testid="appearance-oled"
-          disabled={themeMode === "light"}
-          title={themeMode === "light" ? "OLED applies in dark mode" : "True black around the console, so OLED pixels switch off"}>
-          OLED
-        </button>
-        {import.meta.env.VITE_PUBLIC_ROOMS === "true" ? <PublicRoomsEntry /> : <PublicGuestDataEntry />}
-        <ChatControls />
-        {view === "3d" && webgl && <>
-          <button type="button" aria-haspopup="dialog" onClick={() => void openGraphics()}
-            onKeyDown={(event) => event.stopPropagation()}>Graphics</button>
-          {GraphicsSettings && <GraphicsSettings close={() => setGraphicsSettings(undefined)} />}
-          {graphicsError && <p role="alert">Graphics settings could not load. Reconnect and try again.</p>}
-        </>}
-        {children}
-        <InviteControls menuButton={menuButton} openLid={() => {
-          if (view === "flat") system.setLid(true);
-          setLidOpen(true);
-        }} />
-        <footer className="disclaimer">
-          <a href="/licenses/index.html" title="Licences and attribution" aria-label={`${PRODUCT_NAME} licences and attribution`}>
-            {PRODUCT_NAME}
-          </a>{" · "}DualScreen Space is independently developed and unaffiliated with Nintendo.{" · "}<Feedback />
-        </footer>
-      </aside>
+      <div ref={surface} className="menu-surface" data-open={menuOpen}>
+        <button className="menu-toggle" ref={menuButton} type="button" aria-expanded={menuOpen}
+          aria-controls="side-menu" data-testid="side-menu-toggle" onClick={() => setMenuOpen(open => !open)}><ToolbarLabel icon="menu">Menu</ToolbarLabel></button>
+        <MenuSurface open={menuOpen}>
+          <aside id="side-menu" className="side-menu" aria-label="Console menu" aria-hidden={!menuOpen} ref={sideMenu}
+            onKeyDownCapture={event => {
+              if (event.key !== "Escape" || !(event.target instanceof Element) ||
+                  event.target.closest('dialog, [role="dialog"], .accessory-panel, .games:has([aria-expanded="true"])')) return;
+              event.preventDefault();
+              event.stopPropagation();
+              setMenuOpen(false);
+              menuButton.current?.focus();
+            }}>
+            {power === "off" && <button type="button" data-testid="power-on" onClick={() => {
+              system.powerOn();
+              setMenuOpen(false);
+              menuButton.current?.focus();
+            }}>Power on</button>}
+            {webgl && (
+              <button onClick={() => setView(view === "3d" ? "flat" : "3d")} title="Switch between 3D and a flat, enlarged view" data-testid="toggle-view">
+                {view === "3d" ? "Flat view" : "3D view"}
+              </button>
+            )}
+            {view === "flat" && menuOpen && <Suspense><FlatLayoutMenu /></Suspense>}
+            <SetupEntry fallback={modelPicker} />
+            <div className="console-models" role="group" aria-label="Console model">
+              {MODELS.map((id) => (
+                <button key={id} type="button" ref={id === hw.model ? modelPicker : undefined}
+                  aria-pressed={id === hw.model} data-testid={`console-model-${id}`}
+                  onPointerEnter={() => warmPicker(id)} onFocus={() => warmPicker(id)}
+                  onClick={() => setHardware({ model: id })}>{MODEL_NAMES[id]}</button>
+              ))}
+            </div>
+            <ShellSwatches model={hw.model} shell={hw.shell} select={(shell) => setHardware({ shell })} />
+            {view === "3d" && webgl && <AccessoryPicker />}
+            <button type="button" aria-expanded={themeOpen} aria-controls="menu-theme" onClick={() => setThemeOpen(!themeOpen)}>Theme</button>
+            {themeOpen && <Suspense><ThemeMenu /></Suspense>}
+            <button type="button" aria-expanded={controlsOpen} aria-controls="menu-controls" onClick={toggleControls}>Controls settings</button>
+            {controlsOpen && <section id="menu-controls" className="menu-section" aria-label="Controls settings"
+              onKeyDown={(event) => event.stopPropagation()}>
+              {Controls ? <Controls /> : controlsError ? <p role="alert">Couldn’t open controls settings. Try again.</p> : <p role="status">Loading controls…</p>}
+            </section>}
+            {import.meta.env.VITE_PUBLIC_ROOMS === "true" ? <PublicRoomsEntry /> : <PublicGuestDataEntry />}
+            <ChatControls />
+            {view === "3d" && webgl && <>
+              <button type="button" ref={graphicsTrigger} aria-expanded={graphicsOpen} onClick={() => void openGraphics()}
+                onKeyDown={(event) => event.stopPropagation()}>Graphics</button>
+              {graphicsOpen && GraphicsSettings && <GraphicsSettings close={closeGraphics} />}
+              {graphicsOpen && graphicsError && <p role="alert">Graphics settings could not load. Reconnect and try again.</p>}
+            </>}
+            {children}
+            <InviteControls menuButton={menuButton} openLid={() => {
+              if (view === "flat") system.setLid(true);
+              setLidOpen(true);
+            }} />
+            <footer className="disclaimer">
+              <div><a href="/licenses/index.html" title="Licences and attribution" aria-label={`${PRODUCT_NAME} licences and attribution`}>
+                {PRODUCT_NAME}
+              </a>{" · "}DualScreen Space is independently developed and unaffiliated with Nintendo.</div>
+              <Feedback />
+            </footer>
+          </aside>
+        </MenuSurface>
+      </div>
     </div>
   );
 }

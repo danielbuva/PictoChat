@@ -67,7 +67,7 @@ test("design a lid with touch, pointer and keyboard, then restore its portable c
     stickerPlacement: { cloud: { rotation: 45, scale: 1.5 } } });
   expect(design.stickerPlacement.cloud.x).toBeCloseTo(0.65, 2);
   await openConsoleMenu(page);
-  await expect(page.getByLabel("Console colour")).toHaveValue("#946ac4");
+  await expect(page.getByTestId("console-shell-#946ac4")).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Accessories", exact: true }).click();
   await page.getByRole("button", { name: "Close lid" }).click();
   await expect(page.getByRole("button", { name: "Open lid" })).toBeVisible();
@@ -88,7 +88,7 @@ test("design a lid with touch, pointer and keyboard, then restore its portable c
   expect(config.appearance.stickerPlacement).toEqual(design.stickerPlacement);
   await saved.getByRole("button", { name: "Close", exact: true }).click();
   editor = await panel(page, "Design shell");
-  await editor.getByRole("combobox", { name: "Finish", exact: true }).selectOption("jet-black");
+  await editor.getByTestId("console-shell-jet-black").click();
   await editor.getByRole("button", { name: "Cancel", exact: true }).click();
   expect((await hardware(page)).shell).toBe("#946ac4");
   saved = await panel(page, "Saved consoles");

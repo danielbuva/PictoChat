@@ -95,12 +95,16 @@ function updateHardware(current: Hardware, patch: Partial<Hardware>): Hardware {
   };
 }
 
+export type FlatLayout = "auto" | "stacked" | "horizontal" | "single";
+
 interface Store {
   profile: Profile;
   hardware: Hardware;
   settings: SystemSettings;
   view: "3d" | "flat";
   orientation: Orientation;
+  flatLayout: FlatLayout;
+  flatSwap: boolean;
   /** Look of the space around the console. OLED makes dark mode true black. */
   appearance: Appearance;
   oled: boolean;
@@ -109,6 +113,8 @@ interface Store {
   setHardware(h: Partial<Hardware>): void;
   setView(v: "3d" | "flat"): void;
   setOrientation(orientation: Orientation): void;
+  setFlatLayout(layout: FlatLayout): void;
+  setFlatSwap(swapped: boolean): void;
   setAppearance(a: Appearance): void;
   setOled(on: boolean): void;
 }
@@ -130,6 +136,8 @@ export const useStore = create<Store>()(
       settings: DEFAULT_SETTINGS,
       view: "3d",
       orientation: "normal",
+      flatLayout: "auto",
+      flatSwap: false,
       appearance: "system",
       oled: false,
       setSettings: (p) => set((s) => ({ settings: { ...s.settings, ...p } })),
@@ -137,6 +145,8 @@ export const useStore = create<Store>()(
       setHardware: (h) => set((s) => ({ hardware: updateHardware(s.hardware, h) })),
       setView: (view) => set({ view }),
       setOrientation: (orientation) => set({ orientation }),
+      setFlatLayout: (flatLayout) => set({ flatLayout }),
+      setFlatSwap: (flatSwap) => set({ flatSwap }),
       setAppearance: (appearance) => set({ appearance }),
       setOled: (oled) => set({ oled }),
     }),

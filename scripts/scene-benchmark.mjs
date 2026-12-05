@@ -43,7 +43,7 @@ export async function benchmarkPerceived(browser, base, renderBackend, repeats, 
         await openConsole(page, base);
         const backend = await renderBackend(page);
         await setConsoleMenu(page, true);
-        await page.getByLabel("Console model").selectOption("phat");
+        await page.getByTestId("console-model-phat").click();
         await page.waitForFunction(() => window.__perceived.switchFinal > 0, null, { timeout });
         const metrics = await page.evaluate(() => {
           const marks = window.__perceived;
@@ -99,8 +99,9 @@ export function observePerceivedPaints() {
       }
     }).observe({ type: "element", buffered: true });
   }
-  document.addEventListener("change", (event) => {
-    if (event.target.getAttribute?.("aria-label") === "Console model") {
+  document.addEventListener("click", (event) => {
+    const model = event.target.closest?.('[data-testid^="console-model-"]')?.dataset.testid;
+    if (model) {
       marks.switchStart = performance.now();
       marks.oldLid = scene?.model?.getObjectByName("Console lid");
     }
@@ -191,10 +192,11 @@ async function switchModels(page) {
   await setConsoleMenu(page, true);
   const results = {};
   for (const model of switches) {
+    await setConsoleMenu(page, true);
     await page.evaluate(() => {
       window.__sceneSwitch = { lid: window.__scene.model.getObjectByName("Console lid"), start: performance.now() };
     });
-    await page.getByLabel("Console model").selectOption(model);
+    await page.getByTestId(`console-model-${model}`).click();
     await page.waitForFunction(() => {
       const lid = window.__scene?.model?.getObjectByName("Console lid");
       return lid && lid !== window.__sceneSwitch.lid && window.__scene.rendered !== false;

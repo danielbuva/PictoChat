@@ -88,7 +88,7 @@ test("reduced motion keeps fitted accessories still through orbit, lid and model
   await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.system.lidOpen)).toBe(false);
   expect((await accessoryPose(page))?.maxPinError).toBeLessThan(0.00001);
   await openConsoleMenu(page);
-  await page.getByLabel("Console model").selectOption("dsi");
+  await page.getByTestId("console-model-dsi").click();
   await page.waitForFunction(() => (window as any).__scene.model.getObjectByName("DSi") && (window as any).__scene.rendered);
   const changed = (await accessoryPose(page))!;
   expect(changed.anchor).not.toEqual(mounted.anchor);

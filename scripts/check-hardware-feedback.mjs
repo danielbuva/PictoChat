@@ -66,7 +66,7 @@ for (const engine of [chromium, webkit]) {
     for (const [model, frequency] of [["phat", 1909], ["dsi", 2300], ["dsixl", 2047]]) {
       await page.evaluate(() => { window.previousLid = window.__scene.model.getObjectByName("Console lid"); });
       await setConsoleMenu(page, true);
-      await page.getByLabel("Console model").selectOption(model);
+      await page.getByTestId(`console-model-${model}`).click();
       await setConsoleMenu(page, false);
       await page.waitForFunction(() => window.__scene.rendered && window.__scene.model.getObjectByName("Console lid") !== window.previousLid);
       const p = await position("A");

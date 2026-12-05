@@ -1,6 +1,7 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PictureChatApp, type ScrapbookSelection } from "../apps/picturechat/PictureChatApp";
 import { system } from "../os/System";
+import { useMenuOpen } from "./MenuSurface";
 
 interface OpenScrapbook {
   Panel: typeof import("./ScrapbookPanel").ScrapbookPanel;
@@ -8,10 +9,13 @@ interface OpenScrapbook {
 }
 
 export function Scrapbook() {
+  const menuOpen = useMenuOpen();
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState<OpenScrapbook>();
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => { if (!menuOpen) setOpen(undefined); }, [menuOpen, open]);
 
   const show = async () => {
     setLoading(true);
@@ -32,8 +36,8 @@ export function Scrapbook() {
 
   return (
     <div className="scrapbook" onKeyDown={(event) => event.stopPropagation()}>
-      <button ref={trigger} className="scrapbook-chip" type="button" disabled={loading} aria-haspopup="dialog"
-        onClick={() => void show()}>{loading ? "Opening…" : "Scrapbook"}</button>
+      <button ref={trigger} className="scrapbook-chip" type="button" disabled={loading} aria-expanded={!!open}
+        onClick={() => open ? setOpen(undefined) : void show()}>{loading ? "Opening…" : "Scrapbook"}</button>
       {failed && <p className="scrapbook-load-error" role="alert">Couldn’t open the scrapbook. Reload and try again.</p>}
       {open && <open.Panel selection={open.selection} onClose={() => { setOpen(undefined); trigger.current?.focus(); }} />}
     </div>

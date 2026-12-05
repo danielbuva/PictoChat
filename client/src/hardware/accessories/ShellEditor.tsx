@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { useStore } from "../../store/profile";
+import { ShellSwatches } from "../../ui/ShellSwatches";
 import { FRONT, W } from "../dims";
 import { DS_DIMENSIONS, DSI_DIMENSIONS, DSI_XL_DIMENSIONS } from "../models/dimensions";
-import { MODEL_NAMES, MODEL_SHELLS, isCustomShell, resolveShell } from "../palettes";
+import { MODEL_NAMES, resolveShell } from "../palettes";
 import { STICKERS, type StickerId } from "./catalog";
 import type { StickerPlacement, StickerTransform } from "./placement";
 import { defaultTransform, drawSticker } from "./stickerArt";
@@ -109,10 +110,7 @@ export function ShellEditor({ close }: { close(): void }) {
     <p id="shell-move-help">Drag a sticker or tap the lid to place the selected sticker. Arrow keys move it, and Shift moves it farther.</p>
     <div className="shell-colors">
       <label>Shell colour <input type="color" value={color} onChange={(e) => setShell(e.target.value)} /></label>
-      <label>Finish <select value={shell} onChange={(e) => setShell(e.target.value)}>
-        {isCustomShell(shell) && <option value={shell}>Custom {shell}</option>}
-        {Object.entries(MODEL_SHELLS[initial.model]).map(([id, palette]) => <option value={id} key={id}>{palette.name}</option>)}
-      </select></label>
+      <ShellSwatches model={initial.model} shell={shell} select={setShell} />
     </div>
     <fieldset><legend>Lid stickers</legend><div className="shell-choices">{ids.map((id) =>
       <button type="button" key={id} aria-pressed={stickers.includes(id)} onClick={() => toggle(id)}>{STICKERS[id]}</button>)}</div></fieldset>

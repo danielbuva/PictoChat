@@ -190,6 +190,10 @@
       "br": 3648,
       "gzip": 4020
     },
+    "lazy/src/ui/MenuPreferences.tsx": {
+      "br": 663,
+      "gzip": 787
+    },
     "lazy/src/ui/PeoplePanel.tsx": {
       "br": 1139,
       "gzip": 1337

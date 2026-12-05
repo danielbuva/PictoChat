@@ -97,9 +97,10 @@ async function profileScene(browser, page, base, gpu) {
   await report("initial load");
   await setConsoleMenu(page, true);
   for (const model of process.argv.includes("--twice") ? ["phat", "dsi", "dsixl", "lite", "phat", "dsi", "dsixl", "lite"] : ["phat", "dsi", "dsixl", "lite"]) {
+    await setConsoleMenu(page, true);
     const t = Date.now();
     await page.evaluate(() => { window.__perfOld = window.__scene.model.getObjectByName("Console lid"); });
-    await page.getByLabel("Console model").selectOption(model);
+    await page.getByTestId(`console-model-${model}`).click();
     await page.waitForFunction(() => { const l = window.__scene?.model?.getObjectByName("Console lid"); return l && l !== window.__perfOld && window.__scene.rendered !== false; }, null, { timeout: 120000 });
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     console.log(`switch to ${model}:`, Date.now() - t, "ms");

@@ -62,9 +62,8 @@ export function clearPickerIntent() {
   intent = undefined;
 }
 
-/** A native picker generally exposes the next option only after selection. */
-export function warmModelPicker(current: ConsoleModel, direction = 1) {
-  const target = models[(models.indexOf(current) + direction + models.length) % models.length];
+/** Start warming the model the user points to or focuses. */
+export function warmModelPicker(current: ConsoleModel, target: ConsoleModel) {
   if (useGraphics.getState().effective.detail === "low") { clearPickerIntent(); return; }
   if (intent?.model === target || loading.has(target) || available.has(target)) return;
   clearPickerIntent();

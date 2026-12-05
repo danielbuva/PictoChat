@@ -20,6 +20,8 @@ const activatesButton = (key: string) => key === "Enter" || key === " ";
 export function FlatView() {
   const orientation = useStore((s) => s.orientation);
   const model = useStore((s) => s.hardware.model);
+  const layout = useStore((s) => s.flatLayout);
+  const swapped = useStore((s) => s.flatSwap);
   const backlight = useSyncExternalStore(subscribeToConsole, () => system.power === "off" ? 1 : system.backlight);
   const [SystemControls, setSystemControls] = useState<typeof import("./FlatSystemControls").FlatSystemControls>();
   const [systemControlsError, setSystemControlsError] = useState(false);
@@ -71,7 +73,12 @@ export function FlatView() {
     const view = flatRef.current;
     const hud = document.querySelector<HTMLElement>(".hud");
     if (!view || !hud) return;
-    const update = () => view.style.setProperty("--flat-hud-bottom", `${hud.offsetTop + hud.offsetHeight + 8}px`);
+    const update = () => {
+      const rect = hud.getBoundingClientRect();
+      const bottom = rect.top > window.innerHeight / 2;
+      view.style.setProperty("--flat-hud-bottom", `${bottom ? 8 : hud.offsetTop + rect.height + 8}px`);
+      view.style.setProperty("--flat-bottom-inset", `${bottom ? window.innerHeight - rect.top + 8 : 0}px`);
+    };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(hud);
@@ -211,10 +218,10 @@ export function FlatView() {
   return (
     <main ref={flatRef} className={book ? `flat flat-book flat-${orientation}` : "flat"} aria-label="Flat console">
       <div className="flat-screen-area">
-        <div className="flat-screens" role="group" aria-label="Console screens"
+        <div className="flat-screens" role="group" aria-label="Console screens" data-layout={layout} data-swapped={swapped}
           style={backlight === 1 ? undefined : { "--flat-screen-filter": `brightness(${backlight})` } as CSSProperties}>
-          <canvas ref={topRef} width={width} height={height} className="flat-screen" role="img" aria-label="Top screen" data-testid="flat-top" />
-          <canvas ref={botRef} width={width} height={height} className="flat-screen touch" role="img" aria-label="Bottom touch screen" data-testid="flat-bottom" />
+          <canvas ref={topRef} width={width} height={height} className="flat-screen" role="img" aria-label="Top screen" data-testid="flat-top" hidden={layout === "single" && !swapped} />
+          <canvas ref={botRef} width={width} height={height} className="flat-screen touch" role="img" aria-label="Bottom touch screen" data-testid="flat-bottom" hidden={layout === "single" && swapped} />
         </div>
       </div>
       <div className="flat-controls" role="group" aria-label="Console buttons">

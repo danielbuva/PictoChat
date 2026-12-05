@@ -1,15 +1,9 @@
-.graphics-dialog {
-  width: min(360px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); overflow: auto;
-  margin: auto; padding: 20px; background: var(--panel); color: var(--ink);
-  border: 1px solid var(--chip-border); border-radius: 14px; box-shadow: 0 8px 28px var(--shadow);
-}
-.graphics-dialog::backdrop { background: rgba(18, 17, 16, 0.45); }
+.graphics-dialog { padding: 8px 0; color: var(--ink); }
 .graphics-dialog header, .graphics-dialog label { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .graphics-dialog header { margin-bottom: 16px; }
 .graphics-dialog h2 { font-size: 1.25rem; margin: 0; }
-.graphics-dialog label, .graphics-dialog summary { min-height: 44px; }
-.graphics-dialog summary { padding: 12px 0; cursor: pointer; }
-.graphics-dialog details { margin-top: 12px; border-top: 1px solid var(--rule); }
+.graphics-dialog label { min-height: 44px; }
+.graphics-group + .graphics-group { padding-top: 8px; border-top: 1px solid var(--rule); }
 .graphics-dialog select, .graphics-dialog button {
   font: inherit; color: var(--ink); background: var(--panel-button);
   border: 1px solid var(--chip-border); border-radius: 8px; min-height: 36px; padding: 4px 8px;

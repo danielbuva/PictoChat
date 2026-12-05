@@ -135,8 +135,8 @@ for (const [name, engine] of [["chromium", chromium], ["webkit", webkit]]) {
         await page.locator(".startup-scene.live").waitFor({ timeout: 60_000 });
         await setConsoleMenu(page, true);
         await page.getByRole("button", { name: "Graphics", exact: true }).press("Enter");
-        await page.getByText("Advanced", { exact: true }).click();
-        await audit(page, name, "dark", desktop, "3D graphics with Advanced expanded");
+        await page.getByRole("combobox", { name: "Model detail", exact: true }).waitFor();
+        await audit(page, name, "dark", desktop, "3D graphics settings");
         await close(page, "Graphics");
         await page.getByRole("button", { name: "Accessories", exact: true }).press("Enter");
         await page.getByRole("button", { name: "Photograph console", exact: true }).press("Enter");

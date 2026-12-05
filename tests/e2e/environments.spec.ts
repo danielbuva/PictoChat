@@ -15,7 +15,7 @@ test("3D environments load on demand, retain book framing and remember lighting"
   const dialog = page.getByRole("dialog", { name: "Graphics" });
   const open = async () => {
     await openConsoleMenu(page);
-    await page.getByLabel("Console model").focus();
+    await page.getByRole("group", { name: "Console model" }).locator('button[aria-pressed="true"]').focus();
     await page.getByRole("button", { name: "Graphics", exact: true }).click();
   };
   const expand = () => dialog.getByText("Environments", { exact: true }).click();
@@ -33,8 +33,7 @@ test("3D environments load on demand, retain book framing and remember lighting"
   const book = await screens();
   await open();
   await expect(dialog).toBeVisible();
-  expect(modules).toEqual([]);
-  await expand();
+
   await expect(scene).toHaveValue("minimal");
   expect(modules).toEqual(["EnvironmentControls"]);
   await scene.selectOption("desk");
@@ -44,7 +43,7 @@ test("3D environments load on demand, retain book framing and remember lighting"
   await dialog.getByRole("button", { name: "Close graphics settings" }).click();
   await expect.poll(screens).toEqual(book);
 
-  await open(); await expand();
+  await open();
   await scene.selectOption("bedroom");
   await lighting.selectOption("night");
   await expect.poll(() => modules).toContain("Bedroom");
@@ -75,7 +74,7 @@ test("3D environments load on demand, retain book framing and remember lighting"
   await expect.poll(() => modules).toContain("Bedroom");
   expect(modules).not.toContain("Desk");
   expect(modules).not.toContain("EnvironmentControls");
-  await open(); await expand();
+  await open();
   await expect(scene).toHaveValue("bedroom");
   await expect(lighting).toHaveValue("night");
   await scene.selectOption("minimal");
@@ -91,7 +90,7 @@ test("None exposes the underside and restores the floor orbit limit when you lea
     await openConsoleMenu(page);
     await page.getByRole("button", { name: "Graphics", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Graphics" });
-    await dialog.getByText("Environments", { exact: true }).click();
+
     return dialog.getByRole("combobox", { name: "Scene", exact: true });
   };
   const scene = await openScenes();

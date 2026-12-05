@@ -89,7 +89,7 @@ for (const returning of [false, true]) {
 
     await expect(page.locator(".flat canvas.touch")).toBeVisible({ timeout: 15_000 });
     await openConsoleMenu(page);
-    await expect(page.getByLabel("Console model")).toBeVisible();
+    await expect(page.getByRole("group", { name: "Console model" })).toBeVisible();
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("dualscreen:v1") ?? "{}").state?.view)).toBe("flat");
   });
 }
@@ -234,7 +234,11 @@ for (const font of ["system", "Arial", "wider Arial"]) {
       expect(await poster.boundingBox()).toEqual(before);
       const hud = await page.locator(".hud").boundingBox();
       const menu = await page.getByRole("complementary", { name: "Console menu" }).boundingBox();
-      expect(menu!.y).toBeGreaterThanOrEqual(hud!.y + hud!.height);
+      if (hud!.y > page.viewportSize()!.height / 2) {
+        expect(menu!.y + menu!.height).toBeLessThanOrEqual(hud!.y + 2);
+      } else {
+        expect(menu!.y).toBeGreaterThanOrEqual(hud!.y + hud!.height - 2);
+      }
       await page.getByRole("button", { name: "Invite a friend", exact: true }).click({ trial: true });
     } finally {
       resumeScene();
@@ -252,6 +256,8 @@ test("a short 3D viewport keeps power and the console controls operable", async 
   await openConsoleMenu(page);
   await expect(page.getByRole("button", { name: "Flat view" })).toBeVisible();
   const power = page.getByTestId("power-on");
+  const themeButton = page.getByRole("button", { name: "Theme", exact: true });
+    if (await themeButton.getAttribute("aria-expanded") === "false") await themeButton.click();
   const appearance = page.getByRole("radio", { name: "System", exact: true });
   for (const control of [power, appearance]) {
     await control.scrollIntoViewIfNeeded();
@@ -274,7 +280,7 @@ test("a long private code keeps the desktop and phone side menu usable", async (
   await page.goto(`/?s=${code}`);
   await openConsoleMenu(page);
   const invite = page.getByRole("button", { name: "Invite a friend", exact: true });
-  const consoleModel = page.getByRole("combobox", { name: "Console model" });
+  const consoleModel = page.getByRole("group", { name: "Console model" }).locator('button[aria-pressed="true"]');
   await expect(await revealSessionCode(page)).toHaveText(code);
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);

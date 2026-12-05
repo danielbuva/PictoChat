@@ -83,7 +83,8 @@ test.describe("flat book view", () => {
       for (const box of [topBox, bottomBox, controls]) {
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
-        expect(box.y).toBeGreaterThan(hud.y + hud.height);
+        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(box.y + box.height).toBeLessThanOrEqual(hud.y);
         expect(box.y + box.height).toBeLessThan(viewport.height);
       }
       const [first, second] = orientation === "book-right" ? [topBox, bottomBox] : [bottomBox, topBox];

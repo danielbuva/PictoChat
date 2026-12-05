@@ -52,14 +52,14 @@ function Drawing({ drawing, busy, onDelete }: { drawing: SavedDrawing; busy: boo
 }
 
 export function ScrapbookPanel({ selection, onClose }: { selection: ScrapbookSelection; onClose(): void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
   const [drawings, setDrawings] = useState<SavedDrawing[]>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; error?: boolean }>();
   const [saved, setSaved] = useState<Partial<Record<keyof ScrapbookSelection, boolean>>>({});
 
   useEffect(() => {
-    if (!dialog.current?.open) dialog.current?.showModal();
+    closeButton.current?.focus();
     let active = true;
     void listDrawings().then(
       (entries) => { if (active) setDrawings(entries); },
@@ -101,17 +101,16 @@ export function ScrapbookPanel({ selection, onClose }: { selection: ScrapbookSel
   const { draft, message: selected } = selection;
   const canSave = !!drawings && !busy;
   return (
-    <dialog ref={dialog} className="scrapbook-panel" aria-labelledby="scrapbook-title" onClose={onClose}
-      onCancel={(event) => { if (busy) event.preventDefault(); }}
+    <section role="dialog" className="scrapbook-panel" aria-labelledby="scrapbook-title"
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.preventDefault();
-          if (!busy) dialog.current?.close();
+          if (!busy) onClose();
         }
       }}>
       <header className="scrapbook-header">
         <h2 id="scrapbook-title">Scrapbook</h2>
-        <button type="button" autoFocus disabled={busy} onClick={() => dialog.current?.close()}>Close</button>
+        <button type="button" ref={closeButton} disabled={busy} onClick={onClose}>Close</button>
       </header>
       <p className="scrapbook-note">Your saved drawings stay in this browser.</p>
       {(draft || selected) && (
@@ -130,6 +129,6 @@ export function ScrapbookPanel({ selection, onClose }: { selection: ScrapbookSel
           {drawings.map((drawing) => <Drawing key={drawing.id} drawing={drawing} busy={busy} onDelete={() => void remove(drawing.id)} />)}
         </ul>
       )}
-    </dialog>
+    </section>
   );
 }

@@ -62,7 +62,7 @@ try {
     });
     await timeScene(page, preset, "minimal");
     await page.getByRole("button", { name: "Graphics", exact: true }).click();
-    await page.getByText("Environments", { exact: true }).click();
+
     for (const room of ["desk", "bedroom"]) {
       await page.getByRole("combobox", { name: "Scene", exact: true }).selectOption(room);
       for (const daylight of preset === "low" ? ["day"] : ["day", "sunset", "night"]) {

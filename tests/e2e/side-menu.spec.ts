@@ -18,16 +18,16 @@ test("phone view keeps the camera and lid controls outside a collapsed vertical 
       await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
     }
     await expect(page.getByRole("radiogroup", { name: "Console orientation" })).toBeVisible();
-    await expect(page.getByRole("combobox", { name: "Console model" })).toHaveCount(0);
+    await expect(page.getByRole("group", { name: "Console model" }).locator('button[aria-pressed="true"]')).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Invite a friend" })).toHaveCount(0);
     await toggle.tap();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    const entries = drawer.locator(":scope > button, :scope > select");
+    const entries = drawer.locator(":scope > :is(button, .console-models, .shell-swatches)");
     const boxes = await entries.evaluateAll(elements => elements.map(element => {
       const { top, bottom } = element.getBoundingClientRect();
       return { top, bottom };
     }));
-    expect(boxes.length).toBeGreaterThan(5);
+    expect(boxes.length).toBeGreaterThanOrEqual(5);
     expect(boxes.every((box, index) => index === 0 || boxes[index - 1].bottom <= box.top)).toBe(true);
     await drawer.getByRole("button", { name: "Scrapbook", exact: true }).tap();
     const scrapbook = page.getByRole("dialog", { name: "Scrapbook", exact: true });
@@ -59,4 +59,67 @@ test("a direct room invitation can open before the menu is expanded", async ({ p
   const toggle = page.getByRole("button", { name: "Menu", exact: true });
   await expect(toggle).toBeFocused();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
+});
+
+test("private code reveal and feedback fit in a single mobile menu", async ({ browser, browserName, baseURL }) => {
+  const context = await browser.newContext({
+    ...(browserName === "webkit" ? devices["iPhone 15"] : devices["Pixel 7"]), baseURL,
+  });
+  try {
+    const page = await context.newPage();
+    await page.addInitScript(() => localStorage.setItem("dualscreen:v1", JSON.stringify({ version: 5, state: { view: "flat", hardware: { model: "phat" } } })));
+    const code = "W".repeat(32);
+    await page.goto(`/?s=${code}`);
+    const toggle = page.getByRole("button", { name: "Menu", exact: true });
+    expect((await toggle.boundingBox())!.y).toBeGreaterThan(page.viewportSize()!.height / 2);
+    await toggle.tap();
+    const models = page.getByRole("group", { name: "Console model" });
+    await expect(models.getByRole("button")).toHaveText(["DualScreen", "DualScreen Lite", "DualScreen Camera", "DualScreen Camera XL"]);
+    await expect(page.getByRole("button", { name: "Platinum Silver" })).toHaveCSS("background-image", /linear-gradient/);
+    await expect(toggle).toHaveCSS("border-start-start-radius", "0px");
+    const session = page.locator(".session");
+    const privateCode = page.getByTestId("session-code");
+    await expect(privateCode).toHaveCount(0);
+    await session.getByRole("button", { name: "Show private session code" }).scrollIntoViewIfNeeded();
+    const before = (await session.boundingBox())!.height;
+    await session.getByRole("button", { name: "Show private session code" }).tap();
+    await expect(privateCode).toHaveText(code);
+    expect((await session.boundingBox())!.height).toBe(before);
+    const disclaimer = page.locator(".disclaimer");
+    const feedback = disclaimer.getByRole("button", { name: "Feedback", exact: true });
+    await feedback.scrollIntoViewIfNeeded();
+    const copy = (await disclaimer.locator(":scope > div").boundingBox())!;
+    expect((await feedback.boundingBox())!.y).toBeGreaterThanOrEqual(copy.y + copy.height);
+    await page.touchscreen.tap(2, 2);
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  } finally {
+    await context.close();
+  }
+});
+
+test("flat layouts independently reorder screens and switch the visible single screen", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("dualscreen:v1")) localStorage.setItem("dualscreen:v1", JSON.stringify({ version: 5, state: { view: "flat" } }));
+  });
+  await page.goto("/");
+  const toggle = page.getByRole("button", { name: "Menu", exact: true });
+  const top = page.getByTestId("flat-top");
+  const bottom = page.getByTestId("flat-bottom");
+  await toggle.click();
+  const layout = page.getByRole("group", { name: "Flat screen layout" });
+  await layout.getByRole("button", { name: "Side by side" }).click();
+  expect((await bottom.boundingBox())!.x).toBeGreaterThan((await top.boundingBox())!.x);
+  await layout.getByRole("button", { name: "Swap screen positions" }).click();
+  expect((await bottom.boundingBox())!.x).toBeLessThan((await top.boundingBox())!.x);
+  await layout.getByRole("button", { name: "Stacked" }).click();
+  expect((await bottom.boundingBox())!.y).toBeLessThan((await top.boundingBox())!.y);
+  await layout.getByRole("button", { name: "Single screen" }).click();
+  await expect(top).toBeVisible();
+  await expect(bottom).toBeHidden();
+  await layout.getByRole("button", { name: "Show touch screen" }).click();
+  await expect(bottom).toBeVisible();
+  await expect(top).toBeHidden();
+  await page.reload();
+  await expect(bottom).toBeVisible();
+  await expect(top).toBeHidden();
 });

@@ -6,24 +6,24 @@
   overflow: auto;
 }
 .controls-panel h2 { margin: 0; font-size: 1em; }
-.controls-panel table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-.controls-panel th { text-align: left; }
-.controls-panel td, .controls-panel th { padding: 3px; border-bottom: 1px solid var(--rule); }
+.controls-body table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+.controls-body th { text-align: left; }
+.controls-body td, .controls-body th { padding: 3px; border-bottom: 1px solid var(--rule); }
 .controls-panel tr > :first-child { padding-left: 0; }
 .controls-panel tr > :last-child { padding-right: 0; }
-.controls-panel select {
+.controls-body select {
   width: 100%; font: inherit; font-size: 12px; color: var(--ink); background: var(--panel-button);
   border: 1px solid var(--chip-border); border-radius: 6px;
 }
-.controls-panel td :is(button, select) { min-height: 24px; }
-.controls-panel td button { overflow-wrap: anywhere; }
+.controls-body td :is(button, select) { min-height: 24px; }
+.controls-body td button { overflow-wrap: anywhere; }
 .controls-notice { min-height: 2.6em; margin: 6px 0; font-size: 12px; }
 .controls-panel :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 @media (max-width: 372px) {
   /* Reserve the native arrow and the widest option before wrapping the other columns. */
-  .controls-panel select { min-width: max-content; }
-  .controls-panel th { overflow-wrap: anywhere; }
+  .controls-body select { min-width: max-content; }
+  .controls-body th { overflow-wrap: anywhere; }
 }
 
 @media (max-height: 360px) {
@@ -41,7 +41,7 @@
   .controls-body { overflow: auto; padding: 4px 12px; scroll-padding-block: 4px; }
   .controls-body :is(button, input, select) { scroll-margin-block: 4px; }
   /* The dialog owns the notice position and reserves its space outside the scrolling bindings. */
-  .controls-notice {
+  .controls-panel[open] .controls-notice {
     position: absolute;
     inset: auto 12px 8px;
     margin: 0;

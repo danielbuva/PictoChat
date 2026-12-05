@@ -65,14 +65,13 @@ test("enabling reduced motion during a model change seats its first reduced fram
   await page.goto("/?s=SWAP");
   await expect(page.locator(".startup-scene.live .stage canvas")).toBeVisible({ timeout: 40_000 });
   await openConsoleMenu(page);
-  const model = page.getByLabel("Console model");
-  await model.selectOption("dsi");
+  await page.getByTestId("console-model-dsi").click();
   await page.waitForFunction(() => {
     const scene = (window as any).__scene;
     return scene.rendered && scene.model.getObjectByName("DSi");
   });
   const seated = await page.evaluate(() => (window as any).__scene.model.position.y);
-  await model.selectOption("lite");
+  await page.getByTestId("console-model-lite").click();
   await page.waitForFunction(() => {
     const scene = (window as any).__scene;
     return scene.rendered && !scene.model.getObjectByName("DSi");
@@ -95,7 +94,7 @@ test("enabling reduced motion during a model change seats its first reduced fram
       }
     };
   }), seated);
-  await model.selectOption("dsi");
+  await page.getByTestId("console-model-dsi").click();
   await lifted;
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(() => page.evaluate(() => (window as any).firstReducedHeight)).toBe(seated);

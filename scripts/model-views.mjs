@@ -96,10 +96,9 @@ try {
 
   for (const model of models) {
     await setConsoleMenu(page, true);
-    const selector = page.getByLabel("Console model");
-    const switching = await selector.inputValue() !== model;
+    const switching = await page.getByTestId(`console-model-${model}`).getAttribute("aria-pressed") !== "true";
     if (switching) await page.evaluate(() => { window.__previousViewLid = window.__scene.model.getObjectByName("Console lid"); });
-    await selector.selectOption(model);
+    await page.getByTestId(`console-model-${model}`).click();
     await setConsoleMenu(page, false);
     await page.waitForFunction(({ switching, preview }) => {
       const scene = window.__scene;

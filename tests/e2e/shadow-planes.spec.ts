@@ -9,14 +9,13 @@ test("the floor and both shadow surfaces clear all four resting models", async (
   await page.goto("/?s=SHADOWS");
   await page.waitForFunction(() => (window as any).__scene?.rendered);
   await openConsoleMenu(page);
-  const selector = page.getByLabel("Console model");
   for (const model of ["lite", "phat", "dsi", "dsixl"]) {
-    if (await selector.inputValue() !== model) {
+    if (await page.getByTestId(`console-model-${model}`).getAttribute("aria-pressed") !== "true") {
       await page.evaluate(() => {
         const debug = window as any;
         debug.previousShadowModel = debug.__scene.model.getObjectByName("Console lid");
       });
-      await selector.selectOption(model);
+      await page.getByTestId(`console-model-${model}`).click();
       await page.waitForFunction(() => {
         const debug = window as any;
         return debug.__scene.rendered && debug.__scene.model.getObjectByName("Console lid") !== debug.previousShadowModel;

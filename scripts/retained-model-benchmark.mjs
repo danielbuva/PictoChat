@@ -33,9 +33,10 @@ function observe(hint) {
     sizes.delete(buffer);
     return release.call(this, buffer);
   };
-  document.addEventListener("change", (event) => {
-    if (event.target.getAttribute?.("aria-label") === "Console model") {
-      probe.start = { id: event.target.value, frame, ms: performance.now() };
+  document.addEventListener("click", (event) => {
+    const model = event.target.closest?.('[data-testid^="console-model-"]')?.dataset.testid;
+    if (model) {
+      probe.start = { id: model.slice("console-model-".length), frame, ms: performance.now() };
       probe.last = null;
     }
   }, true);
@@ -76,7 +77,7 @@ async function run(hint, repeat) {
       return gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info").UNMASKED_RENDERER_WEBGL);
     });
     const select = async (id) => {
-      await page.getByLabel("Console model").selectOption(id);
+      await page.getByTestId(`console-model-${id}`).click();
       await page.waitForFunction((id) => window.retentionProbe.last?.id === id, id, { timeout: 60_000 });
       return page.evaluate(() => window.retentionProbe.last);
     };
@@ -162,10 +163,8 @@ async function checkParkedControls(page, select, lid) {
 
   // Selecting two already-loaded consoles in the same turn must leave the latest one active.
   await page.evaluate(() => {
-    const picker = document.querySelector('select[aria-label="Console model"]');
     for (const id of ["dsi", "phat"]) {
-      picker.value = id;
-      picker.dispatchEvent(new Event("change", { bubbles: true }));
+      document.querySelector(`[data-testid="console-model-${id}"]`).click();
     }
   });
   await page.waitForFunction(() => window.retentionProbe.last?.id === "phat", null, { timeout: 60_000 });

@@ -461,14 +461,14 @@ test.describe("game lifecycle", () => {
     await importAndInsert(page);
     await launchFromMenu(page);
     await openConsoleMenu(page);
-    await page.getByLabel("Console model").selectOption("dsi");
+    await page.getByTestId("console-model-dsi").click();
     await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.app?.state?.phase)).toBe("running");
     const f0 = (await cells(page)).frame;
     await expect.poll(async () => (await cells(page)).frame).not.toBe(f0);
     await pressA(page, 1);
     await expect.poll(() => storedSaveCounter(page), { timeout: 10_000 }).toBe(1);
     await openConsoleMenu(page);
-    await page.getByLabel("Console model").selectOption("lite");
+    await page.getByTestId("console-model-lite").click();
     await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.app?.state?.phase)).toBe("running");
   });
 
@@ -508,6 +508,8 @@ test.describe("game lifecycle", () => {
     await expect(notice).toContainText("out of storage space");
     for (const theme of ["light", "dark", "oled"]) {
       await openConsoleMenu(page);
+      const themeButton = page.getByRole("button", { name: "Theme", exact: true });
+    if (await themeButton.getAttribute("aria-expanded") === "false") await themeButton.click();
       await page.getByTestId(`appearance-${theme}`).click();
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       await expect(notice).toBeHidden();

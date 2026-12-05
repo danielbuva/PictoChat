@@ -207,6 +207,9 @@ export class RawClient {
 export async function openConsoleMenu(page: Page) {
   const toggle = page.getByTestId("side-menu-toggle");
   if (await toggle.getAttribute("aria-expanded") === "false") await toggle.click();
+  await page.locator(".menu-motion").evaluate(async (menu) => {
+    await Promise.all(menu.getAnimations().map((animation) => animation.finished.catch(() => {})));
+  });
 }
 
 export async function closeConsoleMenu(page: Page) {

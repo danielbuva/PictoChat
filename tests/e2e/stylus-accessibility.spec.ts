@@ -51,7 +51,7 @@ test("the DS Lite stylus can be removed and returned from the keyboard", async (
   if (inspectScene) await expect.poll(travel, { timeout: 10_000 }).toBeCloseTo(0, 2);
 
   await openConsoleMenu(page);
-  await page.getByLabel("Console model").selectOption("phat");
+  await page.getByTestId("console-model-phat").click();
   await expect(remove).toBeEnabled({ timeout: 15_000 });
 });
 
@@ -87,7 +87,7 @@ for (const [model, label, distance] of [["lite", "DS Lite", 8.85], ["phat", "Ori
       { timeout: 45_000 }).toBe("final");
     await dialog.getByRole("button", { name: "Close graphics settings" }).click();
     await openConsoleMenu(page);
-    await expect(page.getByLabel("Console model")).toHaveValue(model);
+    await expect(page.getByTestId(`console-model-${model}`)).toHaveAttribute("aria-pressed", "true");
     await accessories.click();
     await expect(replace).toBeVisible();
     if (instrumented) await expect.poll(offset).toBeCloseTo(distance, 2);
@@ -97,7 +97,7 @@ for (const [model, label, distance] of [["lite", "DS Lite", 8.85], ["phat", "Ori
     await remove.press("Enter");
     await expect(replace).toBeVisible();
     await openConsoleMenu(page);
-    await page.getByLabel("Console model").selectOption(model === "phat" ? "dsi" : "phat");
+    await page.getByTestId(`console-model-${model === "phat" ? "dsi" : "phat"}`).click();
     await expect(remove).toBeEnabled({ timeout: 25_000 });
   });
 
@@ -145,6 +145,6 @@ for (const [model, label, distance] of [["lite", "DS Lite", 8.85], ["phat", "Ori
     await page.mouse.up();
     await expect.poll(travel, { timeout: 10_000 }).toBe(0);
     await openConsoleMenu(page);
-    await expect(page.getByLabel("Console model")).toHaveValue(model);
+    await expect(page.getByTestId(`console-model-${model}`)).toHaveAttribute("aria-pressed", "true");
   });
 }

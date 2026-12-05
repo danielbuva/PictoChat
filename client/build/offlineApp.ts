@@ -38,13 +38,13 @@ export function buildOfflineWorker(root: string, bundle: OutputBundle, stage: st
   const manifest = ["app.webmanifest", "icons/app-192.png", "icons/app-512.png"];
   const shell = ["index.html", ...chunks([
     entry.fileName, chunk("ui/FlatSystemControls.tsx"), chunk("ui/GameCards.tsx"), chunk("ui/SetupPanel.tsx"),
-    chunk("feedback/FeedbackPanel.tsx"), chunk("ui/ChatControlsPanel.tsx"),
+    chunk("feedback/FeedbackPanel.tsx"), chunk("ui/ChatControlsPanel.tsx"), chunk("ui/MenuPreferences.tsx"), chunk("ui/Controls.tsx"),
   ]), ...manifest];
   const geometryWorker = Object.keys(bundle).find((name) => /^assets\/geometry\.worker-[\w-]+\.js$/.test(name));
   if (!geometryWorker) throw new Error("Missing the console geometry worker");
   const scene = [...stage, geometryWorker];
   const scenes = Object.fromEntries(Object.entries(models).map(([id, model]) => [
-    id, { shared: chunks([...scene, ...model.imports, chunk("ui/GraphicsSettings.tsx")]), final: model.geometry, low: model.low },
+    id, { shared: chunks([...scene, ...model.imports, chunk("ui/GraphicsSettings.tsx"), chunk("environments/EnvironmentControls.tsx")]), final: model.geometry, low: model.low },
   ]));
   const controller = chunks([chunk("input/controllerPage.ts")]);
   const emulator = chunks([chunk("emu/GameHost.ts"), chunk("emu/melonds/index.ts")]);

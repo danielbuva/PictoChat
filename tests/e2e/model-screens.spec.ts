@@ -66,9 +66,8 @@ test("the visible console and its home menu switch together in both directions",
   await page.keyboard.press("ArrowRight");
   await expect.poll(read, { timeout: 30_000 }).toMatchObject({ ...dsi, selection: "settings" });
   await openConsoleMenu(page);
-  const model = page.getByLabel("Console model");
   try {
-    await model.selectOption("lite");
+    await page.getByTestId("console-model-lite").click();
     await expect.poll(() => blocked).toBe(true);
     expect(await read()).toMatchObject({ ...dsi, selection: "settings" });
   } finally {
@@ -76,7 +75,7 @@ test("the visible console and its home menu switch together in both directions",
   }
   await expect.poll(read, { timeout: 60_000 }).toMatchObject({ model: "lite", style: "ds", selection: "settings",
     bar: colorPixel(FAVORITE_COLORS[4]), transitioning: false });
-  await model.selectOption("dsi");
+  await page.getByTestId("console-model-dsi").click();
   await expect.poll(read, { timeout: 60_000 }).toMatchObject({ ...dsi, selection: "settings" });
   expect(await page.evaluate(() => (window as any).__dualscreen.modelScreenSounds)).not.toContain("boot");
 });
@@ -97,7 +96,7 @@ test("PictureChat remains the same open app across a model switch", async ({ pag
   });
   await page.waitForFunction(() => (window as any).__dualscreen.currentNet().room === 0);
   await openConsoleMenu(page);
-  await page.getByLabel("Console model").selectOption("dsi");
+  await page.getByTestId("console-model-dsi").click();
   await expect.poll(() => readScreen(page), { timeout: 60_000 }).toMatchObject({ model: "dsi", route: "picturechat" });
   expect(await page.evaluate(() => {
     const debug = (window as any).__dualscreen;

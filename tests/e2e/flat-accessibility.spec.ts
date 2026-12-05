@@ -96,7 +96,7 @@ test("the extra dim DSi setting persists while DS Lite retains four backlight st
   await startProbe(page);
   for (const [model, levels] of [["dsi", 5], ["lite", 4], ["dsixl", 5]] as const) {
     await openConsoleMenu(page);
-    await page.getByLabel("Console model").selectOption(model);
+    await page.getByTestId(`console-model-${model}`).click();
     await expect(page.getByTestId("flat-bottom")).toHaveCSS("filter", levels === 5 ? "brightness(0.25)" : "brightness(0.42)");
     await trigger(page).press("Enter");
     await expect(brightness).toHaveAttribute("aria-valuetext", `Level 1 of ${levels}`);
@@ -129,7 +129,7 @@ test("original DS display light toggles from the firmware and Flat controls with
   await bootMenu();
   await expect(lcd).toHaveCSS("filter", "brightness(0.42)");
   await openConsoleMenu(page);
-  await page.getByLabel("Console model").selectOption("lite");
+  await page.getByTestId("console-model-lite").click();
   await expect(lcd).toHaveCSS("filter", "none");
   await trigger(page).press("Enter");
   const slider = dialog(page).getByRole("slider", { name: "Screen brightness" });
@@ -137,7 +137,7 @@ test("original DS display light toggles from the firmware and Flat controls with
   await expect(slider).toHaveAttribute("aria-valuetext", "Level 3 of 4");
   await page.keyboard.press("Escape");
   await openConsoleMenu(page);
-  await page.getByLabel("Console model").selectOption("phat");
+  await page.getByTestId("console-model-phat").click();
   await expect(lcd).toHaveCSS("filter", "brightness(0.42)");
   await trigger(page).press("Enter");
   await expect(light).not.toBeChecked();
@@ -334,7 +334,7 @@ test("the firmware brightness editor follows the rocker and exits on a DS Lite s
   await tap(page, 110, 140);
   await tap(page, 105, 145); // Stage the DSi-only fifth level.
   await openConsoleMenu(page);
-  await page.getByLabel("Console model").selectOption("lite");
+  await page.getByTestId("console-model-lite").click();
   await tap(page, 65, 75); // User on the DS Lite settings root
   expect(await page.evaluate(() => (window as any).__dualscreen.app.page)).toBe("user");
   expect(await readConsole(page)).toMatchObject({ brightness: 2 });
