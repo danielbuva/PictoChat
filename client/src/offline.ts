@@ -17,7 +17,7 @@ export function subscribeOfflineUpdate(listener: () => void) {
 export const hasOfflineUpdate = () => waiting;
 
 function refreshRegistration() {
-  const next = Boolean(registration?.active && registration.waiting);
+  const next = Boolean(registration?.active && registration.waiting?.state === "installed");
   if (next !== waiting) {
     waiting = next;
     listeners.forEach((listener) => listener());
@@ -47,6 +47,7 @@ async function register() {
       refreshRegistration();
     };
     registration.addEventListener("updatefound", watch);
+    workers.addEventListener("controllerchange", refreshRegistration);
     watch();
     void workers.ready.then(refreshRegistration);
     window.addEventListener("online", () => {
