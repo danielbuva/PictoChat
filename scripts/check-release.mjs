@@ -130,7 +130,7 @@ export async function checkStaticRelease(request, { expectPrivateOnly = false, e
   const manifest = source.match(/^const RELEASE = (.*);$/m)?.[1];
   assert(version && manifest, "Service worker is missing its build-versioned release manifest");
   if (expectRelease !== undefined) {
-    assert.equal(version, expectRelease, "The deployed service worker must match the packaged release");
+    assert.equal(version, expectRelease, "The deployed service worker must match the packaged release (the locally built release)");
   }
   const release = JSON.parse(manifest);
   assert(release.shell?.includes(entry.slice(1)) && release.files?.["index.html"] === sha256(document.body),

@@ -2,6 +2,7 @@
 const scope = self.registration.scope;
 const prefix = `dualscreen:offline:${scope}:`;
 const cacheName = prefix + VERSION;
+const isPreview = /^dualscreen-space-preview\.[^.]+\.workers\.dev$/.test(new URL(scope).hostname);
 const fileUrl = (path) => new URL(path, scope).href;
 const find = (cache, path) => cache.match(fileUrl(path), { ignoreVary: true });
 const inventoryPath = "_offline-inventory";
@@ -61,6 +62,7 @@ self.addEventListener("install", (event) => {
       // A waiting worker is ready to activate with the existing offline features.
       await warmCache(await retainedAssets());
       await cache.put(fileUrl(inventoryPath), new Response(JSON.stringify(groups)));
+      if (isPreview) await self.skipWaiting();
     } catch (error) {
       await caches.delete(cacheName);
       throw error;
@@ -69,11 +71,13 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  // The browser waits for old tabs to close before activating this worker.
-  // Leave any already-loaded, uncontrolled document in its original release.
-  event.waitUntil(caches.keys().then((names) => Promise.all(names
-    .filter((name) => name.startsWith(prefix) && name !== cacheName)
-    .map((name) => caches.delete(name)))));
+  // Keep the previous preview bundle for tabs still running it. Production
+  // continues to wait until those tabs finish before switching versions.
+  event.waitUntil(caches.keys().then((names) => {
+    const older = names.filter((name) => name.startsWith(prefix) && name !== cacheName);
+    if (isPreview) older.pop();
+    return Promise.all(older.map((name) => caches.delete(name)));
+  }));
 });
 
 self.addEventListener("message", (event) => {
@@ -114,7 +118,12 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   const path = url.origin.concat(url.pathname).slice(scope.length);
   const navigation = request.mode === "navigate" && (!path || path === "index.html");
-  if (!navigation && (url.search || !Object.hasOwn(RELEASE.files, path))) return;
+  if (!navigation && (url.search || !Object.hasOwn(RELEASE.files, path))) {
+    if (isPreview && !url.search && path.startsWith("assets/")) {
+      event.respondWith(caches.match(request, { ignoreVary: true }).then((asset) => asset ?? fetch(request)));
+    }
+    return;
+  }
   const pending = serve(navigation ? "index.html" : path);
   event.respondWith(pending.then(({ response }) => response, () => navigation
     ? new Response("This release is unavailable offline. Reconnect to load DualScreen Space.", {

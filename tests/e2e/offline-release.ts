@@ -11,9 +11,13 @@ type Release = {
 };
 
 /** Serve two versions under one scope, with a distinct entry and 3D asset URL. */
-export async function stagedRelease(dist: URL) {
+export async function stagedRelease(dist: URL, preview = false) {
   const htmlA = await readFile(new URL("index.html", dist), "utf8");
-  const workerA = await readFile(new URL("service-worker.js", dist), "utf8");
+  const worker = await readFile(new URL("service-worker.js", dist), "utf8");
+  const workerA = preview ? worker.replace(
+    String.raw`/^dualscreen-space-preview\.[^.]+\.workers\.dev$/`, String.raw`/^127\.0\.0\.1$/`,
+  ) : worker;
+  if (preview && workerA === worker) throw new Error("Missing preview origin check");
   const entryA = htmlA.match(/<script type="module"[^>]*src="\/([^"\n]+)"/)?.[1];
   const releaseData = workerA.match(/^const RELEASE = (.*);$/m)?.[1];
   if (!entryA || !releaseData) throw new Error("Missing offline release assets");

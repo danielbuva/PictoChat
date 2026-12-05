@@ -295,6 +295,7 @@ export default function App({ initialWebGL }: { initialWebGL?: boolean }) {
   const [webgl, setWebGL] = useState(initialWebGL);
   const flat = view === "flat" || webgl === false;
   const waitingUpdate = useSyncExternalStore(subscribeOfflineUpdate, hasOfflineUpdate);
+  const preview = /^dualscreen-space-preview\.[^.]+\.workers\.dev$/.test(location.hostname);
   // Give the browser a paint before creating a cold GL context.
   useEffect(() => {
     if (initialWebGL !== undefined) return;
@@ -360,7 +361,7 @@ export default function App({ initialWebGL }: { initialWebGL?: boolean }) {
         <Scrapbook />
         <Games physical={{ get current() { return flat ? null : shelfControls.current; } } as React.RefObject<InsertRequest | null>} />
       </Hud>
-      {waitingUpdate && <p className="offline-update" role="status">Update ready. Close each {PRODUCT_NAME} tab or app window, then reopen.</p>}
+      {waitingUpdate && !preview && <p className="offline-update" role="status">Update ready. Close each {PRODUCT_NAME} tab or app window, then reopen.</p>}
     </div>
   );
 }

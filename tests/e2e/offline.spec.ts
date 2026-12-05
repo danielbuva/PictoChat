@@ -71,7 +71,7 @@ test("warms the first and newly displayed 3D models for a disconnected reload", 
   // separately, so wait for the complete released scene, including its modules.
   expect(await page.evaluate(() => navigator.serviceWorker.controller)).toBeNull();
   await openConsoleMenu(page);
-  await page.getByLabel("Console model").selectOption("phat");
+  await page.getByTestId("console-model-phat").click();
   const script = await readFile(new URL("service-worker.js", dist), "utf8");
   const data = script.match(/^const RELEASE = (.*);$/m)?.[1];
   if (!data) throw new Error("Missing offline release data");
@@ -88,7 +88,7 @@ test("warms the first and newly displayed 3D models for a disconnected reload", 
   await page.reload();
   await expect(page.locator(".startup-scene.live")).toBeAttached({ timeout: 40_000 });
   await openConsoleMenu(page);
-  await expect(page.getByLabel("Console model")).toHaveValue("phat");
+  await expect(page.getByTestId("console-model-phat")).toHaveAttribute("aria-pressed", "true");
   expect(await page.evaluate(async (path) => (await (await fetch(path)).arrayBuffer()).byteLength, meshbin)).toBeGreaterThan(0);
 });
 
@@ -216,6 +216,38 @@ test("a staged release preserves the selected 3D assets and warmed core before a
       return available ? null : path;
     })), [`/${stageB}`, ...newCore]);
     expect(unavailable.filter(Boolean)).toEqual([]);
+  } finally {
+    await context.close();
+    await release.close();
+  }
+});
+
+test("preview publishes the staged release with an older console tab still open", async ({ browser }) => {
+  const release = await stagedRelease(dist, true);
+  const context = await browser.newContext();
+  try {
+    const old = await context.newPage();
+    await seedView(old, "flat");
+    await old.goto(release.url);
+    await ready(old);
+    await old.reload();
+    await expect.poll(() => old.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+
+    release.publish();
+    release.releaseStage();
+    await old.evaluate(() => navigator.serviceWorker.getRegistration().then(registration => registration?.update()));
+    await expect.poll(() => old.evaluate(async () => {
+      const cache = (await caches.keys()).find(name => name.endsWith("test-release-next"));
+      const registration = await navigator.serviceWorker.getRegistration();
+      return Boolean(cache && !registration?.waiting && !registration?.installing);
+    })).toBe(true);
+
+    const next = await context.newPage();
+    await next.goto(release.url);
+    await expect(next.locator('script[type="module"]')).toHaveAttribute("src", `/${release.entryB}`);
+    await expect(old.locator('script[type="module"]')).toHaveAttribute("src", `/${release.entryA}`);
+    await expect(old.getByText(/^Update ready\./)).toHaveCount(0);
+    expect(await old.evaluate(async (url) => (await fetch(url)).ok, `/${release.entryA}`)).toBe(true);
   } finally {
     await context.close();
     await release.close();
