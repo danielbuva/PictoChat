@@ -22,6 +22,7 @@ test("phone view keeps the camera and lid controls outside a collapsed vertical 
     await expect(page.getByRole("button", { name: "Invite a friend" })).toHaveCount(0);
     await toggle.tap();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(drawer.getByRole("group", { name: "Console model" })).toBeVisible();
     const entries = drawer.locator(":scope > :is(button, .console-models, .shell-swatches)");
     const boxes = await entries.evaluateAll(elements => elements.map(element => {
       const { top, bottom } = element.getBoundingClientRect();
